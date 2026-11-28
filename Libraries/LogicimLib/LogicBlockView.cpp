@@ -78,6 +78,11 @@ static void AddLogicBlockPin(CArrayLogicBlockPin* pasPins, const char* szLabel, 
 	SLogicBlockPin*		psPin;
 
 	psPin = pasPins->Add();
+	if (psPin == NULL)
+	{
+		return;
+	}
+
 	StrCpySafe(psPin->szLabel, szLabel, LOGIC_BLOCK_NAME_LENGTH);
 	StrCpySafe(psPin->szPortName, szPortName, LOGIC_BLOCK_NAME_LENGTH);
 	psPin->bRight = bRight;
