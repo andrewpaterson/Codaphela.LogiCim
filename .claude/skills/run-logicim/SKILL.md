@@ -14,7 +14,7 @@ Use the **PowerShell** tool (Windows PowerShell 5.1), not Bash: the driver is a 
 ## Build
 
 ```powershell
-& "C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe" "D:\gameengine\LogiCim\LogiCim\LogiCim.sln" /p:Configuration=Debug /p:Platform=x64 /m /v:minimal /nologo | Select-String "LogiCim.exe| error "
+& "C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe" "D:\gameengine\LogiCim\LogiCim\LogiCim.sln" /p:Configuration=Debug /p:Platform=MSVC-x64 /m /v:minimal /nologo | Select-String "LogiCim.exe| error "
 ```
 
 The exe lands in `LogiCim\x64\Debug\LogiCim.exe` (Win32 configurations in `LogiCim\Debug\` / `LogiCim\Release\`).
@@ -65,7 +65,7 @@ The editor and drawing logic is in `Libraries\LogicimLib`, tested by `Tests\Test
 its project folder, results at the end of `Log.txt`):
 
 ```powershell
-& "C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe" D:\gameengine\LogiCim\Tests\TestLogicimLib\TestLogicimLib.sln /p:Configuration=Release /p:Platform=x64 /m /v:minimal /nologo | Select-String " error "; Set-Location D:\gameengine\LogiCim\Tests\TestLogicimLib\TestLogicimLib; & ..\x64\Release\TestLogicimLib.exe | Out-Null; Get-Content Log.txt -Tail 4
+& "C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe" D:\gameengine\LogiCim\Tests\TestLogicimLib\TestLogicimLib.sln /p:Configuration=Release /p:Platform=MSVC-x64 /m /v:minimal /nologo | Select-String " error "; Set-Location D:\gameengine\LogiCim\Tests\TestLogicimLib\TestLogicimLib; & ..\x64\Release\TestLogicimLib.exe | Out-Null; Get-Content Log.txt -Tail 4
 ```
 
 ## Gotchas
