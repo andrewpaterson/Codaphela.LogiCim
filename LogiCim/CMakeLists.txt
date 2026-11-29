@@ -6,7 +6,7 @@
 #
 # From the folder the LogiCim repository and CommonLibraries are in:
 #
-#   cmake -S LogiCim/LogiCim -B build/LogiCim -G Ninja -DCMAKE_BUILD_TYPE=Debug
+#   cmake -S LogiCim/LogiCim -B build/LogiCim -DCMAKE_BUILD_TYPE=Debug
 #   cmake --build build/LogiCim
 #   cd LogiCim/LogiCim/LogiCim && ../../../build/LogiCim/LogiCim
 #

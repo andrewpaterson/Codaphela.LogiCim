@@ -4,9 +4,9 @@
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON
 # for a 64-bit build, in its own build directory:
 #
-#   cmake -S LogiCim/Tests/TestLogicimLib -B build/TestLogicimLib64 -G Ninja -DBASELIB_64=ON
+#   cmake -S LogiCim/Tests/TestLogicimLib -B build/TestLogicimLib64 -DBASELIB_64=ON
 #
-#   cmake -S LogiCim/Tests/TestLogicimLib -B build/TestLogicimLib -G Ninja -DCMAKE_BUILD_TYPE=Debug
+#   cmake -S LogiCim/Tests/TestLogicimLib -B build/TestLogicimLib -DCMAKE_BUILD_TYPE=Debug
 #   cmake --build build/TestLogicimLib
 #   ctest --test-dir build/TestLogicimLib -V
 #
