@@ -75,7 +75,7 @@ void CLogicimComponentChooser::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CL
 	mbKeysChanged = false;
 
 	mpDialog = OMalloc<CDialog>(pOwner, psLook, "Choose Component");
-	mcGiver.SetDialog(mpDialog->GetWindow(), psLook, NULL);
+	mcGiver.SetDialog(mpDialog->GetWindow(), psLook);
 	mpDialog->GetWindow()->GetColourFormat(&cFormat);
 	pBody = CreateBody();
 	mpDialog->SetBody(pBody, mpFilter);

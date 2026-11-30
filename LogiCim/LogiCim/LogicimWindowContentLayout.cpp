@@ -121,8 +121,7 @@ void CLogicimWindowContent::CreateLooks(void)
 	mpTheme->SetMetric(TM_StatusBarHeight, 26);
 	mpTheme->SetMetric(TM_StatusFieldGap, 10);
 	mpFont = mpTheme->GetFont();
-	msDialogLook.pcTheme = &mpTheme;
-	msDialogLook.pcDimFont = &mpDimFont;
+	msDialogLook.Init(&mpTheme, &mpDimFont);
 }
 
 

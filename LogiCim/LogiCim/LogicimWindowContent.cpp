@@ -192,6 +192,7 @@ void CLogicimWindowContent::Class(void)
 	M_Pointer(mpPasteHistory);
 	U_Pointer(msDialogLook.pcTheme);
 	U_Pointer(msDialogLook.pcDimFont);
+	U_Pointer(msDialogLook.pcWatcher);
 	M_Embedded(mapIcons);
 	M_Pointer(mpFileIcon);
 	M_Pointer(mpCommands);
