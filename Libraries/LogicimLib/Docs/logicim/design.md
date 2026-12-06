@@ -78,10 +78,10 @@ A chip's power ports are hidden, and it gets its own supply at its implied VCC, 
 ([`CIntegratedCircuitView::SetPowerRails`]): its hidden VCC and GND port views ([`CPortView::SetHidden`]) then join
 only the nets of the rails' names, as tunnels of those names would.  A supply on a rail
 ([`CPowerSourceView::SetRail`]) joins its rail's nets wherever it is, as KiCad's power symbols do, so imported boards'
-chips power up from their rails as the rails ramp (the user: "Hidden power pins join their named rail", 2026-11-26).
-Only a regulator's OUT is on its rail: its IN and GND join only what they are wired to, and it is on while its GND is
-at 0V and its IN is at its voltage plus its dropout, so where its power comes from is always drawn (the user:
-"regulators should not have hidden / implied pins, the power source they're connected to must be obvious",
+chips power up from their rails as the rails ramp ("Hidden power pins join their named rail", 2026-11-26).  Only a
+regulator's OUT is on its rail: its IN and GND join only what they are wired to, and it is on while its GND is
+at 0V and its IN is at its voltage plus its dropout, so where its power comes from is always drawn ("regulators should
+not have hidden / implied pins, the power source they're connected to must be obvious",
 2026-11-27).
 
 Editing a simulated circuit keeps it running: added views' components are made in every simulation of every path
@@ -251,21 +251,20 @@ The reference images of the first views were checked against Java Logicim's own 
 ## Decisions
 
 - Logicim's user interface goes in its own library, LogicimLib (now in this repository), not MicroprocessorLib,
-  which stays simulation only on BaseLib and StandardLib (the user, 2026-10-24).
+  which stays simulation only on BaseLib and StandardLib (2026-10-24).
 - Views draw onto SupportLib's maps, mainly [`CGeometryMap`], not as WindowLib components: LogicimLib has no
-  WindowLib dependency (the user, 2026-10-24).
-- The Java version is the inspiration, not ported one to one, and looks are checked against it (the user,
-  2026-10-24).
-- Bounding boxes leave text out, and views sized to text keep the box they measured, saved with them (the user,
-  2026-10-24: Logicim's component sizes depend on the font, through `#!text TextView`'s measuring).
+  WindowLib dependency (2026-10-24).
+- The Java version is the inspiration, not ported one to one, and looks are checked against it (2026-10-24).
+- Bounding boxes leave text out, and views sized to text keep the box they measured, saved with them (2026-10-24:
+  Logicim's component sizes depend on the font, through `#!text TextView`'s measuring).
 - Files are a new XML format with SaveXML and LoadXML on the objects, not Java's reflective `#!text .logic` data
-  objects (the user, 2026-10-24).
-- A simulation's state is saved by helper classes beside the domain's (the user, 2026-10-24); on 2026-10-26 the
-  user moved what each chip remembers onto the chip ([`CIntegratedCircuit::SaveXML`]), keeping the event and
-  component helpers here.  The processors' cores are saved as a plain state struct rather than through an accessor
-  for each field (accepted by the user, 2026-10-24).
+  objects (2026-10-24).
+- A simulation's state is saved by helper classes beside the domain's (2026-10-24); on 2026-10-26 I moved what each chip
+  remembers onto the chip ([`CIntegratedCircuit::SaveXML`]), keeping the event and component helpers here.  The
+  processors' cores are saved as a plain state struct rather than through an accessor
+  for each field (accepted by me, 2026-10-24).
 - [`CCircuitView::CreateSimulation`] starts the simulation itself, then connects every port live, as Logicim's
-  reset does (2026-10-24, when the user asked why a supply wired to a gate before the start was never seen).
+  reset does (2026-10-24, when I asked why a supply wired to a gate before the start was never seen).
 - A circuit used in several places has a component per view path, as Logicim's (2026-10-24), replacing one
   component per view.
 - North is up: the rotations were renamed so (2026-10-25).
@@ -273,8 +272,8 @@ The reference images of the first views were checked against Java Logicim's own 
   which only matched for indices in order (2026-10-24).  A clock with an inverse output keeps its wave in the
   middle of its box; Logicim's moved off it facing North or South (2026-10-24).
 - Any port can have a clock notch ([`CPortView::SetClock`]), drawn as Logicim draws it on subcircuit pins; Logicim
-  never drew it on chips (the user asked for the W65C816's, 2026-10-24).  A 65C64 view was added with no Java
-  original (the user, 2026-10-24).
+  never drew it on chips (I asked for the W65C816's, 2026-10-24).  A 65C64 view was added with no Java original
+  (2026-10-24).
 - Tunnels match their names with case, without the spaces around them; Logicim ignores case.
 - Components' shapes are cached as sprites and the grid drawn as tiles (2026-11-03): a frame costs little more than
   copying its components.  On a 990 pixel wide canvas, grid tiles 256 pixels wide drew within 2% of tiles the
@@ -284,8 +283,8 @@ The reference images of the first views were checked against Java Logicim's own 
   differed between Release and Debug in the last digit.
 - A KiCad import lays its boards out on several threads (2026-11-19): the Audio Board's thirteen boards took 12.2 s
   and about 6 s after (the build wasn't recorded).
-- Labels named as supplies are supplies (the user, 2026-11-26): "GND, 3.3V, 5V, 12V, 18V (and few other slightly
-  more unusual values) should be treated as supplies.  I think KiCad does some annoying global level power symbol
+- Labels named as supplies are supplies (2026-11-26): "GND, 3.3V, 5V, 12V, 18V (and few other slightly more unusual
+  values) should be treated as supplies.  I think KiCad does some annoying global level power symbol
   stuff that broke a schematic with sub-schematics so stopped using them."  Then "GND_{OUT*} yes, its power label.
   VCC, VCCIO and VCCINT yes", and VCC is always 5V: "The CPLD in this case is the Altera MAX 7000 series which has
   VCCINT of 5V.  There is also a MAX II programmer which is 3.3V but it's fine if that is misinterpreted as 5V".  The

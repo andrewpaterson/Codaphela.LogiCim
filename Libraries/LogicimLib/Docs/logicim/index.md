@@ -1,7 +1,7 @@
 # LogiCim
 
-LogiCim is the C++ version of Logicim, the user's Java circuit editor and simulator: digital circuits drawn on a
-grid, simulated as they are edited, with voltages, logic families and propagation times, down to the HCP65's
+LogiCim is the C++ version of Logicim, my Java circuit editor and simulator: digital circuits drawn on a grid, simulated
+as they are edited, with voltages, logic families and propagation times, down to the HCP65's
 processors running programs.  Its interface is IntelliJ IDEA's style, on WindowLib, where Logicim's is KiCad's.  It
 imports KiCad schematics, so the HCP65's boards can be simulated as they are drawn.  The Java version is the
 inspiration, not ported line by line: each class says in its header which Logicim class it is and where it differs.

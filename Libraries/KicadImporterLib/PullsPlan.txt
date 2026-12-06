@@ -1,15 +1,15 @@
 Pull-ups and pull-downs in KiCad imports
 =========================================
 
-Planned 2026-11-26 (the user: "A weak drive sounds good").  Built (below).  Built after ResistorsPlan.txt's part
-2: a released line rises along its RC curve (step 7 there) and its capacitance is that plan's estimate (question 6
-there).  The electronics choices here are mine (the user, 2026-11-26: "whatever you suggest goes").
+Planned 2026-11-26 (I said: "A weak drive sounds good").  Built (below).  Built after ResistorsPlan.txt's part 2: a
+released line rises along its RC curve (step 7 there) and its capacitance is that plan's estimate (question 6
+there).  The electronics choices here are Claude's (2026-11-26: "whatever you suggest goes").
 
 
 Why
 ---
 
-The user's pulls are "to give an undriven trace a value" (2026-11-26).  KiCad 10's netlists of the 135 schematics in
+My pulls are "to give an undriven trace a value" (2026-11-26).  KiCad 10's netlists of the 135 schematics in
 HCP65/Kicad/Computer (2026-11-26) have about 330 pull elements (a resistor, or a network's element, with one end on
 a supply): 10k about 190, 6.8k about 75, 4.7k 18, 3.3k 17, 33k 12, 1k 8, and a few others.  They are:
 
@@ -45,8 +45,8 @@ A pull is a weak drive: a supply's voltage through a resistance.
 Power
 -----
 
-The user (2026-11-26): "the way power works in Logicim is a bit weird / broken.  Power is instantaneously applied
-on connection."  A supply (CPowerOutPort) drives its fixed voltage the moment it is connected, a chip asks
+I said (2026-11-26): "the way power works in Logicim is a bit weird / broken.  Power is instantaneously applied on
+connection."  A supply (CPowerOutPort) drives its fixed voltage the moment it is connected, a chip asks
 IsPowered when it acts, and nothing ramps VCC up or tells a chip its power came or went.  This plan doesn't fix
 that and doesn't lean on it: a pull reads its supply as a chip does, and a supply connected or cut while the
 simulation runs moves a pull's level as suddenly as it moves a chip's.  A power-up model (VCC ramping, parts told
@@ -98,18 +98,18 @@ Tests
    TestMicroprocessorLib, TestLogicimLib, TestKicadImporterLib; the website's decode check.
 
 
-Questions for the user (put one at a time, recommendation first)
-------------------------------------------------------------------
+Questions for me (put one at a time, recommendation first)
+------------------------------------------------------------
 
   1. How a pull looks in LogiCim: recommended as step 5 (a resistor to a supply or ground symbol, the weakly held
      trace a lighter colour).
-     Decided 2026-11-26 (the user: "pull is drawn as a resistor to a supply or ground symbol"): as recommended.
+     Decided 2026-11-26 (I said: "pull is drawn as a resistor to a supply or ground symbol"): as recommended.
 
 
 Order
 -----
 
-Changed 2026-11-26 (the user, building PowerPlan.txt: "Build the weak drive now"): steps 1 to 4 (MicroprocessorLib) are
+Changed 2026-11-26 (I said, building PowerPlan.txt: "Build the weak drive now"): steps 1 to 4 (MicroprocessorLib) are
 built before ResistorsPlan's part 2, for PowerPlan's DS1813; a released line goes to its pull level at once until
 ResistorsPlan's RC curve exists.  Steps 5 to 8's LogicimLib and importer parts stay for later.
 

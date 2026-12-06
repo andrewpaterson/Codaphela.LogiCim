@@ -125,8 +125,8 @@ of the user's files unless their variables name them.
 
 ## The WindowLib port
 
-The goal (the user, 2026-10-22): a C++ WindowLib version of Logicim's interface in IntelliJ IDEA's style rather
-than Logicim's KiCad style.  The target agreed then: a main toolbar with a Run widget and a simulation combo; a
+The goal (2026-10-22): a C++ WindowLib version of Logicim's interface in IntelliJ IDEA's style rather than Logicim's
+KiCad style.  The target agreed then: a main toolbar with a Run widget and a simulation combo; a
 Project tool window (the subcircuits) and a Simulations tool window, both trees; editor tabs per subcircuit; a
 status bar with a breadcrumb, X, Y and zoom; real menus with accelerators; context menus; an Add Component search
 popup; IntelliJ form dialogs (label and editor rows, titled separators, Save Defaults, OK and Cancel, Control+Enter
@@ -143,18 +143,18 @@ line).  Where LogiCim differs from the target is in Not done.
 
 ## Decisions
 
-- An IntelliJ IDEA style C++ version of Logicim's interface on WindowLib (the user, 2026-10-22).
-- Power is switched by a command, Power On/Off, not by clicking a supply: a click selects or moves (the user,
-  2026-11-26, PowerPlan.txt).  Power up runs flat out (the user: "Fast-forward", 2026-11-26).
+- An IntelliJ IDEA style C++ version of Logicim's interface on WindowLib (2026-10-22).
+- Power is switched by a command, Power On/Off, not by clicking a supply: a click selects or moves (2026-11-26,
+  PowerPlan.txt).  Power up runs flat out ("Fast-forward", 2026-11-26).
 - Dialogs are real native windows, with many windows and a modal loop in WindowLib, not overlays inside the window
-  (the user, 2026-10-22).
-- Toolbars, status bars and tool tips are WindowLib classes shared with the HCP65 IDE (the user, 2026-11-08).
+  (2026-10-22).
+- Toolbars, status bars and tool tips are WindowLib classes shared with the HCP65 IDE (2026-11-08).
 - LogiCim's actions are commands, which menus, tool buttons and keys run (2026-11-07); its tool windows are dock
   panes, as the IDE's (2026-11-14).
 - The circuit canvas is drawn every paint and the rest of the window only where it changed (2026-11-07).
 - The project file is XML with the `#!text .xml` extension, offered as Logicim Projects.
-- Navigation (the user, 2026-11-14, Navigation.txt): the Simulation tree replaces the placeholder Simulations pane;
-  the Subcircuits pane is a tree of what uses what; a tab is a place, with one editor, simulation and undo history;
+- Navigation (2026-11-14, Navigation.txt): the Simulation tree replaces the placeholder Simulations pane; the
+  Subcircuits pane is a tree of what uses what; a tab is a place, with one editor, simulation and undo history;
   the tabs are saved in the project; Go To finds each instance in the simulation, by name and by type; Back and
   Forward step between places, each with its zoom and centre, zooming and panning not steps, on Control+Alt+Left
   and Right as the IDE's.
