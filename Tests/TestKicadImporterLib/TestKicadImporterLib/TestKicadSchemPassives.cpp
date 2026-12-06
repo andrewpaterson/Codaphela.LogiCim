@@ -1,3 +1,4 @@
+#include "BaseLib/Logger.h"
 #include "MicroprocessorLib/Voltage.h"
 #include "MicroprocessorLib/RCFilter.h"
 #include "MicroprocessorLib/AnalogComparator.h"
@@ -99,8 +100,11 @@ void TestKicadSchemPassiveElements(void)
 	size							i;
 	size							uiNetwork;
 	size							uiBussed;
+	SLogConfig						sLogConfig;
 
+	sLogConfig = gcLogger.SetSilent();  //R3's value can't be read: a warning, which a Debug build breaks on.
 	sBoard.Init(KICAD_SCHEM_PASSIVES_SHEET, "Passives");
+	gcLogger.SetConfig(&sLogConfig);
 	asResistors.Init();
 	GetKicadSchemPassiveElements(&sBoard.cFile, &sBoard.cNetlist, true, &asResistors);
 	AssertSize(16, asResistors.NumElements());
@@ -151,8 +155,11 @@ void TestKicadSchemPassiveJoins(void)
 	SKicadSchemTestBoard		sBoard;
 	SKicadSchemLogicimRC*		psRC;
 	SKicadSchemLogicimCounts*	psCounts;
+	SLogConfig					sLogConfig;
 
+	sLogConfig = gcLogger.SetSilent();  //R3's warning.
 	sBoard.Init(KICAD_SCHEM_PASSIVES_SHEET, "Passives");
+	gcLogger.SetConfig(&sLogConfig);
 	psCounts = sBoard.cConverter.GetCounts();
 	AssertSize(6, psCounts->uiSeriesResistors);
 	AssertSize(1, psCounts->uiRCFilters);
