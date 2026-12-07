@@ -48,7 +48,7 @@ int PASCAL WinMain(HINSTANCE hInstance,	HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 
 		//Rooted while LogiCim runs.  Its windows hold it too, so it's freed after the last of them.
 		szCommandLine.Init((lpCmdLine != NULL) ? lpCmdLine : "");
-		pNativeFactory = CreateVulkanOrGDIWindowFactory(szCommandLine.Contains("-vulkan"), &gcMemoryAllocator, hInstance, hPrevInstance, nCmdShow, "LogiCim");
+		pNativeFactory = CreateVulkanOrGDIWindowFactory(!szCommandLine.Contains("-gdi"), &gcMemoryAllocator, hInstance, hPrevInstance, nCmdShow, "LogiCim");
 		szCommandLine.Kill();
 		ORoot()->Add(pNativeFactory);
 

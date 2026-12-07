@@ -20,9 +20,9 @@ the right.
 with button three; [`CCircuitCanvasDraw`] draws the background, grid and circuit through the geometry map.  The
 canvas is drawn whole every paint ([`CCanvas::SetDrawnEveryPaint`]): its draw reads the circuit, which edits, the
 simulation and the view change without telling it.  The rest of the window draws only what changed
-([Drawing and Speed](../libraries/windowlib/drawing.md)).  `#!text LogiCim -vulkan` draws the windows with
-Vulkan and presents them through a swapchain ([Backends](../libraries/windowlib/backends.md)), or with GDI (X11 on
-Linux) if there's no device that can.
+([Drawing and Speed](../libraries/windowlib/drawing.md)).  The windows are drawn with Vulkan and presented through
+a swapchain ([Backends](../libraries/windowlib/backends.md)), or with GDI (X11 on Linux) if there's no device that
+can, or with `#!text LogiCim -gdi`.
 
 The dialogs (a component's properties, a new subcircuit, choosing a component, Go To, the file choosers, Settings)
 are native windows shown modally ([Components](../libraries/windowlib/components.md)).  They are shown from the

@@ -67,12 +67,12 @@ int main(int argc, char* argv[])
 	int		i;
 
 	InitLogicimGlobals();
-	bVulkan = false;
+	bVulkan = true;
 	for (i = 1; i < argc; i++)
 	{
-		if (strcmp(argv[i], "-vulkan") == 0)
+		if (strcmp(argv[i], "-gdi") == 0)
 		{
-			bVulkan = true;
+			bVulkan = false;
 		}
 	}
 
