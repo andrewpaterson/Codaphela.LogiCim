@@ -97,7 +97,7 @@ void CLogicimWindowTick::Tick(Ptr<CWindow> pWindow, int64 iUpdateTimeInMilliecon
 	{
 		if (miSnapshotTicks == 0)
 		{
-			SavePNG(pWindow->GetCanvas()->GetImageOrNull(), mszSnapshot.Text());
+			SavePNG(pWindow->GetCanvas()->ReadPixels(), mszSnapshot.Text());
 			pWindow->Stop();
 		}
 		else
