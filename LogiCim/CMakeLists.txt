@@ -22,10 +22,7 @@ project(LogiCim CXX)
 
 # This solution is in the LogiCim repository (with LogicimLib and KicadImporterLib), which is beside CommonLibraries.
 get_filename_component(LOGICIM_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
-get_filename_component(CODAPHELA_ROOT "${LOGICIM_ROOT}/.." ABSOLUTE)
-set(COMMON_DIR "${CODAPHELA_ROOT}/CommonLibraries/Libraries")
-
-include("${COMMON_DIR}/../CMake/Codaphela.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../CommonLibraries/CMake/Codaphela.cmake")
 
 codaphela_options(ONLY_64 "${COMMON_DIR}" "${LOGICIM_ROOT}/Libraries")
 
