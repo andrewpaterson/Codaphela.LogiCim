@@ -20,11 +20,13 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifdef _WIN32
 #include <windows.h>
+#include "BaseLib/Chars.h"
 #include "BaseLib/LeakDetector.h"
 #include "BaseLib/GlobalMemory.h"
 #include "StandardLib/Objects.h"
 #include "WinGdiLib/WinGDIWindowFactory.h"
 #include "WinInputLib/WinInput.h"
+#include "VulkanWindowLib/VulkanWinGDIWindowFactory.h"
 #include "LogicimApp.h"
 
 
@@ -42,13 +44,12 @@ int PASCAL WinMain(HINSTANCE hInstance,	HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 	{
 		Ptr<CWinGDIWindowFactory>	pNativeFactory;
 		CWinInput					cWinInput;
+		CChars						szCommandLine;
 
 		//Rooted while LogiCim runs.  Its windows hold it too, so it's freed after the last of them.
-		pNativeFactory = OMalloc<CWinGDIWindowFactory>(&gcMemoryAllocator,
-			hInstance,
-			hPrevInstance,
-			nCmdShow,
-			"LogiCim");
+		szCommandLine.Init((lpCmdLine != NULL) ? lpCmdLine : "");
+		pNativeFactory = CreateVulkanOrGDIWindowFactory(szCommandLine.Contains("-vulkan"), &gcMemoryAllocator, hInstance, hPrevInstance, nCmdShow, "LogiCim");
+		szCommandLine.Kill();
 		ORoot()->Add(pNativeFactory);
 
 		cWinInput.Init(NULL, false);
