@@ -25,6 +25,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "X11Lib/X11WindowFactory.h"
 #include "X11Lib/X11Input.h"
+#include "VulkanWindowLib/VulkanX11WindowFactory.h"
 #include "KicadImporterLib/KicadSchemLogicimDecode.h"
 #include "LogicimApp.h"
 
@@ -62,8 +63,18 @@ static bool PrintLogicimDecode(const char* szSchematic)
 int main(int argc, char* argv[])
 {
 	bool	bResult;
+	bool	bVulkan;
+	int		i;
 
 	InitLogicimGlobals();
+	bVulkan = false;
+	for (i = 1; i < argc; i++)
+	{
+		if (strcmp(argv[i], "-vulkan") == 0)
+		{
+			bVulkan = true;
+		}
+	}
 
 	if ((argc == 3) && (strcmp(argv[1], "--decode") == 0))
 	{
@@ -75,7 +86,7 @@ int main(int argc, char* argv[])
 		CX11Input					cX11Input;
 
 		//Rooted while LogiCim runs.  Its windows hold it too, so it's freed after the last of them.
-		pNativeFactory = OMalloc<CX11WindowFactory>(&gcMemoryAllocator, (const char*)NULL);
+		pNativeFactory = CreateVulkanOrX11WindowFactory(bVulkan, &gcMemoryAllocator, (const char*)NULL);
 		ORoot()->Add(pNativeFactory);
 		bResult = pNativeFactory->IsOpen();
 		if (bResult)

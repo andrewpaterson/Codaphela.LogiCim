@@ -1,5 +1,5 @@
 # Linux build of LogiCim (BaseLib + StandardLib + SupportLib + InputLib +
-# WindowLib + X11Lib + MicroprocessorLib + ThreadLib + LogicimLib + KicadImporterLib + LogiCim's window
+# WindowLib + X11Lib + VulkanLib + VulkanWindowLib + MicroprocessorLib + ThreadLib + LogicimLib + KicadImporterLib + LogiCim's window
 # sources).
 #
 # 64-bit only: there is no 32-bit libX11 installed.  Needs libx11-dev.
@@ -24,6 +24,6 @@ project(LogiCim CXX)
 get_filename_component(LOGICIM_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../CommonLibraries/CMake/Codaphela.cmake")
 
-codaphela_options(ONLY_64 "${COMMON_DIR}" "${LOGICIM_ROOT}/Libraries")
+codaphela_options(ONLY_64 "${COMMON_DIR}" "${LOGICIM_ROOT}/Libraries" "${VULKAN_INCLUDE_DIR}")
 
 codaphela_solution("${CMAKE_CURRENT_SOURCE_DIR}/LogiCim.sln" PROGRAMS LogiCim)
