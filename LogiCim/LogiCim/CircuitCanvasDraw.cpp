@@ -90,8 +90,10 @@ void CCircuitCanvasDraw::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Canvases without an image of their own are drawn into an image the size
-// of the canvas, which is then copied on.
+// The painter writes every pixel of the canvas, so it paints into the
+// canvas's own pixels (BeginPixels) when the native canvas holds all of
+// the canvas and all of it may be drawn.  Otherwise it paints into an
+// image of its own the size of the canvas, which is then drawn on.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCircuitCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
@@ -104,18 +106,29 @@ bool CCircuitCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	CCircuitView*		pcOwn;
 	CViewPath*			pcViewPath;
 	CCircuitSimulation*	pcSimulation;
+	CInt32Rect			cArea;
+	bool				bLent;
 
 	if (!pCanvas->IsValid())
 	{
 		return true;
 	}
 
-	//The painter draws the whole canvas, so a native canvas holding only part of it is drawn through an image of its own.
+	//The painter draws the whole canvas, so a native canvas holding only part of it, or only part of which may be drawn, is
+	//drawn through an image of its own.
 	sSize = pCanvas->GetActualSize();
-	pImage = pCanvas->GetImageOrNull();
-	if (pImage.IsNotNull() && ((pCanvas->GetNativeOrigin().x != 0) || (pCanvas->GetNativeOrigin().y != 0) || (pCanvas->GetNativeSize().x != sSize.x) || (pCanvas->GetNativeSize().y != sSize.y)))
+	pImage = NULL;
+	bLent = false;
+	if ((pCanvas->GetNativeOrigin().x == 0) && (pCanvas->GetNativeOrigin().y == 0) && (pCanvas->GetNativeSize().x == sSize.x) && (pCanvas->GetNativeSize().y == sSize.y))
 	{
-		pImage = NULL;
+		pImage = pCanvas->BeginPixels(&cArea);
+		bLent = pImage.IsNotNull();
+		if (bLent && ((cArea.GetLeft() != 0) || (cArea.GetTop() != 0) || (cArea.GetRight() != sSize.x) || (cArea.GetBottom() != sSize.y)))
+		{
+			pCanvas->EndPixels();
+			pImage = NULL;
+			bLent = false;
+		}
 	}
 	if (pImage.IsNull())
 	{
@@ -178,7 +191,12 @@ bool CCircuitCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	}
 	bResult = cPainter.BlitImage();
 	cPainter.Kill();
-	if (mpDestImage.IsNotNull())
+	pImage = NULL;
+	if (bLent)
+	{
+		pCanvas->EndPixels();
+	}
+	else if (mpDestImage.IsNotNull())
 	{
 		pCanvas->DrawImage(0, 0, mpDestImage);
 	}

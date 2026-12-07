@@ -60,7 +60,7 @@ protected:
 	Ptr<CSpriteMap>		mpSprites;
 	Ptr<CComponentSpriteCache>	mpSpriteCache;  //Components' shapes, rasterised once.
 	Ptr<CCircuitGrid>	mpGrid;  //The grid and background as tiles.
-	Ptr<CImage>			mpDestImage;
+	Ptr<CImage>			mpDestImage;  //What it paints when it can't paint into the canvas's own pixels, NULL while it can.
 	CCircuitViewport	mcViewport;
 	bool				mbGrid;
 	bool				mbPreviewOnly;  //Only ever draws its preview (a chooser's), not the circuit being edited.
