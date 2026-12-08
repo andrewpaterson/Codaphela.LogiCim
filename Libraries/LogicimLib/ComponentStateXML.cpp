@@ -27,6 +27,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/PortOutput.h"
 #include "MicroprocessorLib/Pins.h"
 #include "MicroprocessorLib/PowerSource.h"
+#include "MicroprocessorLib/PowerOutPort.h"
 #include "ComponentStateXML.h"
 
 

@@ -9,6 +9,7 @@
 #include "MicroprocessorLib/LongTime.h"
 #include "MicroprocessorLib/PowerSource.h"
 #include "MicroprocessorLib/ResetSupervisor.h"
+#include "MicroprocessorLib/PowerOutPort.h"
 #include "LogicimLib/CircuitFonts.h"
 #include "LogicimLib/CircuitViews.h"
 #include "LogicimLib/ViewPath.h"

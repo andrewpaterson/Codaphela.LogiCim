@@ -18,6 +18,7 @@ You should have received a copy of the GNU General Public License
 along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/GlobalMemoryAllocator.h"
 #ifdef LINUX_GNU
 #include <stdio.h>
 #include <string.h>

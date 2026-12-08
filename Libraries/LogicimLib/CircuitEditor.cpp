@@ -31,6 +31,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "MicroprocessorLib/CircuitSimulation.h"
 #include "MicroprocessorLib/PowerSource.h"
+#include "MicroprocessorLib/PowerOutPort.h"
 #include "CircuitPainter.h"
 #include "CircuitWiring.h"
 #include "CircuitFile.h"
