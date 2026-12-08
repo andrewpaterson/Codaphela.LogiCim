@@ -30,10 +30,15 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/MenuBar.h"
 #include "LogicimWindowTick.h"
 #include "LogicimApp.h"
+#include "BaseLib/ThreadRole.h"
+
+
+THREAD_NAME(LogicimJobs);	//The threads a KiCad import lays its circuits out on, gcLogicimJobs.
 
 
 //The threads a KiCad import lays its boards' circuits out on, one for each the hardware runs at once.  They touch no
 //object: a circuit being laid out is plain data of the import's own (KicadImporterLib's CKicadSchemBoardImporter).
+THREAD_ROLE(LogicimJobs);
 static CWorkerThreadJobs	gcLogicimJobs;
 
 
