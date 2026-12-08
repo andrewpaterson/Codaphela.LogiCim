@@ -86,8 +86,6 @@ void CLogicimWindowTick::SetSnapshot(const char* szFilename, int iTicks)
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowTick::Tick(Ptr<CWindow> pWindow, int64 iUpdateTimeInMillieconds, int64 iTotalTimeInMillieconds)
 {
-	ELogicimDialog	eDialog;
-
 	if (mpsData->pcContent)
 	{
 		mpsData->pcContent->Tick(iUpdateTimeInMillieconds);
@@ -107,13 +105,6 @@ void CLogicimWindowTick::Tick(Ptr<CWindow> pWindow, int64 iUpdateTimeInMilliecon
 			pWindow->RequestTick(0);
 		}
 		miSnapshotTicks--;
-	}
-
-	if ((mpsData->eDialog != LDG_None) && mpsData->pcContent)
-	{
-		eDialog = mpsData->eDialog;
-		mpsData->eDialog = LDG_None;
-		mpsData->pcContent->ShowDialog(eDialog);
 	}
 }
 

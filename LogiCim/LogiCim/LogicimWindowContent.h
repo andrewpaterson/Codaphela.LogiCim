@@ -206,7 +206,7 @@ protected:
 	Ptr<CProgressDialog>			mpImportDialog;  //While a KiCad schematic's circuits are laid out, if the window is shown.
 	CLogicimImportProgress			mcImportProgress;  //How the import is going, or the last one went.
 	CLogicimSettings				mcSettings;  //Where Load Project and Import KiCad Schematic open.
-	CChars							mszStartupImport;  //A KiCad schematic to import at the first tick (LOGICIM_IMPORT), empty for none.
+	CChars							mszStartupImport;  //A KiCad schematic to import once laid out (LOGICIM_IMPORT), empty for none.
 	CChars							mszChooserSelected;  //The component last chosen.
 	CLogicimNavigationHistory		mcHistory;
 	CLogicimGoTo					mcGoTo;  //What Go To finds.
@@ -242,6 +242,9 @@ public:
 	bool				CanUndo(void);
 	bool				CanRedo(void);
 	void				ShowDialog(ELogicimDialog eDialog);
+	void				PostDialog(ELogicimDialog eDialog);
+	void				ShowPendingDialog(void);
+	void				ImportAtStartup(void);
 	void				Tick(int64 iUpdateTimeInMilliseconds);
 	bool				ImportKicadSchematic(const char* szFilename, bool bCancel = false);
 	bool				SaveLayout(void);

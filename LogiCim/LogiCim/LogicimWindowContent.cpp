@@ -580,13 +580,13 @@ void CLogicimWindowContent::ShowZoom(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Shows the properties of the hovered or selected component on the next
-// tick, as the Properties action does.
+// Shows the properties of the hovered or selected component from a
+// posted call, as the Properties action does.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::EditProperties(void)
 {
-	mpsData->eDialog = LDG_Properties;
+	PostDialog(LDG_Properties);
 }
 
 
@@ -812,7 +812,7 @@ void CLogicimWindowContent::StepRedo(void) { Redo(true); }
 //////////////////////////////////////////////////////////////////////////
 //
 // The view, dialog and editing actions work, the rest are logged.  A
-// dialog (see SLogicimActionDesc) is shown by the window's next tick.
+// dialog (see SLogicimActionDesc) is shown from a posted call.
 // Logicim's add actions don't do anything yet; here those for a component
 // place one.
 //
@@ -826,7 +826,7 @@ void CLogicimWindowContent::DoAction(ELogicimAction eAction)
 	pcEditor = mpLogicimCircuit->GetEditor();
 	if (gasLogicimActions[eAction].eDialog != LDG_None)
 	{
-		mpsData->eDialog = gasLogicimActions[eAction].eDialog;
+		PostDialog(gasLogicimActions[eAction].eDialog);
 		return;
 	}
 	if (gasLogicimActions[eAction].szPlaced != NULL)
@@ -923,29 +923,13 @@ void CLogicimWindowContent::DoAction(ELogicimAction eAction)
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::Tick(int64 iUpdateTimeInMilliseconds)
 {
-	CChars			szImport;
-	SFloat64Vec2	sCentre;
-	SFloat64Bounds	sBox;
-	float64			fSize;
-
 	//A canvas fitted as it was first drawn (a new tab's) zoomed after its zoom was shown.
 	ShowZoom();
 
-	//Once the window is laid out, so the import is zoomed to fit the canvas.
+	//Once the window is laid out, so the import is zoomed to fit the canvas: posted, as its progress is a dialog.
 	if (!mszStartupImport.Empty())
 	{
-		szImport.Init(mszStartupImport.Text());
-		mszStartupImport.Set("");
-		ImportKicadSchematic(szImport.Text());
-		szImport.Kill();
-
-		//LOGICIM_VIEW="x,y,size" shows the square of grid units about x, y instead, for scripted checks.
-		if ((getenv("LOGICIM_VIEW") != NULL) && (sscanf(getenv("LOGICIM_VIEW"), "%lf,%lf,%lf", &sCentre.x, &sCentre.y, &fSize) == 3))
-		{
-			sBox.Init(SFloat64Vec2(sCentre.x - fSize / 2, sCentre.y - fSize / 2), SFloat64Vec2(sCentre.x + fSize / 2, sCentre.y + fSize / 2));
-			mpCircuit->GetCircuitDraw()->ZoomToFit(&sBox);
-			ShowZoom();
-		}
+		mpWindow->Post(this, &CLogicimWindowContent::ImportAtStartup);
 	}
 	if (mbRunning)
 	{

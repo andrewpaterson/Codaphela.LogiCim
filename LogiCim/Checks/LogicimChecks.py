@@ -163,6 +163,9 @@ def Check(szExecutable, szName, szSteps, aszExpected, aszForbidden, asExtraEnv=N
 			aszProblems.append('no line (in order) matching: ' + szExpected)
 			break
 		iLine += 1
+	#A dialog shown from input or a tick, rather than from a posted call, is logged by CWindow::ShowModal: every check
+	#fails on one.
+	aszForbidden = aszForbidden + [r'was shown from input to \[', r'was shown from a tick of \[']
 	if os.environ.get('LOGICIM_VERIFY_REDRAW'):
 		#Every partial paint is checked against drawing all of the window; one that differed is logged.
 		aszForbidden = aszForbidden + [r'A partial paint of']

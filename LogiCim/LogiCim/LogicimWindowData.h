@@ -47,7 +47,7 @@ class CLogicimWindowContent;
 struct SLogicimWindowData
 {
 	CLogicimWindowContent*	pcContent;
-	ELogicimDialog			eDialog;  //The dialog to show next tick.
+	ELogicimDialog			eDialog;  //The dialog to show, by a posted call (CLogicimWindowContent::ShowPendingDialog).
 };
 
 

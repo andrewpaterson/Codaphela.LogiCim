@@ -119,7 +119,7 @@ of the user's files unless their variables name them.
 | Variable | Does |
 |---|---|
 | `#!text LOGICIM_CHECK` | The check steps, comma separated. |
-| `#!text LOGICIM_IMPORT` | A KiCad schematic imported at the first tick, zoomed to fit. |
+| `#!text LOGICIM_IMPORT` | A KiCad schematic imported once the window is laid out, zoomed to fit. |
 | `#!text LOGICIM_VIEW` | `#!text x,y,size`: after the import, show that square of grid units instead. |
 | `#!text LOGICIM_SNAPSHOT`, `#!text LOGICIM_SNAPSHOT_TICKS` | Save the window as a PNG after that many ticks (60) and close. |
 | `#!text LOGICIM_VERIFY_REDRAW` | Check each partial paint against drawing the whole window. |

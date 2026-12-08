@@ -63,6 +63,68 @@ static SFileChooserType gasKicadFileTypes[] =
 
 //////////////////////////////////////////////////////////////////////////
 //
+// eDialog is shown from a call posted to the window: not from the key
+// or click that asked for it, nor from a tick (CWindow::ShowModal).
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::PostDialog(ELogicimDialog eDialog)
+{
+	mpsData->eDialog = eDialog;
+	mpWindow->Post(this, &CLogicimWindowContent::ShowPendingDialog);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::ShowPendingDialog(void)
+{
+	ELogicimDialog	eDialog;
+
+	eDialog = mpsData->eDialog;
+	mpsData->eDialog = LDG_None;
+	if (eDialog != LDG_None)
+	{
+		ShowDialog(eDialog);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// LOGICIM_IMPORT's schematic imported and zoomed to fit, once the window
+// is laid out; LOGICIM_VIEW="x,y,size" shows the square of grid units
+// about x, y instead, for scripted checks.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::ImportAtStartup(void)
+{
+	CChars			szImport;
+	SFloat64Vec2	sCentre;
+	SFloat64Bounds	sBox;
+	float64			fSize;
+
+	if (mszStartupImport.Empty())
+	{
+		return;
+	}
+	szImport.Init(mszStartupImport.Text());
+	mszStartupImport.Set("");
+	ImportKicadSchematic(szImport.Text());
+	szImport.Kill();
+
+	if ((getenv("LOGICIM_VIEW") != NULL) && (sscanf(getenv("LOGICIM_VIEW"), "%lf,%lf,%lf", &sCentre.x, &sCentre.y, &fSize) == 3))
+	{
+		sBox.Init(SFloat64Vec2(sCentre.x - fSize / 2, sCentre.y - fSize / 2), SFloat64Vec2(sCentre.x + fSize / 2, sCentre.y + fSize / 2));
+		mpCircuit->GetCircuitDraw()->ZoomToFit(&sBox);
+		ShowZoom();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::ShowDialog(ELogicimDialog eDialog)
