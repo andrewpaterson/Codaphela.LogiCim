@@ -1,0 +1,58 @@
+Import speed: large boards
+==========================
+
+A note, not a plan (2026-12-08): what was found when the Processor Board's import was profiled, kept for when large
+imports matter.  Nothing is changed by it.
+
+
+What was seen
+-------------
+
+LogiCim with LOGICIM_IMPORT set to HCP65's Kicad/Computer/Processor/Processor Board/Processor Board.kicad_sch (Release
+x64, the RTX 2080 SUPER machine) was still importing after two minutes, a whole core busy; Mainboard Small imports in
+about a second.  Processor Board: 86 symbols, 949 wires.  Mainboard Small: 134 symbols, 177 wires.  Five times the wires,
+over a hundred times the time.  It isn't stuck: the layout is a job on a worker thread, behind a progress dialog that
+can be cancelled.
+
+
+Where the time goes
+-------------------
+
+VTune, software sampling, the first 60 s of the import:
+
+  KicadSchemBoardLayOutJob
+   CKicadSchemLogicimConverter::LayOut
+    CKicadSchemLogicimConverter::PlaceAndRoute                      91 s of CPU (all of it)
+     CKicadSchemLogicimConverter::PlaceAndRouteAt (spread 1.5)       60 s
+      CKicadSchemLogicimWiring::Route
+       CTraceAutoConnector::Connect                                  60 s
+        CTraceAutoConnector::RipAndReroute                           33 s
+        CTraceAutoConnector::Route                                   27 s
+     CKicadSchemLogicimConverter::PlaceAndRouteAt (spread 1.0)       31 s and still going
+
+  Inside the router (self time): PopHeap 10.9 s, ExpandRoute 10.2, GetStepCost 7.9, CanPass 5.6 (three copies 8.7),
+  PushHeap 4.0, Route 3.3, GetHeuristic 2.3 (two copies 3.7), SetVisited 2.1, IsGoal 1.6.  Placement (SeparateItems) is
+  nothing.
+
+PlaceAndRoute looks for the closest spread that routes no worse than the widest: a route at 1.5
+(KICAD_SCHEM_LOGICIM_SPREAD_MAXIMUM), one at 1.0, then three halvings between (KICAD_SCHEM_LOGICIM_SPREAD_HALVINGS), and
+one more if the last didn't route: up to six whole routes of the board.  At 30 to 60 s each the import is three to six
+minutes.
+
+The router has no obvious blunder: the visited set is stamped (mpiStamps against miStamp), not cleared per search, and
+the open set is a binary heap.  The board is big, and routed up to six times.
+
+
+Ways in, when it matters
+------------------------
+
+1. The heap's memory: PopHeap takes the last node off masHeap with RemoveTail, and CArrayBlock gives memory back as it
+   shrinks, so a heap that keeps shrinking and growing reallocates again and again.  Keep its memory for the whole
+   Connect.  Unmeasured: it may be much of PopHeap's 10.9 s, or little.
+2. Fewer spreads: stop the search at the first spread that routes as well as 1.5, or start it nearer where boards
+   usually settle, or route the halvings on a coarse grid first.
+3. Each spread from the last: start a spread's route from the routes of the one before, ripping only what no longer
+   fits, rather than from nothing.
+
+Proof for any of them: the Processor Board's import timed before and after, and the expected circuits unchanged
+(TestKicadImporterLib, TestLogicimLib, the boards' regenerated circuits).

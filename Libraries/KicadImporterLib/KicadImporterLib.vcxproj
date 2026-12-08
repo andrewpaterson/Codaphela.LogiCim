@@ -103,6 +103,7 @@
     <_ProjectFileVersion>10.0.30319.1</_ProjectFileVersion>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="ImportSpeed.txt" />
     <None Include="PullsPlan.txt" />
     <None Include="ResistorsPlan.txt" />
   </ItemGroup>
