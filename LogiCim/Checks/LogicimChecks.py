@@ -146,7 +146,8 @@ def Run(szExecutable, szSteps, asExtraEnv=None):
 		asEnv.update(asExtraEnv)
 	cResult = subprocess.run([szExecutable], cwd=LOGICIM_DIR, env=asEnv, capture_output=True, timeout=120)
 	szOut = cResult.stdout.decode('latin-1') + cResult.stderr.decode('latin-1')
-	return cResult.returncode, szOut.split('\n')
+	#On Windows the lines end CR LF (twice CR from text mode): the patterns end at $.
+	return cResult.returncode, szOut.replace('\r', '').split('\n')
 
 
 def Check(szExecutable, szName, szSteps, aszExpected, aszForbidden, asExtraEnv=None):
