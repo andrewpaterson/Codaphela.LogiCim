@@ -1,3 +1,5 @@
+Status: finished 2026-11-27 — parts 1 and 2 (steps 1-13) built; questions 1-6 decided
+
 Resistors and RC filters in KiCad imports
 ==========================================
 

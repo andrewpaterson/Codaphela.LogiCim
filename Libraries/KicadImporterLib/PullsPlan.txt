@@ -1,3 +1,5 @@
+Status: finished 2026-11-27 — steps 1-8 built; not done: step 8's Processor Board empty-socket test (its schematic isn't in the test data)
+
 Pull-ups and pull-downs in KiCad imports
 =========================================
 

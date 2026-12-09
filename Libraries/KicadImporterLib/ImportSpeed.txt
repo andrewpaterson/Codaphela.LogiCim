@@ -1,3 +1,5 @@
+Status: reference 2026-12-08 — where the Processor Board's slow import goes (the router, up to six spreads); ways in 1-3 unbuilt until it matters
+
 Import speed: large boards
 ==========================
 
