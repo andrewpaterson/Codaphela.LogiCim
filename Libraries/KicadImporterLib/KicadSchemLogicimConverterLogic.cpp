@@ -40,6 +40,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "KicadSchemBoards.h"
 #include "KicadSchemLogicimConverterInternal.h"
 #include "KicadSchemLogicPins.h"
+#include "KicadSchemSupplyNames.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -19,7 +19,6 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
-#include "SupportLib/ColourARGB32.h"
 #include "SupportLib/PNGWriter.h"
 #include "WindowLib/Window.h"
 #include "LogicimWindowContent.h"

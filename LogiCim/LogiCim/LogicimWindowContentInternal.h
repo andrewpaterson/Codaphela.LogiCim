@@ -23,7 +23,6 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include "BaseLib/Logger.h"
-#include "BaseLib/FileUtil.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
@@ -38,11 +37,14 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/ClearCanvasDraw.h"
 #include "WindowLib/FillContainer.h"
 #include "WindowLib/RoundedBoxCanvasDraw.h"
-#include "LogicimComponentChooser.h"
 #include "WindowLib/FileChooser.h"
 #include "LogicimLib/ComponentProperties.h"
 #include "MicroprocessorLib/LongTime.h"
+#include "LogicimComponentChooser.h"
 #include "LogicimWindowContent.h"
+
+
+class CChars;
 
 
 #define LOGICIM_ROW_HEIGHT		24

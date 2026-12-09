@@ -20,28 +20,12 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include "BaseLib/ConstructorCall.h"
-#include "BaseLib/PointerFunctions.h"
 #include "BaseLib/Logger.h"
-#include "BaseLib/XMLFile.h"
-#include "BaseLib/XMLWriter.h"
-#include "BaseLib/Markup.h"
-#include "BaseLib/LogString.h"
-#include "BaseLib/ArrayElementNotFound.h"
-#include "StandardLib/Objects.h"
 #include "MicroprocessorLib/CircuitSimulation.h"
-#include "CircuitPainter.h"
 #include "CircuitWiring.h"
 #include "CircuitFile.h"
-#include "SimulationStateXML.h"
-#include "ComponentPlacement.h"
-#include "ComponentViewFactory.h"
-#include "MoveComponentsEdit.h"
-#include "SelectionEdit.h"
-#include "WirePullEdit.h"
-#include "TraceAutoConnector.h"
 #include "SubcircuitInstanceView.h"
 #include "CircuitEditor.h"
-#include "CircuitEditorInternal.h"
 
 
 //////////////////////////////////////////////////////////////////////////

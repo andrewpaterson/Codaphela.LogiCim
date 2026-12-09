@@ -23,15 +23,18 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayChar.h"
-#include "BaseLib/ArrayChars.h"
-#include "BaseLib/UnionFind.h"
 #include "StandardLib/Pointer.h"
 #include "MicroprocessorLib/CircuitSimulation.h"
-#include "MicroprocessorLib/FamilyVoltageConfigurationStore.h"
-#include "MicroprocessorLib/PowerSource.h"
 #include "LogicimLib/ViewPath.h"
-#include "LogicimLib/ValueView.h"
 #include "KicadSchemLogicimConverter.h"
+
+
+class CChars;
+class CFamilyVoltageConfigurationStore;
+class CPowerSource;
+class CCircuitFonts;
+class CPinView;
+class CPortView;
 
 
 //Grid units between the components of a decoded circuit, so no two components' ports are in the same place.

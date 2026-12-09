@@ -20,17 +20,20 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 ** ------------------------------------------------------------------------ **/
 #ifndef __KICAD_SCHEM_BOARDS_H__
 #define __KICAD_SCHEM_BOARDS_H__
-#include "KicadSchemImportProgress.h"
 #include "BaseLib/Chars.h"
-#include "BaseLib/ArrayChars.h"
-#include "BaseLib/Jobs.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "BaseLib/MapStringTemplate.h"
-#include "LogicimLib/CircuitViews.h"
-#include "LogicimLib/CircuitFonts.h"
 #include "LogicimLib/ValueView.h"
-#include "KicadLib/KicadPathVariables.h"
+#include "KicadSchemImportProgress.h"
 #include "KicadSchemLogicimCounts.h"
+
+
+class CJobs;
+class CCircuitView;
+class CCircuitViews;
+class CCircuitFonts;
+class CKicadPathVariables;
+class CFamilyVoltageConfigurationStore;
 
 
 //The property of a board's symbol that names the board's own schematic, as

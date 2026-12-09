@@ -26,6 +26,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ObjectWriter.h"
 #include "LogicimLib/CircuitFile.h"
 #include "BaseLib/ConstructorCall.h"
+#include "KicadLib/KicadPathVariables.h"
 #include "KicadImporterLib/KicadSchemBoards.h"
 #include "LogicimCircuit.h"
 

@@ -19,12 +19,12 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
-#include "BaseLib/StringHelper.h"
 #include "MicroprocessorLib/Voltage.h"
 #include "MicroprocessorLib/FamilyVoltageConfigurationStore.h"
 #include "MicroprocessorLib/RCFilterPins.h"
 #include "MicroprocessorLib/Pull.h"
 #include "LogicimLib/TunnelView.h"
+#include "LogicimLib/PullView.h"
 #include "KicadSchemSupplyNames.h"
 #include "KicadSchemLogicPins.h"
 #include "KicadSchemLogicimConverter.h"

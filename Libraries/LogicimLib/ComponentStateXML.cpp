@@ -21,7 +21,6 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
 #include "MicroprocessorLib/IntegratedCircuit.h"
-#include "MicroprocessorLib/IntegratedCircuitEvent.h"
 #include "MicroprocessorLib/LogicPort.h"
 #include "MicroprocessorLib/PortEvent.h"
 #include "MicroprocessorLib/PortOutput.h"

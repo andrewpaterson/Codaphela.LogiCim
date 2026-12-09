@@ -21,7 +21,6 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __COMPONENT_SPRITE_CACHE_H__
 #define __COMPONENT_SPRITE_CACHE_H__
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/FNVHash.h"
 #include "BaseLib/HashMapTemplate.h"
 #include "BaseLib/HashText.h"
 #include "StandardLib/Array.h"

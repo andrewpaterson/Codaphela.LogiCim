@@ -22,12 +22,13 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __COMPONENT_SHAPES_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Float64Vec2.h"
-#include "BaseLib/Int32Vec2.h"
-#include "Bounds.h"
 #include "BaseLib/ArrayChars.h"
+#include "Bounds.h"
 #include "CircuitFonts.h"
-#include "CircuitPainter.h"
 #include "ComponentSpriteCache.h"
+
+
+class CCircuitPainter;
 
 
 #define SHAPE_LINE_WIDTH		2.0

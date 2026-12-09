@@ -6,6 +6,7 @@
 #include "LogicimLib/CircuitFonts.h"
 #include "KicadImporterLib/KicadSchemLogicimDecode.h"
 #include "TestLib/Assert.h"
+#include "MicroprocessorLib/FamilyVoltageConfigurationStore.h"
 
 
 #define KICAD_SCHEM_DECODE_FONTS			"Input" _FS_ "Fonts"

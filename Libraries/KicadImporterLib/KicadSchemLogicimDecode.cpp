@@ -28,6 +28,8 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "MicroprocessorLib/PowerOutPort.h"
 #include "MicroprocessorLib/Trace.h"
 #include "MicroprocessorLib/Voltage.h"
+#include "MicroprocessorLib/FamilyVoltageConfigurationStore.h"
+#include "MicroprocessorLib/PowerSource.h"
 #include "LogicimLib/TunnelView.h"
 #include "LogicimLib/CircuitFonts.h"
 #include "KicadSchemSupplyNames.h"

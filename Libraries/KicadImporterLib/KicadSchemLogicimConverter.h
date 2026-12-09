@@ -20,16 +20,13 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 ** ------------------------------------------------------------------------ **/
 #ifndef __KICAD_SCHEM_LOGICIM_CONVERTER_H__
 #define __KICAD_SCHEM_LOGICIM_CONVERTER_H__
-#include "KicadSchemImportProgress.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayChars.h"
 #include "LogicimLib/CircuitViews.h"
-#include "LogicimLib/CircuitFonts.h"
 #include "LogicimLib/RCFilterView.h"
-#include "LogicimLib/PullView.h"
 #include "KicadLib/KicadSchemNetlist.h"
+#include "KicadSchemImportProgress.h"
 #include "KicadSchemLogicFunction.h"
-#include "KicadSchemLogicPins.h"
 #include "KicadSchemLogicimModel.h"
 #include "KicadSchemLogicimCounts.h"
 #include "KicadSchemPassives.h"
@@ -38,6 +35,9 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "KicadSchemLogicimPlacer.h"
 
 
+class CCircuitFonts;
+struct SKicadSchemLogicPins;
+class CFamilyVoltageConfigurationStore;
 class CKicadSchemBoard;
 class CKicadSchemBoardConnector;
 class CKicadSchemBoardSource;

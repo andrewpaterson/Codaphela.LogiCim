@@ -14,6 +14,7 @@
 #include "LogicimLib/TunnelView.h"
 #include "LogicimLib/SubcircuitInstanceView.h"
 #include "KicadLib/KicadSchemSubnetGraph.h"
+#include "KicadLib/KicadPathVariables.h"
 #include "KicadImporterLib/KicadSchemLogicimConverter.h"
 #include "KicadImporterLib/KicadSchemBoards.h"
 #include "KicadImporterLib/KicadSchemSupplyNames.h"

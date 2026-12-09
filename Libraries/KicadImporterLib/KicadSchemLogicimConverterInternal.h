@@ -21,26 +21,11 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #ifndef __KICAD_SCHEM_LOGICIM_CONVERTER_INTERNAL_H__
 #define __KICAD_SCHEM_LOGICIM_CONVERTER_INTERNAL_H__
 #include <math.h>
-#include "BaseLib/ConstructorCall.h"
-#include "BaseLib/StringHelper.h"
-#include "BaseLib/Logger.h"
-#include "BaseLib/PointerFunctions.h"
 #include "LogicimLib/AndGateView.h"
-#include "LogicimLib/OrGateView.h"
-#include "LogicimLib/BufferView.h"
-#include "LogicimLib/Logic74View.h"
-#include "LogicimLib/FlipFlopView.h"
-#include "LogicimLib/PowerSourceView.h"
-#include "LogicimLib/TunnelView.h"
-#include "LogicimLib/CircuitTextMarkupParser.h"
-#include "LogicimLib/SplitterView.h"
-#include "LogicimLib/ValueView.h"
-#include "LogicimLib/SubcircuitInstanceView.h"
-#include "LogicimLib/TraceAutoConnector.h"
-#include "LogicimLib/ComponentShapes.h"
-#include "KicadSchemLogicimConverter.h"
-#include "KicadSchemBoards.h"
-#include "KicadSchemSupplyNames.h"
+
+
+class CKicadSchemSymbol;
+class CKicadSchemLibSymbol;
 
 
 //The helpers the files of KicadSchemLogicimConverter share.
