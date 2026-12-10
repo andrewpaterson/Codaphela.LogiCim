@@ -13,16 +13,16 @@ bar.  It holds a [`CLogicimCircuit`], which is the editor ([`CCircuitEditor`]) a
 The dock's panes are the HCP65 IDE's ([Docking](../libraries/windowlib/docking.md)): the circuit is the one
 document, which can't be closed, with Subcircuits on its left and Simulation below it, each movable, floatable,
 auto hidden or hidden.  Window, Reset Window Layout puts them back.  The status bar shows the circuit edited, the
-simulation and the path into it on the left, what undo has to say, and the pointer's grid position and the zoom on
+simulation and the path into it on the left; what undo has to say; and the pointer's grid position and the zoom on
 the right.
 
 [`CCircuitCanvas`] passes the pointer, buttons and keys to the editor in grid space, zooms with the wheel and pans
 with button three; [`CCircuitCanvasDraw`] draws the background, grid and circuit through the geometry map.  The
-canvas is drawn whole every paint ([`CCanvas::SetDrawnEveryPaint`]): its draw reads the circuit, which edits, the
-simulation and the view change without telling it.  The rest of the window draws only what changed
-([Drawing and Speed](../libraries/windowlib/drawing.md)).  The windows are drawn with Vulkan and presented through
-a swapchain ([Backends](../libraries/windowlib/backends.md)), or with GDI (X11 on Linux) if there's no device that
-can, or with `#!text LogiCim -gdi`.
+canvas is drawn whole every paint ([`CCanvas::SetDrawnEveryPaint`]): its draw reads the circuit, and what it draws
+is changed by edits, the simulation and the view without the canvas being told.  The rest of the window draws only
+what changed ([Drawing and Speed](../libraries/windowlib/drawing.md)).  The windows are drawn with Vulkan and
+presented through a swapchain ([Backends](../libraries/windowlib/backends.md)), or with GDI (X11 on Linux) if there's
+no device that can, or with `#!text LogiCim -gdi`.
 
 The dialogs (a component's properties, a new subcircuit, choosing a component, Go To, the file choosers, Settings)
 are native windows shown modally ([Components](../libraries/windowlib/components.md)).  They are shown from the
@@ -52,8 +52,8 @@ projects and imports power up Random.
 
 ## Projects
 
-LogiCim starts with an empty circuit, Main, simulated on its top path.  New Project, Load Project, Import KiCad
-Schematic and File, Recent Projects replace it; Save Project writes it as a circuits file (`#!text *.xml`).  Each
+LogiCim starts with an empty circuit, Main, simulated on its top path.  New Project; Load Project; Import KiCad
+Schematic; and File, Recent Projects replace it; Save Project writes it as a circuits file (`#!text *.xml`).  Each
 project's start is kept in the editor's undo stack, so undo goes back past a load or an import to the project
 before it, with its file.  A project with changes asks Save, Don't Save or Cancel before it's closed, and before
 LogiCim exits.

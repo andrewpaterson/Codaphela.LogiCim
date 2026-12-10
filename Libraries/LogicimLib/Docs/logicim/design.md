@@ -21,9 +21,9 @@ are MicroprocessorLib's ([Logic Simulation](../libraries/microprocessorlib/logic
 | [`CDTypeFlipFlopView`], [`CCounterView`], [`CClockView`], [`CConstantView`], [`CProbeView`], [`COscilloscopeView`] | Logicim's chips and instruments |
 | [`CW65C816View`], [`C65C64View`] | the processors, with their registers and flags shown live |
 | [`CPositivePowerView`], [`CGroundView`], [`CPinView`] | supplies (on at start or not, a rise time), and a subcircuit's pins |
-| [`CRegulatorView`] | a voltage regulator: a three pin box, an upside down tombstone, its IN, OUT and GND wired like any chip's pins, its voltage, dropout and part |
+| [`CRegulatorView`] | a voltage regulator: a three pin box, an upside down tombstone; its IN, OUT and GND wired like any chip's pins; its voltage, dropout and part |
 | [`CResetSupervisorView`] | a power-on reset supervisor, a DS1813: its RST, its trip voltage and reset time |
-| [`CPullView`] | a pull-up or pull-down: a resistor to a supply bar or a ground symbol, on a rail or with a supply of its own, its net's capacitance carried for its release curve; a trace only pulls hold is drawn fainter |
+| [`CPullView`] | a pull-up or pull-down: a resistor to a supply bar or a ground symbol, on a rail or with a supply of its own, its net's capacitance carried for its release curve; a trace that only pulls hold is drawn fainter |
 | [`CRCFilterView`], [`CAnalogComparatorView`] | an RC element (a resistor into a capacitor to ground, a diode across the resistor if it has one, its time constant shown; no power) and an analog comparator, a MAX9010 |
 | [`CSplitterView`], [`CTunnelView`], [`CLabelView`] | wiring that makes no component, and text |
 | [`CSubcircuitInstanceView`] | an instance of another circuit of the project |
@@ -64,7 +64,7 @@ instance's index and name (`#!text 1:U2/1:U3`), so it still finds its instance a
 
 [`CCircuitView::CreateSimulation`] makes each view's component for the path, and those of the subcircuits through
 their instances, starts the simulation, and only then connects the ports, live.  Connecting before the start lost a
-supply wired to a gate's input: gates act only on transitions.  Without starting it wires them for a saved
+supply wired to a gate's input: gates act only on transitions.  Without starting, it wires them for a saved
 simulation to be loaded into.
 
 [`CCircuitWiring`] finds the nets, Logicim's `#!text WireListFinder`, in two steps over every level of the path.
@@ -134,7 +134,7 @@ at Zero ([`CCircuitViews::SetPowerUp`]); the editor gives them to each simulatio
 A running simulation is saved beside the circuit ([`LogicimLib/SimulationStateXML.h`]): the timeline's times, then
 for each component the state of the component its view made, then the same for each instance's path.  The view
 picks the helper ([`CComponentView::GetComponentStateXML`]): [`CIntegratedCircuitStateXML`] saves a chip's pending
-events and each port's output and events, [`CPowerSourceStateXML`] a supply's switch when it isn't simply on, and
+events and each port's output and events; [`CPowerSourceStateXML`] a supply's switch when it isn't simply on; and
 [`CPassiveStateXML`] nothing.  What a chip remembers it saves itself
 ([`CIntegratedCircuit::SaveXML`], in an element [`CIntegratedCircuit::GetStateXMLName`] names), the processors
 their whole core.  Events ([`LogicimLib/EventXML.h`]) are saved with their time and ID, and loaded in time then ID
@@ -179,8 +179,8 @@ each change and each undo or redo.
 
 KicadImporterLib makes LogiCim circuits from KiCad schematics read by CommonLibraries' KicadLib.
 [`CKicadSchemLogicimConverter`] makes one sheet's circuit: a real 74 series part becomes a 74 series package or units
-as KiCad draws it, any other 74 series gate or flip flop generic ones, a power symbol a supply, a board's edge
-connector the circuit's pins, and any other symbol an instance of an empty placeholder circuit with its pins, to be
+as KiCad draws it; any other 74 series gate or flip flop, generic ones; a power symbol, a supply; a board's edge
+connector, the circuit's pins; and any other symbol, an instance of an empty placeholder circuit with its pins, to be
 filled in later.  Power flags, test points and the like are left out, and resistors and capacitors aren't drawn.  A
 resistor between two nets that aren't supplies (a series termination, a network's element) joins them into one net
 ([`CKicadSchemLogicimConverter::JoinSeriesResistors`]): its labels' tunnels and one at each of the resistor's pins
@@ -191,9 +191,9 @@ capacitance (PropagationTimes.csv's CI) plus 3pF of wiring and 10pF a connector 
 the driven side to the other, where the resistor is ([`CKicadSchemLogicimConverter::AddRCFilters`]).  Resistors in
 parallel between the same nets are one RC, and a diode across it (anode to cathode, [`GetKicadSchemDiodeElements`])
 charges its capacitor quickly that way, through 25 ohms.  A value that can't be read joins, warned.  A resistor from a
-supply to a net logic is on (a part, a board drawn on the sheet, a connector pin; not a placeholder) is a pull, on the
-supply's rail if it is one, carrying its net's capacitance, all of what series resistors joined it to
-([`CKicadSchemLogicimConverter::AddPulls`]); to a net only an LED or a placeholder is on it's left out, and an
+supply to a net that logic is on (a part, a board drawn on the sheet, a connector pin; not a placeholder) is a pull,
+on the supply's rail if it is one, carrying its net's capacitance, all of what series resistors joined it to
+([`CKicadSchemLogicimConverter::AddPulls`]); to a net that only an LED or a placeholder is on, it's left out, and an
 unreadable value is 10k, warned.  A bussed network (a 4609X, a 4816P-1) is an element from each pin to its common pin,
 which joins no signals; a network numbered only (a CA0612 capacitor array) pairs its pins across the package.
 [`GetKicadSchemResistance`] and [`GetKicadSchemCapacitance`] read every value HCP65/Kicad writes, resistor networks'
@@ -208,7 +208,7 @@ over 1ms as the simulation starts.  A subnet joined to the rest of its net by la
 each label.  A net a label names as a supply gets one supply, as a power symbol would give it, beside the first such
 label on a part of it that's drawn and wired to that part; its labels' tunnels take it to the rest
 ([`CKicadSchemLogicimConverter::AddSupplyLabels`]).  A supply label is one whose whole text is GND,
-`#!text GND_{OUT1}` and the like (0V), a voltage (`#!text 3.3V`, `#!text 18V`, `#!text 1.25V`) or VCC, VCCIO or VCCINT
+`#!text GND_{OUT1}` and the like (0V); a voltage (`#!text 3.3V`, `#!text 18V`, `#!text 1.25V`); or VCC, VCCIO or VCCINT
 (5V) ([`IsKicadSchemSupplyLabel`]).  A negative voltage (the Audio DAC's `#!text -5V`) stays an ordinary net: LogiCim's
 supplies are grounds and positive supplies.  The pieces are [`CKicadSchemLogicimModel`] (the items, terminals and
 connections), [`CKicadSchemLogicimBuses`], [`CKicadSchemLogicimPlacer`] (spread out from KiCad's places, lined up,
