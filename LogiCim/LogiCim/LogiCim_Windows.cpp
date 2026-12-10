@@ -23,6 +23,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/LeakDetector.h"
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/Objects.h"
 #include "WinGdiLib/WinGDIWindowFactory.h"
 #include "WinInputLib/WinInput.h"
