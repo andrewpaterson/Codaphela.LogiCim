@@ -308,7 +308,7 @@ void CCircuitGrid::Build(CCircuitViewport* pcViewport, Ptr<CImage> pViewport, in
 	int32				iColumn;
 	int32				iLeft;
 
-	mpTile = OMalloc<CImage>((uint32)iTileWidth, (uint32)iTileHeight, pViewport);
+	OMallocHeld<CImage>(mpTile, (uint32)iTileWidth, (uint32)iTileHeight, pViewport);
 	maCels.RemoveAll();
 	maiCelHeights.ReInit();
 

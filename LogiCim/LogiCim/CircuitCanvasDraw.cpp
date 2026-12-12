@@ -37,10 +37,10 @@ void CCircuitCanvasDraw::Init(CLogicimCircuit* pcCircuit)
 	CCanvasDraw::Init();
 	mpcCircuit = pcCircuit;
 	mpcPreview = NULL;
-	mpMap = OMalloc<CGeometryMap>();
-	mpSprites = OMalloc<CSpriteMap>();
-	mpSpriteCache = OMalloc<CComponentSpriteCache>();
-	mpGrid = OMalloc<CCircuitGrid>();
+	OMallocHeld<CGeometryMap>(mpMap);
+	OMallocHeld<CSpriteMap>(mpSprites);
+	OMallocHeld<CComponentSpriteCache>(mpSpriteCache);
+	OMallocHeld<CCircuitGrid>(mpGrid);
 	mpDestImage = NULL;
 	mcViewport.Init(0, 0);
 	mbGrid = true;
@@ -135,7 +135,7 @@ bool CCircuitCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 		if (mpDestImage.IsNull() || (mpDestImage->GetWidth() != (uint32)sSize.x) || (mpDestImage->GetHeight() != (uint32)sSize.y) ||
 			(mpDestImage->GetColourFormat() != pCanvas->GetColourFormat()) || (mpDestImage->GetAlphaBits() != pCanvas->GetAlphaBits()))
 		{
-			mpDestImage = OMalloc<CImage>(sSize.x, sSize.y, pCanvas->GetColourFormat(), pCanvas->GetColourOrder(), pCanvas->GetColourBits(), pCanvas->GetAlphaBits());
+			OMallocHeld<CImage>(mpDestImage, sSize.x, sSize.y, pCanvas->GetColourFormat(), pCanvas->GetColourOrder(), pCanvas->GetColourBits(), pCanvas->GetAlphaBits());
 		}
 		pImage = mpDestImage;
 	}

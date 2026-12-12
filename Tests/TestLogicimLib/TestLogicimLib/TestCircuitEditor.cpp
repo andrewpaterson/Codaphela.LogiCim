@@ -71,8 +71,7 @@ struct SEditorTest
 		{
 			pFonts = LoadTestCircuitFonts();
 		}
-		pEditor = OMalloc<CCircuitEditor>(&cFamilies, pFonts);
-		ORoot()->Add(pEditor);
+		pEditor = OMallocHeldByRoot<CCircuitEditor>(&cFamilies, pFonts);
 	}
 
 	//Rooted objects leave the root changed; it isn't checked.
@@ -1275,8 +1274,7 @@ void TestCircuitEditorSaveLoad(void)
 	cFileUtil.MakeDir("Output");
 	AssertTrue(sSaved.pEditor->Save("Output" _FS_ "Editor.xml"));
 
-	pLoaded = OMalloc<CCircuitEditor>(&sSaved.cFamilies, Ptr<CCircuitFonts>());
-	ORoot()->Add(pLoaded);
+	pLoaded = OMallocHeldByRoot<CCircuitEditor>(&sSaved.cFamilies, Ptr<CCircuitFonts>());
 	AssertTrue(pLoaded->Load("Output" _FS_ "Editor.xml"));
 	AssertString("Main", pLoaded->GetCircuit()->GetTypeName());
 	AssertSize(2, pLoaded->GetCircuits()->NumCircuits());
@@ -3484,8 +3482,7 @@ void TestCircuitEditorUndoLoad(void)
 	cFileUtil.MakeDir("Output");
 	AssertTrue(pcEditor->Save("Output" _FS_ "Undo.xml"));
 
-	pLoaded = OMalloc<CCircuitEditor>(&sTest.cFamilies, Ptr<CCircuitFonts>());
-	ORoot()->Add(pLoaded);
+	pLoaded = OMallocHeldByRoot<CCircuitEditor>(&sTest.cFamilies, Ptr<CCircuitFonts>());
 	AssertTrue(pLoaded->Load("Output" _FS_ "Undo.xml"));
 	AssertSize(1, pLoaded->GetUndoStack()->NumSnapshots());
 	AssertFalse(pLoaded->CanUndo(true));

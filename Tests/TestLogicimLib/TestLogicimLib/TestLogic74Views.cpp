@@ -289,8 +289,7 @@ void TestLogic74ViewsSimulation(void)
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	pcFamily = cFamilies.Get("LVC");
 	fVcc = pcFamily->GetDefaultVoltageConfiguration(DEFAULT_LOGIC_LEVEL)->GetVcc();
-	pSimulation = OMalloc<CCircuitSimulation>("Logic 74 Parts");
-	ORoot()->Add(pSimulation);
+	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Logic 74 Parts");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);

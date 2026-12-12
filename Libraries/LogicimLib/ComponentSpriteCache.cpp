@@ -97,7 +97,7 @@ void CComponentSpritePage::Reset(int32 iWidth, int32 iHeight, uint32 uiGeneratio
 	maCels.RemoveAll();
 	if (mpImage.IsNull() || (mpImage->GetWidth() != (uint32)iWidth) || (mpImage->GetHeight() != (uint32)iHeight))
 	{
-		mpImage = OMalloc<CImage>(iWidth, iHeight, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
+		OMallocHeld<CImage>(mpImage, iWidth, iHeight, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
 	}
 	memset(mpImage->GetData(), 0, (size_t)GetBytes());
 	miShelfX = 0;
@@ -211,7 +211,7 @@ void CComponentSpriteCache::Init(lsize uiMaxBytes, int32 iPageSize)
 	maPages.Init();
 	muiCurrentPage = COMPONENT_SPRITE_NO_PAGE;
 	miPageSize = iPageSize;
-	mpScratch = OMalloc<CGeometryMap>();
+	OMallocHeld<CGeometryMap>(mpScratch);
 	mpRaster = NULL;
 	mauiKey.Init();
 	muiFrame = 1;

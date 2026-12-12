@@ -127,8 +127,7 @@ static void InitSpriteTestCircuit(SSpriteTestCircuit* psTest)
 	psTest->pFonts = LoadTestCircuitFonts();
 	psTest->cFamilies.Init();
 	AssertTrue(psTest->cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-	psTest->pSimulation = OMalloc<CCircuitSimulation>("Sprites");
-	ORoot()->Add(psTest->pSimulation);
+	psTest->pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Sprites");
 	psTest->cCircuit.Init();
 	psTest->cPaths.Init();
 	psTest->pcPath = psTest->cPaths.AddTop(&psTest->cCircuit);

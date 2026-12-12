@@ -177,7 +177,7 @@ Ptr<CMenuContainer> CLogicimWindowContent::CreateFileMenu(void)
 	Ptr<CMenuContainer>		pMenu;
 
 	pMenu = CreateMenu(aeProject, sizeof(aeProject) / sizeof(ELogicimAction));
-	mpRecentMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
+	OMallocHeld<CMenuContainer>(mpRecentMenu, mpWindow, mpTheme);
 	pMenu->AddItem("Recent Projects", NULL, mpRecentMenu);
 	pMenu->AddItem(mpCommands->Find("File.ClearRecentProjects"));
 	AddMenuActions(pMenu, aeImport, sizeof(aeImport) / sizeof(ELogicimAction));
@@ -201,7 +201,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateMenuBar(void)
 	Ptr<CMenuContainer>	pWindowMenu;
 	Ptr<CMenuContainer>	pSimulationMenu;
 
-	mpMenuBar = OMalloc<CMenuBar>(mpWindow, mpTheme);
+	OMallocHeld<CMenuBar>(mpMenuBar, mpWindow, mpTheme);
 	mpMenuBar->AddMenu("File", CreateFileMenu());
 	mpMenuBar->AddMenu("Edit", CreateMenu(aeEdit, sizeof(aeEdit) / sizeof(ELogicimAction)));
 	mpMenuBar->AddMenu("View", CreateViewMenu());
@@ -348,14 +348,14 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	mpSubcircuitTree->GetSelectionEvent()->Add(this, &CLogicimWindowContent::SubcircuitSelected);
 	pSubcircuits = CreateToolWindow(mpSubcircuitTree);
 
-	mpCanvasMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
+	OMallocHeld<CMenuContainer>(mpCanvasMenu, mpWindow, mpTheme);
 	mpCanvasMenu->GetItemClickEvent()->Add(this, &CLogicimWindowContent::CanvasMenuItemClicked);
 	mpSimulationTree = CreateTree();
 	mpSimulationTree->GetActivationEvent()->Add(this, &CLogicimWindowContent::SimulationNodeActivated);
 	pSimulation = CreateToolWindow(mpSimulationTree);
 
 	//The trees' menu is opened on a node, which their own action finds before the menu's opens.
-	mpTreeMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
+	OMallocHeld<CMenuContainer>(mpTreeMenu, mpWindow, mpTheme);
 	mpTreeMenu->AddItem("Open in New Tab");
 	mpTreeMenu->GetItemClickEvent()->Add(this, &CLogicimWindowContent::TreeMenuItemClicked);
 	mpSimulationTree->AddInputAction(CIC_ContextMenu, this, &CLogicimWindowContent::SimulationTreeMenuAction);
@@ -363,7 +363,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	mpSubcircuitTree->AddInputAction(CIC_ContextMenu, this, &CLogicimWindowContent::SubcircuitTreeMenuAction);
 	mpSubcircuitTree->SetContextMenu(mpTreeMenu);
 
-	mpDock = OMalloc<CDockManager>(mpWindow, mpTheme, Ptr<CFont>());
+	OMallocHeld<CDockManager>(mpDock, mpWindow, mpTheme, Ptr<CFont>());
 	mpDock->SetListener(this);
 	CreateTab(NULL);
 	MakeTabActive(0);

@@ -383,8 +383,7 @@ void TestGateViewsRender(void)
 	ObjectsInit();
 	cFamilies.Init();
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-	pSimulation = OMalloc<CCircuitSimulation>("Gates");
-	ORoot()->Add(pSimulation);
+	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Gates");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);
@@ -527,8 +526,7 @@ void TestCircuitViewSimulation(void)
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	pcFamily = cFamilies.Get("LVC");
 	fVcc = pcFamily->GetDefaultVoltageConfiguration(DEFAULT_LOGIC_LEVEL)->GetVcc();
-	pSimulation = OMalloc<CCircuitSimulation>("Inverter");
-	ORoot()->Add(pSimulation);
+	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Inverter");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);
@@ -576,8 +574,7 @@ void TestCircuitViewSimulation(void)
 	AssertSize(0, pcAnd->GetPortView("Output")->NumPorts(pcPath, &pSimulation));
 	ORoot()->Remove(pSimulation);
 	pSimulation = NULL;
-	pSimulation = OMalloc<CCircuitSimulation>("Again");
-	ORoot()->Add(pSimulation);
+	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Again");
 	AssertTrue(cCircuit.CreateSimulation(pcPath, &pSimulation, &cFamilies));
 	AssertNotNull(pcAnd->GetComponent(pcPath, &pSimulation));
 	AssertTrue(pcAnd->GetPortView("Output")->GetPort(pcPath, &pSimulation, 0)->GetTrace() == pcOut->GetTrace(pcPath, &pSimulation, 0));
@@ -623,8 +620,7 @@ void TestCircuitViewGroundDrivesInverters(void)
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	pcFamily = cFamilies.Get("LVC");
 	fVcc = pcFamily->GetDefaultVoltageConfiguration(DEFAULT_LOGIC_LEVEL)->GetVcc();
-	pSimulation = OMalloc<CCircuitSimulation>("Ground");
-	ORoot()->Add(pSimulation);
+	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Ground");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);
@@ -701,8 +697,7 @@ void TestCircuitViewRingOscillator(void)
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	pcFamily = cFamilies.Get("LVC");
 	fVcc = pcFamily->GetDefaultVoltageConfiguration(DEFAULT_LOGIC_LEVEL)->GetVcc();
-	pSimulation = OMalloc<CCircuitSimulation>("Ring");
-	ORoot()->Add(pSimulation);
+	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Ring");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);

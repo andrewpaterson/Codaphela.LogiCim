@@ -229,7 +229,7 @@ bool CCircuitEditor::Simulate(const char* szTypeName)
 	KillSimulation();
 	mpcViewPath = NULL;
 	mpcCircuit = pcCircuit;
-	mpSimulation = OMalloc<CCircuitSimulation>(szTypeName);
+	OMallocHeld<CCircuitSimulation>(mpSimulation, szTypeName);
 	mpcCircuits->ApplyPowerUp(&mpSimulation);
 	UpdateHover();
 	if (!mpcCircuit->CreateSimulation(GetViewPath(), &mpSimulation, mpcFamilies, true))

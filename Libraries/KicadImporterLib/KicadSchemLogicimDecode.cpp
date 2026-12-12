@@ -247,7 +247,7 @@ bool CKicadSchemLogicimDecode::Simulate(void)
 	CCircuitView*	pcCircuit;
 
 	pcCircuit = mcConverter.GetCircuit();
-	mpSimulation = OMalloc<CCircuitSimulation>(pcCircuit->GetTypeName());
+	OMallocHeld<CCircuitSimulation>(mpSimulation, pcCircuit->GetTypeName());
 	ORoot()->Add(mpSimulation);
 	mpcPath = mcPaths.AddTop(pcCircuit);
 	if (!pcCircuit->CreateSimulation(mpcPath, &mpSimulation, mpcFamilies))

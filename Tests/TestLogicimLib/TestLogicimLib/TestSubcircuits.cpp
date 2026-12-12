@@ -45,8 +45,7 @@ struct SSubcircuitTest
 		CViewPath::ResetNextID();
 		cFamilies.Init();
 		AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-		pSimulation = OMalloc<CCircuitSimulation>("Subcircuits");
-		ORoot()->Add(pSimulation);
+		pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Subcircuits");
 		cCircuits.Init();
 	}
 
@@ -469,8 +468,7 @@ void TestSubcircuitTwoSimulations(void)
 	CViewPath*					pcTopPath;
 
 	sTest.Init();
-	pSecond = OMalloc<CCircuitSimulation>("Second");
-	ORoot()->Add(pSecond);
+	pSecond = OMallocHeldByRoot<CCircuitSimulation>("Second");
 	pcInverter = AddInverterSubcircuit(&sTest.cCircuits);
 	pcTop = sTest.cCircuits.Add("Top");
 	pcInstance = AddTestInstance(pcTop, 0, 0, "U1", pcInverter);
@@ -786,8 +784,7 @@ void TestSubcircuitReusedInReused(void)
 	uint32						uiPattern;
 
 	sTest.Init();
-	pSecond = OMalloc<CCircuitSimulation>("Second");
-	ORoot()->Add(pSecond);
+	pSecond = OMallocHeldByRoot<CCircuitSimulation>("Second");
 	sCircuit.Init(&sTest.cCircuits, false);
 	pcViewPaths = sTest.cCircuits.GetViewPaths();
 	pcInverter = sCircuit.pcInverter;
@@ -870,8 +867,7 @@ void TestSubcircuitReusedAtTwoDepths(void)
 	uint32						uiOther;
 
 	sTest.Init();
-	pSecond = OMalloc<CCircuitSimulation>("Second");
-	ORoot()->Add(pSecond);
+	pSecond = OMallocHeldByRoot<CCircuitSimulation>("Second");
 	sCircuit.Init(&sTest.cCircuits, true);
 	pcViewPaths = sTest.cCircuits.GetViewPaths();
 	pcInverter = sCircuit.pcInverter;
@@ -1183,8 +1179,7 @@ void TestSubcircuitFileRoundTrip(void)
 	AssertTrue(SaveCircuitsFile(&sTest.cCircuits, pcTop, &sTest.pSimulation, "Output" _FS_ "Subcircuits.xml"));
 
 	cLoaded.Init();
-	pLoadedSimulation = OMalloc<CCircuitSimulation>("Subcircuits");
-	ORoot()->Add(pLoadedSimulation);
+	pLoadedSimulation = OMallocHeldByRoot<CCircuitSimulation>("Subcircuits");
 	AssertTrue(LoadCircuitsFile(&cLoaded, "Top", &pLoadedSimulation, &sTest.cFamilies, "Output" _FS_ "Subcircuits.xml"));
 	AssertSize(3, cLoaded.NumCircuits());
 	pcLoadedTop = cLoaded.Get("Top");

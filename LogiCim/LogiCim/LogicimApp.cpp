@@ -79,23 +79,23 @@ bool CLogicimApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcN
 		pTick->SetSnapshot(getenv("LOGICIM_SNAPSHOT"), (getenv("LOGICIM_SNAPSHOT_TICKS") != NULL) ? atoi(getenv("LOGICIM_SNAPSHOT_TICKS")) : 60);
 	}
 	pBackground = OMalloc<CClearCanvasDraw>(0);  //Coloured once the content has made the theme.
-	mpWindow = OMalloc<CWindow>("LogiCim", pcNativeFactory, pTick, pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+	OMallocHeld<CWindow>(mpWindow, "LogiCim", pcNativeFactory, pTick, pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 
 	//Only what changed is drawn.  LOGICIM_VERIFY_REDRAW checks every partial paint against drawing all of the window and
 	//logs where they differ, for finding a component that changes without being invalidated.
 	mpWindow->SetPartialRedraw(true);
 	mpWindow->SetVerifyRedraw(getenv("LOGICIM_VERIFY_REDRAW") != NULL);
 
-	mpContent = OMalloc<CLogicimWindowContent>();
+	OMallocHeld<CLogicimWindowContent>(mpContent);
 	mbValid = mpContent->Setup(mpWindow, &msData, "Resources/InterVariable.ttf", "Resources/Icons", "Resources/PropagationTimes.csv", "Resources/Fonts");
 	if (mbValid)
 	{
 		mpContent->GetLogicimCircuit()->SetJobs(&gcLogicimJobs);
 		pBackground->SetColour(mpContent->GetTheme()->GetColour(TC_Panel));
-		mpInput = OMalloc<CInput>((CNativeInput*)NULL);
+		OMallocHeld<CInput>(mpInput, (CNativeInput*)NULL);
 		mbValid = mpInput->Read((char*)szInputDirectory);
 		mpInput->AddNativeInput(pcNativeInput);
-		mpInputSource = OMalloc<CWindowInputSource>(mpInput);
+		OMallocHeld<CWindowInputSource>(mpInputSource, mpInput);
 		mcComponentInput.Init(&mpInputSource, &mpWindow);
 		mbInputs = true;
 		mcComponentInput.AddKeyboards();
@@ -861,8 +861,7 @@ bool RunLogicimApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNative
 
 	gcObjects.DisableValidation();
 
-	pApp = OMalloc<CLogicimApp>();
-	ORoot()->Add(pApp);
+	pApp = OMallocHeldByRoot<CLogicimApp>();
 	bResult = pApp->Setup(pcNativeFactory, pcNativeInput, szInputDirectory);
 	if (bResult)
 	{

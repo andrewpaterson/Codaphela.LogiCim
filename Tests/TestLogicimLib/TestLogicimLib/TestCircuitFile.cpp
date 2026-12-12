@@ -290,8 +290,7 @@ void TestCircuitFileRoundTrip(void)
 	CTrace::ResetNextID();
 	cFamilies.Init();
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-	pSimulation = OMalloc<CCircuitSimulation>("Ground");
-	ORoot()->Add(pSimulation);
+	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Ground");
 	cLoaded.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cLoaded);
