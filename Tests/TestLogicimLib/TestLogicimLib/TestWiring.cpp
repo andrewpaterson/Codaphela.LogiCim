@@ -19,6 +19,9 @@
 #include "LogicimLib/TunnelView.h"
 #include "LogicimLib/SplitterView.h"
 #include "LogicimLib/OscilloscopeView.h"
+#include "LogicimLib/RCFilterView.h"
+#include "LogicimLib/PullView.h"
+#include "LogicimLib/AnalogComparatorView.h"
 #include "LogicimLib/W65C816View.h"
 #include "LogicimLib/65C64View.h"
 #include "LogicimLib/CircuitView.h"
@@ -673,6 +676,66 @@ void TestWiringRenderViews(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The views drawn with lines that meet end to end, which no other picture
+// shows: RC filters with no diode, a rising one and a falling one, pull
+// ups and downs, an analogue comparator and a ground, rendered to compare
+// against Input/LineViews.png.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWiringRenderLineViews(void)
+{
+	CCircuitView			cCircuit;
+	CCircuitColours			cColours;
+	Ptr<CCircuitFonts>		pFonts;
+	CRCFilterView*			pcFilter;
+	CPullView*				pcPull;
+	CAnalogComparatorView*	pcComparator;
+	CGroundView*			pcGround;
+
+	ObjectsInit();
+	pFonts = LoadTestCircuitFonts();
+	cColours.InitLogicim();
+	cCircuit.Init();
+
+	pcFilter = NewMalloc<CRCFilterView>();
+	pcFilter->Init(-20, -6, ROT_East, "", 1000.0f, 1e-9f, RCFD_None);
+	cCircuit.Add(pcFilter);
+	pcFilter = NewMalloc<CRCFilterView>();
+	pcFilter->Init(-12, -6, ROT_East, "", 1000.0f, 1e-9f, RCFD_Rising);
+	cCircuit.Add(pcFilter);
+	pcFilter = NewMalloc<CRCFilterView>();
+	pcFilter->Init(-4, -6, ROT_East, "", 1000.0f, 1e-9f, RCFD_Falling);
+	cCircuit.Add(pcFilter);
+	pcPull = NewMalloc<CPullView>();
+	pcPull->Init(6, -6, ROT_East, "", 10000.0f, PD_Up, 3.3f);
+	cCircuit.Add(pcPull);
+	pcPull = NewMalloc<CPullView>();
+	pcPull->Init(14, -6, ROT_East, "", 4700.0f, PD_Down, 0.0f);
+	cCircuit.Add(pcPull);
+
+	pcComparator = NewMalloc<CAnalogComparatorView>();
+	pcComparator->Init(-16, 6, ROT_East, "", "LVC", false);
+	cCircuit.Add(pcComparator);
+	pcGround = NewMalloc<CGroundView>();
+	pcGround->Init(-4, 8, ROT_North, "");
+	cCircuit.Add(pcGround);
+	pcPull = NewMalloc<CPullView>();
+	pcPull->Init(6, 6, ROT_South, "", 10000.0f, PD_Up, 3.3f);
+	cCircuit.Add(pcPull);
+
+	AssertRenderedCircuit(&cCircuit, &cColours, 1000, 480, 2, NULL, NULL, true, "LineViews", &pFonts);
+
+	cCircuit.Kill();
+	cColours.Kill();
+	KillTestCircuitFonts(&pFonts);
+	pFonts = NULL;
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWiring(void)
@@ -690,6 +753,7 @@ void TestWiring(void)
 	TestWiringW65C816();
 	TestWiring65C64();
 	TestWiringRenderViews();
+	TestWiringRenderLineViews();
 
 	DataMemoryKill();
 	DataIOKill();
