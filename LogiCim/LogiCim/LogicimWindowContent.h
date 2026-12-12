@@ -324,9 +324,9 @@ protected:
 	void					CreateLooks(void);
 
 	Ptr<CComponent>			CreateMenuBar(void);
-	Ptr<CMenuContainer>		CreateMenu(ELogicimAction* aeActions, int iNumActions);
+	Ptr<CMenuContainer>		CreateMenu(const char* szText, ELogicimAction* aeActions, int iNumActions);
 	void					AddMenuActions(Ptr<CMenuContainer> pMenu, ELogicimAction* aeActions, int iNumActions);
-	Ptr<CMenuContainer>		CreateFileMenu(void);
+	Ptr<CMenuContainer>		CreateFileMenu(const char* szText);
 	void					ShowRecentMenu(void);
 	void					RecentItemClicked(CMenuItem* pcItem);
 	void					OpenQueuedRecentProject(void);
@@ -335,7 +335,7 @@ protected:
 	Ptr<CToolbar>			CreateToolStrip(ELogicimAction* aeActions, int iNumActions, bool bVertical);
 	Ptr<CComponent>			CreateEditor(void);
 	Ptr<CComponent>			CreateToolWindow(Ptr<CListContainer> pList);
-	Ptr<CMenuContainer>		CreateViewMenu(void);
+	Ptr<CMenuContainer>		CreateViewMenu(const char* szText);
 	void					ShowToolWindow(const char* szPaneID);
 	void					RequestSettings(void);
 	void					ShowSettingsDialog(void);

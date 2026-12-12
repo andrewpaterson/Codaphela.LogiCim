@@ -127,14 +127,15 @@ void CLogicimWindowContent::CreateLooks(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The actions are the menu's items in order, LA_Separator between groups.
+// A new menu on the menu bar, made held by it: the actions are the
+// menu's items in order, LA_Separator between groups.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMenuContainer> CLogicimWindowContent::CreateMenu(ELogicimAction* aeActions, int iNumActions)
+Ptr<CMenuContainer> CLogicimWindowContent::CreateMenu(const char* szText, ELogicimAction* aeActions, int iNumActions)
 {
 	Ptr<CMenuContainer>		pMenu;
 
-	pMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
+	pMenu = mpMenuBar->CreateMenu(szText);
 	AddMenuActions(pMenu, aeActions, iNumActions);
 	return pMenu;
 }
@@ -169,14 +170,14 @@ void CLogicimWindowContent::AddMenuActions(Ptr<CMenuContainer> pMenu, ELogicimAc
 // Recent Projects, then Import KiCad Schematic, Settings and Exit.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMenuContainer> CLogicimWindowContent::CreateFileMenu(void)
+Ptr<CMenuContainer> CLogicimWindowContent::CreateFileMenu(const char* szText)
 {
 	ELogicimAction			aeProject[] = { LA_NewProject, LA_LoadProject, LA_SaveProject };
 	ELogicimAction			aeImport[] = { LA_Separator, LA_ImportKicadSchematic, LA_Separator };
 	ELogicimAction			aeExit[] = { LA_Separator, LA_Exit };
 	Ptr<CMenuContainer>		pMenu;
 
-	pMenu = CreateMenu(aeProject, sizeof(aeProject) / sizeof(ELogicimAction));
+	pMenu = CreateMenu(szText, aeProject, sizeof(aeProject) / sizeof(ELogicimAction));
 	OMallocHeld<CMenuContainer>(mpRecentMenu, mpWindow, mpTheme);
 	pMenu->AddItem("Recent Projects", NULL, mpRecentMenu);
 	pMenu->AddItem(mpCommands->Find("File.ClearRecentProjects"));
@@ -202,10 +203,10 @@ Ptr<CComponent> CLogicimWindowContent::CreateMenuBar(void)
 	Ptr<CMenuContainer>	pSimulationMenu;
 
 	OMallocHeld<CMenuBar>(mpMenuBar, mpWindow, mpTheme);
-	mpMenuBar->AddMenu("File", CreateFileMenu());
-	mpMenuBar->AddMenu("Edit", CreateMenu(aeEdit, sizeof(aeEdit) / sizeof(ELogicimAction)));
-	mpMenuBar->AddMenu("View", CreateViewMenu());
-	pSimulationMenu = CreateMenu(aeSimulation, sizeof(aeSimulation) / sizeof(ELogicimAction));
+	CreateFileMenu("File");
+	CreateMenu("Edit", aeEdit, sizeof(aeEdit) / sizeof(ELogicimAction));
+	CreateViewMenu("View");
+	pSimulationMenu = CreateMenu("Simulation", aeSimulation, sizeof(aeSimulation) / sizeof(ELogicimAction));
 	pSimulationMenu->AddSeparator();
 	pSimulationMenu->AddItem(mpCommands->Find("Simulation.Power"));
 	pSimulationMenu->AddSeparator();
@@ -213,12 +214,10 @@ Ptr<CComponent> CLogicimWindowContent::CreateMenuBar(void)
 	pSimulationMenu->AddItem(mpCommands->Find("Simulation.PowerUpRandom"));
 	pSimulationMenu->AddItem(mpCommands->Find("Simulation.PowerUpHalfSupply"));
 	pSimulationMenu->AddItem(mpCommands->Find("Simulation.NextPowerUpSeed"));
-	mpMenuBar->AddMenu("Simulation", pSimulationMenu);
-	mpMenuBar->AddMenu("Place", CreateMenu(aePlace, sizeof(aePlace) / sizeof(ELogicimAction)));
-	pWindowMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
+	CreateMenu("Place", aePlace, sizeof(aePlace) / sizeof(ELogicimAction));
+	pWindowMenu = mpMenuBar->CreateMenu("Window");
 	pWindowMenu->AddItem(mpCommands->Find("Window.NewTab"));
 	pWindowMenu->AddItem(mpCommands->Find("Window.ResetLayout"));
-	mpMenuBar->AddMenu("Window", pWindowMenu);
 	mpMenuBar->SetAlignment(CSH_Stretch, CSV_Stretch);
 	return mpMenuBar;
 }
@@ -391,12 +390,12 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 // shows it wherever it was.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMenuContainer> CLogicimWindowContent::CreateViewMenu(void)
+Ptr<CMenuContainer> CLogicimWindowContent::CreateViewMenu(const char* szText)
 {
 	ELogicimAction			aeView[] = { LA_TogglePointView, LA_Separator, LA_ZoomIn, LA_ZoomOut, LA_ResetZoom, LA_SelectZoom, LA_ZoomFitAll, LA_ZoomFitSelection };
 	Ptr<CMenuContainer>		pMenu;
 
-	pMenu = CreateMenu(aeView, sizeof(aeView) / sizeof(ELogicimAction));
+	pMenu = CreateMenu(szText, aeView, sizeof(aeView) / sizeof(ELogicimAction));
 	pMenu->AddSeparator();
 	pMenu->AddItem(mpCommands->Find("View.Subcircuits"));
 	pMenu->AddItem(mpCommands->Find("View.SimulationTree"));
