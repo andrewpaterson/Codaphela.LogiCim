@@ -89,6 +89,7 @@ public:
 	void				ToScreen(SFloat64Vec2* psScreen, float64 x, float64 y);
 
 	void				Line(float64 x0, float64 y0, float64 x1, float64 y1, float64 fWidth, ARGB32 sColour);
+	void				Polyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth, ARGB32 sColour);
 	void				Polygon(SFloat64Vec2* asPoints, size uiNumPoints, bool bFill, bool bBorder, float64 fWidth, ARGB32 sFill, ARGB32 sBorder);
 	void				Arc(float64 fCentreX, float64 fCentreY, float64 fRadiusX, float64 fRadiusY, float64 fStartAngle, float64 fArcAngle, bool bFill, bool bBorder, float64 fWidth, ARGB32 sFill, ARGB32 sBorder);
 	void				Circle(float64 fCentreX, float64 fCentreY, float64 fRadius, bool bFill, bool bBorder, float64 fWidth, ARGB32 sFill, ARGB32 sBorder);

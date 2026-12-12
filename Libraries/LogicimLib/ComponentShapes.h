@@ -38,6 +38,7 @@ class CCircuitPainter;
 enum EComponentShape
 {
 	CS_Line,
+	CS_Polyline,
 	CS_Polygon,
 	CS_Arc,
 	CS_Circle,
@@ -58,8 +59,9 @@ enum EShapeColour
 };
 
 
-//A shape in a component's grid space, facing East about the component's position.  Lines and polygons keep their
-//points in the shapes' point array.  Arcs and circles are an ellipse centre and radii; arc angles are degrees
+//A shape in a component's grid space, facing East about the component's position.  Lines, polylines and polygons keep
+//their points in the shapes' point array; a polyline is lines meeting end to end, drawn as one so its corners are drawn
+//once.  Arcs and circles are an ellipse centre and radii; arc angles are degrees
 //counterclockwise on the screen from three o'clock, as Java's drawArc.  Text is a line at sCentre in its font and size
 //(pixels at zoom one) drawn in the border colour; its string is in the shapes' text array.  Text keeps upright: it's
 //drawn across when its rotation (the component's turned right iRelativeRightRotations times) is East or West and down
@@ -114,6 +116,7 @@ public:
 	void				Clear(void);
 
 	SComponentShape*	AddLine(float64 x0, float64 y0, float64 x1, float64 y1, float64 fWidth = SHAPE_LINE_WIDTH);
+	SComponentShape*	AddPolyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth = SHAPE_LINE_WIDTH);
 	SComponentShape*	AddRectangle(float64 fLeft, float64 fTop, float64 fRight, float64 fBottom, bool bFill, bool bBorder);
 	SComponentShape*	AddPolygon(SFloat64Vec2* asPoints, size uiNumPoints, bool bFill, bool bBorder);
 	SComponentShape*	AddTriangle(float64 x0, float64 y0, float64 x1, float64 y1, float64 x2, float64 y2, bool bFill, bool bBorder);

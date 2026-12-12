@@ -321,6 +321,28 @@ void CCircuitPainter::Line(float64 x0, float64 y0, float64 x1, float64 y1, float
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Lines meeting end to end as one command, so their corners are drawn
+// once: mitred, and square capped when open as Line's ends are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitPainter::Polyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth, ARGB32 sColour)
+{
+	CArrayPainterPoint	asScreen;
+	size				i;
+
+	asScreen.Init();
+	asScreen.SetUsedElements(uiNumPoints);
+	for (i = 0; i < uiNumPoints; i++)
+	{
+		ToScreen(asScreen.Get(i), &asPoints[i]);
+	}
+	mpcMap->AddPolyline(asScreen.GetData(), uiNumPoints, bClosed, mpcViewport->GetLineWidth(fWidth), sColour);
+	asScreen.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The fill is drawn first and the border, centred on the edges, over it.
 //
 //////////////////////////////////////////////////////////////////////////

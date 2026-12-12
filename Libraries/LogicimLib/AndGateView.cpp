@@ -67,17 +67,20 @@ void CAndGateView::CreateShapes(void)
 //////////////////////////////////////////////////////////////////////////
 void CAndGateView::AddAndShapes(CComponentShapes* pcShapes, float64 x, float64 y, int iInputCount)
 {
-	float64		fHeight;
-	float64		fBack;
+	float64			fHeight;
+	float64			fBack;
+	SFloat64Vec2	asBracket[4];
 
 	fHeight = CalculateWidth(iInputCount);
 	fBack = 0.5 - 1.4;
 
 	pcShapes->AddRectangle(x + fBack, y - fHeight, x + 0.5, y + fHeight, true, false);
 	pcShapes->AddArc(x + 0.4, y, 1.5, fHeight, -90, 180, true, true);
-	pcShapes->AddLine(x + 0.5, y - fHeight, x + fBack, y - fHeight);
-	pcShapes->AddLine(x + fBack, y - fHeight, x + fBack, y + fHeight);
-	pcShapes->AddLine(x + fBack, y + fHeight, x + 0.5, y + fHeight);
+	asBracket[0].Init(x + 0.5, y - fHeight);
+	asBracket[1].Init(x + fBack, y - fHeight);
+	asBracket[2].Init(x + fBack, y + fHeight);
+	asBracket[3].Init(x + 0.5, y + fHeight);
+	pcShapes->AddPolyline(asBracket, 4, false);
 }
 
 

@@ -290,6 +290,60 @@ void TestLogicGateViewGeometry(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An open polyline is one shape, its points kept and its width given; a
+// closed one is a polygon's border.  The bounds hold a polyline's points.
+// The AND gate's bracket is one polyline, so its corners are drawn once.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestComponentShapesPolyline(void)
+{
+	CComponentShapes	cShapes;
+	SFloat64Vec2		asPoints[4];
+	SComponentShape*	psShape;
+	SFloat64Bounds		sBox;
+	CAndGateView*		pcAnd;
+
+	asPoints[0].Init(-1, -2);
+	asPoints[1].Init(3, -2);
+	asPoints[2].Init(3, 5);
+	asPoints[3].Init(-1, 5);
+	cShapes.Init();
+	psShape = cShapes.AddPolyline(asPoints, 3, false, 2);
+	AssertInt(CS_Polyline, psShape->eType);
+	AssertSize(3, psShape->uiNumPoints);
+	AssertDouble(2, psShape->fLineWidth, 9);
+	AssertFalse(psShape->bFill);
+	AssertTrue(psShape->bBorder);
+	AssertDouble(3, cShapes.GetPoint(psShape->uiFirstPoint + 2)->x, 9);
+	AssertDouble(5, cShapes.GetPoint(psShape->uiFirstPoint + 2)->y, 9);
+
+	psShape = cShapes.AddPolyline(asPoints, 4, true);
+	AssertInt(CS_Polygon, psShape->eType);
+	AssertSize(4, psShape->uiNumPoints);
+	AssertDouble(SHAPE_LINE_WIDTH, psShape->fLineWidth, 9);
+	AssertFalse(psShape->bFill);
+	AssertTrue(psShape->bBorder);
+	AssertSize(2, cShapes.NumShapes());
+	cShapes.Kill();
+
+	cShapes.Init();
+	cShapes.AddPolyline(asPoints, 3, false);
+	sBox.Init();
+	cShapes.IncludeBounds(&sBox);
+	AssertBounds(-1, -2, 3, 5, &sBox);
+	cShapes.Kill();
+
+	pcAnd = NewMalloc<CAndGateView>();
+	pcAnd->Init(0, 0, ROT_East, "", "LVC", false, 2, 1);
+	psShape = pcAnd->GetShapes()->GetShape(pcAnd->GetShapes()->NumShapes() - 1);
+	AssertInt(CS_Polyline, psShape->eType);
+	AssertSize(4, psShape->uiNumPoints);
+	SafeKill(pcAnd);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A mirrored gate's inputs swap sides about the way it faces; its output
 // stays in front.  A mirrored bounding box is the unmirrored local box
 // flipped top to bottom and then turned.
@@ -771,6 +825,7 @@ void TestGateViews(void)
 	TestLogicGateViewGeometry();
 	TestMirroredViewGeometry();
 	TestLogicGateViewExplicitPower();
+	TestComponentShapesPolyline();
 	TestCircuitViewJunctions();
 	TestGateViewsRender();
 	TestCircuitViewSimulation();

@@ -36,7 +36,7 @@ CONSTRUCTABLE(CClockView);
 protected:
 	float64		mfFrequency;
 	bool		mbInverseOut;
-	size		muiFirstWaveformLine;
+	size		muiWaveform;
 
 public:
 			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, float64 fFrequency, bool bInverseOut);

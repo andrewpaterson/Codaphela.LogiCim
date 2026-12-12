@@ -93,7 +93,8 @@ static void AppendRCFilterTime(CChars* psz, float64 fSeconds)
 //////////////////////////////////////////////////////////////////////////
 void CRCFilterView::CreateShapes(void)
 {
-	CChars	szTime;
+	CChars			szTime;
+	SFloat64Vec2	asLead[3];
 
 	mcShapes.AddLine(-3, 0, -2, 0);
 	mcShapes.AddRectangle(-2, -0.4, 0, 0.4, false, true);
@@ -109,10 +110,14 @@ void CRCFilterView::CreateShapes(void)
 
 	if (meDiode != RCFD_None)
 	{
-		mcShapes.AddLine(-2.5, 0, -2.5, -1.2);
-		mcShapes.AddLine(-2.5, -1.2, -1.4, -1.2);
-		mcShapes.AddLine(-0.6, -1.2, 0.5, -1.2);
-		mcShapes.AddLine(0.5, -1.2, 0.5, 0);
+		asLead[0].Init(-2.5, 0);
+		asLead[1].Init(-2.5, -1.2);
+		asLead[2].Init(-1.4, -1.2);
+		mcShapes.AddPolyline(asLead, 3, false);
+		asLead[0].Init(-0.6, -1.2);
+		asLead[1].Init(0.5, -1.2);
+		asLead[2].Init(0.5, 0);
+		mcShapes.AddPolyline(asLead, 3, false);
 		if (meDiode == RCFD_Rising)
 		{
 			mcShapes.AddTriangle(-1.4, -1.6, -1.4, -0.8, -0.6, -1.2, true, true);

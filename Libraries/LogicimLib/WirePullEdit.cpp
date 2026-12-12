@@ -123,7 +123,8 @@ void CWirePullEdit::Done(SFloat64Vec2 sPosition, CCircuitEdit* pcEdit)
 //////////////////////////////////////////////////////////////////////////
 void CWirePullEdit::Paint(CCircuitPainter* pcPainter)
 {
-	ARGB32	sColour;
+	ARGB32			sColour;
+	SFloat64Vec2	asWire[3];
 
 	if (!mbHasMiddle)
 	{
@@ -131,11 +132,10 @@ void CWirePullEdit::Paint(CCircuitPainter* pcPainter)
 	}
 	pcPainter->ClearTransform();
 	sColour = pcPainter->GetColours()->msDisconnectedTrace;
-	pcPainter->Line(msFirst.x, msFirst.y, msMiddle.x, msMiddle.y, SHAPE_LINE_WIDTH, sColour);
-	if (mbHasSecond)
-	{
-		pcPainter->Line(msMiddle.x, msMiddle.y, msSecond.x, msSecond.y, SHAPE_LINE_WIDTH, sColour);
-	}
+	asWire[0].Init(msFirst.x, msFirst.y);
+	asWire[1].Init(msMiddle.x, msMiddle.y);
+	asWire[2].Init(msSecond.x, msSecond.y);
+	pcPainter->Polyline(asWire, mbHasSecond ? 3 : 2, false, SHAPE_LINE_WIDTH, sColour);
 }
 
 

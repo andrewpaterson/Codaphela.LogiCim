@@ -33,7 +33,6 @@ void CClockView::Init(int32 x, int32 y, ERotation eRotation, const char* szName,
 {
 	SFloat64Vec2	asWave[CLOCK_WAVEFORM_LINES + 1];
 	float64			fCentre;
-	size			i;
 
 	CIntegratedCircuitView::Init(x, y, eRotation, szName, szFamily, bExplicitPowerPorts);
 	mfFrequency = fFrequency;
@@ -57,11 +56,8 @@ void CClockView::Init(int32 x, int32 y, ERotation eRotation, const char* szName,
 	asWave[3].Init(0, fCentre + 0.33);
 	asWave[4].Init(-0.5, fCentre + 0.33);
 	asWave[5].Init(-0.5, fCentre);
-	muiFirstWaveformLine = mcShapes.NumShapes();
-	for (i = 0; i < CLOCK_WAVEFORM_LINES; i++)
-	{
-		mcShapes.AddLine(asWave[i].x, asWave[i].y, asWave[i + 1].x, asWave[i + 1].y);
-	}
+	muiWaveform = mcShapes.NumShapes();
+	mcShapes.AddPolyline(asWave, CLOCK_WAVEFORM_LINES + 1, false);
 
 	CreatePowerPortViews();
 	AddPortView("Output", 1, 0);
@@ -82,7 +78,6 @@ void CClockView::Init(int32 x, int32 y, ERotation eRotation, const char* szName,
 void CClockView::Paint(CCircuitPainter* pcPainter)
 {
 	ARGB32				sColour;
-	size				i;
 	CCircuitComponent*	pcComponent;
 
 	pcComponent = GetComponent(pcPainter);
@@ -94,10 +89,7 @@ void CClockView::Paint(CCircuitPainter* pcPainter)
 	{
 		sColour = pcPainter->GetColours()->msDisconnectedTrace;
 	}
-	for (i = 0; i < CLOCK_WAVEFORM_LINES; i++)
-	{
-		mcShapes.SetBorder(muiFirstWaveformLine + i, SC_Explicit, sColour);
-	}
+	mcShapes.SetBorder(muiWaveform, SC_Explicit, sColour);
 	CIntegratedCircuitView::Paint(pcPainter);
 }
 

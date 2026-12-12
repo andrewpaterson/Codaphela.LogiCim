@@ -121,6 +121,33 @@ SComponentShape* CComponentShapes::AddLine(float64 x0, float64 y0, float64 x1, f
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Lines through the points, mitred where they meet and square capped at
+// the ends (as AddLine's are), drawn in the border colour.  A closed one
+// is a polygon's border.
+//
+//////////////////////////////////////////////////////////////////////////
+SComponentShape* CComponentShapes::AddPolyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth)
+{
+	SComponentShape*	psShape;
+
+	if (bClosed)
+	{
+		psShape = AddPolygon(asPoints, uiNumPoints, false, true);
+	}
+	else
+	{
+		psShape = AddShape(CS_Polyline, false, true);
+		psShape->uiFirstPoint = masPoints.NumElements();
+		psShape->uiNumPoints = uiNumPoints;
+		masPoints.InsertBlockAfterEnd(asPoints, uiNumPoints);
+	}
+	psShape->fLineWidth = fWidth;
+	return psShape;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 SComponentShape* CComponentShapes::AddRectangle(float64 fLeft, float64 fTop, float64 fRight, float64 fBottom, bool bFill, bool bBorder)
@@ -510,6 +537,9 @@ void CComponentShapes::Paint(CCircuitPainter* pcPainter, SComponentShape* psShap
 		asPoints = masPoints.Get(psShape->uiFirstPoint);
 		pcPainter->Line(asPoints[0].x, asPoints[0].y, asPoints[1].x, asPoints[1].y, psShape->fLineWidth, GetBorder(pcPainter, psShape));
 		break;
+	case CS_Polyline:
+		pcPainter->Polyline(masPoints.Get(psShape->uiFirstPoint), psShape->uiNumPoints, false, psShape->fLineWidth, GetBorder(pcPainter, psShape));
+		break;
 	case CS_Polygon:
 		pcPainter->Polygon(masPoints.Get(psShape->uiFirstPoint), psShape->uiNumPoints, psShape->bFill, psShape->bBorder, psShape->fLineWidth, GetFill(pcPainter, psShape), GetBorder(pcPainter, psShape));
 		break;
@@ -574,7 +604,7 @@ void CComponentShapes::IncludeBounds(SFloat64Bounds* psBounds)
 		{
 			continue;
 		}
-		if ((psShape->eType == CS_Line) || (psShape->eType == CS_Polygon))
+		if ((psShape->eType == CS_Line) || (psShape->eType == CS_Polyline) || (psShape->eType == CS_Polygon))
 		{
 			for (j = 0; j < psShape->uiNumPoints; j++)
 			{

@@ -136,6 +136,7 @@ void CSelectionEdit::Paint(CCircuitPainter* pcPainter)
 	float64			x;
 	float64			y;
 	float64			fBox;
+	SFloat64Vec2	asBox[4];
 	ESelectionMode	eMode;
 
 	if (mpcEditor == NULL)
@@ -157,10 +158,11 @@ void CSelectionEdit::Paint(CCircuitPainter* pcPainter)
 	fBox = 11 * fPixel;
 	if (msStart.x != msEnd.x)
 	{
-		pcPainter->Line(x, y - 15 * fPixel, x + fBox, y - 15 * fPixel, 1, sColour);
-		pcPainter->Line(x + fBox, y - 15 * fPixel, x + fBox, y - 4 * fPixel, 1, sColour);
-		pcPainter->Line(x + fBox, y - 4 * fPixel, x, y - 4 * fPixel, 1, sColour);
-		pcPainter->Line(x, y - 4 * fPixel, x, y - 15 * fPixel, 1, sColour);
+		asBox[0].Init(x, y - 15 * fPixel);
+		asBox[1].Init(x + fBox, y - 15 * fPixel);
+		asBox[2].Init(x + fBox, y - 4 * fPixel);
+		asBox[3].Init(x, y - 4 * fPixel);
+		pcPainter->Polyline(asBox, 4, true, 1, sColour);
 		if (msStart.x < msEnd.x)
 		{
 			pcPainter->Circle(x + 5.5 * fPixel, y - 9.5 * fPixel, 3.5 * fPixel, true, false, 1, sColour, sColour);
