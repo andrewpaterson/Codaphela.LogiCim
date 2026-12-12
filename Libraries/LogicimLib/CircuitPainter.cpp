@@ -23,13 +23,13 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/UTF8.h"
 #include "SupportLib/Glyph.h"
+#include "SupportLib/VectorShapes.h"
 #include "MicroprocessorLib/CircuitSimulation.h"
 #include "ComponentSpriteCache.h"
 #include "CircuitPainter.h"
 
 
 #define ARC_TOLERANCE_PIXELS	0.1
-#define MAX_ARC_SEGMENTS		1024
 
 
 typedef CArrayTemplate<SFloat64Vec2>	CArrayPainterPoint;
@@ -379,64 +379,35 @@ void CCircuitPainter::Polygon(SFloat64Vec2* asPoints, size uiNumPoints, bool bFi
 //////////////////////////////////////////////////////////////////////////
 void CCircuitPainter::Arc(float64 fCentreX, float64 fCentreY, float64 fRadiusX, float64 fRadiusY, float64 fStartAngle, float64 fArcAngle, bool bFill, bool bBorder, float64 fWidth, ARGB32 sFill, ARGB32 sBorder)
 {
+	CArrayPainterPoint	asLocal;
 	CArrayPainterPoint	asScreen;
-	size				uiSegments;
+	SFloat64Vec2		sCentre;
 	size				i;
-	float64				fAngle;
-	SFloat64Vec2		sLocal;
 
-	uiSegments = NumArcSegments(fRadiusX, fRadiusY, fArcAngle);
+	//The points in grid units, no edge more than ARC_TOLERANCE_PIXELS from the curve on the screen.  Angles counterclockwise
+	//on a screen whose y is down are VectorEllipseArcPoints' (y up) negated.  The fill's first point is the centre.
+	sCentre.Init(fCentreX, fCentreY);
+	asLocal.Init();
+	asLocal.Add()->Init(fCentreX, fCentreY);
+	VectorEllipseArcPoints(&sCentre, fRadiusX, fRadiusY, -fStartAngle, -fArcAngle, ARC_TOLERANCE_PIXELS / mpcViewport->GetPixelsPerGrid(), &asLocal);
 
 	asScreen.Init();
-	asScreen.SetUsedElements(uiSegments + 2);
-	for (i = 0; i <= uiSegments; i++)
+	asScreen.SetUsedElements(asLocal.NumElements());
+	for (i = 0; i < asLocal.NumElements(); i++)
 	{
-		fAngle = (fStartAngle + fArcAngle * (float64)i / (float64)uiSegments) * N_PI_64 / 180.0;
-		sLocal.Init(fCentreX + fRadiusX * cos(fAngle), fCentreY - fRadiusY * sin(fAngle));
-		ToScreen(asScreen.Get(i + 1), &sLocal);
+		ToScreen(asScreen.Get(i), asLocal.Get(i));
 	}
+	asLocal.Kill();
 
 	if (bFill)
 	{
-		ToScreen(asScreen.Get(0), fCentreX, fCentreY);
-		mpcMap->AddPolygon(asScreen.GetData(), uiSegments + 2, sFill);
+		mpcMap->AddPolygon(asScreen.GetData(), asScreen.NumElements(), sFill);
 	}
 	if (bBorder)
 	{
-		mpcMap->AddPolyline(asScreen.Get(1), uiSegments + 1, false, mpcViewport->GetLineWidth(fWidth), sBorder);
+		mpcMap->AddPolyline(asScreen.Get(1), asScreen.NumElements() - 1, false, mpcViewport->GetLineWidth(fWidth), sBorder);
 	}
 	asScreen.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Enough straight segments that none is more than ARC_TOLERANCE_PIXELS
-// from the curve on the screen.
-//
-//////////////////////////////////////////////////////////////////////////
-size CCircuitPainter::NumArcSegments(float64 fRadiusX, float64 fRadiusY, float64 fArcAngle)
-{
-	float64		fRadius;
-	float64		fStep;
-	float64		fSegments;
-
-	fRadius = ((fRadiusX > fRadiusY) ? fRadiusX : fRadiusY) * mpcViewport->GetPixelsPerGrid();
-	if (fRadius <= ARC_TOLERANCE_PIXELS)
-	{
-		return 1;
-	}
-	fStep = 2 * acos(1 - ARC_TOLERANCE_PIXELS / fRadius) * 180.0 / N_PI_64;
-	fSegments = ceil(fabs(fArcAngle) / fStep);
-	if (fSegments < 1)
-	{
-		return 1;
-	}
-	if (fSegments > MAX_ARC_SEGMENTS)
-	{
-		return MAX_ARC_SEGMENTS;
-	}
-	return (size)fSegments;
 }
 
 

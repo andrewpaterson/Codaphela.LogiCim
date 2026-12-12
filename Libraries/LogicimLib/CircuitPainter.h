@@ -106,7 +106,6 @@ public:
 	CCircuitSimulation*	GetCircuitSimulation(void) const;
 
 protected:
-	size				NumArcSegments(float64 fRadiusX, float64 fRadiusY, float64 fArcAngle);
 	float64				GetTextWidthAdjust(float64 fOffset, float64 fWidth, ETextAlignment eAlignment);
 	SInt32Vec2			GetSpriteOrigin(float64 x, float64 y, SFloat64Vec2* psFraction);
 	void				TextLine(CCircuitTextLine* pcLine, EFontTurn eTurn, int32 iPen, int32 iBaseline);
