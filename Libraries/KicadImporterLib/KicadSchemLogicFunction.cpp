@@ -249,7 +249,7 @@ bool ParseKicadSchemLogic74Part(const char* szPartNumber, CChars* pszFamily, CCh
 //////////////////////////////////////////////////////////////////////////
 bool IsKicadSchemLogicimFamily(const char* szFamily)
 {
-	return FindStringInList(szFamily, gaszKicadSchemLogicimFamilies, sizeof(gaszKicadSchemLogicimFamilies) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND;
+	return IsStringInList(szFamily, gaszKicadSchemLogicimFamilies, sizeof(gaszKicadSchemLogicimFamilies) / sizeof(const char*));
 }
 
 
