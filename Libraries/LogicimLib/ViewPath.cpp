@@ -317,6 +317,7 @@ CViewPath* CViewPath::GetTop(void)
 	CViewPath*	pcViewPath;
 
 	pcViewPath = this;
+	//noinspection ListByHand: the previous path is this one's parent in CViewPaths' tree, not a list.
 	while (pcViewPath->mpcPrevious != NULL)
 	{
 		pcViewPath = pcViewPath->mpcPrevious;

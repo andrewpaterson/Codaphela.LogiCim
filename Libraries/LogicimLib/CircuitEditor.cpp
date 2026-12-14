@@ -632,7 +632,7 @@ bool CCircuitEditor::SelectInRectangle(SFloat64Vec2 sStart, SFloat64Vec2 sEnd, C
 //////////////////////////////////////////////////////////////////////////
 void CCircuitEditor::StartEdit(CStatefulEdit* pcEdit, SFloat64Vec2 sStart)
 {
-	mpcEdit = (CCircuitEdit*)malloc(sizeof(CCircuitEdit));
+	mpcEdit = NewMalloc<CCircuitEdit>();
 	mpcEdit->Init(sStart, pcEdit, this);
 	UpdateHover();
 }
