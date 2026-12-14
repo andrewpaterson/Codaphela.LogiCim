@@ -122,16 +122,7 @@ bool HasKicadSchemVoltage(const char* szText)
 //////////////////////////////////////////////////////////////////////////
 bool IsKicadSchemPowerPinName(const char* szName)
 {
-	size	i;
-
-	for (i = 0; i < sizeof(gaszKicadSchemPowerPinNames) / sizeof(const char*); i++)
-	{
-		if (StringInsensitiveCompare(szName, gaszKicadSchemPowerPinNames[i]) == 0)
-		{
-			return true;
-		}
-	}
-	return false;
+	return FindStringInListIgnoreCase(szName, gaszKicadSchemPowerPinNames, sizeof(gaszKicadSchemPowerPinNames) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND;
 }
 
 

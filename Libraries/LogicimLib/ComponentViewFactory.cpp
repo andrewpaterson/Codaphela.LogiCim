@@ -118,16 +118,14 @@ SComponentViewType gasComponentViewTypes[] =
 //////////////////////////////////////////////////////////////////////////
 CComponentView* NewComponentView(const char* szXMLName)
 {
-	size	i;
+	size	uiType;
 
-	for (i = 0; i < NumComponentViewTypes(); i++)
+	uiType = FindStringInTable(szXMLName, &gasComponentViewTypes[0].szXMLName, sizeof(gasComponentViewTypes[0]), NumComponentViewTypes());
+	if (uiType == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (StringCompare(gasComponentViewTypes[i].szXMLName, szXMLName) == 0)
-		{
-			return gasComponentViewTypes[i].fNew();
-		}
+		return NULL;
 	}
-	return NULL;
+	return gasComponentViewTypes[uiType].fNew();
 }
 
 

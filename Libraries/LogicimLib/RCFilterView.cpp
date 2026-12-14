@@ -189,6 +189,7 @@ bool CRCFilterView::LoadXML(CMarkupTag* pcTag)
 	float32		fCapacitance;
 	char*		szDiode;
 	int			iDiode;
+	size		uiDiode;
 
 	if (!LoadXMLPlacement(pcTag, &x, &y, &eRotation, &szName))
 	{
@@ -202,17 +203,12 @@ bool CRCFilterView::LoadXML(CMarkupTag* pcTag)
 	szDiode = pcTag->GetStringAttribute("diode");
 	if (szDiode != NULL)
 	{
-		for (iDiode = RCFD_None; iDiode <= RCFD_Falling; iDiode++)
-		{
-			if (StringCompare(szDiode, gaszRCFilterDiodeNames[iDiode]) == 0)
-			{
-				break;
-			}
-		}
-		if (iDiode > RCFD_Falling)
+		uiDiode = FindStringInList(szDiode, gaszRCFilterDiodeNames, RCFD_Falling + 1);
+		if (uiDiode == ARRAY_ELEMENT_NOT_FOUND)
 		{
 			return gcLogger.Error2(__METHOD__, " [", pcTag->GetName(), "]'s diode [", szDiode, "] isn't None, Rising or Falling.", NULL);
 		}
+		iDiode = (int)uiDiode;
 	}
 	Init(x, y, eRotation, szName, fResistance, fCapacitance * 1e-12f, (ERCFilterDiode)iDiode);
 	return true;

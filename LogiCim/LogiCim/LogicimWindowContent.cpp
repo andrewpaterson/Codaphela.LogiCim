@@ -722,15 +722,16 @@ void CLogicimWindowContent::AddCircuitKeys(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CCommand> FindLogicimPlaceCommand(CCommandSet* pcCommands, const char* szName, bool bSubcircuit)
 {
-	int				i;
+	size			uiAction;
 	CChars			szCommand;
 	Ptr<CCommand>	pCommand;
 
-	for (i = 0; !bSubcircuit && (i < NUM_LOGICIM_ACTIONS); i++)
+	if (!bSubcircuit)
 	{
-		if (StringCompare(gasLogicimActions[i].szPlaced, szName) == 0)
+		uiAction = FindStringInTable(szName, &gasLogicimActions[0].szPlaced, sizeof(gasLogicimActions[0]), NUM_LOGICIM_ACTIONS);
+		if (uiAction != ARRAY_ELEMENT_NOT_FOUND)
 		{
-			return pcCommands->Find(gasLogicimActions[i].szCommand);
+			return pcCommands->Find(gasLogicimActions[uiAction].szCommand);
 		}
 	}
 	szCommand.Init(bSubcircuit ? LOGICIM_PLACE_SUBCIRCUIT : "Place.");

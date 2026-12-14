@@ -266,20 +266,18 @@ const char* RotationToString(ERotation eRotation)
 //////////////////////////////////////////////////////////////////////////
 ERotation StringToRotation(const char* szRotation)
 {
-	int		i;
+	size	uiRotation;
 
 	if (szRotation == NULL)
 	{
 		return ROT_Cannot;
 	}
-	for (i = ROT_North; i <= ROT_West; i++)
+	uiRotation = FindStringInList(szRotation, gaszRotationNames, ROT_West + 1);  //"Cannot" is ROT_Cannot too.
+	if (uiRotation == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (StringCompare(gaszRotationNames[i], szRotation) == 0)
-		{
-			return (ERotation)i;
-		}
+		return ROT_Cannot;
 	}
-	return ROT_Cannot;
+	return (ERotation)uiRotation;
 }
 
 

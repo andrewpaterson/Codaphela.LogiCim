@@ -790,16 +790,14 @@ EPinAlignment RotationToPinAlignment(ERotation eFacing)
 //////////////////////////////////////////////////////////////////////////
 EPinAlignment StringToPinAlignment(const char* szAlignment)
 {
-	int		i;
+	size	uiAlignment;
 
 	if (szAlignment != NULL)
 	{
-		for (i = PA_Left; i <= PA_NotShown; i++)
+		uiAlignment = FindStringInList(szAlignment, gaszPinAlignments, PA_NotShown + 1);  //"" is PA_Cannot too.
+		if (uiAlignment != ARRAY_ELEMENT_NOT_FOUND)
 		{
-			if (StringCompare(szAlignment, gaszPinAlignments[i]) == 0)
-			{
-				return (EPinAlignment)i;
-			}
+			return (EPinAlignment)uiAlignment;
 		}
 	}
 	return PA_Cannot;
@@ -823,16 +821,14 @@ const char* PinAnchourToString(EPinAnchour eAnchour)
 //////////////////////////////////////////////////////////////////////////
 EPinAnchour StringToPinAnchour(const char* szAnchour)
 {
-	int		i;
+	size	uiAnchour;
 
 	if (szAnchour != NULL)
 	{
-		for (i = PAN_Negative; i <= PAN_Positive; i++)
+		uiAnchour = FindStringInList(szAnchour, gaszPinAnchours, PAN_Positive + 1);  //"" is PAN_Cannot too.
+		if (uiAnchour != ARRAY_ELEMENT_NOT_FOUND)
 		{
-			if (StringCompare(szAnchour, gaszPinAnchours[i]) == 0)
-			{
-				return (EPinAnchour)i;
-			}
+			return (EPinAnchour)uiAnchour;
 		}
 	}
 	return PAN_Cannot;
