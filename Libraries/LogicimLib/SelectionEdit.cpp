@@ -100,7 +100,7 @@ void CSelectionEdit::Done(SFloat64Vec2 sPosition, CCircuitEdit* pcEdit)
 // A dashed line in grid space, its dashes and gaps fDash long.
 //
 //////////////////////////////////////////////////////////////////////////
-static void PaintDashedLine(CCircuitPainter* pcPainter, float64 x0, float64 y0, float64 x1, float64 y1, float64 fDash, ARGB32 sColour)
+static void PaintDashedLine(CCircuitPainter* pcPainter, float64 fX0, float64 fY0, float64 fX1, float64 fY1, float64 fDash, ARGB32 sColour)
 {
 	float64		fLength;
 	float64		fAlong;
@@ -108,17 +108,17 @@ static void PaintDashedLine(CCircuitPainter* pcPainter, float64 x0, float64 y0, 
 	float64		fDX;
 	float64		fDY;
 
-	fLength = sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+	fLength = sqrt((fX1 - fX0) * (fX1 - fX0) + (fY1 - fY0) * (fY1 - fY0));
 	if (fLength == 0)
 	{
 		return;
 	}
-	fDX = (x1 - x0) / fLength;
-	fDY = (y1 - y0) / fLength;
+	fDX = (fX1 - fX0) / fLength;
+	fDY = (fY1 - fY0) / fLength;
 	for (fAlong = 0; fAlong < fLength; fAlong += fDash * 2)
 	{
 		fEnd = (fAlong + fDash < fLength) ? fAlong + fDash : fLength;
-		pcPainter->Line(x0 + fDX * fAlong, y0 + fDY * fAlong, x0 + fDX * fEnd, y0 + fDY * fEnd, 1, sColour);
+		pcPainter->Line(fX0 + fDX * fAlong, fY0 + fDY * fAlong, fX0 + fDX * fEnd, fY0 + fDY * fEnd, 1, sColour);
 	}
 }
 

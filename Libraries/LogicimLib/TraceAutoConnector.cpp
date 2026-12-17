@@ -953,32 +953,32 @@ void CTraceAutoConnector::GetExistingGroupNets(CArraySize* pauiParents, CArrayIn
 // A wire that isn't horizontal or vertical only has its ends.
 //
 //////////////////////////////////////////////////////////////////////////
-void CTraceAutoConnector::MarkTrace(int32 x0, int32 y0, int32 x1, int32 y1, int iNet)
+void CTraceAutoConnector::MarkTrace(int32 iX0, int32 iY0, int32 iX1, int32 iY1, int iNet)
 {
 	int32	i;
 	int32	iMinimum;
 	int32	iMaximum;
 
-	if (y0 == y1)
+	if (iY0 == iY1)
 	{
-		iMinimum = (x0 < x1) ? x0 : x1;
-		iMaximum = (x0 > x1) ? x0 : x1;
+		iMinimum = (iX0 < iX1) ? iX0 : iX1;
+		iMaximum = (iX0 > iX1) ? iX0 : iX1;
 		for (i = iMinimum; i <= iMaximum; i++)
 		{
-			maiHorizontal.SetValue(GetCell(i, y0), iNet);
+			maiHorizontal.SetValue(GetCell(i, iY0), iNet);
 		}
 	}
-	else if (x0 == x1)
+	else if (iX0 == iX1)
 	{
-		iMinimum = (y0 < y1) ? y0 : y1;
-		iMaximum = (y0 > y1) ? y0 : y1;
+		iMinimum = (iY0 < iY1) ? iY0 : iY1;
+		iMaximum = (iY0 > iY1) ? iY0 : iY1;
 		for (i = iMinimum; i <= iMaximum; i++)
 		{
-			maiVertical.SetValue(GetCell(x0, i), iNet);
+			maiVertical.SetValue(GetCell(iX0, i), iNet);
 		}
 	}
-	maiNodes.SetValue(GetCell(x0, y0), iNet);
-	maiNodes.SetValue(GetCell(x1, y1), iNet);
+	maiNodes.SetValue(GetCell(iX0, iY0), iNet);
+	maiNodes.SetValue(GetCell(iX1, iY1), iNet);
 }
 
 

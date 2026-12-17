@@ -25,10 +25,10 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void STraceLine::Init(int32 x0, int32 y0, int32 x1, int32 y1)
+void STraceLine::Init(int32 iX0, int32 iY0, int32 iX1, int32 iY1)
 {
-	sStart.Init(x0, y0);
-	sEnd.Init(x1, y1);
+	sStart.Init(iX0, iY0);
+	sEnd.Init(iX1, iY1);
 }
 
 

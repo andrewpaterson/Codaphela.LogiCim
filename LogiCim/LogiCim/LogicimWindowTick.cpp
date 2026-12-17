@@ -29,12 +29,12 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogicimWindowTick::Init(SLogicimWindowData* pcData)
+void CLogicimWindowTick::Init(SLogicimWindowData* psData)
 {
 	PreInit();
 
 	CWindowTick::Init();
-	mpsData = pcData;
+	mpsData = psData;
 	mszSnapshot.Init();
 	miSnapshotTicks = -1;
 

@@ -36,7 +36,7 @@ protected:
 	int					miSnapshotTicks;
 
 public:
-	void	Init(SLogicimWindowData* pcData);
+	void	Init(SLogicimWindowData* psData);
 	void	Class(void) override;
 	void	Free(void) override;
 	void	SetSnapshot(const char* szFilename, int iTicks);

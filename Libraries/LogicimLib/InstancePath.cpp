@@ -95,7 +95,7 @@ CComponentView* GetInstanceComponent(CCircuitInstanceView* pcInstance)
 // if there's none.
 //
 //////////////////////////////////////////////////////////////////////////
-static CCircuitInstanceView* FindInstanceStep(CCircuitView* pcCircuit, long lIndex, const char* szName)
+static CCircuitInstanceView* FindInstanceStep(CCircuitView* pcCircuit, long iIndex, const char* szName)
 {
 	size					i;
 	CCircuitInstanceView*	pcFound;
@@ -104,11 +104,11 @@ static CCircuitInstanceView* FindInstanceStep(CCircuitView* pcCircuit, long lInd
 
 	if (szName == NULL)
 	{
-		if ((lIndex < 0) || ((size)lIndex >= pcCircuit->NumComponents()))
+		if ((iIndex < 0) || ((size)iIndex >= pcCircuit->NumComponents()))
 		{
 			return NULL;
 		}
-		pcInstance = pcCircuit->GetComponent((size)lIndex)->GetCircuitInstanceView();
+		pcInstance = pcCircuit->GetComponent((size)iIndex)->GetCircuitInstanceView();
 		return ((pcInstance != NULL) && (pcInstance->GetInstanceCircuitView() != NULL)) ? pcInstance : NULL;
 	}
 
@@ -119,7 +119,7 @@ static CCircuitInstanceView* FindInstanceStep(CCircuitView* pcCircuit, long lInd
 		pcInstance = pcComponent->GetCircuitInstanceView();
 		if ((pcInstance != NULL) && (pcInstance->GetInstanceCircuitView() != NULL) && (StringCompare(pcComponent->GetName(), szName) == 0))
 		{
-			if ((long)i == lIndex)
+			if ((long)i == iIndex)
 			{
 				return pcInstance;
 			}

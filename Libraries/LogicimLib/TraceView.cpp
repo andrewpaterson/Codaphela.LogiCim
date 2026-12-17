@@ -29,10 +29,10 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CTraceView::Init(int32 x0, int32 y0, int32 x1, int32 y1)
+void CTraceView::Init(int32 iX0, int32 iY0, int32 iX1, int32 iY1)
 {
-	msStart.Init(x0, y0);
-	msEnd.Init(x1, y1);
+	msStart.Init(iX0, iY0);
+	msEnd.Init(iX1, iY1);
 	mcTraces.Init();
 	mbStartJunction = false;
 	mbEndJunction = false;

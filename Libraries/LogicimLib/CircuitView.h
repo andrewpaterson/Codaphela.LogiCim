@@ -74,8 +74,8 @@ public:
 	void				Kill(void);
 
 	CComponentView*		Add(CComponentView* pcComponent);
-	CTraceView*			AddTrace(int32 x0, int32 y0, int32 x1, int32 y1);
-	CTraceView*			AddTraces(int32 x0, int32 y0, int32 x1, int32 y1);
+	CTraceView*			AddTrace(int32 iX0, int32 iY0, int32 iX1, int32 iY1);
+	CTraceView*			AddTraces(int32 iX0, int32 iY0, int32 iX1, int32 iY1);
 	bool				Remove(CComponentView* pcComponent);
 	bool				Replace(CComponentView* pcOld, CComponentView* pcNew);
 	bool				RemoveTrace(CTraceView* pcTrace);

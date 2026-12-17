@@ -51,7 +51,7 @@ protected:
 	bool						mbEndJunction;
 
 public:
-			void				Init(int32 x0, int32 y0, int32 x1, int32 y1);
+			void				Init(int32 iX0, int32 iY0, int32 iX1, int32 iY1);
 	virtual void				Kill(void);
 
 			bool				LoadXML(CMarkupTag* pcTag);

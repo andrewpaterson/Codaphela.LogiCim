@@ -308,13 +308,13 @@ void CCircuitPainter::ToScreen(SFloat64Vec2* psScreen, float64 x, float64 y)
 // Square capped, as Java's default stroke.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCircuitPainter::Line(float64 x0, float64 y0, float64 x1, float64 y1, float64 fWidth, ARGB32 sColour)
+void CCircuitPainter::Line(float64 fX0, float64 fY0, float64 fX1, float64 fY1, float64 fWidth, ARGB32 sColour)
 {
 	SFloat64Vec2	sStart;
 	SFloat64Vec2	sEnd;
 
-	ToScreen(&sStart, x0, y0);
-	ToScreen(&sEnd, x1, y1);
+	ToScreen(&sStart, fX0, fY0);
+	ToScreen(&sEnd, fX1, fY1);
 	mpcMap->AddLine(sStart.x, sStart.y, sEnd.x, sEnd.y, mpcViewport->GetLineWidth(fWidth), sColour, GLC_Square);
 }
 

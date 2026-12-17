@@ -105,7 +105,7 @@ SComponentShape* CComponentShapes::AddShape(EComponentShape eType, bool bFill, b
 // Drawn in the border colour.
 //
 //////////////////////////////////////////////////////////////////////////
-SComponentShape* CComponentShapes::AddLine(float64 x0, float64 y0, float64 x1, float64 y1, float64 fWidth)
+SComponentShape* CComponentShapes::AddLine(float64 fX0, float64 fY0, float64 fX1, float64 fY1, float64 fWidth)
 {
 	SComponentShape*	psShape;
 
@@ -113,8 +113,8 @@ SComponentShape* CComponentShapes::AddLine(float64 x0, float64 y0, float64 x1, f
 	psShape->fLineWidth = fWidth;
 	psShape->uiFirstPoint = masPoints.NumElements();
 	psShape->uiNumPoints = 2;
-	masPoints.Add()->Init(x0, y0);
-	masPoints.Add()->Init(x1, y1);
+	masPoints.Add()->Init(fX0, fY0);
+	masPoints.Add()->Init(fX1, fY1);
 	return psShape;
 }
 
@@ -182,13 +182,13 @@ SComponentShape* CComponentShapes::AddPolygon(SFloat64Vec2* asPoints, size uiNum
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SComponentShape* CComponentShapes::AddTriangle(float64 x0, float64 y0, float64 x1, float64 y1, float64 x2, float64 y2, bool bFill, bool bBorder)
+SComponentShape* CComponentShapes::AddTriangle(float64 fX0, float64 fY0, float64 fX1, float64 fY1, float64 fX2, float64 fY2, bool bFill, bool bBorder)
 {
 	SFloat64Vec2	asCorners[3];
 
-	asCorners[0].Init(x0, y0);
-	asCorners[1].Init(x1, y1);
-	asCorners[2].Init(x2, y2);
+	asCorners[0].Init(fX0, fY0);
+	asCorners[1].Init(fX1, fY1);
+	asCorners[2].Init(fX2, fY2);
 	return AddPolygon(asCorners, 3, bFill, bBorder);
 }
 

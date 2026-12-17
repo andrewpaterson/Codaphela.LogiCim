@@ -115,11 +115,11 @@ public:
 	void				Kill(void);
 	void				Clear(void);
 
-	SComponentShape*	AddLine(float64 x0, float64 y0, float64 x1, float64 y1, float64 fWidth = SHAPE_LINE_WIDTH);
+	SComponentShape*	AddLine(float64 fX0, float64 fY0, float64 fX1, float64 fY1, float64 fWidth = SHAPE_LINE_WIDTH);
 	SComponentShape*	AddPolyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth = SHAPE_LINE_WIDTH);
 	SComponentShape*	AddRectangle(float64 fLeft, float64 fTop, float64 fRight, float64 fBottom, bool bFill, bool bBorder);
 	SComponentShape*	AddPolygon(SFloat64Vec2* asPoints, size uiNumPoints, bool bFill, bool bBorder);
-	SComponentShape*	AddTriangle(float64 x0, float64 y0, float64 x1, float64 y1, float64 x2, float64 y2, bool bFill, bool bBorder);
+	SComponentShape*	AddTriangle(float64 fX0, float64 fY0, float64 fX1, float64 fY1, float64 fX2, float64 fY2, bool bFill, bool bBorder);
 	SComponentShape*	AddArc(float64 fCentreX, float64 fCentreY, float64 fRadiusX, float64 fRadiusY, float64 fStartAngle, float64 fArcAngle, bool bFill, bool bBorder);
 	SComponentShape*	AddCircle(float64 fCentreX, float64 fCentreY, float64 fRadius, bool bFill, bool bBorder);
 	SComponentShape*	AddRoundedRectangle(float64 fLeft, float64 fTop, float64 fRight, float64 fBottom, float64 fRadius, bool bFill, bool bBorder);

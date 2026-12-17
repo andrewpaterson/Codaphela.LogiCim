@@ -218,7 +218,7 @@ protected:
 	void			MarkExistingTraces(void);
 	void			GroupExistingTraces(CArraySize* pauiParents);
 	void			GetExistingGroupNets(CArraySize* pauiParents, CArrayInt* paiGroupNets);
-	void			MarkTrace(int32 x0, int32 y0, int32 x1, int32 y1, int iNet);
+	void			MarkTrace(int32 iX0, int32 iY0, int32 iX1, int32 iY1, int iNet);
 	void			CalculateBends(void);
 	void			CalculateRunBends(size uiRun);
 	int32			MeasureRun(CArraySize* pauiMembers, int32* piAcross, int32* piAlong);

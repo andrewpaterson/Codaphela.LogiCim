@@ -98,12 +98,12 @@ CComponentView* CCircuitView::Add(CComponentView* pcComponent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CTraceView* CCircuitView::AddTrace(int32 x0, int32 y0, int32 x1, int32 y1)
+CTraceView* CCircuitView::AddTrace(int32 iX0, int32 iY0, int32 iX1, int32 iY1)
 {
 	CTraceView*		pcTrace;
 
 	pcTrace = NewMalloc<CTraceView>();
-	pcTrace->Init(x0, y0, x1, y1);
+	pcTrace->Init(iX0, iY0, iX1, iY1);
 	mapcTraces.Add(pcTrace);
 	return pcTrace;
 }
@@ -115,14 +115,14 @@ CTraceView* CCircuitView::AddTrace(int32 x0, int32 y0, int32 x1, int32 y1)
 // they aren't in a line.  Returns the last piece.
 //
 //////////////////////////////////////////////////////////////////////////
-CTraceView* CCircuitView::AddTraces(int32 x0, int32 y0, int32 x1, int32 y1)
+CTraceView* CCircuitView::AddTraces(int32 iX0, int32 iY0, int32 iX1, int32 iY1)
 {
-	if ((x0 == x1) || (y0 == y1))
+	if ((iX0 == iX1) || (iY0 == iY1))
 	{
-		return AddTrace(x0, y0, x1, y1);
+		return AddTrace(iX0, iY0, iX1, iY1);
 	}
-	AddTrace(x0, y0, x1, y0);
-	return AddTrace(x1, y0, x1, y1);
+	AddTrace(iX0, iY0, iX1, iY0);
+	return AddTrace(iX1, iY0, iX1, iY1);
 }
 
 

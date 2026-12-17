@@ -30,7 +30,7 @@ struct STraceLine
 	SInt32Vec2	sStart;
 	SInt32Vec2	sEnd;
 
-	void	Init(int32 x0, int32 y0, int32 x1, int32 y1);
+	void	Init(int32 iX0, int32 iY0, int32 iX1, int32 iY1);
 	void	Init(SInt32Vec2 sStart, SInt32Vec2 sEnd);
 	bool	IsHorizontal(void) const;
 	bool	IsVertical(void) const;

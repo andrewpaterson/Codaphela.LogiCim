@@ -61,23 +61,23 @@ static bool IsKicadSchemConnector(CKicadSchemSymbol* pcSymbol)
 //
 // The circuit pin's name for the connector's pin on the net: the net's
 // ("D0") or, on a net that's only the pin's, the connector's pin's
-// ("J1-5").  False, and szName empty, on a supply's net.
+// ("J1-5").  False, and pszName empty, on a supply's net.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool GetKicadSchemBoardPinName(CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin, CKicadSchemNet* pcNet, CChars* szName)
+static bool GetKicadSchemBoardPinName(CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin, CKicadSchemNet* pcNet, CChars* pszName)
 {
 	if (pcNet->GetNameSource() == KSNNS_Pin)
 	{
-		szName->Append(pcSymbol->GetReference());
-		szName->Append('-');
-		szName->Append(pcPin->GetNumber());
+		pszName->Append(pcSymbol->GetReference());
+		pszName->Append('-');
+		pszName->Append(pcPin->GetNumber());
 		return true;
 	}
 
-	szName->Append((pcNet->GetName()[0] == '/') ? &pcNet->GetName()[1] : pcNet->GetName());
-	if (IsKicadSchemPowerNetName(szName->Text()))
+	pszName->Append((pcNet->GetName()[0] == '/') ? &pcNet->GetName()[1] : pcNet->GetName());
+	if (IsKicadSchemPowerNetName(pszName->Text()))
 	{
-		szName->Clear();
+		pszName->Clear();
 		return false;
 	}
 	return true;
