@@ -157,7 +157,7 @@ CMarkupTag* ReadCircuitFileRoot(CXMLFile* pcFile, const char* szFilename, const 
 CMarkupTag* ReadCircuitTextRoot(CMarkup* pcMarkup, const char* szText, const char* szSource, const char* szContents)
 {
 	CXMLParser	cParser;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	cParser.Init(szText, szSource, pcMarkup->mpcDoc, &gcLogger);
 	tResult = cParser.Parse();

@@ -7,10 +7,10 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseKicadSchemText(char* szText, CKicadSchemExpressions* pcExpressions)
+ETristate ParseKicadSchemText(char* szText, CKicadSchemExpressions* pcExpressions)
 {
 	CKicadSchemParser	cParser;
-	TRISTATE			tResult;
+	ETristate			tResult;
 
 	cParser.Init(szText, strlen(szText), "none.kicad_sch", pcExpressions);
 	tResult = cParser.Parse();
@@ -28,7 +28,7 @@ void AssertKicadSchemParseError(char* szText, char* szExpectedError)
 	CKicadSchemExpressions	cExpressions;
 	CLogToMemory			cMemoryLog;
 	char					szLogText[1024];
-	TRISTATE				tResult;
+	ETristate				tResult;
 
 	cMemoryLog.Start(true);
 	cExpressions.Init();
@@ -51,7 +51,7 @@ void TestKicadSchemParserLists(void)
 	CKicadSchemExpression*	pcRoot;
 	CKicadSchemExpression*	pcAt;
 	CKicadSchemExpression*	pcEmpty;
-	TRISTATE				tResult;
+	ETristate				tResult;
 	float64					f;
 	int32					i;
 
@@ -105,7 +105,7 @@ void TestKicadSchemParserAtoms(void)
 	CKicadSchemExpression*	pcRoot;
 	CKicadSchemExpression*	pcProperty;
 	CKicadSchemExpression*	pcText;
-	TRISTATE				tResult;
+	ETristate				tResult;
 	bool					b;
 
 	cExpressions.Init();
@@ -194,7 +194,7 @@ void TestKicadSchemParserPrint(void)
 {
 	CKicadSchemExpressions	cExpressions;
 	CChars					sz;
-	TRISTATE				tResult;
+	ETristate				tResult;
 
 	cExpressions.Init();
 	tResult = ParseKicadSchemText("\xEF\xBB\xBF  (kicad_sch\n  (version 20250114)\t(property \"Va\\\"lue\" \"a\\nb\")  (x)\n)\n\n", &cExpressions);
