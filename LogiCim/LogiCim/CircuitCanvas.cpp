@@ -147,7 +147,9 @@ void CCircuitCanvas::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// x and y are relative to the canvas' top left.
+// x and y are relative to the canvas' top left.  What the pointer is over
+// and the edit it moves are drawn every paint, so the window is painted:
+// the pointer moving paints it only when the component under it changes.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitCanvas::MovedOver(int x, int y)
@@ -156,6 +158,7 @@ void CCircuitCanvas::MovedOver(int x, int y)
 	mpcContent->PointerOverCircuit(x, y);
 	UpdateModifiers();
 	mpcEditor->PointerMoved(ToGrid(x, y));
+	mpWindow->RequestPaint();
 }
 
 
