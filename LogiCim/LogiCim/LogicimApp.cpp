@@ -121,6 +121,7 @@ bool CLogicimApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcN
 //////////////////////////////////////////////////////////////////////////
 void CLogicimApp::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Unknown(SLogicimWindowData, msData);
 	M_Pointer(mpWindow);
 	M_Pointer(mpContent);

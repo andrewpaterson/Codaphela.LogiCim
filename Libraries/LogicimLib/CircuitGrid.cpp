@@ -57,6 +57,7 @@ void CCircuitGrid::Init(int32 iMinTileWidth)
 //////////////////////////////////////////////////////////////////////////
 void CCircuitGrid::Class(void)
 {
+	Transient();  //Made again each run, as it is drawn: never saved.
 	M_Pointer(mpTile);
 	M_Embedded(maCels);
 	U_Unknown(CArrayTemplate<int32>, maiCelHeights);

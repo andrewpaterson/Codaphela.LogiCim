@@ -116,6 +116,7 @@ void CCircuitEditor::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CCircuitEditor::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Pointer(mpcCircuits);
 	U_Pointer(mpcCircuit);
 	U_Pointer(mpcViewPath);

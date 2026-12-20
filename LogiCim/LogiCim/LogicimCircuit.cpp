@@ -70,6 +70,7 @@ void CLogicimCircuit::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CLogicimCircuit::Class(void)
 {
+	Transient();  //The editor's: its circuits are saved as XML, not as objects.
 	U_Unknown(CFamilyVoltageConfigurationStore, mcFamilies);
 	M_Pointer(mpEditor);
 	U_Unknown(CCircuitColours, mcColours);

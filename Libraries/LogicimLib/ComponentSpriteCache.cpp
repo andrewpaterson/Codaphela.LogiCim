@@ -58,6 +58,7 @@ void CComponentSpritePage::Init(int32 iWidth, int32 iHeight, uint32 uiGeneration
 //////////////////////////////////////////////////////////////////////////
 void CComponentSpritePage::Class(void)
 {
+	Transient();  //Made again each run, as it is drawn: never saved.
 	M_Pointer(mpImage);
 	M_Embedded(maCels);
 	U_Int32(miShelfX);
@@ -232,6 +233,7 @@ void CComponentSpriteCache::Init(lsize uiMaxBytes, int32 iPageSize)
 //////////////////////////////////////////////////////////////////////////
 void CComponentSpriteCache::Class(void)
 {
+	Transient();  //Made again each run, as it is drawn: never saved.
 	U_Unknown(CMapComponentSprites, mcSprites);
 	M_Embedded(maPages);
 	U_Size(muiCurrentPage);

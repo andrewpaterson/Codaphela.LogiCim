@@ -183,6 +183,7 @@ void CLogicimWindowContent::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpWindow);
 	U_Pointer(mpsData);
 	M_Pointer(mpFontColours);

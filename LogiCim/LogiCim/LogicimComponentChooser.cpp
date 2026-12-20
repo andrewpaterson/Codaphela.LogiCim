@@ -102,6 +102,7 @@ void CLogicimComponentChooser::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CL
 //////////////////////////////////////////////////////////////////////////
 void CLogicimComponentChooser::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpDialog);
 	U_Pointer(mpcCircuit);
 	M_Pointer(mpFilter);

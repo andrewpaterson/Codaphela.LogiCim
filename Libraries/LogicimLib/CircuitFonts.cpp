@@ -67,6 +67,7 @@ void CCircuitFonts::Init(Ptr<CFontFamily> pSansSerif, Ptr<CFontFamily> pMonospac
 //////////////////////////////////////////////////////////////////////////
 void CCircuitFonts::Class(void)
 {
+	Transient();  //Made again each run, as it is drawn: never saved.
 	M_Pointer(mpSansSerif);
 	M_Pointer(mpMonospaced);
 }
