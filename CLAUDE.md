@@ -22,6 +22,10 @@ WindowLib, and KiCad import.  It needs CommonLibraries checked out beside it (`.
   ("Initialises the map and marks it active", never "The map, active"), though one that only answers a question may
   start with what it returns ("Whether ...", "How many ..."), and no section leaves its reader to work out what a word
   stands for from another section (J9).
+- A design page is written as a class's description is (J9): plain sentences a reader new to its subject can follow,
+  each verb saying what the code it names does, and a claim the code doesn't settle marked as unsettled.  Its
+  paragraphs are short, one idea each and at most about eight lines; things alike (modifiers, checks, cases) go in a
+  list, and a subject with several ideas gets a heading of its own.
 - `LogiCim/`: the app (`LogiCim.sln`) and its checks (`Checks/LogicimChecks.py`; the `LOGICIM_*` variables are in
   `app.md`).
 - `Libraries/LogicimLib`: the interface and views (gates, ports, traces, the circuit view) on SupportLib's
