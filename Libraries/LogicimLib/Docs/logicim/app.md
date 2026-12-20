@@ -24,11 +24,12 @@ what changed ([Drawing and Speed](../libraries/windowlib/drawing.md)).  The wind
 presented through a swapchain ([Backends](../libraries/windowlib/backends.md)), or with GDI (X11 on Linux) if there's
 no device that can, or with `#!text LogiCim -gdi`.
 
-The dialogs (a component's properties, a new subcircuit, choosing a component, Go To, the file choosers, Settings)
-are native windows shown modally ([Components](../libraries/windowlib/components.md)).  They are shown from the
-window's tick ([`CLogicimWindowTick`]), not from the listener of the button or menu item that asked, because a
-modal dialog reads the input itself.  A properties dialog is made from the view's [`CComponentProperties`]: a text
-field, check box or combo box a property, a titled divider between groups.
+The dialogs (a component's properties, a new subcircuit, choosing a component, Go To, the file choosers, Settings) are
+native windows shown modally ([Components](../libraries/windowlib/components.md)), not overlays inside the window:
+WindowLib has many windows and a modal loop.  They are shown from the window's tick ([`CLogicimWindowTick`]), not from
+the listener of the button or menu item that asked, because a modal dialog reads the input itself.  A properties
+dialog is made from the view's [`CComponentProperties`]: a text field, check box or combo box a property, a titled
+divider between groups.
 
 ## Commands and keys
 
@@ -44,19 +45,19 @@ nanoseconds a millisecond by default, doubled or halved by the speed commands.  
 holding its power-on reset) it runs flat out instead, batches of events a tick, so a board's millisecond ramps and
 150 millisecond reset take seconds rather than hours ([`CLogicimCircuit::RunPowerUp`]).
 
-Simulation, Power On/Off (Ctrl+Shift+P) is the board's power switch: it switches the selected supplies, or every
-supply when none is selected, and they ramp as they would ([`CCircuitEditor::SwitchPower`]).  Power Up at Zero, Random
-and at Half Supply choose what the project's chips remember as their power comes, and Next Power-Up Seed gives another
-random power up; the choice is the project's, saved with it, and takes effect as the simulation is next reset.  New
-projects and imports power up Random.
+Simulation, Power On/Off (Ctrl+Shift+P) is the board's power switch, not a click on a supply, as a click selects or
+moves: it switches the selected supplies, or every supply when none is selected, and they ramp as they would
+([`CCircuitEditor::SwitchPower`]).  Power Up at Zero, Random and at Half Supply choose what the project's chips
+remember as their power comes, and Next Power-Up Seed gives another random power up; the choice is the project's,
+saved with it, and takes effect as the simulation is next reset.  New projects and imports power up Random.
 
 ## Projects
 
 LogiCim starts with an empty circuit, Main, simulated on its top path.  New Project; Load Project; Import KiCad
-Schematic; and File, Recent Projects replace it; Save Project writes it as a circuits file (`#!text *.xml`).  Each
-project's start is kept in the editor's undo stack, so undo goes back past a load or an import to the project
-before it, with its file.  A project with changes asks Save, Don't Save or Cancel before it's closed, and before
-LogiCim exits.
+Schematic; and File, Recent Projects replace it; Save Project writes it as a circuits file (`#!text *.xml`, offered as
+Logicim Projects).  Each project's start is kept in the editor's undo stack, so undo goes back past a load or an
+import to the project before it, with its file.  A project with changes asks Save, Don't Save or Cancel before it's
+closed, and before LogiCim exits.
 
 What LogiCim keeps between runs is in the user's folder (`#!text %APPDATA%\LogiCim`, or `#!text ~/.config/LogiCim`
 on Linux), written as soon as it changes ([`CLogicimSettings`]):
@@ -77,7 +78,8 @@ the viewport.  A place that's gone (its circuit removed, an instance on its path
 changes.
 
 - **The Simulation tree** is the circuit simulated and its instances, nested, following the place edited; a double
-  click enters an instance.
+  click enters an instance.  It makes all its nodes at once, with no lazy nodes: on the Audio Board import (27
+  instances, 2204 components) the trees and Go To take no time to notice.
 - **The Subcircuits tree** is what uses what: at the top the circuits nothing uses, under each the distinct
   circuits it uses.  Choosing one edits it, simulated on its own.
 - **Tabs**: each is a place with its own canvas.  There is one editor, one simulation and one undo history: the
@@ -87,11 +89,16 @@ changes.
   instead).  The tabs are saved in the project's `#!text <Editor>` element.  Open in New Tab is on an instance's
   menu and both trees' menus.
 - **Back and Forward** ([`CLogicimNavigationHistory`], 50 places) step through the moves between places: entering
-  or leaving an instance, choosing a circuit, a tab, a tree's node, Go To.  Zooming and panning aren't steps.
+  or leaving an instance, choosing a circuit, a tab, a tree's node, Go To.  Zooming and panning aren't steps.  They
+  are on Control+Alt+Left and Right, as the IDE's are.
 - **Go To** (Control+N) finds every component in the circuit simulated and in each of its instances, by name or by
   part ("U12 74HC00", with "Main > U1 > U3" after it), tunnels and labels by name, and circuits by name
   ([`CLogicimGoTo`]).  A component inside two instances is two results.  Choosing one enters its path, selects it
   and centres on it.
+
+A place is LogicimLib's, so the editor keeps the tabs with the project.  The navigation commands are in the View
+menu, as LogiCim has no Navigate menu.  Back and Forward have no toolbar buttons, as the toolbar's icons are KiCad's
+and have none.  The first tab is the one that can't be closed, and there is no middle click.
 
 Moving isn't a change to undo.  Undo and redo go through WindowLib's [`CRevealingUndo`]: a change made where the
 editor is is undone at once; one made elsewhere is shown by the first press, the status bar saying "Ctrl+Z again to
@@ -99,10 +106,10 @@ undo the change in Gate in U3", and undone by the second.
 
 ## KiCad import
 
-An import builds its boards' circuits on the window's thread, then lays them out on a pool of threads (see
-[KiCad import](design.md#kicad-import)).  Meanwhile a progress dialog ([`CProgressDialog`]) says which board and
-step it is on; its Cancel gives the import up, each circuit stopping at its next step, and leaves the project as it
-was.
+An import builds its boards' circuits on the window's thread, then lays them out on a pool of threads (see [KiCad
+import](design.md#kicad-import)).  Meanwhile a progress dialog ([`CProgressDialog`]), and only it, says which board
+and step it is on; its Cancel gives the import up, each circuit stopping at its next step, and leaves the project as
+it was.
 
 `#!text LogiCim --decode <board.kicad_sch>` (on Linux, run from `LogiCim/LogiCim` for its resources) opens no
 window: it simulates the board's address decode ([`CKicadSchemLogicimDecode`], see
@@ -114,7 +121,7 @@ website's build checks the HCP65's memory map pages against the HCP65 MPU Addres
 [`LogiCim/Checks/LogicimChecks.py`] runs LogiCim with steps in `#!text LOGICIM_CHECK` ([`CLogicimApp::Check`]),
 which it runs once the window is set up, without showing it, and checks what they print: the panes, the trees,
 places, tabs, Back and Forward, Go To, the keymap, closing with changes, the dock layout.  A scripted run uses none
-of the user's files unless their variables name them.
+of the user's files unless their variables name them: the user's own aren't what's checked.
 
 | Variable | Does |
 |---|---|
@@ -142,35 +149,6 @@ accelerators, disabled and check items; a shared theme; and on the canvas dashed
 transform.  All but menu check items was built, in WindowLib ([WindowLib](../libraries/windowlib/index.md)),
 SupportLib (turned text) and LogicimLib (the viewport's zoom; the selection rectangle's dashes, drawn as pieces of
 line).  Where LogiCim differs from the target is in Not done.
-
-## Decisions
-
-- An IntelliJ IDEA style C++ version of Logicim's interface on WindowLib (2026-10-22).
-- Power is switched by a command, Power On/Off, not by clicking a supply: a click selects or moves (2026-11-26,
-  PowerPlan.txt).  Power up runs flat out ("Fast-forward", 2026-11-26).
-- Dialogs are real native windows, with many windows and a modal loop in WindowLib, not overlays inside the window
-  (2026-10-22).
-- Toolbars, status bars and tool tips are WindowLib classes shared with the HCP65 IDE (2026-11-08).
-- LogiCim's actions are commands, which menus, tool buttons and keys run (2026-11-07); its tool windows are dock
-  panes, as the IDE's (2026-11-14).
-- The circuit canvas is drawn every paint and the rest of the window only where it changed (2026-11-07).
-- The project file is XML with the `#!text .xml` extension, offered as Logicim Projects.
-- Navigation (2026-11-14, Navigation.txt): the Simulation tree replaces the placeholder Simulations pane; the
-  Subcircuits pane is a tree of what uses what; a tab is a place, with one editor, simulation and undo history;
-  the tabs are saved in the project; Go To finds each instance in the simulation, by name and by type; Back and
-  Forward step between places, each with its zoom and centre, zooming and panning not steps, on Control+Alt+Left
-  and Right as the IDE's.
-- As built (2026-11-14): a place is LogicimLib's, so the editor keeps the tabs with the project; the commands are
-  in the View menu, as LogiCim has no Navigate menu; Back and Forward have no toolbar buttons, as the toolbar's
-  icons are KiCad's and have none; the first tab is the one that can't be closed; there is no middle click.
-- The Simulation tree makes all its nodes at once: on the Audio Board import (27 instances, 2204 components) the
-  trees and Go To take no time to notice, so it has no lazy nodes (2026-11-14).
-- A path names each instance as well as its index, so a place survives other components coming and going
-  (2026-11-14).
-- Moving isn't a change to undo; a change made out of view is shown before it's undone (2026-11-14).
-- A KiCad import's progress is in its dialog alone, and it can be cancelled (2026-11-19).
-- Scripted runs (`#!text LOGICIM_CHECK`, `#!text LOGICIM_IMPORT`, `#!text LOGICIM_SNAPSHOT`) don't read or change
-  the user's files unless told where they are: the user's own aren't what's checked.
 
 ## Not done
 

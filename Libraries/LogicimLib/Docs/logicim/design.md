@@ -3,8 +3,11 @@
 LogicimLib is LogiCim's circuit library: the views that draw a circuit's components and wires, the wiring that
 makes a running simulation of them in MicroprocessorLib, the circuit and simulation files, and the editor.  It
 draws onto SupportLib's maps and knows nothing of windows; the application ([The LogiCim Application](app.md)) puts
-it in a WindowLib window.  Each class says in its header which Logicim (Java) class it is and where it does
-something different.
+it in a WindowLib window.  It is a library of its own, not part of MicroprocessorLib, which stays simulation only, on
+BaseLib and StandardLib.
+
+The Java version is the inspiration, not ported one to one, and looks are checked against it.  Each class says in
+its header which Logicim (Java) class it is and where it does something different.
 
 ## Views
 
@@ -42,13 +45,24 @@ inputs at its VT- and VT+.
 
 ### Bounding boxes and text
 
-A view's bounding box is its shapes and ports, never its text, so a component's size doesn't depend on the font
-it's drawn with.  Logicim measured labels into the box, so its components changed size with the font.  A view
-Logicim sized to its text (a constant as long as its widest value, a tunnel as long as its name, a subcircuit
-instance's box) measures the text once when it's made, and the box is saved with it
+A view's bounding box is its shapes and ports, never its text, so a component's size doesn't depend on the font it's
+drawn with.  Logicim measured labels into the box (`#!text TextView`'s measuring), so its components changed size with
+the font.  A view Logicim sized to its text (a constant as long as its widest value, a tunnel as long as its name, a
+subcircuit instance's box) measures the text once when it's made, and the box is saved with it
 ([`CComponentView::SaveXMLBox`]), so a loaded circuit keeps its layout whatever fonts draw it.
 [`CComponentView::GetImportBoundingBox`] is the box of everything a view draws, text included, measured by painting
 it; the KiCad importer places and routes with it.
+
+### Where views differ from Logicim's
+
+- A splitter maps bit b of its bus to the end its split indices say, in order.  Logicim paired bits by port name,
+  which only matched for indices in order.
+- A clock with an inverse output keeps its wave in the middle of its box; Logicim's moved off it facing North or
+  South.
+- Any port can have a clock notch ([`CPortView::SetClock`]), drawn as Logicim draws it on subcircuit pins; Logicim
+  never drew it on chips.
+- The 65C64 view ([`C65C64View`]) has no Java original.
+- Tunnels match their names with case, without the spaces around them; Logicim ignores case.
 
 ## Circuits, paths and simulations
 
@@ -63,9 +77,9 @@ inside itself.  A path is written for places and files as [`LogicimLib/InstanceP
 instance's index and name (`#!text 1:U2/1:U3`), so it still finds its instance after other components come and go.
 
 [`CCircuitView::CreateSimulation`] makes each view's component for the path, and those of the subcircuits through
-their instances, starts the simulation, and only then connects the ports, live.  Connecting before the start lost a
-supply wired to a gate's input: gates act only on transitions.  Without starting, it wires them for a saved
-simulation to be loaded into.
+their instances, starts the simulation, and only then connects the ports, live, as Logicim's reset does.  Connecting
+before the start lost a supply wired to a gate's input: gates act only on transitions.  Without starting, it wires
+them for a saved simulation to be loaded into.
 
 [`CCircuitWiring`] finds the nets, Logicim's `#!text WireListFinder`, in two steps over every level of the path.
 Wires, port views, tunnels of one name and the port view of each instance's pin with the pin's inside are joined
@@ -105,12 +119,15 @@ a [`CGeometryMap`], text as glyph sprites into a [`CSpriteMap`] blitted over it.
 | [`CCircuitGrid`] | Logicim's point grid as tiles of one row of dots each, pixel for pixel as drawing the dots. |
 | [`CComponentSpriteCache`] | Components' shapes rasterised once and blitted after. |
 
-A component is drawn facing East (its output to the right) and turned about its position; mirroring is top to
-bottom before turning, so the eight ways a component can lie are a rotation and a mirror
-([`LogicimLib/Rotation.h`]).  Text keeps upright: across when the component faces East or West, down when North or
-South.  Circuit text is KiCad's markup ([`CCircuitTextMarkupParser`]: `#!text ~{...}` overlined, `#!text _{...}`
-and `#!text ^{...}` sub and superscript); overlines are rectangles in the geometry map.  Zoomed text sizes round to
-whole pixels.
+A component is drawn facing East (its output to the right) and turned about its position; mirroring is top to bottom
+before turning, so the eight ways a component can lie are a rotation and a mirror ([`LogicimLib/Rotation.h`]); North
+is up.  Text keeps upright: across when the component faces East or West, down when North or South.  Circuit text is
+KiCad's markup ([`CCircuitTextMarkupParser`]: `#!text ~{...}` overlined, `#!text _{...}` and `#!text ^{...}` sub and
+superscript); overlines are rectangles in the geometry map.  Zoomed text sizes round to whole pixels.
+
+Circuit text and KiCad positions are worked out the same in every build.  Optimised builds' `#!text /fp:fast` once
+turned a divide by 10 into a multiply by 0.1, so a tunnel's box, and a KiCad import's layout, differed between
+Release and Debug in the last digit.
 
 The sprite cache keys a component's sprite by the bytes of what it painted: the same shapes, colours, rotation,
 zoom and position within a pixel paint the same pixels, so components that look alike share a sprite, and a shape
@@ -119,27 +136,33 @@ paint.  Sprites are packed on atlas pages and kept at every zoom, so zooming bac
 (64 MB by default) the least recently used page is reused, never one drawn from this frame.  A component's memo
 ([`SComponentSpriteMemo`]) finds its sprite again without painting while its state hasn't changed.
 
+With the sprites and the grid's tiles, a frame costs little more than copying its components.  On a 990 pixel wide
+canvas, grid tiles 256 pixels wide drew within 2% of tiles the canvas' width, the narrowest that did (64 pixels took
+10% longer).
+
 ## Files
 
-Circuits are XML written by BaseLib's [`CXMLWriter`] and read with its parser: a `#!text <Logicim version="2">`
-root holding a `#!text <Circuits>` element (a project) or one `#!text <Circuit>`, and optionally a
-`#!text <Simulation>` ([`LogicimLib/CircuitFile.h`]).  A view saves itself as an element named by
-[`CComponentView::GetXMLName`] with its properties as attributes; [`CComponentView::LoadXML`] is called on a view
-allocated by [`NewComponentView`] but not initialised, reads the attributes and initialises itself, and a view that
-fails is freed without Kill.  A wire is a `#!text <Trace>`.  An instance loaded knows only its subcircuit's type
-name; the circuits are joined up once all are read.  The editor adds an `#!text <Editor>` element (see below).  A
-project's `#!text <Circuits>` has `#!text powerUp` and `#!text powerUpSeed` attributes when its chips don't power up
-at Zero ([`CCircuitViews::SetPowerUp`]); the editor gives them to each simulation it makes.
+Circuits are XML written by BaseLib's [`CXMLWriter`] and read with its parser, a format of LogiCim's own with SaveXML
+and LoadXML on the objects, not Java's reflective `#!text .logic` data objects: a `#!text <Logicim version="2">` root
+holding a `#!text <Circuits>` element (a project) or one `#!text <Circuit>`, and optionally a `#!text <Simulation>`
+([`LogicimLib/CircuitFile.h`]).  A view saves itself as an element named by [`CComponentView::GetXMLName`] with its
+properties as attributes; [`CComponentView::LoadXML`] is called on a view allocated by [`NewComponentView`] but not
+initialised, reads the attributes and initialises itself, and a view that fails is freed without Kill.  A wire is a
+`#!text <Trace>`.  An instance loaded knows only its subcircuit's type name; the circuits are joined up once all are
+read.  The editor adds an `#!text <Editor>` element (see below).  A project's `#!text <Circuits>` has `#!text powerUp`
+and `#!text powerUpSeed` attributes when its chips don't power up at Zero ([`CCircuitViews::SetPowerUp`]); the editor
+gives them to each simulation it makes.
 
-A running simulation is saved beside the circuit ([`LogicimLib/SimulationStateXML.h`]): the timeline's times, then
-for each component the state of the component its view made, then the same for each instance's path.  The view
-picks the helper ([`CComponentView::GetComponentStateXML`]): [`CIntegratedCircuitStateXML`] saves a chip's pending
-events and each port's output and events; [`CPowerSourceStateXML`] a supply's switch when it isn't simply on; and
-[`CPassiveStateXML`] nothing.  What a chip remembers it saves itself
-([`CIntegratedCircuit::SaveXML`], in an element [`CIntegratedCircuit::GetStateXMLName`] names), the processors
-their whole core.  Events ([`LogicimLib/EventXML.h`]) are saved with their time and ID, and loaded in time then ID
-order so each time's events run in the order they did.  Wires keep no state: their traces are made again from the
-views.  A circuit loaded with no saved simulation is started afresh.
+A running simulation is saved beside the circuit ([`LogicimLib/SimulationStateXML.h`]): the timeline's times, then for
+each component the state of the component its view made, then the same for each instance's path.  The view picks the
+helper ([`CComponentView::GetComponentStateXML`]): [`CIntegratedCircuitStateXML`] saves a chip's pending events and
+each port's output and events; [`CPowerSourceStateXML`] a supply's switch when it isn't simply on; and
+[`CPassiveStateXML`] nothing.  What a chip remembers it saves itself ([`CIntegratedCircuit::SaveXML`], in an element
+[`CIntegratedCircuit::GetStateXMLName`] names), the processors their whole core, as a plain state struct rather than
+through an accessor for each field; the event and component helpers stay in LogicimLib.  Events
+([`LogicimLib/EventXML.h`]) are saved with their time and ID, and loaded in time then ID order so each time's events
+run in the order they did.  Wires keep no state: their traces are made again from the views.  A circuit loaded with no
+saved simulation is started afresh.
 
 ## The editor
 
@@ -226,14 +249,22 @@ The supplies and the parts that make them:
 - A DS1813 becomes a reset supervisor, and a MAX9010 an analog comparator ([`IsKicadSchemComparatorPart`]'s list).
 - Every supply made rises over 1ms as the simulation starts.
 
-A subnet joined to the rest of its net by labels gets a tunnel at each label.  A net a label names as a supply gets
-one supply, as a power symbol would give it, beside the first such label on a part of it that's drawn, and wired to
-that part; its labels' tunnels take it to the rest ([`CKicadSchemLogicimConverter::AddSupplyLabels`]).  A supply
-label is one whose whole text is one of these ([`IsKicadSchemSupplyLabel`]):
+The boards mark supplies with labels rather than KiCad's power symbols, as KiCad's global power symbols broke a
+schematic with sub-schematics.  A subnet joined to the rest of its net by labels gets a tunnel at each label.  A net a
+label names as a supply gets one supply, as a power symbol would give it, beside the first such label on a part of it
+that's drawn, and wired to that part; its labels' tunnels take it to the rest
+([`CKicadSchemLogicimConverter::AddSupplyLabels`]).  A supply in place of each label's tunnel, as a power symbol on
+each pin would be, left too little room to route the pins beside grounds on a 74573's pins.  A supply label is one
+whose whole text is one of these ([`IsKicadSchemSupplyLabel`]):
 
 - GND, `#!text GND_{OUT1}` and the like (0V);
 - a voltage (`#!text 3.3V`, `#!text 18V`, `#!text 1.25V`);
-- VCC, VCCIO or VCCINT (5V).
+- VCC, VCCIO or VCCINT (5V): the CPLD here is an Altera MAX 7000 series part, whose VCCINT is 5V; a MAX II
+  programmer's 3.3V read as 5V is accepted.
+
+Names like them are ordinary nets: `#!text GND_{A} EN` to `#!text GND_{D} EN` enable the Pico boards' switched
+grounds `#!text GNDa` to `#!text GNDd`, and `#!text GND_{TOP}` and `#!text GND_{1}` to `#!text GND_{4}` are what they
+switch.
 
 A negative voltage (the Audio DAC's `#!text -5V`) stays an ordinary net: LogiCim's supplies are grounds and positive
 supplies.
@@ -242,11 +273,12 @@ The pieces are [`CKicadSchemLogicimModel`] (the items, terminals and connections
 [`CKicadSchemLogicimPlacer`] (spread out from KiCad's places, lined up, moved clear, dense areas exploded) and
 [`CKicadSchemLogicimWiring`], which routes with [`CTraceAutoConnector`].
 
-[`CKicadSchemBoardImporter`] imports a board with every board drawn on it (a symbol with a Schematic property),
-each made once as a circuit whose instances are its symbols.  Building every board's circuit is quick and done on
-the caller's thread; laying each out is nearly all the time and touches only its own circuit, so each is a job on a
-thread pool, and the result is the same file byte for byte whichever finishes first.  An import can be cancelled
-and tells a [`CKicadSchemImportProgress`] its steps.
+[`CKicadSchemBoardImporter`] imports a board with every board drawn on it (a symbol with a Schematic property), each
+made once as a circuit whose instances are its symbols.  Building every board's circuit is quick and done on the
+caller's thread; laying each out is nearly all the time and touches only its own circuit, so each is a job on a thread
+pool, and the result is the same file byte for byte whichever finishes first.  The Audio Board's thirteen boards took
+12.2 s before the layout went onto threads and about 6 s after (the build wasn't recorded).  An import can be
+cancelled and tells a [`CKicadSchemImportProgress`] its steps.
 
 [`CKicadSchemLogicimDecode`] reads a board's address decode by simulating it.
 
@@ -279,51 +311,6 @@ one line (`LogiCim --decode`, [The LogiCim Application](app.md#kicad-import)).
 
 The reference images of the first views were checked against Java Logicim's own renders when they were made
 (2026-10-24): positions match, text sits about a pixel lower and a few hinted widths differ.
-
-## Decisions
-
-- Logicim's user interface goes in its own library, LogicimLib (now in this repository), not MicroprocessorLib,
-  which stays simulation only on BaseLib and StandardLib (2026-10-24).
-- Views draw onto SupportLib's maps, mainly [`CGeometryMap`], not as WindowLib components: LogicimLib has no
-  WindowLib dependency (2026-10-24).
-- The Java version is the inspiration, not ported one to one, and looks are checked against it (2026-10-24).
-- Bounding boxes leave text out, and views sized to text keep the box they measured, saved with them (2026-10-24:
-  Logicim's component sizes depend on the font, through `#!text TextView`'s measuring).
-- Files are a new XML format with SaveXML and LoadXML on the objects, not Java's reflective `#!text .logic` data
-  objects (2026-10-24).
-- A simulation's state is saved by helper classes beside the domain's (2026-10-24); on 2026-10-26 I moved what each chip
-  remembers onto the chip ([`CIntegratedCircuit::SaveXML`]), keeping the event and component helpers here.  The
-  processors' cores are saved as a plain state struct rather than through an accessor
-  for each field (accepted by me, 2026-10-24).
-- [`CCircuitView::CreateSimulation`] starts the simulation itself, then connects every port live, as Logicim's
-  reset does (2026-10-24, when I asked why a supply wired to a gate before the start was never seen).
-- A circuit used in several places has a component per view path, as Logicim's (2026-10-24), replacing one
-  component per view.
-- North is up: the rotations were renamed so (2026-10-25).
-- A splitter maps bit b of its bus to the end its split indices say, in order; Logicim paired bits by port name,
-  which only matched for indices in order (2026-10-24).  A clock with an inverse output keeps its wave in the
-  middle of its box; Logicim's moved off it facing North or South (2026-10-24).
-- Any port can have a clock notch ([`CPortView::SetClock`]), drawn as Logicim draws it on subcircuit pins; Logicim
-  never drew it on chips (I asked for the W65C816's, 2026-10-24).  A 65C64 view was added with no Java original
-  (2026-10-24).
-- Tunnels match their names with case, without the spaces around them; Logicim ignores case.
-- Components' shapes are cached as sprites and the grid drawn as tiles (2026-11-03): a frame costs little more than
-  copying its components.  On a 990 pixel wide canvas, grid tiles 256 pixels wide drew within 2% of tiles the
-  canvas' width, the narrowest that did (64 pixels took 10% longer).
-- Circuit text and KiCad positions are worked out the same in every build (2026-11-09): optimised builds'
-  `#!text /fp:fast` turned a divide by 10 into a multiply by 0.1, so a tunnel's box, and a KiCad import's layout,
-  differed between Release and Debug in the last digit.
-- A KiCad import lays its boards out on several threads (2026-11-19): the Audio Board's thirteen boards took 12.2 s
-  and about 6 s after (the build wasn't recorded).
-- Labels named as supplies are supplies (2026-11-26): "GND, 3.3V, 5V, 12V, 18V (and few other slightly more unusual
-  values) should be treated as supplies.  I think KiCad does some annoying global level power symbol
-  stuff that broke a schematic with sub-schematics so stopped using them."  Then "GND_{OUT*} yes, its power label.
-  VCC, VCCIO and VCCINT yes", and VCC is always 5V: "The CPLD in this case is the Altera MAX 7000 series which has
-  VCCINT of 5V.  There is also a MAX II programmer which is 3.3V but it's fine if that is misinterpreted as 5V".  The
-  names like them are ordinary nets: `#!text GND_{A} EN` to `#!text GND_{D} EN` enable the Pico boards' switched
-  grounds `#!text GNDa` to `#!text GNDd`, and `#!text GND_{TOP}` and `#!text GND_{1}` to `#!text GND_{4}` are what
-  they switch.  A net has one supply, beside a label, rather than a supply in place of each label's tunnel, as a
-  power symbol on each pin would be: grounds on a 74573's pins left too little room to route the pins beside them.
 
 ## Not done
 

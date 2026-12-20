@@ -26,6 +26,8 @@ WindowLib, and KiCad import.  It needs CommonLibraries checked out beside it (`.
   each verb saying what the code it names does, and a claim the code doesn't settle marked as unsettled.  Its
   paragraphs are short, one idea each and at most about eight lines; things alike (modifiers, checks, cases) go in a
   list, and a subject with several ideas gets a heading of its own.
+  It has no Decisions section: a decision is said where its subject is, as what the code does and why (the user:
+  "it reads really strangely", 2026-12-20).
 - `LogiCim/`: the app (`LogiCim.sln`) and its checks (`Checks/LogicimChecks.py`; the `LOGICIM_*` variables are in
   `app.md`).
 - `Libraries/LogicimLib`: the interface and views (gates, ports, traces, the circuit view) on SupportLib's
