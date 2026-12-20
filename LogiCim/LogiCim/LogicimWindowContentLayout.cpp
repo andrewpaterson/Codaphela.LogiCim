@@ -95,7 +95,7 @@ Ptr<CImageCel> CLogicimWindowContent::ReadIcon(const char* szIconDirectory, cons
 	szFilename.Init(szIconDirectory);
 	cFileUtil.AppendToPath(&szFilename, szIcon);
 	szFilename.Append("_24.png");
-	pImage = ReadImage(szFilename.Text());
+	pImage = ReadImage(Lifetime(), szFilename.Text());
 	if (pImage.IsNull())
 	{
 		gcLogger.Error2(__METHOD__, " Could not read icon [", szFilename.Text(), "].", NULL);
@@ -104,7 +104,7 @@ Ptr<CImageCel> CLogicimWindowContent::ReadIcon(const char* szIconDirectory, cons
 	}
 	szFilename.Kill();
 
-	pImage = CImageColourConverter::ConvertColour(pImage, mpWindow->GetColourOrder());
+	pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, mpWindow->GetColourOrder());
 	return OMalloc<CImageCel>(pImage);
 }
 
@@ -494,13 +494,13 @@ Ptr<CFont> CLogicimWindowContent::GenerateFont(const char* szFontFilename, const
 	cColour.Init(1.0f, 1.0f, 1.0f);
 	szCharacters.Init(LOGICIM_FONT_CHARACTERS);
 	cFactory.Init(&cTrueTypeFont, fPixelSize);
-	pDescription = cFactory.Describe((char*)szName, szCharacters.Text());
-	pImage = cFactory.Rasterise(pDescription, &cColour);
+	pDescription = cFactory.Describe(Lifetime(), (char*)szName, szCharacters.Text());
+	pImage = cFactory.Rasterise(Lifetime(), pDescription, &cColour);
 	if (pImage.IsNotNull())
 	{
 		if (pImage->GetColourOrder() != eOrder)
 		{
-			pImage = CImageColourConverter::ConvertColour(pImage, eOrder);
+			pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, eOrder);
 		}
 		pFont = OMalloc<CFont>(pDescription, pImage);
 	}
