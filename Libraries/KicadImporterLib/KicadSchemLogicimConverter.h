@@ -139,8 +139,8 @@ typedef CArrayTemplate<SKicadSchemLogicimRegulated>		CArrayKicadSchemLogicimRegu
 //and "Y" on a single gate part, which is a unit) or, if they have no names, by their types; any other part's pins by
 //the labels of its package's pins (see AddLogic74Block).  A 74 series gate or flip flop that isn't a part there's a row
 //for becomes a generic gate (or D flip flop) for each of its gates.  A power symbol becomes a ground or a positive
-//supply of its voltage ("+3V3" is 3.3V), and a net a label names as a supply ("GND", "3.3V", "-5V", "VCC"; see
-//IsKicadSchemSupplyLabel) gets one beside the label (see AddSupplyLabels).  Power pins aren't drawn: a part whose VCC
+//supply of its voltage ("+3V3" is 3.3V), and a net a label names as a supply ("GND", "3.3V", "VCC"; see
+//IsKicadSchemSupplyLabel) gets one beside the label (see AddSupplyLabels), but not a negative one ("-5V").  Power pins aren't drawn: a part whose VCC
 //and GND nets have supplies is on those nets as power rails, its power pins hidden and joined to the rails by name,
 //and the supplies on them are on the rails too; a part whose nets don't has implied power (see ApplyPowerRails).  A
 //voltage regulator becomes a Regulator on its output's rail, its input, output and ground pins wired (see

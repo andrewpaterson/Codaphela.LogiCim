@@ -178,41 +178,69 @@ each change and each undo or redo.
 ## KiCad import
 
 KicadImporterLib makes LogiCim circuits from KiCad schematics read by CommonLibraries' KicadLib.
-[`CKicadSchemLogicimConverter`] makes one sheet's circuit: a real 74 series part becomes a 74 series package or units
-as KiCad draws it; any other 74 series gate or flip flop, generic ones; a power symbol, a supply; a board's edge
-connector, the circuit's pins; and any other symbol, an instance of an empty placeholder circuit with its pins, to be
-filled in later.  Power flags, test points and the like are left out, and resistors and capacitors aren't drawn.  A
-resistor between two nets that aren't supplies (a series termination, a network's element) joins them into one net
-([`CKicadSchemLogicimConverter::JoinSeriesResistors`]): its labels' tunnels and one at each of the resistor's pins
-take the name of its label-named net (the connector's side first, else the driven side's,
-[`CKicadSchemLogicimModel::GetNetName`]).  Not when it makes an RC filter of 1ns or more with what it drives: the
-capacitors drawn from that net to a supply, or else an estimate, each input on the net at its family's input
-capacitance (PropagationTimes.csv's CI) plus 3pF of wiring and 10pF a connector pin; that becomes an RC element from
-the driven side to the other, where the resistor is ([`CKicadSchemLogicimConverter::AddRCFilters`]).  Resistors in
-parallel between the same nets are one RC, and a diode across it (anode to cathode, [`GetKicadSchemDiodeElements`])
-charges its capacitor quickly that way, through 25 ohms.  A value that can't be read joins, warned.  A resistor from a
-supply to a net that logic is on (a part, a board drawn on the sheet, a connector pin; not a placeholder) is a pull,
-on the supply's rail if it is one, carrying its net's capacitance, all of what series resistors joined it to
-([`CKicadSchemLogicimConverter::AddPulls`]); to a net that only an LED or a placeholder is on, it's left out, and an
-unreadable value is 10k, warned.  A bussed network (a 4609X, a 4816P-1) is an element from each pin to its common pin,
-which joins no signals; a network numbered only (a CA0612 capacitor array) pairs its pins across the package.
+[`CKicadSchemLogicimConverter`] makes one sheet's circuit.  Each symbol becomes the components LogiCim has for it:
+
+- a real 74 series part: a 74 series package or units, as KiCad draws it;
+- any other 74 series gate or flip flop: generic ones;
+- a power symbol: a supply;
+- a board's edge connector: the circuit's pins;
+- any other symbol: an instance of an empty placeholder circuit with its pins, to be filled in later.
+
+Power flags, test points and the like are left out, and resistors and capacitors aren't drawn.
+
+A resistor between two nets that aren't supplies (a series termination, a network's element) joins them into one net
+([`CKicadSchemLogicimConverter::JoinSeriesResistors`]).  Its labels' tunnels, and one at each of the resistor's pins,
+take the name of its label-named net: the connector's side first, else the driven side's
+([`CKicadSchemLogicimModel::GetNetName`]).  A resistor whose value can't be read joins, with a warning.
+
+A series resistor doesn't join its nets when it makes an RC filter of 1ns or more with what it drives.  That becomes
+an RC element from the driven side to the other, where the resistor is
+([`CKicadSchemLogicimConverter::AddRCFilters`]).  The capacitance is that of the capacitors drawn from the net it
+drives to a supply, or else an estimate: each input on the net at its family's input capacitance
+(PropagationTimes.csv's CI), 3pF for the net's wiring and 10pF for each connector pin.  Resistors in parallel between
+the same nets are one RC, and a diode across it (anode to cathode, [`GetKicadSchemDiodeElements`]) charges its
+capacitor quickly that way, through 25 ohms.
+
+A resistor from a supply to a net that logic is on (a part, a board drawn on the sheet, a connector pin; not a
+placeholder) is a pull ([`CKicadSchemLogicimConverter::AddPulls`]).  The pull is on the supply's rail if the supply is
+one, and carries its net's capacitance, all of what series resistors joined it to.  A resistor to a net that only an
+LED or a placeholder is on is left out.  A pull whose value can't be read is 10k, with a warning.
+
+Networks of resistors or capacitors are elements:
+
+- a bussed network (a 4609X, a 4816P-1) is an element from each pin to its common pin, which joins no signals;
+- a network numbered only (a CA0612 capacitor array) pairs its pins across the package;
+- an isolated network pairs its pins by name ([`GetKicadSchemPassiveElements`]).
+
 [`GetKicadSchemResistance`] and [`GetKicadSchemCapacitance`] read every value HCP65/Kicad writes, resistor networks'
-part codes too; [`GetKicadSchemPassiveElements`] pairs an isolated network's pins by name.  A chip whose VCC and GND nets have
-supplies is on those nets as power rails, its power pins hidden ([`CKicadSchemLogicimConverter::ApplyPowerRails`]); a
-voltage regulator becomes a Regulator on its output's rail, its IN, OUT and GND wired to what its pins are on, with
-its part's dropout and start-up ([`CKicadSchemLogicimConverter::AddRegulatorSupplies`]); one with nothing on its input
-stays off, and a power symbol on its output is a tunnel naming the net, not a second supply
-([`CKicadSchemLogicimConverter::FindRegulators`]); a DS1813 a reset supervisor; a MAX9010 an analog comparator
-([`IsKicadSchemComparatorPart`]'s list); and every supply made rises
-over 1ms as the simulation starts.  A subnet joined to the rest of its net by labels gets a tunnel at
-each label.  A net a label names as a supply gets one supply, as a power symbol would give it, beside the first such
-label on a part of it that's drawn and wired to that part; its labels' tunnels take it to the rest
-([`CKicadSchemLogicimConverter::AddSupplyLabels`]).  A supply label is one whose whole text is GND,
-`#!text GND_{OUT1}` and the like (0V); a voltage (`#!text 3.3V`, `#!text 18V`, `#!text 1.25V`); or VCC, VCCIO or VCCINT
-(5V) ([`IsKicadSchemSupplyLabel`]).  A negative voltage (the Audio DAC's `#!text -5V`) stays an ordinary net: LogiCim's
-supplies are grounds and positive supplies.  The pieces are [`CKicadSchemLogicimModel`] (the items, terminals and
-connections), [`CKicadSchemLogicimBuses`], [`CKicadSchemLogicimPlacer`] (spread out from KiCad's places, lined up,
-moved clear, dense areas exploded) and [`CKicadSchemLogicimWiring`], which routes with [`CTraceAutoConnector`].
+part codes too.
+
+The supplies and the parts that make them:
+
+- A chip whose VCC and GND nets have supplies is on those nets as power rails, its power pins hidden
+  ([`CKicadSchemLogicimConverter::ApplyPowerRails`]).
+- A voltage regulator becomes a Regulator on its output's rail, its IN, OUT and GND wired to what its pins are on,
+  with its part's dropout and start-up ([`CKicadSchemLogicimConverter::AddRegulatorSupplies`]).  One whose input or
+  ground has no supply stays off.  A power symbol on its output is a tunnel naming the net, not a second supply
+  ([`CKicadSchemLogicimConverter::FindRegulators`]).
+- A DS1813 becomes a reset supervisor, and a MAX9010 an analog comparator ([`IsKicadSchemComparatorPart`]'s list).
+- Every supply made rises over 1ms as the simulation starts.
+
+A subnet joined to the rest of its net by labels gets a tunnel at each label.  A net a label names as a supply gets
+one supply, as a power symbol would give it, beside the first such label on a part of it that's drawn, and wired to
+that part; its labels' tunnels take it to the rest ([`CKicadSchemLogicimConverter::AddSupplyLabels`]).  A supply
+label is one whose whole text is one of these ([`IsKicadSchemSupplyLabel`]):
+
+- GND, `#!text GND_{OUT1}` and the like (0V);
+- a voltage (`#!text 3.3V`, `#!text 18V`, `#!text 1.25V`);
+- VCC, VCCIO or VCCINT (5V).
+
+A negative voltage (the Audio DAC's `#!text -5V`) stays an ordinary net: LogiCim's supplies are grounds and positive
+supplies.
+
+The pieces are [`CKicadSchemLogicimModel`] (the items, terminals and connections), [`CKicadSchemLogicimBuses`],
+[`CKicadSchemLogicimPlacer`] (spread out from KiCad's places, lined up, moved clear, dense areas exploded) and
+[`CKicadSchemLogicimWiring`], which routes with [`CTraceAutoConnector`].
 
 [`CKicadSchemBoardImporter`] imports a board with every board drawn on it (a symbol with a Schematic property),
 each made once as a circuit whose instances are its symbols.  Building every board's circuit is quick and done on
@@ -220,16 +248,20 @@ the caller's thread; laying each out is nearly all the time and touches only its
 thread pool, and the result is the same file byte for byte whichever finishes first.  An import can be cancelled
 and tells a [`CKicadSchemImportProgress`] its steps.
 
-[`CKicadSchemLogicimDecode`] reads a board's address decode by simulating it.  The sheet's circuit is built but not
-laid out: its components are moved apart and wired by the netlist instead, a tunnel named as its net on each port the
-converter made for a pin, label or supply, by the converter's joins, RC filters joined too
-([`CKicadSchemLogicimConverter::SetJoinFilters`]: a chip select leaves a board through a series resistor, and the
-decode reads logic, not timing).  Its supplies are the
-converter's, power symbols' and supply labels' (a GND label ties the board's unused '138 enables low).  The board's
-pins on nets that only inputs read are driven, those named A and a number as the address and the rest as modes,
-through every combination, and the pins on nets a part drives are read once it settles; an output neither high nor
-low is an error.  Each output's active addresses are written as ranges, a range repeating through address lines the
-board hasn't on one line (`LogiCim --decode`, [The LogiCim Application](app.md#kicad-import)).
+[`CKicadSchemLogicimDecode`] reads a board's address decode by simulating it.
+
+The sheet's circuit is built but not laid out.  Its components are moved apart and wired by the netlist instead: a
+tunnel named as its net goes on each port the converter made for a pin, label or supply.  The converter's joins are
+made, and RC filters are joined too ([`CKicadSchemLogicimConverter::SetJoinFilters`]): a chip select leaves a board
+through a series resistor, and the decode reads logic, not timing.  The circuit's supplies are the converter's, power
+symbols' and supply labels' (a GND label ties the board's unused '138 enables low).
+
+The board's pins on nets that only inputs read are driven through every combination: those named A and a number as
+the address, and the rest as modes.  The pins on nets a part drives are read once the simulation settles; an output
+neither high nor low is an error.
+
+Each output's active addresses are written as ranges, a range repeating through address lines the board hasn't on
+one line (`LogiCim --decode`, [The LogiCim Application](app.md#kicad-import)).
 
 ## Tests
 
