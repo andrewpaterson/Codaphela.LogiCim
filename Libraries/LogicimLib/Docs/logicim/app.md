@@ -134,12 +134,11 @@ of the user's files unless their variables name them: the user's own aren't what
 
 ## The WindowLib port
 
-The goal (2026-10-22): a C++ WindowLib version of Logicim's interface in IntelliJ IDEA's style rather than Logicim's
-KiCad style.  The target agreed then: a main toolbar with a Run widget and a simulation combo; a
-Project tool window (the subcircuits) and a Simulations tool window, both trees; editor tabs per subcircuit; a
-status bar with a breadcrumb, X, Y and zoom; real menus with accelerators; context menus; an Add Component search
-popup; IntelliJ form dialogs (label and editor rows, titled separators, Save Defaults, OK and Cancel, Control+Enter
-and Escape).
+The goal: a C++ WindowLib version of Logicim's interface in IntelliJ IDEA's style rather than Logicim's KiCad style.
+The target: a main toolbar with a Run widget and a simulation combo; a Project tool window (the subcircuits) and a
+Simulations tool window, both trees; editor tabs per subcircuit; a status bar with a breadcrumb, X, Y and zoom; real
+menus with accelerators; context menus; an Add Component search popup; IntelliJ form dialogs (label and editor rows,
+titled separators, Save Defaults, OK and Cancel, Control+Enter and Escape).
 
 WindowLib lacked most of what that needed, so the gaps were listed in order: the core (timers, double clicks, key
 repeat, cursors, enabled and visible flags, Tab traversal, a window keymap, the OS clipboard, many windows and
