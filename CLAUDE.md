@@ -17,7 +17,11 @@ WindowLib, and KiCad import.  It needs CommonLibraries checked out beside it (`.
   <members> <solution.sln>`; `../HCP65-IDE/HCP65IDE/HCP65IDE/Docs/ide/analysis.md`, "Finding what a member's
   description depends on"), and read those bodies too, as far as the effect the text will describe.  Each verb says
   what the member's own body does (sets, adds, returns, frees); an effect elsewhere is named as the code that has it
-  ("CMaps::Blit draws it").  A claim the code doesn't settle is marked as unsettled, not written as fact (J9).
+  ("CMaps::Blit draws it").  A claim the code doesn't settle is marked as unsettled, not written as fact.  Write each
+  section as sentences a reader new to the class can follow: a function's starts with a verb saying what its body does
+  ("Initialises the map and marks it active", never "The map, active"), though one that only answers a question may
+  start with what it returns ("Whether ...", "How many ..."), and no section leaves its reader to work out what a word
+  stands for from another section (J9).
 - `LogiCim/`: the app (`LogiCim.sln`) and its checks (`Checks/LogicimChecks.py`; the `LOGICIM_*` variables are in
   `app.md`).
 - `Libraries/LogicimLib`: the interface and views (gates, ports, traces, the circuit view) on SupportLib's
