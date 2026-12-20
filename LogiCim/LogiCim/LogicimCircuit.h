@@ -76,9 +76,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	bool				Setup(const char* szPropagationTimes, const char* szFontDirectory, EColourOrder eColourOrder);
 
 	bool				Reset(void);

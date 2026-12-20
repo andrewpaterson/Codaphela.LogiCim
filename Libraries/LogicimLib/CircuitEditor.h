@@ -213,9 +213,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	CCircuitView*		AddCircuit(const char* szTypeName);
 	bool				Simulate(const char* szTypeName);
 	void				SetPowerUp(EPowerUpState ePowerUpState, uint32 uiSeed);

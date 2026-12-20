@@ -70,8 +70,6 @@ public:
 	void			Init(int32 iMinTileWidth = CIRCUIT_GRID_DEFAULT_TILE_WIDTH);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	bool			Paint(CCircuitPainter* pcPainter);
 

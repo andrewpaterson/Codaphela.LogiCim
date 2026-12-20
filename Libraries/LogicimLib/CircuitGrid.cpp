@@ -87,14 +87,6 @@ void CCircuitGrid::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCircuitGrid::Save(CObjectWriter* pcFile) { return false; }
-bool CCircuitGrid::Load(CObjectReader* pcFile) { return false; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The pixels across the fewest columns that are a whole number of pixels
 // (up to CIRCUIT_GRID_MAX_PERIOD columns), 0 if none are: the dots repeat
 // that far apart.

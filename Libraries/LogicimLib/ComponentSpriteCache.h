@@ -83,8 +83,6 @@ public:
 	void			Init(int32 iWidth, int32 iHeight, uint32 uiGeneration);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			Reset(int32 iWidth, int32 iHeight, uint32 uiGeneration);
 	bool			Place(int32 iWidth, int32 iHeight, SInt32Vec2* psPosition);
@@ -134,8 +132,6 @@ public:
 	void			Init(lsize uiMaxBytes = COMPONENT_SPRITE_CACHE_DEFAULT_BYTES, int32 iPageSize = COMPONENT_SPRITE_PAGE_SIZE);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			BeginFrame(void);
 	CGeometryMap*	BeginShapes(void);
