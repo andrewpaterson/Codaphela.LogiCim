@@ -371,7 +371,7 @@ CIntegratedCircuit* CLogic74PackageView::CreateIntegratedCircuit(CSubcircuitSimu
 	{
 		return CreateChip(meKind, &msParams, pcSimulation, mszName.Text(), pcFamily);
 	}
-	return &OPMalloc<CGateArray>(pcSimulation, mszName.Text(), OPMalloc<CGateArrayPins>(msType.iUnitCount, psPart->iInputCount, pcFamily), psPart->eGateFunction);
+	return &OTMalloc<CGateArray>(pcSimulation, mszName.Text(), OTMalloc<CGateArrayPins>(msType.iUnitCount, psPart->iInputCount, pcFamily), psPart->eGateFunction);
 }
 
 
@@ -654,7 +654,7 @@ CIntegratedCircuit* CLogic74UnitView::CreateIntegratedCircuit(CSubcircuitSimulat
 	}
 	if (IsLogic74FlipFlopPart(&msType))
 	{
-		return &OPMalloc<CDTypeFlipFlop>(pcSimulation, mszName.Text(), OPMalloc<CDTypeFlipFlopPins>(pcFamily));
+		return &OTMalloc<CDTypeFlipFlop>(pcSimulation, mszName.Text(), OTMalloc<CDTypeFlipFlopPins>(pcFamily));
 	}
 	if (msType.psPart->eKind != L74K_Gates)
 	{
@@ -665,21 +665,21 @@ CIntegratedCircuit* CLogic74UnitView::CreateIntegratedCircuit(CSubcircuitSimulat
 	switch (msType.psPart->eGateFunction)
 	{
 	case GF_And:
-		return &OPMalloc<CAndGate>(pcSimulation, mszName.Text(), OPMalloc<CAndGatePins>(miInputCount, pcFamily));
+		return &OTMalloc<CAndGate>(pcSimulation, mszName.Text(), OTMalloc<CAndGatePins>(miInputCount, pcFamily));
 	case GF_Nand:
-		return &OPMalloc<CNandGate>(pcSimulation, mszName.Text(), OPMalloc<CAndGatePins>(miInputCount, pcFamily));
+		return &OTMalloc<CNandGate>(pcSimulation, mszName.Text(), OTMalloc<CAndGatePins>(miInputCount, pcFamily));
 	case GF_Or:
-		return &OPMalloc<COrGate>(pcSimulation, mszName.Text(), OPMalloc<COrGatePins>(miInputCount, pcFamily));
+		return &OTMalloc<COrGate>(pcSimulation, mszName.Text(), OTMalloc<COrGatePins>(miInputCount, pcFamily));
 	case GF_Nor:
-		return &OPMalloc<CNorGate>(pcSimulation, mszName.Text(), OPMalloc<COrGatePins>(miInputCount, pcFamily));
+		return &OTMalloc<CNorGate>(pcSimulation, mszName.Text(), OTMalloc<COrGatePins>(miInputCount, pcFamily));
 	case GF_Xor:
-		return &OPMalloc<CXorGate>(pcSimulation, mszName.Text(), OPMalloc<CXorGatePins>(miInputCount, pcFamily));
+		return &OTMalloc<CXorGate>(pcSimulation, mszName.Text(), OTMalloc<CXorGatePins>(miInputCount, pcFamily));
 	case GF_Xnor:
-		return &OPMalloc<CXnorGate>(pcSimulation, mszName.Text(), OPMalloc<CXorGatePins>(miInputCount, pcFamily));
+		return &OTMalloc<CXnorGate>(pcSimulation, mszName.Text(), OTMalloc<CXorGatePins>(miInputCount, pcFamily));
 	case GF_Inverter:
-		return &OPMalloc<CInverter>(pcSimulation, mszName.Text(), OPMalloc<CBufferPins>(1, pcFamily));
+		return &OTMalloc<CInverter>(pcSimulation, mszName.Text(), OTMalloc<CBufferPins>(1, pcFamily));
 	default:
-		return &OPMalloc<CBuffer>(pcSimulation, mszName.Text(), OPMalloc<CBufferPins>(1, pcFamily));
+		return &OTMalloc<CBuffer>(pcSimulation, mszName.Text(), OTMalloc<CBufferPins>(1, pcFamily));
 	}
 }
 

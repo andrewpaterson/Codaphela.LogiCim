@@ -45,7 +45,7 @@ struct SSubcircuitTest
 		CViewPath::ResetNextID();
 		cFamilies.Init();
 		AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-		pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Subcircuits");
+		pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Subcircuits");
 		cCircuits.Init();
 	}
 
@@ -468,7 +468,7 @@ void TestSubcircuitTwoSimulations(void)
 	CViewPath*					pcTopPath;
 
 	sTest.Init();
-	pSecond = OPMallocHeldByRoot<CCircuitSimulation>("Second");
+	pSecond = OTMallocHeldByRoot<CCircuitSimulation>("Second");
 	pcInverter = AddInverterSubcircuit(&sTest.cCircuits);
 	pcTop = sTest.cCircuits.Add("Top");
 	pcInstance = AddTestInstance(pcTop, 0, 0, "U1", pcInverter);
@@ -784,7 +784,7 @@ void TestSubcircuitReusedInReused(void)
 	uint32						uiPattern;
 
 	sTest.Init();
-	pSecond = OPMallocHeldByRoot<CCircuitSimulation>("Second");
+	pSecond = OTMallocHeldByRoot<CCircuitSimulation>("Second");
 	sCircuit.Init(&sTest.cCircuits, false);
 	pcViewPaths = sTest.cCircuits.GetViewPaths();
 	pcInverter = sCircuit.pcInverter;
@@ -867,7 +867,7 @@ void TestSubcircuitReusedAtTwoDepths(void)
 	uint32						uiOther;
 
 	sTest.Init();
-	pSecond = OPMallocHeldByRoot<CCircuitSimulation>("Second");
+	pSecond = OTMallocHeldByRoot<CCircuitSimulation>("Second");
 	sCircuit.Init(&sTest.cCircuits, true);
 	pcViewPaths = sTest.cCircuits.GetViewPaths();
 	pcInverter = sCircuit.pcInverter;
@@ -992,7 +992,7 @@ void TestSubcircuitSimulationsTickedApart(void)
 	sCircuit.Init(&sTest.cCircuits, true);
 	for (i = 0; i < 3; i++)
 	{
-		apSimulations[i] = OPMalloc<CCircuitSimulation>(aszNames[i]);
+		apSimulations[i] = OTMalloc<CCircuitSimulation>(aszNames[i]);
 		ORoot()->Add(apSimulations[i]);
 		AssertTrue(sCircuit.pcTop->CreateSimulation(sCircuit.pcTopPath, &apSimulations[i], &sTest.cFamilies));
 		sCircuit.RunInputs(0, &apSimulations[i]);
@@ -1179,7 +1179,7 @@ void TestSubcircuitFileRoundTrip(void)
 	AssertTrue(SaveCircuitsFile(&sTest.cCircuits, pcTop, &sTest.pSimulation, "Output" _FS_ "Subcircuits.xml"));
 
 	cLoaded.Init();
-	pLoadedSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Subcircuits");
+	pLoadedSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Subcircuits");
 	AssertTrue(LoadCircuitsFile(&cLoaded, "Top", &pLoadedSimulation, &sTest.cFamilies, "Output" _FS_ "Subcircuits.xml"));
 	AssertSize(3, cLoaded.NumCircuits());
 	pcLoadedTop = cLoaded.Get("Top");

@@ -102,9 +102,9 @@ CIntegratedCircuit* CAndGateView::CreateIntegratedCircuit(CSubcircuitSimulation*
 {
 	if (mbNegated)
 	{
-		return &OPMalloc<CNandGate>(pcSimulation, mszName.Text(), OPMalloc<CAndGatePins>(miInputCount * miInputWidth, pcFamily));
+		return &OTMalloc<CNandGate>(pcSimulation, mszName.Text(), OTMalloc<CAndGatePins>(miInputCount * miInputWidth, pcFamily));
 	}
-	return &OPMalloc<CAndGate>(pcSimulation, mszName.Text(), OPMalloc<CAndGatePins>(miInputCount * miInputWidth, pcFamily));
+	return &OTMalloc<CAndGate>(pcSimulation, mszName.Text(), OTMalloc<CAndGatePins>(miInputCount * miInputWidth, pcFamily));
 }
 
 

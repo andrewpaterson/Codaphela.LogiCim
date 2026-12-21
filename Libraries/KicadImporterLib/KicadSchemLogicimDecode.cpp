@@ -247,7 +247,7 @@ bool CKicadSchemLogicimDecode::Simulate(void)
 	CCircuitView*	pcCircuit;
 
 	pcCircuit = mcConverter.GetCircuit();
-	OPMallocHeld<CCircuitSimulation>(mpSimulation, pcCircuit->GetTypeName());
+	OTMallocHeld<CCircuitSimulation>(mpSimulation, pcCircuit->GetTypeName());
 	ORoot()->Add(mpSimulation);
 	mpcPath = mcPaths.AddTop(pcCircuit);
 	if (!pcCircuit->CreateSimulation(mpcPath, &mpSimulation, mpcFamilies))
@@ -381,8 +381,8 @@ void CKicadSchemLogicimDecode::AddInput(CPinView* pcPinView)
 
 	psInput->pcPinView = pcPinView;
 	psInput->iBit = iBit;
-	psInput->pcLow = &OPMalloc<CPowerSource>(mpSimulation->GetSubcircuitTopSimulation(), pcPinView->GetName(), 0.0f);
-	psInput->pcHigh = &OPMalloc<CPowerSource>(mpSimulation->GetSubcircuitTopSimulation(), pcPinView->GetName(), fVcc);
+	psInput->pcLow = &OTMalloc<CPowerSource>(mpSimulation->GetSubcircuitTopSimulation(), pcPinView->GetName(), 0.0f);
+	psInput->pcHigh = &OTMalloc<CPowerSource>(mpSimulation->GetSubcircuitTopSimulation(), pcPinView->GetName(), fVcc);
 	psInput->bHigh = false;
 	psInput->pcLow->GetPowerOutPort()->ConnectLive(GetPortTrace(pcPinView->GetPortView((size)0)), mpSimulation->GetTimeline());
 }

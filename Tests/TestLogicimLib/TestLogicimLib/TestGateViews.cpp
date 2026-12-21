@@ -437,7 +437,7 @@ void TestGateViewsRender(void)
 	ObjectsInit();
 	cFamilies.Init();
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Gates");
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Gates");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);
@@ -580,7 +580,7 @@ void TestCircuitViewSimulation(void)
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	pcFamily = cFamilies.Get("LVC");
 	fVcc = pcFamily->GetDefaultVoltageConfiguration(DEFAULT_LOGIC_LEVEL)->GetVcc();
-	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Inverter");
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Inverter");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);
@@ -613,7 +613,7 @@ void TestCircuitViewSimulation(void)
 	AssertRenderedCircuit(&cCircuit, &cColours, 600, 160, 2, NULL, NULL, false, "InverterAndDisconnected");
 
 	//Wired on to the running simulation, as the editor would.
-	pcSupply = &OPMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Supply", fVcc);
+	pcSupply = &OTMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Supply", fVcc);
 	AssertTrue(pcSupply->GetPowerOutPort()->ConnectLive(pcIn->GetTrace(pcPath, &pSimulation, 0), pSimulation->GetTimeline()));
 	pSimulation->GetTimeline()->Run();
 	AssertInt(TV_High, pcFamily->GetValue(pcIn->GetTrace(pcPath, &pSimulation, 0)->GetVoltage(pSimulation->GetTime()), fVcc));
@@ -628,7 +628,7 @@ void TestCircuitViewSimulation(void)
 	AssertSize(0, pcAnd->GetPortView("Output")->NumPorts(pcPath, &pSimulation));
 	ORoot()->Remove(pSimulation);
 	pSimulation = NULL;
-	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Again");
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Again");
 	AssertTrue(cCircuit.CreateSimulation(pcPath, &pSimulation, &cFamilies));
 	AssertNotNull(pcAnd->GetComponent(pcPath, &pSimulation));
 	AssertTrue(pcAnd->GetPortView("Output")->GetPort(pcPath, &pSimulation, 0)->GetTrace() == pcOut->GetTrace(pcPath, &pSimulation, 0));
@@ -674,7 +674,7 @@ void TestCircuitViewGroundDrivesInverters(void)
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	pcFamily = cFamilies.Get("LVC");
 	fVcc = pcFamily->GetDefaultVoltageConfiguration(DEFAULT_LOGIC_LEVEL)->GetVcc();
-	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Ground");
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Ground");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);
@@ -751,7 +751,7 @@ void TestCircuitViewRingOscillator(void)
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	pcFamily = cFamilies.Get("LVC");
 	fVcc = pcFamily->GetDefaultVoltageConfiguration(DEFAULT_LOGIC_LEVEL)->GetVcc();
-	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Ring");
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Ring");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);
@@ -777,13 +777,13 @@ void TestCircuitViewRingOscillator(void)
 	AssertTrue(cCircuit.CreateSimulation(pcPath, &pSimulation, &cFamilies));
 	pcTimeline = pSimulation->GetTimeline();
 
-	pcLow = &OPMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Disable", 0.0f);
+	pcLow = &OTMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Disable", 0.0f);
 	AssertTrue(pcLow->GetPowerOutPort()->ConnectLive(pcEnable->GetTrace(pcPath, &pSimulation, 0), pcTimeline));
 	pcTimeline->Run();
 	AssertInt(TV_High, pcFamily->GetValue(pcRing->GetTrace(pcPath, &pSimulation, 0)->GetVoltage(pSimulation->GetTime()), fVcc));
 	pcLow->GetPowerOutPort()->Disconnect(pcTimeline);
 
-	pcHigh = &OPMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Enable", fVcc);
+	pcHigh = &OTMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Enable", fVcc);
 	AssertTrue(pcHigh->GetPowerOutPort()->ConnectLive(pcEnable->GetTrace(pcPath, &pSimulation, 0), pcTimeline));
 
 	iChanges = 0;

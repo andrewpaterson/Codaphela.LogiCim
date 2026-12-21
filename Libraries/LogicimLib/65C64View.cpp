@@ -254,7 +254,7 @@ CIntegratedCircuit* C65C64View::CreateIntegratedCircuit(CSubcircuitSimulation* p
 {
 	C65C64Chip*			pcChip;
 
-	pcChip = &OPMalloc<C65C64Chip>(pcSimulation, mszName.Text(), OPMalloc<C65C64ChipPins>(pcFamily));
+	pcChip = &OTMalloc<C65C64Chip>(pcSimulation, mszName.Text(), OTMalloc<C65C64ChipPins>(pcFamily));
 	return pcChip;
 }
 

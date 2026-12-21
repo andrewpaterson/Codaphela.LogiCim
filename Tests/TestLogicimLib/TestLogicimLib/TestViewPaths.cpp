@@ -38,8 +38,8 @@ void TestViewPathTop(void)
 	cCircuit.Init();
 	cOther.Init();
 	cPaths.Init();
-	pFirst = OPMallocHeldByRoot<CCircuitSimulation>("First");
-	pSecond = OPMallocHeldByRoot<CCircuitSimulation>("Second");
+	pFirst = OTMallocHeldByRoot<CCircuitSimulation>("First");
+	pSecond = OTMallocHeldByRoot<CCircuitSimulation>("Second");
 
 	pcPath = cPaths.AddTop(&cCircuit);
 	AssertNotNull(pcPath);
@@ -145,8 +145,8 @@ void TestViewPathTwoSimulations(void)
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	pcFamily = cFamilies.Get("LVC");
 	fVcc = pcFamily->GetDefaultVoltageConfiguration(DEFAULT_LOGIC_LEVEL)->GetVcc();
-	pFirst = OPMallocHeldByRoot<CCircuitSimulation>("First");
-	pSecond = OPMallocHeldByRoot<CCircuitSimulation>("Second");
+	pFirst = OTMallocHeldByRoot<CCircuitSimulation>("First");
+	pSecond = OTMallocHeldByRoot<CCircuitSimulation>("Second");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);
@@ -217,7 +217,7 @@ void TestViewPathCreateErrors(void)
 	ObjectsInit();
 	cFamilies.Init();
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Errors");
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Errors");
 	cCircuit.Init();
 	cOther.Init();
 	cPaths.Init();

@@ -62,7 +62,7 @@ struct SKicadSchemTestBoard
 		AssertTrue(cConverter.Convert(szName));
 		cPaths.Init();
 		pcPath = cPaths.AddTop(cConverter.GetCircuit());
-		pSimulation = OPMallocHeldByRoot<CCircuitSimulation>(szName);
+		pSimulation = OTMallocHeldByRoot<CCircuitSimulation>(szName);
 		AssertTrue(cConverter.GetCircuit()->CreateSimulation(pcPath, &pSimulation, &cFamilies));
 	}
 

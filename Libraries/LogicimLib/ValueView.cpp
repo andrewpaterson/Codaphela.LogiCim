@@ -387,7 +387,7 @@ CIntegratedCircuit* CConstantView::CreateIntegratedCircuit(CSubcircuitSimulation
 {
 	CConstant*		pcConstant;
 
-	pcConstant = &OPMalloc<CConstant>(pcSimulation, mszName.Text(), OPMalloc<CConstantPins>(pcFamily, miBitWidth), 0);
+	pcConstant = &OTMalloc<CConstant>(pcSimulation, mszName.Text(), OTMalloc<CConstantPins>(pcFamily, miBitWidth), 0);
 	return pcConstant;
 }
 
@@ -489,7 +489,7 @@ CIntegratedCircuit* CProbeView::CreateIntegratedCircuit(CSubcircuitSimulation* p
 {
 	CProbe*			pcProbe;
 
-	pcProbe = &OPMalloc<CProbe>(pcSimulation, mszName.Text(), OPMalloc<CProbePins>(pcFamily, miBitWidth));
+	pcProbe = &OTMalloc<CProbe>(pcSimulation, mszName.Text(), OTMalloc<CProbePins>(pcFamily, miBitWidth));
 	return pcProbe;
 }
 
@@ -668,7 +668,7 @@ CCircuitComponent* CPinView::CreateComponent(CViewPath* pcViewPath, CCircuitSimu
 		return NULL;
 	}
 
-	pcPin = &OPMalloc<CPin>(pcSimulation, mszName.Text(), miBitWidth);
+	pcPin = &OTMalloc<CPin>(pcSimulation, mszName.Text(), miBitWidth);
 	apcSupplies.Init();
 	if (!mbExplicitPowerPorts)
 	{

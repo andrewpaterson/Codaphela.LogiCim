@@ -258,7 +258,7 @@ CCircuitComponent* CPullView::CreateComponent(CViewPath* pcViewPath, CCircuitSim
 	{
 		return NULL;
 	}
-	pcPull = &OPMalloc<CPull>(pcSimulation, mszName.Text(), mfResistance);
+	pcPull = &OTMalloc<CPull>(pcSimulation, mszName.Text(), mfResistance);
 	pcPull->SetCapacitance(mfCapacitance);
 	apcSupplies.Init();
 	if (mszRail.Empty())

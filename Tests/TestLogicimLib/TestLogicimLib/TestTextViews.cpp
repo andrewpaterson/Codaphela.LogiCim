@@ -369,7 +369,7 @@ void TestTextViewsRender(void)
 	pFonts = LoadTestCircuitFonts();
 	cFamilies.Init();
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Text");
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Text");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);

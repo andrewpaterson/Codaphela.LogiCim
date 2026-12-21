@@ -445,30 +445,30 @@ CIntegratedCircuit* CLogicBlockView::CreateChip(ELogicBlockKind eKind, SLogicBlo
 	case LBK_Register:
 	case LBK_Latch:
 		uiRoles = CRegister::GetRoles(asRoles, psParams->iBits, eKind == LBK_Latch);
-		return &OPMalloc<CRegister>(pcSimulation, szName, OPMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), eKind == LBK_Latch);
+		return &OTMalloc<CRegister>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), eKind == LBK_Latch);
 	case LBK_BusBuffer:
 		uiRoles = CBusBuffer::GetRoles(asRoles, psParams->iBits, psParams->iEnables);
-		return &OPMalloc<CBusBuffer>(pcSimulation, szName, OPMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), psParams->bInverting);
+		return &OTMalloc<CBusBuffer>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), psParams->bInverting);
 	case LBK_BusTransceiver:
 		uiRoles = CBusTransceiver::GetRoles(asRoles, psParams->iBits);
-		return &OPMalloc<CBusTransceiver>(pcSimulation, szName, OPMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
+		return &OTMalloc<CBusTransceiver>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
 	case LBK_Multiplexer:
 		uiRoles = CMultiplexer::GetRoles(asRoles, psParams->iBits, psParams->bChannelEnables);
-		return &OPMalloc<CMultiplexer>(pcSimulation, szName, OPMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), psParams->bDisabledHighImpedance);
+		return &OTMalloc<CMultiplexer>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), psParams->bDisabledHighImpedance);
 	case LBK_Decoder:
 		uiRoles = CDecoder::GetRoles(asRoles, psParams->iBits, psParams->iEnables);
-		return &OPMalloc<CDecoder>(pcSimulation, szName, OPMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), (size)psParams->iLowEnables);
+		return &OTMalloc<CDecoder>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), (size)psParams->iLowEnables);
 	case LBK_Adder:
 		uiRoles = CAdder::GetRoles(asRoles, psParams->iBits);
-		return &OPMalloc<CAdder>(pcSimulation, szName, OPMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
+		return &OTMalloc<CAdder>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
 	case LBK_Comparator:
 		uiRoles = CComparator::GetRoles(asRoles, psParams->iBits);
-		return &OPMalloc<CComparator>(pcSimulation, szName, OPMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
+		return &OTMalloc<CComparator>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
 	case LBK_Counter:
-		return &OPMalloc<CCounter>(pcSimulation, szName, OPMalloc<CCounterPins>(pcFamily, (size)psParams->iBits), (size)psParams->iBits, (uint32)((1LL << psParams->iBits) - 1), psParams->bSynchronousLoad);
+		return &OTMalloc<CCounter>(pcSimulation, szName, OTMalloc<CCounterPins>(pcFamily, (size)psParams->iBits), (size)psParams->iBits, (uint32)((1LL << psParams->iBits) - 1), psParams->bSynchronousLoad);
 	case LBK_FlipFlops:
 		uiRoles = CFlipFlopArray::GetRoles(asRoles);
-		return &OPMalloc<CFlipFlopArray>(pcSimulation, szName, OPMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily));
+		return &OTMalloc<CFlipFlopArray>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily));
 	default:
 		return NULL;
 	}

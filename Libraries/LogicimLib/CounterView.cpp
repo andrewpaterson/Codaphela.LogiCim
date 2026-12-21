@@ -142,7 +142,7 @@ CIntegratedCircuit* CCounterView::CreateIntegratedCircuit(CSubcircuitSimulation*
 {
 	CCounter*		pcCounter;
 
-	pcCounter = &OPMalloc<CCounter>(pcSimulation, mszName.Text(), OPMalloc<CCounterPins>(pcFamily, miBitWidth), miBitWidth, muiTerminalValue);
+	pcCounter = &OTMalloc<CCounter>(pcSimulation, mszName.Text(), OTMalloc<CCounterPins>(pcFamily, miBitWidth), miBitWidth, muiTerminalValue);
 	return pcCounter;
 }
 

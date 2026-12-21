@@ -222,11 +222,11 @@ CLogicPort* TestKicadSchemPassivesDriveTrace(SKicadSchemTestBoard* psBoard, CTra
 	pcTimeline = psBoard->pSimulation->GetTimeline();
 	pcVccTrace = psBoard->pSimulation->GetCircuit()->AddTrace();
 	pcGndTrace = psBoard->pSimulation->GetCircuit()->AddTrace();
-	pcVcc = &OPMalloc<CPowerSource>(pcTop, "Driver VCC", fVcc);
-	pcGnd = &OPMalloc<CPowerSource>(pcTop, "Driver GND", 0.0f);
+	pcVcc = &OTMalloc<CPowerSource>(pcTop, "Driver VCC", fVcc);
+	pcGnd = &OTMalloc<CPowerSource>(pcTop, "Driver GND", 0.0f);
 	AssertTrue(pcVcc->GetPowerOutPort()->ConnectLive(pcVccTrace, pcTimeline));
 	AssertTrue(pcGnd->GetPowerOutPort()->ConnectLive(pcGndTrace, pcTimeline));
-	pcConstant = &OPMalloc<CConstant>(pcTop, "Driver", OPMalloc<CConstantPins>(psBoard->cFamilies.Get(szFamily), 1), bValue ? 1 : 0);
+	pcConstant = &OTMalloc<CConstant>(pcTop, "Driver", OTMalloc<CConstantPins>(psBoard->cFamilies.Get(szFamily), 1), bValue ? 1 : 0);
 	AssertTrue(pcConstant->GetPins()->GetVoltageCommon()->ConnectLive(pcVccTrace, pcTimeline));
 	AssertTrue(pcConstant->GetPins()->GetVoltageGround()->ConnectLive(pcGndTrace, pcTimeline));
 	AssertTrue(pcConstant->GetConstantPins()->GetOutput(0)->ConnectLive(pcTrace, pcTimeline));

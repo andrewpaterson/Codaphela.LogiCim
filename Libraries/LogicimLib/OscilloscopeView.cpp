@@ -250,7 +250,7 @@ CIntegratedCircuit* COscilloscopeView::CreateIntegratedCircuit(CSubcircuitSimula
 {
 	COscilloscope*		pcOscilloscope;
 
-	pcOscilloscope = &OPMalloc<COscilloscope>(pcSimulation, mszName.Text(), OPMalloc<COscilloscopePins>(miInputCount), (float32)mfSampleFrequency, miNumberOfDivsWide, miSamplesPerDiv);
+	pcOscilloscope = &OTMalloc<COscilloscope>(pcSimulation, mszName.Text(), OTMalloc<COscilloscopePins>(miInputCount), (float32)mfSampleFrequency, miNumberOfDivsWide, miSamplesPerDiv);
 	return pcOscilloscope;
 }
 

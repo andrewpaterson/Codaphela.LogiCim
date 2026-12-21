@@ -460,7 +460,7 @@ CCircuitComponent* CSplitterView::CreateComponent(CViewPath* pcViewPath, CCircui
 	aszStartNames.Init();
 	aszEndNames.Init();
 	GetPortNames(&aszStartNames, &aszEndNames);
-	pcSplitter = &OPMalloc<CSplitter>(pcSimulation, mszName.Text(), &aszStartNames, &aszEndNames);
+	pcSplitter = &OTMalloc<CSplitter>(pcSimulation, mszName.Text(), &aszStartNames, &aszEndNames);
 	aszEndNames.Kill();
 	aszStartNames.Kill();
 

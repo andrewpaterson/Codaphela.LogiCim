@@ -111,7 +111,7 @@ CIntegratedCircuit* CResetSupervisorView::CreateIntegratedCircuit(CSubcircuitSim
 {
 	CResetSupervisor*	pcSupervisor;
 
-	pcSupervisor = &OPMalloc<CResetSupervisor>(pcSimulation, mszName.Text(), OPMalloc<CResetSupervisorPins>());
+	pcSupervisor = &OTMalloc<CResetSupervisor>(pcSimulation, mszName.Text(), OTMalloc<CResetSupervisorPins>());
 	pcSupervisor->SetTripVoltage(mfTripVoltage);
 	pcSupervisor->SetResetTime(miResetTime);
 	return pcSupervisor;

@@ -93,7 +93,7 @@ bool CAnalogComparatorView::LoadXML(CMarkupTag* pcTag)
 //////////////////////////////////////////////////////////////////////////
 CIntegratedCircuit* CAnalogComparatorView::CreateIntegratedCircuit(CSubcircuitSimulation* pcSimulation, CFamilyVoltageConfiguration* pcFamily)
 {
-	return &OPMalloc<CAnalogComparator>(pcSimulation, mszName.Text(), OPMalloc<CAnalogComparatorPins>());
+	return &OTMalloc<CAnalogComparator>(pcSimulation, mszName.Text(), OTMalloc<CAnalogComparatorPins>());
 }
 
 
