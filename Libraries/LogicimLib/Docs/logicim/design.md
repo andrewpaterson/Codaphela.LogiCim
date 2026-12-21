@@ -70,10 +70,23 @@ A [`CCircuitView`] is one circuit's views and wires, which it owns, named by its
 are a [`CCircuitViews`]: any of them can be simulated on its own and placed in the others as instances.
 
 A circuit is renamed with [`CCircuitViews::Rename`], which refuses an empty name or another circuit's
-([`CCircuitViews::CanRename`]).  Its instances take the new name ([`CSubcircuitInstanceView::FollowTypeName`]):
-only the name they draw changes, as their boxes and pins are saved with them, so their wires stay on their ports.
+([`CCircuitViews::CanRename`]).  Its instances take the new name ([`CSubcircuitInstanceView::FollowTypeName`]).
 The editor's rename ([`CCircuitEditor::RenameCircuit`]) is a change undo takes back, and renames the simulation if
 the circuit is its top.
+
+An instance's box is measured from the names it draws, so a new name can change it and move its pins.  The editor
+lays out again each instance whose box changes ([`CSubcircuitInstanceView::LayoutChanged`]), in every circuit, and
+routes its wires to where its pins have gone, as a move routes a moved component's
+([`CCircuitEditor::LayOutInstancesIn`]):
+
+- Each pin's lead, its wires as far as a junction or another component's port, is routed again from where the pin
+  is now to where the lead went.
+- A lead the router can't route is wired straight there instead, along and then across, which may cross other
+  wires.
+- Wires that end on nothing, or on another instance being laid out, are left where they were and come off.
+
+The simulation keeps running: the pins haven't changed, so the instance keeps its simulated ports, and the
+simulations are rewired for the new wires.
 
 A circuit used in several places has one set of views and a component of each per use, as in Logicim.  A
 [`CViewPath`] is one use: the top circuit, then each instance down to the circuit.  A view keeps the component it

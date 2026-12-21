@@ -932,8 +932,8 @@ bool CSubcircuitInstanceView::UpdatePins(CCircuitFonts* pcFonts)
 //////////////////////////////////////////////////////////////////////////
 //
 // Takes the subcircuit's type name after it's renamed, and draws it.  The
-// box and pins aren't measured again (a longer name may reach past the
-// box), so the wires on its ports stay joined.  True if the name changed.
+// box and pins aren't measured again here: see LayoutChanged.  True if the
+// name changed.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSubcircuitInstanceView::FollowTypeName(void)
@@ -946,6 +946,27 @@ bool CSubcircuitInstanceView::FollowTypeName(void)
 	mcShapes.SetText(muiTypeText, mszTypeName.Text());
 	CalculateBounds();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether measuring the instance again, with the subcircuit's name now
+// (see FollowTypeName), would give it another box or move its texts: if
+// so UpdatePins lays it out again, moving its pins.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSubcircuitInstanceView::LayoutChanged(CCircuitFonts* pcFonts)
+{
+	SSubcircuitInstanceLayout	sLayout;
+
+	if (mpcInstanceCircuitView == NULL)
+	{
+		return false;
+	}
+	MeasureLayout(pcFonts, mpcInstanceCircuitView, mszName.Text(), mszComment.Text(), msLayout.iPinSpacing, &sLayout);
+	return !(sLayout.sBox.sMinimum == msLayout.sBox.sMinimum) || !(sLayout.sBox.sMaximum == msLayout.sBox.sMaximum) ||
+		   (sLayout.fTypeY != msLayout.fTypeY) || (sLayout.fCommentY != msLayout.fCommentY) || (sLayout.fNameY != msLayout.fNameY);
 }
 
 

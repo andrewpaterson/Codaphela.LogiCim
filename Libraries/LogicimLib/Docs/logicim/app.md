@@ -113,9 +113,10 @@ tab's menu have it too, for the node or the tab's circuit ([`CLogicimWindowConte
 can be renamed, Main too.  A name that won't do (none, or another circuit's) keeps the dialog open with the reason
 under the name ([`CCircuitViews::CanRename`]).
 
-The rename is a change in the project ([`CCircuitEditor::RenameCircuit`]).  Its instances take the new name but keep
-their boxes and pins, so their wires stay on their ports and the simulation runs on.  A longer name may reach past
-an instance's box.
+The rename is a change in the project ([`CCircuitEditor::RenameCircuit`]).  Its instances take the new name and are
+laid out again for it, their wires routed to where their pins have gone, as when they're moved
+([Circuits, paths and simulations](design.md#circuits-paths-and-simulations)).  A wire that ends on nothing, or on
+another of the instances, comes off.
 
 The tabs, Back and Forward's places and the subcircuit's Place command are outside the project, so the window
 renames them itself ([`CLogicimWindowContent::RenameSubcircuit`]).  The Place command keeps the project's keys, so
@@ -183,6 +184,4 @@ line).  Where LogiCim differs from the target is in Not done.
   ([Drawing and Speed](../libraries/windowlib/drawing.md#not-done)).
 - Rename Subcircuit's dialog hasn't been used by hand: the checks rename through what its OK calls, and say what
   each place would rename.
-- A renamed subcircuit's instances keep the boxes they were laid out with, so a longer name can reach past them.
-  Whether they should be laid out again, moving their pins off their wires, isn't settled.
 - A project saved with two tabs at the same place loads with the second tab empty, untitled.

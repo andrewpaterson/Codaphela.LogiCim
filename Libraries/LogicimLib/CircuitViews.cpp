@@ -152,7 +152,8 @@ bool CCircuitViews::CanRename(const char* szTypeName, const char* szNewTypeName,
 //////////////////////////////////////////////////////////////////////////
 //
 // Renames the circuit szTypeName szNewTypeName, and every instance of it
-// in the circuits (CSubcircuitInstanceView::FollowTypeName).  NULL, with
+// in the circuits (CSubcircuitInstanceView::FollowTypeName), which keep
+// their boxes: CCircuitEditor::RenameCircuit lays them out again.  NULL, with
 // the reason logged, if it can't be (see CanRename).
 //
 //////////////////////////////////////////////////////////////////////////

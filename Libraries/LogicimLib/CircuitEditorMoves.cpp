@@ -153,6 +153,131 @@ void CCircuitEditor::FollowFrom(SInt32Vec2 sPoint, CPortView* pcPort, CArrayComp
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The instances of the circuit renamed whose boxes its new name changes
+// (CSubcircuitInstanceView::LayoutChanged) laid out again, circuit by
+// circuit (LayOutInstancesIn).  None without fonts to measure them with:
+// they keep their boxes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitEditor::LayOutRenamedInstances(CCircuitView* pcRenamed)
+{
+	size						i;
+	size						j;
+	CCircuitView*				pcCircuit;
+	CComponentView*				pcComponent;
+	CCircuitInstanceView*		pcInstanceView;
+	CArrayComponentViewPtr		apcInstances;
+
+	if (mpFonts.IsNull())
+	{
+		return;
+	}
+	for (i = 0; i < mpcCircuits->NumCircuits(); i++)
+	{
+		pcCircuit = mpcCircuits->Get(i);
+		apcInstances.Init();
+		for (j = 0; j < pcCircuit->NumComponents(); j++)
+		{
+			pcComponent = pcCircuit->GetComponent(j);
+			pcInstanceView = pcComponent->GetCircuitInstanceView();
+			if ((pcInstanceView != NULL) && (pcInstanceView->GetInstanceCircuitView() == pcRenamed) && ((CSubcircuitInstanceView*)pcComponent)->LayoutChanged(&mpFonts))
+			{
+				apcInstances.Add(pcComponent);
+			}
+		}
+		if (apcInstances.NumElements() > 0)
+		{
+			LayOutInstancesIn(pcCircuit, &apcInstances);
+		}
+		apcInstances.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instances in pcCircuit laid out again where they are, as if they'd
+// been moved there with their wires (see StartMoveViews): each port's
+// lead, its wires as far as a junction or another component's port, is
+// found where the port is, then routed again from where the port is
+// after the instance is laid out (CSubcircuitInstanceView::UpdatePins),
+// or wired straight there if it can't be routed (see RouteLeads).  Wires
+// that end on nothing, or on another of the instances, are left where
+// they were, coming off.  The simulations through pcCircuit are rewired.
+// The lead code works on the circuit edited, so pcCircuit is edited
+// meanwhile.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitEditor::LayOutInstancesIn(CCircuitView* pcCircuit, CArrayComponentViewPtr* papcInstances)
+{
+	CCircuitView*					pcEdited;
+	size							i;
+	size							j;
+	CComponentView*					pcInstance;
+	SMoveLead*						psLead;
+	CArrayTraceViewPtr				apcMoving;
+	CArrayTraceViewPtr				apcFollowing;
+	CArrayTraceViewPtr				apcSeeds;
+	CArrayTraceLine					asNoLines;
+	CArrayTemplatePrimitive<size>	auiLeadInstances;
+	CArrayTemplatePrimitive<size>	auiLeadPorts;
+
+	pcEdited = mpcCircuit;
+	mpcCircuit = pcCircuit;
+	KillLeads();
+	apcMoving.Init();
+	apcFollowing.Init();
+	for (i = 0; i < papcInstances->NumElements(); i++)
+	{
+		pcInstance = papcInstances->GetPtr(i);
+		for (j = 0; j < pcInstance->NumPortViews(); j++)
+		{
+			FollowFrom(pcInstance->GetPortView(j)->GetGridPosition(), pcInstance->GetPortView(j), papcInstances, &apcMoving, &apcFollowing);
+		}
+	}
+	mapcFollowing.ReInit();
+	apcFollowing.Kill();
+	apcMoving.Kill();
+
+	//Laying out makes the port views again, in the same order as the pins haven't changed: each lead's is found by its index.
+	auiLeadInstances.Init();
+	auiLeadPorts.Init();
+	for (i = 0; i < masLeads.NumElements(); i++)
+	{
+		psLead = masLeads.Get(i);
+		pcInstance = psLead->pcPort->GetOwner();
+		auiLeadInstances.Add(papcInstances->Find(pcInstance));
+		for (j = 0; pcInstance->GetPortView(j) != psLead->pcPort; j++)
+		{
+		}
+		auiLeadPorts.Add(j);
+	}
+	for (i = 0; i < papcInstances->NumElements(); i++)
+	{
+		((CSubcircuitInstanceView*)papcInstances->GetPtr(i))->UpdatePins(&mpFonts);
+	}
+	for (i = 0; i < masLeads.NumElements(); i++)
+	{
+		masLeads.Get(i)->pcPort = papcInstances->GetPtr(auiLeadInstances.GetValue(i))->GetPortView(auiLeadPorts.GetValue(i));
+	}
+	auiLeadPorts.Kill();
+	auiLeadInstances.Kill();
+
+	apcSeeds.Init();
+	FinishLeads(&apcSeeds);
+	KillLeads();
+	AddPortTraces(papcInstances, &apcSeeds);
+	asNoLines.Init();
+	mpcCircuit->ReplaceWires(&asNoLines, &apcSeeds, NULL);
+	asNoLines.Kill();
+	apcSeeds.Kill();
+	Rewire();
+	mpcCircuit = pcEdited;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The port at sPoint that isn't moving (isn't on one of papcComponents),
 // NULL if there's none.  Each port there that is moving is counted in
 // *puiMoving.

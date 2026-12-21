@@ -162,7 +162,8 @@ enum EEditTransform
 //its change was made, and undoing a change goes back there (GetUndoPlace says where, for an application to show it
 //first).
 //
-//Renaming a circuit (RenameCircuit) is a change: its instances take the new name, keeping their boxes and pins, and the
+//Renaming a circuit (RenameCircuit) is a change: its instances take the new name and are laid out again for it, their
+//wires routed to where their pins are now, as a move routes a moved component's (see LayOutRenamedInstances).  The
 //simulation keeps running.
 //
 //What's told when the project changes: after each change saved for undo (an edit, a change of selection) and after an
@@ -317,6 +318,8 @@ protected:
 	void				GetTracesEndingAt(SInt32Vec2 sPoint, CArrayTraceViewPtr* papcTraces);
 	bool				RouteWire(SInt32Vec2 sFrom, SInt32Vec2 sTo);
 	void				FollowFrom(SInt32Vec2 sPoint, CPortView* pcPort, CArrayComponentViewPtr* papcComponents, CArrayTraceViewPtr* papcMoving, CArrayTraceViewPtr* papcFollowing);
+	void				LayOutRenamedInstances(CCircuitView* pcRenamed);
+	void				LayOutInstancesIn(CCircuitView* pcCircuit, CArrayComponentViewPtr* papcInstances);
 	EMoveChain			FollowChain(SInt32Vec2 sPoint, CArrayComponentViewPtr* papcComponents, CArrayTraceViewPtr* papcMoving, CArrayTraceViewPtr* papcChain, SInt32Vec2* psEnd, CPortView** ppcPortAt);
 	CTraceView*			FindStillTraceAt(SInt32Vec2 sPoint, CTraceView* pcFrom, CArrayTraceViewPtr* papcMoving, CArrayTraceViewPtr* papcChain, size* puiStill, size* puiMoving);
 	CPortView*			FindNetPort(SInt32Vec2 sPoint, CArrayTraceViewPtr* papcExcluded, CArrayComponentViewPtr* papcComponents);

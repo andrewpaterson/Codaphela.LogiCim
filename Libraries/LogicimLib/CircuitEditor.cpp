@@ -211,10 +211,12 @@ CCircuitView* CCircuitEditor::AddCircuit(const char* szTypeName)
 //////////////////////////////////////////////////////////////////////////
 //
 // Renames the circuit szTypeName, and its instances, szNewTypeName (see
-// CCircuitViews::Rename), a change undo takes back.  An edit in progress
-// is dropped first.  The simulation keeps running; it's named after its
-// top circuit, so it follows that one's rename.  Fails if it can't be
-// renamed (CCircuitViews::CanRename); its own name again changes nothing.
+// CCircuitViews::Rename), a change undo takes back.  Each instance whose
+// box the new name changes is laid out again, its wires routed to where
+// its pins are now (LayOutRenamedInstances).  An edit in progress is
+// dropped first.  The simulation keeps running; it's named after its top
+// circuit, so it follows that one's rename.  Fails if it can't be renamed
+// (CCircuitViews::CanRename); its own name again changes nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCircuitEditor::RenameCircuit(const char* szTypeName, const char* szNewTypeName)
@@ -238,6 +240,7 @@ bool CCircuitEditor::RenameCircuit(const char* szTypeName, const char* szNewType
 	{
 		return false;
 	}
+	LayOutRenamedInstances(pcCircuit);
 	if (bTop && mpSimulation.IsNotNull())
 	{
 		mpSimulation->SetName(szNewTypeName);

@@ -1496,12 +1496,24 @@ void TestCircuitEditorInstancePins(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Renaming a subcircuit renames its instances, which keep their boxes,
-// port views and simulated ports, so their wires stay on them; the
-// simulation runs on.  An empty name, another circuit's and a circuit
-// that isn't there are refused, saying why; its own name changes nothing.
-// Undo and redo take it back and forward; the top circuit renamed renames
-// the simulation; a saved project keeps the new name.
+// The trace the instance's pin is on in the simulation edited.
+//
+//////////////////////////////////////////////////////////////////////////
+static CTrace* GetPinTrace(SEditorTest* psTest, CSubcircuitInstanceView* pcInstance, const char* szPin)
+{
+	return pcInstance->GetPin(szPin)->pcPortView->GetPort(psTest->pEditor->GetViewPath(), psTest->pEditor->GetSimulation(), 0)->GetTrace();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Renaming a subcircuit renames its instances, laid out again for the
+// new name, their wires routed to where their pins have gone; they keep
+// their simulated ports and the simulation runs on.  An empty name,
+// another circuit's and a circuit that isn't there are refused, saying
+// why; its own name changes nothing.  Undo and redo take it back and
+// forward; the top circuit renamed renames the simulation; a saved
+// project keeps the new name.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCircuitEditorRenameCircuit(void)
@@ -1515,7 +1527,10 @@ void TestCircuitEditorRenameCircuit(void)
 	CSubcircuitInstance*		pcSimulated;
 	CTracePort*					pcInPort;
 	SInt32Vec2					sInPosition;
+	SInt32Vec2					sOutPosition;
 	SInt32Bounds				sBox;
+	CComponentView*				pcDriver;
+	CComponentView*				pcLoad;
 	CChars						szReason;
 	CChars						szText;
 	size						uiSnapshots;
@@ -1535,10 +1550,24 @@ void TestCircuitEditorRenameCircuit(void)
 	pcCircuits = pcEditor->GetCircuits();
 	pcInverter = pcCircuits->Get("Inverter");
 	pcInstance = (CSubcircuitInstanceView*)pcEditor->GetCircuit()->GetComponent(0);
+
+	//An inverter drives the instance's In from well to its left, a wire across and up; Out drives one well to its right.
+	sInPosition = pcInstance->GetPin("In")->pcPortView->GetGridPosition();
+	sOutPosition = pcInstance->GetPin("Out")->pcPortView->GetGridPosition();
+	pcDriver = AddTestInverter(pcEditor->GetCircuit(), sInPosition.x - 30, sInPosition.y + 4);
+	pcEditor->GetCircuit()->AddTrace(sInPosition.x - 28, sInPosition.y + 4, sInPosition.x - 20, sInPosition.y + 4);
+	pcEditor->GetCircuit()->AddTrace(sInPosition.x - 20, sInPosition.y + 4, sInPosition.x - 20, sInPosition.y);
+	pcEditor->GetCircuit()->AddTrace(sInPosition.x - 20, sInPosition.y, sInPosition.x, sInPosition.y);
+	pcLoad = AddTestInverter(pcEditor->GetCircuit(), sOutPosition.x + 31, sOutPosition.y);
+	pcEditor->GetCircuit()->AddTrace(sOutPosition.x, sOutPosition.y, sOutPosition.x + 30, sOutPosition.y);
+	AssertTrue(pcEditor->Simulate("Main"));
+	pcEditor->PushUndo(false);
 	pcSimulation = pcEditor->GetSimulation();
+	AssertNotNull(GetPinTrace(&sTest, pcInstance, "In"));
+	AssertPointer(GetPortTrace(&sTest, pcDriver, "Output"), GetPinTrace(&sTest, pcInstance, "In"));
+	AssertPointer(GetPortTrace(&sTest, pcLoad, "Input"), GetPinTrace(&sTest, pcInstance, "Out"));
 	pcSimulated = (CSubcircuitInstance*)pcInstance->GetComponent(pcEditor->GetViewPath(), pcSimulation);
 	pcInPort = pcSimulated->GetTracePorts("In")->GetPtr(0);
-	sInPosition = pcInstance->GetPin("In")->pcPortView->GetGridPosition();
 	sBox = pcInstance->GetLayout()->sBox;
 	uiSnapshots = pcEditor->GetUndoStack()->NumSnapshots();
 
@@ -1566,15 +1595,22 @@ void TestCircuitEditorRenameCircuit(void)
 	AssertTrue(pcEditor->RenameCircuit("Inverter", "Inverter"));
 	AssertSize(uiSnapshots, pcEditor->GetUndoStack()->NumSnapshots());
 
-	//Renamed, with its instance; the instance's box, ports and simulated ports are as they were.
+	//Renamed, with its instance, laid out again wider for its longer name: its pins move, and its wires are routed to
+	//them, so it's still driven and still drives.  Its simulated ports are as they were.
 	AssertTrue(pcEditor->RenameCircuit("Inverter", "A Much Longer Not Gate"));
 	AssertSize(uiSnapshots + 1, pcEditor->GetUndoStack()->NumSnapshots());
 	AssertPointer(pcInverter, pcCircuits->Get("A Much Longer Not Gate"));
 	AssertNull(pcCircuits->Get("Inverter"));
 	AssertString("A Much Longer Not Gate", pcInstance->GetTypeName());
-	AssertTrue(sInPosition == pcInstance->GetPin("In")->pcPortView->GetGridPosition());
-	AssertTrue(sBox.sMinimum == pcInstance->GetLayout()->sBox.sMinimum);
-	AssertTrue(sBox.sMaximum == pcInstance->GetLayout()->sBox.sMaximum);
+	AssertTrue(pcInstance->GetLayout()->sBox.sMaximum.x - pcInstance->GetLayout()->sBox.sMinimum.x > sBox.sMaximum.x - sBox.sMinimum.x);
+	AssertFalse(sInPosition == pcInstance->GetPin("In")->pcPortView->GetGridPosition());
+	AssertFalse(sOutPosition == pcInstance->GetPin("Out")->pcPortView->GetGridPosition());
+	AssertNotNull(pcEditor->GetCircuit()->GetTraceAt(pcInstance->GetPin("In")->pcPortView->GetGridPosition()));
+	AssertNull(pcEditor->GetCircuit()->GetTraceAt(sInPosition));
+	AssertNull(pcEditor->GetCircuit()->GetTraceAt(sOutPosition));
+	AssertNotNull(GetPinTrace(&sTest, pcInstance, "In"));
+	AssertPointer(GetPortTrace(&sTest, pcDriver, "Output"), GetPinTrace(&sTest, pcInstance, "In"));
+	AssertPointer(GetPortTrace(&sTest, pcLoad, "Input"), GetPinTrace(&sTest, pcInstance, "Out"));
 	AssertPointer(pcSimulation, pcEditor->GetSimulation());
 	AssertPointer(pcSimulated, pcInstance->GetComponent(pcEditor->GetViewPath(), pcSimulation));
 	AssertPointer(pcInPort, pcSimulated->GetTracePorts("In")->GetPtr(0));
@@ -1592,7 +1628,12 @@ void TestCircuitEditorRenameCircuit(void)
 	pcCircuits = pcEditor->GetCircuits();
 	AssertNotNull(pcCircuits->Get("Inverter"));
 	AssertNull(pcCircuits->Get("A Much Longer Not Gate"));
-	AssertString("Inverter", ((CSubcircuitInstanceView*)pcEditor->GetCircuit()->GetComponent(0))->GetTypeName());
+	pcInstance = (CSubcircuitInstanceView*)pcEditor->GetCircuit()->GetComponent(0);
+	AssertString("Inverter", pcInstance->GetTypeName());
+	AssertTrue(sInPosition == pcInstance->GetPin("In")->pcPortView->GetGridPosition());
+	AssertTrue(sBox.sMinimum == pcInstance->GetLayout()->sBox.sMinimum);
+	AssertTrue(sBox.sMaximum == pcInstance->GetLayout()->sBox.sMaximum);
+	AssertNotNull(pcEditor->GetCircuit()->GetTraceAt(sInPosition));
 	AssertTrue(pcEditor->Redo());
 	pcCircuits = pcEditor->GetCircuits();
 	AssertNotNull(pcCircuits->Get("A Much Longer Not Gate"));
