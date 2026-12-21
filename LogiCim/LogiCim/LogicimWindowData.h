@@ -37,6 +37,7 @@ enum ELogicimDialog
 	LDG_LoadProject,
 	LDG_SaveProject,
 	LDG_ImportKicadSchematic,
+	LDG_RenameSubcircuit,
 };
 
 

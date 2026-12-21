@@ -137,6 +137,10 @@ void CLogicimWindowContent::ShowDialog(ELogicimDialog eDialog)
 	{
 		ShowNewSubcircuitDialog();
 	}
+	else if (eDialog == LDG_RenameSubcircuit)
+	{
+		ShowRenameSubcircuitDialog();
+	}
 	else if (eDialog == LDG_NewSimulation)
 	{
 		ShowNewSimulationDialog();

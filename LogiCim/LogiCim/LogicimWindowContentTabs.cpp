@@ -509,9 +509,18 @@ void CLogicimWindowContent::SimulationTreeMenuAction(SComponentInputEvent* psEve
 
 void CLogicimWindowContent::SubcircuitTreeMenuAction(SComponentInputEvent* psEvent)
 {
-	int32	iNode;
+	SetSubcircuitMenuNode(GetTreeNodeAt(mpSubcircuitTree, psEvent));
+}
 
-	iNode = GetTreeNodeAt(mpSubcircuitTree, psEvent);
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Subcircuits tree's menu is for its node iNode: the circuit it opens
+// and renames.  For none with TREE_NO_NODE.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::SetSubcircuitMenuNode(int32 iNode)
+{
 	msTreeMenuPlace.szCircuit.Clear();
 	msTreeMenuPlace.szPath.Clear();
 	if (iNode != TREE_NO_NODE)
@@ -543,6 +552,12 @@ void CLogicimWindowContent::TreeMenuItemClicked(CMenuItem* pcItem)
 	{
 		OpenInNewTab(&msTreeMenuPlace);
 	}
+}
+
+
+void CLogicimWindowContent::SubcircuitMenuItemClicked(CMenuItem* pcItem)
+{
+	TreeMenuItemClicked(pcItem);
 }
 
 

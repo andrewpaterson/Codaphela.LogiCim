@@ -258,6 +258,14 @@ bool CLogicimApp::Check(const char* szSteps)
 // keys:<context>:<keys> says which command those keys
 // run there, a Global one if the context has none.
 //
+// rename:<subcircuit>:<name> renames a subcircuit as Rename Subcircuit's
+// OK does, or says why it can't.  renametarget:focus says which
+// subcircuit Rename Subcircuit (Shift+F6) renames now,
+// renametarget:subcircuits:<n> which the Subcircuits tree's menu opened
+// on its nth node renames, and renametarget:tab:<n> which tab n's menu's
+// does.  focus:subcircuits and focus:canvas give the keys to the tree or
+// the tab edited's canvas.
+//
 // load:<file>, save:<file> and import:<file> do what Load Project, Save
 // Project and Import KiCad Schematic do with the file chosen, and new
 // what New Project does (without asking to save the changes).
@@ -365,6 +373,18 @@ bool CLogicimApp::CheckStep(const char* szStep)
 	else if (strncmp(szStep, "keys:", 5) == 0)
 	{
 		PrintKeysCommand(&szStep[5]);
+	}
+	else if (strncmp(szStep, "rename:", 7) == 0)
+	{
+		RenameStep(&szStep[7]);
+	}
+	else if (strncmp(szStep, "renametarget:", 13) == 0)
+	{
+		PrintRenameTarget(&szStep[13]);
+	}
+	else if (strncmp(szStep, "focus:", 6) == 0)
+	{
+		printf("Focus %s: %s\n", &szStep[6], mpContent->FocusPart(&szStep[6]) ? "given" : "not given");
 	}
 	else if (StringCompare(szStep, "zoom") == 0)
 	{
@@ -520,6 +540,82 @@ void CLogicimApp::PrintTree(const char* szName, Ptr<CTreeContainer> pTree)
 		printf("%s node: %*s%s%s%s\n", szName, (int)pTree->GetNodeDepth(iNode) * 2, "", pTree->IsExpanded(iNode) ? "+" : "", szText.Text(), (pTree->GetSelectedNode() == iNode) ? " *" : "");
 		szText.Kill();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szStep is <subcircuit>:<name>, the name after the first colon.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::RenameStep(const char* szStep)
+{
+	const char*	szColon;
+	CChars		szTypeName;
+	CChars		szReason;
+
+	szColon = strchr(szStep, ':');
+	if (szColon == NULL)
+	{
+		printf("Rename %s: no new name\n", szStep);
+		return;
+	}
+	szTypeName.Init(szStep, 0, (size)(szColon - szStep));
+	szReason.Init();
+	if (mpContent->RenameSubcircuit(szTypeName.Text(), &szColon[1], &szReason))
+	{
+		printf("Rename %s to %s: renamed\n", szTypeName.Text(), &szColon[1]);
+	}
+	else
+	{
+		printf("Rename %s to %s: %s\n", szTypeName.Text(), &szColon[1], szReason.Text());
+	}
+	szReason.Kill();
+	szTypeName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szStep is focus, subcircuits:<n> or tab:<n>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::PrintRenameTarget(const char* szStep)
+{
+	CChars				szTarget;
+	ELogicimRenameFrom	eFrom;
+	size				uiTab;
+
+	if (strncmp(szStep, "subcircuits:", 12) == 0)
+	{
+		mpContent->SetSubcircuitMenuNode((int32)atoi(&szStep[12]));
+		eFrom = LRF_SubcircuitMenu;
+	}
+	else if (strncmp(szStep, "tab:", 4) == 0)
+	{
+		uiTab = (size)atoi(&szStep[4]);
+		if (uiTab >= mpContent->NumTabs())
+		{
+			printf("Rename target %s: no tab\n", szStep);
+			return;
+		}
+		mpContent->GetDock()->GetState()->SetMenuPane(mpContent->GetTabPane(uiTab));
+		eFrom = LRF_TabMenu;
+	}
+	else
+	{
+		eFrom = LRF_Focus;
+	}
+	szTarget.Init();
+	if (mpContent->GetRenameTarget(eFrom, &szTarget))
+	{
+		printf("Rename target %s: %s\n", szStep, szTarget.Text());
+	}
+	else
+	{
+		printf("Rename target %s: none\n", szStep);
+	}
+	szTarget.Kill();
 }
 
 

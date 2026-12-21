@@ -161,6 +161,9 @@ void CLogicimWindowContent::Init(void)
 	mbFollowingTabs = false;
 	mbUpdatingInfo = false;
 	msTreeMenuPlace.Init();
+	mszRenaming.Init();
+	maszCircuitNamesBefore.Init();
+	mbCircuitNamesRecorded = false;
 	mcSettings.Init();
 	mcImportProgress.Init();
 	mszStartupImport.Init();
@@ -229,6 +232,12 @@ void CLogicimWindowContent::Class(void)
 	U_Bool(mbUndoStep);
 	M_Pointer(mpGoToDialog);
 	U_Unknown(SCircuitPlace, msTreeMenuPlace);
+	U_String(mszRenaming);
+	M_Pointer(mpRenameName);
+	M_Pointer(mpRenameReason);
+	U_Unknown(CArrayChars, maszCircuitNamesBefore);
+	U_Bool(mbCircuitNamesRecorded);
+	M_Pointer(mpSubcircuitMenu);
 	M_Pointer(mpSubcircuitInfo);
 	M_Pointer(mpSimulationInfo);
 	M_Pointer(mpViewPathInfo);
@@ -374,6 +383,8 @@ void CLogicimWindowContent::Free(void)
 	mcHistory.Kill();
 	mcGoTo.Kill();
 	mcUndo.Kill();
+	maszCircuitNamesBefore.Kill();
+	mszRenaming.Kill();
 	msTreeMenuPlace.Kill();
 	mszSimulationShape.Kill();
 	mszSubcircuitShape.Kill();
@@ -406,6 +417,7 @@ void CLogicimWindowContent::UpdateInfo(void)
 
 	mbUpdatingInfo = true;
 	mpMessageInfo->SetText("");  //What undo said is said again by undo, after it updates the info.
+	FollowRenamedCircuit();
 	ListSubcircuits();
 	ListSimulation();
 	FollowSubcircuitCommands();
@@ -617,6 +629,9 @@ void CLogicimWindowContent::AddCommands(void)
 	mpCommands->Add("View.Back", "Back", "Control+Alt+Cursor Left", Ptr<CImageCel>(), this, &CLogicimWindowContent::NavigateBack)->SetEnabledCheck(this, &CLogicimWindowContent::CanGoBack);
 	mpCommands->Add("View.GoTo", "Go To...", "Control+N", Ptr<CImageCel>(), this, &CLogicimWindowContent::RequestGoTo);
 	mpCommands->Add("View.Forward", "Forward", "Control+Alt+Cursor Right", Ptr<CImageCel>(), this, &CLogicimWindowContent::NavigateForward)->SetEnabledCheck(this, &CLogicimWindowContent::CanGoForward);
+	mpCommands->Add("Edit.RenameSubcircuit", "Rename Subcircuit...", "Shift+F6", Ptr<CImageCel>(), this, &CLogicimWindowContent::RenameFocussedSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanRenameFocussedSubcircuit);
+	mpCommands->Add("Subcircuits.RenameSubcircuit", "Rename Subcircuit...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RenameMenuSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanRenameMenuSubcircuit);
+	mpCommands->Add("Document.RenameSubcircuit", "Rename Subcircuit...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RenameTabSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanRenameTabSubcircuit);
 	AddPlaceCommands();
 	AddCircuitKeys();
 }

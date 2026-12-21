@@ -358,6 +358,7 @@ bool CLogicimWindowContent::DoUndo(bool bRedo)
 {
 	bool	bResult;
 
+	RecordCircuitNames();
 	bResult = bRedo ? mpLogicimCircuit->GetEditor()->Redo(mbUndoStep) : mpLogicimCircuit->GetEditor()->Undo(mbUndoStep);
 	UpdateInfo();
 	return bResult;

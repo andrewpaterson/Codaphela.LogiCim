@@ -34,6 +34,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Button.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/Label.h"
+#include "WindowLib/TextField.h"
 #include "WindowLib/Toolbar.h"
 #include "WindowLib/StatusBar.h"
 #include "LogicimWindowData.h"
@@ -97,6 +98,15 @@ enum ELogicimAction
 	LA_Exit,
 
 	NUM_LOGICIM_ACTIONS
+};
+
+
+//Where Rename Subcircuit was asked for, which says the subcircuit it renames (see CLogicimWindowContent::GetRenameTarget).
+enum ELogicimRenameFrom
+{
+	LRF_Focus,  //Shift+F6 or the Edit menu: the Subcircuits tree's selected subcircuit if it has the keys, else the one edited.
+	LRF_SubcircuitMenu,  //The Subcircuits tree's menu: the subcircuit it was opened on.
+	LRF_TabMenu,  //A tab's menu: the subcircuit the tab shows.
 };
 
 
@@ -188,8 +198,14 @@ protected:
 	bool					mbFollowingTabs;  //While FollowTabPlaces closes a tab, which updates the info again.
 	bool					mbUpdatingInfo;  //While UpdateInfo runs, as a change it makes tells it again.
 	Ptr<CMenuItem>			mpNewTabItem;  //The canvas menu's Open in New Tab, on a subcircuit instance.
-	Ptr<CMenuContainer>		mpTreeMenu;  //The trees' menu: Open in New Tab.
+	Ptr<CMenuContainer>		mpTreeMenu;  //The Simulation tree's menu: Open in New Tab.
+	Ptr<CMenuContainer>		mpSubcircuitMenu;  //The Subcircuits tree's menu: Open in New Tab and Rename Subcircuit.
 	SCircuitPlace			msTreeMenuPlace;  //The node the trees' menu was opened on.
+	CChars					mszRenaming;  //The subcircuit Rename Subcircuit's dialog renames.
+	Ptr<CTextField>			mpRenameName;  //Its Name, while it's shown.
+	Ptr<CLabel>				mpRenameReason;  //Why the name won't do, under it.
+	CArrayChars				maszCircuitNamesBefore;  //The circuits' names before an undo, a redo or a rename (see RecordCircuitNames).
+	bool					mbCircuitNamesRecorded;
 	Ptr<CLabel>				mpSubcircuitInfo;
 	Ptr<CLabel>				mpSimulationInfo;
 	Ptr<CLabel>				mpViewPathInfo;
@@ -313,6 +329,11 @@ public:
 	bool				FollowSubcircuitCommand(CCircuitView* pcCircuit);
 	bool				KeepSubcircuitKeys(void);
 	void				PlaceSubcircuitCommand(CCommand* pcCommand);
+	bool				RenameSubcircuit(const char* szTypeName, const char* szNewTypeName, CChars* pszReason);
+	bool				GetRenameTarget(ELogicimRenameFrom eFrom, CChars* pszDest);
+	void				SetSubcircuitMenuNode(int32 iNode);
+	bool				FocusPart(const char* szPart);
+	void				DocumentMenuCreated(Ptr<CMenuContainer> pMenu) override;
 
 protected:
 	Ptr<CFont>				GenerateFont(const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder);
@@ -388,6 +409,19 @@ protected:
 	void					ShowPropertiesDialog(void);
 	int						AddPropertyEditor(CComponentProperties* pcProperties, SComponentProperty* psProperty, CArray<CTextField>* paTextFields, CArray<CCheckBox>* paCheckBoxes, CArray<CComboBox>* paComboBoxes);
 	void					ShowNewSubcircuitDialog(void);
+	void					RenameFocussedSubcircuit(void);
+	void					RenameMenuSubcircuit(void);
+	void					RenameTabSubcircuit(void);
+	bool					CanRenameFocussedSubcircuit(void);
+	bool					CanRenameMenuSubcircuit(void);
+	bool					CanRenameTabSubcircuit(void);
+	void					QueueRenameSubcircuit(ELogicimRenameFrom eFrom);
+	void					ShowRenameSubcircuitDialog(void);
+	bool					ApproveRenameSubcircuit(void);
+	void					RecordCircuitNames(void);
+	void					FollowRenamedCircuit(void);
+	void					RenamePlaces(const char* szTypeName, const char* szNewTypeName);
+	void					SubcircuitMenuItemClicked(CMenuItem* pcItem);
 	void					ShowMessage(const char* szTitle, const char* szMessage);
 	void					ShowNewSimulationDialog(void);
 	void					ShowSelectZoomDialog(void);

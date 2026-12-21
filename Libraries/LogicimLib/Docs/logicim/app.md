@@ -104,6 +104,27 @@ Moving isn't a change to undo.  Undo and redo go through WindowLib's [`CRevealin
 editor is is undone at once; one made elsewhere is shown by the first press, the status bar saying "Ctrl+Z again to
 undo the change in Gate in U3", and undone by the second.
 
+## Renaming a subcircuit
+
+Edit, Rename Subcircuit (Shift+F6, as IntelliJ's Rename) asks for a subcircuit's new name in a dialog, its name
+filled in and selected.  What it renames follows the keys, as IntelliJ's does in its Project view: the Subcircuits
+tree's selected subcircuit while the tree has the keys, else the circuit edited.  The Subcircuits tree's menu and a
+tab's menu have it too, for the node or the tab's circuit ([`CLogicimWindowContent::GetRenameTarget`]).  Any circuit
+can be renamed, Main too.  A name that won't do (none, or another circuit's) keeps the dialog open with the reason
+under the name ([`CCircuitViews::CanRename`]).
+
+The rename is a change in the project ([`CCircuitEditor::RenameCircuit`]).  Its instances take the new name but keep
+their boxes and pins, so their wires stay on their ports and the simulation runs on.  A longer name may reach past
+an instance's box.
+
+The tabs, Back and Forward's places and the subcircuit's Place command are outside the project, so the window
+renames them itself ([`CLogicimWindowContent::RenameSubcircuit`]).  The Place command keeps the project's keys, so
+the subcircuit's shortcuts follow it.  Undo can't put back names outside the project.  So before an undo, a redo or
+a rename the window keeps the circuits' names ([`CLogicimWindowContent::RecordCircuitNames`]).  If afterwards the
+circuits are the same in number and order but for one name, the places are renamed to match, before the tabs check
+their circuits are still there ([`CLogicimWindowContent::FollowRenamedCircuit`]).  The editor does the same for the
+place it undoes to ([`CCircuitEditor::Undo`]).
+
 ## KiCad import
 
 An import builds its boards' circuits on the window's thread, then lays them out on a pool of threads (see [KiCad
@@ -120,7 +141,7 @@ website's build checks the HCP65's memory map pages against the HCP65 MPU Addres
 
 [`LogiCim/Checks/LogicimChecks.py`] runs LogiCim with steps in `#!text LOGICIM_CHECK` ([`CLogicimApp::Check`]),
 which it runs once the window is set up, without showing it, and checks what they print: the panes, the trees,
-places, tabs, Back and Forward, Go To, the keymap, closing with changes, the dock layout.  A scripted run uses none
+places, tabs, Back and Forward, Go To, the keymap, renaming a subcircuit, closing with changes, the dock layout.  A scripted run uses none
 of the user's files unless their variables name them: the user's own aren't what's checked.
 
 | Variable | Does |
@@ -160,3 +181,8 @@ line).  Where LogiCim differs from the target is in Not done.
 - Components are added from a chooser dialog, KiCad's style, not an IntelliJ search popup.
 - Partial redraw hasn't been checked by hand in LogiCim, and its checks never show the window
   ([Drawing and Speed](../libraries/windowlib/drawing.md#not-done)).
+- Rename Subcircuit's dialog hasn't been used by hand: the checks rename through what its OK calls, and say what
+  each place would rename.
+- A renamed subcircuit's instances keep the boxes they were laid out with, so a longer name can reach past them.
+  Whether they should be laid out again, moving their pins off their wires, isn't settled.
+- A project saved with two tabs at the same place loads with the second tab empty, untitled.

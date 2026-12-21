@@ -163,3 +163,28 @@ void CLogicimNavigationHistory::Print(bool bBack, CChars* pszDest)
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The places on both sides in the circuit szTypeName are in
+// szNewTypeName, after it's renamed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimNavigationHistory::RenameCircuit(const char* szTypeName, const char* szNewTypeName)
+{
+	CQueueCircuitPlace*	pasPlaces;
+	size				i;
+	int					iSide;
+
+	for (iSide = 0; iSide < 2; iSide++)
+	{
+		pasPlaces = GetSide(iSide == 0);
+		for (i = 0; i < pasPlaces->NumElements(); i++)
+		{
+			if (pasPlaces->Get(i)->szCircuit.Equals(szTypeName))
+			{
+				pasPlaces->Get(i)->szCircuit.Set(szNewTypeName);
+			}
+		}
+	}
+}

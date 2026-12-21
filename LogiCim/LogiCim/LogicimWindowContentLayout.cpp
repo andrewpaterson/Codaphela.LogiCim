@@ -201,10 +201,12 @@ Ptr<CComponent> CLogicimWindowContent::CreateMenuBar(void)
 	ELogicimAction	aePlace[] = { LA_AddComponent, LA_AddTrace, LA_AddSplitter, LA_AddTunnel, LA_AddConnection, LA_AddPower, LA_AddLabel, LA_AddSubcircuit, LA_Separator, LA_NewSubcircuit };
 	Ptr<CMenuContainer>	pWindowMenu;
 	Ptr<CMenuContainer>	pSimulationMenu;
+	Ptr<CMenuContainer>	pEditMenu;
 
 	OTMallocHeld<CMenuBar>(mpMenuBar, mpWindow, mpTheme);
 	CreateFileMenu("File");
-	CreateMenu("Edit", aeEdit, sizeof(aeEdit) / sizeof(ELogicimAction));
+	pEditMenu = CreateMenu("Edit", aeEdit, sizeof(aeEdit) / sizeof(ELogicimAction));
+	pEditMenu->AddItem(mpCommands->Find("Edit.RenameSubcircuit"));
 	CreateViewMenu("View");
 	pSimulationMenu = CreateMenu("Simulation", aeSimulation, sizeof(aeSimulation) / sizeof(ELogicimAction));
 	pSimulationMenu->AddSeparator();
@@ -353,14 +355,18 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	mpSimulationTree->GetActivationEvent()->Add(this, &CLogicimWindowContent::SimulationNodeActivated);
 	pSimulation = CreateToolWindow(mpSimulationTree);
 
-	//The trees' menu is opened on a node, which their own action finds before the menu's opens.
+	//The trees' menus are opened on a node, which their own action finds before the menu's opens.
 	OTMallocHeld<CMenuContainer>(mpTreeMenu, mpWindow, mpTheme);
 	mpTreeMenu->AddItem("Open in New Tab");
 	mpTreeMenu->GetItemClickEvent()->Add(this, &CLogicimWindowContent::TreeMenuItemClicked);
 	mpSimulationTree->AddInputAction(CIC_ContextMenu, this, &CLogicimWindowContent::SimulationTreeMenuAction);
 	mpSimulationTree->SetContextMenu(mpTreeMenu);
+	OTMallocHeld<CMenuContainer>(mpSubcircuitMenu, mpWindow, mpTheme);
+	mpSubcircuitMenu->AddItem("Open in New Tab")->GetClickEvent()->Add(this, &CLogicimWindowContent::SubcircuitMenuItemClicked);
+	mpSubcircuitMenu->AddSeparator();
+	mpSubcircuitMenu->AddItem(mpCommands->Find("Subcircuits.RenameSubcircuit"));
 	mpSubcircuitTree->AddInputAction(CIC_ContextMenu, this, &CLogicimWindowContent::SubcircuitTreeMenuAction);
-	mpSubcircuitTree->SetContextMenu(mpTreeMenu);
+	mpSubcircuitTree->SetContextMenu(mpSubcircuitMenu);
 
 	OTMallocHeld<CDockManager>(mpDock, mpWindow, mpTheme, Ptr<CFont>());
 	mpDock->SetListener(this);

@@ -500,6 +500,53 @@ def CheckSubcircuitKeys(szExecutable):
 		shutil.rmtree(szDirectory, ignore_errors=True)
 
 
+#Rename Subcircuit (Shift+F6): what it renames follows the keys (the Subcircuits tree's selection, which also goes to it,
+#else the circuit edited) and the menu it's chosen from (the tree's node, the tab's circuit).  A name that won't do is refused, saying why.
+#Renamed, the subcircuit's tabs and Back's places follow it, and so do its placing keys, kept by the project and saved
+#with it; undo and redo take the rename back and forward, the tabs and keys with it.  The top circuit can be renamed too.
+def CheckRenameSubcircuit(szExecutable):
+	szDirectory = tempfile.mkdtemp(prefix='LogicimChecks')
+	try:
+		szProject = os.path.join(szDirectory, 'Project.xml')
+		szSaved = os.path.join(szDirectory, 'Saved.xml')
+		szKeymap = os.path.join(szDirectory, 'Keymap.xml')
+		with open(szProject, 'w') as cFile:
+			cFile.write('<?xml version="1.0" encoding="UTF-8"?>\n<Logicim version="2">\n  <Editor circuit="Main" rotation="East"/>\n  <Circuits>\n'
+						'    <Circuit type="Main"/>\n    <Circuit type="Half Adder" placeKeys="Circuit:Shift+H;Global:Control+Alt+H"/>\n'
+						'  </Circuits>\n</Logicim>\n')
+		asEnv = {'LOGICIM_KEYMAP': szKeymap, 'LOGICIM_SETTINGS': os.path.join(szDirectory, 'Settings.xml'), 'LOGICIM_RECENT': os.path.join(szDirectory, 'RecentProjects.xml')}
+		bPassed = Check(szExecutable, 'rename-subcircuit', ','.join(['load:' + szProject, 'keys:Global:Shift+F6', 'newtab:Half Adder:', 'activatetab:0',
+																	  'renametarget:focus', 'focus:subcircuits', 'subselect:1', 'renametarget:focus', 'showplace:Main:',
+																	  'focus:canvas', 'renametarget:focus', 'renametarget:subcircuits:1', 'renametarget:tab:1',
+																	  'rename:Half Adder:Main', 'rename:Half Adder:', 'rename:Missing:Other', 'modified',
+																	  'rename:Half Adder:Adder', 'modified', 'tabs', 'history', 'keys:Circuit:Shift+H', 'keys:Global:Control+Alt+H',
+																	  'commands', 'command:Edit.Undo', 'tabs', 'history', 'keys:Circuit:Shift+H', 'command:Edit.Redo', 'tabs',
+																	  'keys:Circuit:Shift+H', 'rename:Main:Top', 'tabs', 'place', 'simtree', 'save:' + szSaved, 'load:' + szSaved, 'place']),
+			[r'^Keys Shift\+F6 in Global: Edit\.RenameSubcircuit$',
+			 r'^Rename target focus: Main$', r'^Focus subcircuits: given$', r'^Subcircuits node 1: selected$', r'^Rename target focus: Half Adder$',
+			 r'^Focus canvas: given$', r'^Rename target focus: Main$', r'^Rename target subcircuits:1: Half Adder$', r'^Rename target tab:1: Half Adder$',
+			 r'^Rename Half Adder to Main: There is already a subcircuit called Main\.$', r'^Rename Half Adder to : A subcircuit needs a name\.$',
+			 r'^Rename Missing to Other: There is no subcircuit called Missing\.$', r'^Modified: no$',
+			 r'^Rename Half Adder to Adder: renamed$', r'^Modified: yes$', r'^Tab 0: Main \[Main\] \*$', r'^Tab 1: Adder \[Adder\]$',
+			 r'^History: back \[(?!.*Half Adder).*Adder', r'^Keys Shift\+H in Circuit: Place\.Subcircuit\.Adder$', r'^Keys Control\+Alt\+H in Global: Place\.Subcircuit\.Adder$',
+			 r'^Command: Place\.Subcircuit\.Adder \[Control\+Alt\+H\] bound$', r'^Command Edit\.Undo: run$', r'^Tab 1: Half Adder \[Half Adder\]$',
+			 r'^History: back \[.*Half Adder', r'^Keys Shift\+H in Circuit: Place\.Subcircuit\.Half Adder$', r'^Command Edit\.Redo: run$',
+			 r'^Tab 1: Adder \[Adder\]$', r'^Keys Shift\+H in Circuit: Place\.Subcircuit\.Adder$', r'^Rename Main to Top: renamed$',
+			 r'^Tab 0: Top \[Top\] \*$', r'^Place: Top \(Top\)$', r'^Simulation node: \+?Top \*$', r'^Load .*: loaded$', r'^Place: Top \(Top\)$'],
+			[r'Unknown check step', r'NOT BOUND', r'not run', r'Place\.Subcircuit\.Half Adder \[', r'ERROR'], asEnv)
+		if bPassed:
+			szText = open(szSaved).read()
+			if not ('<Circuit type="Adder" placeKeys="Circuit:Shift+H;Global:Control+Alt+H"' in szText) or ('Half Adder' in szText) or not ('<Circuit type="Top"' in szText):
+				print('FAIL rename-subcircuit\n    the saved project hasn\'t the new names, or the keys on the renamed subcircuit')
+				bPassed = False
+		if bPassed and os.path.exists(szKeymap) and ('Adder' in open(szKeymap).read()):
+			print('FAIL rename-subcircuit\n    the keymap kept a subcircuit\'s keys')
+			bPassed = False
+		return bPassed
+	finally:
+		shutil.rmtree(szDirectory, ignore_errors=True)
+
+
 #Tabs: each a place of its own, the one edited moving the editor there (a step for Back); the first stays open; the
 #tabs, and which is edited, are saved with the project and come back with it; moving between them isn't a change.
 def CheckTabs(szExecutable):
@@ -552,6 +599,9 @@ def main():
 			iFailed += 1
 	if (not aszNames) or ('subcircuit-keys' in aszNames):
 		if not CheckSubcircuitKeys(szExecutable):
+			iFailed += 1
+	if (not aszNames) or ('rename-subcircuit' in aszNames):
+		if not CheckRenameSubcircuit(szExecutable):
 			iFailed += 1
 	if (not aszNames) or ('dock-layout' in aszNames):
 		if not CheckDockLayout(szExecutable):

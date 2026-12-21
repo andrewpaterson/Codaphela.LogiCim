@@ -416,3 +416,349 @@ void CLogicimWindowContent::CanvasMenuItemClicked(CMenuItem* pcItem)
 		EditProperties();
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The subcircuit Rename Subcircuit renames, asked for from eFrom (see
+// ELogicimRenameFrom), in pszDest (initialised).  False if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::GetRenameTarget(ELogicimRenameFrom eFrom, CChars* pszDest)
+{
+	CCircuitEditor*							pcEditor;
+	CCircuitView*							pcCircuit;
+	CCircuitView*							pcTop;
+	int32									iNode;
+	size									i;
+	SCircuitPlace							sPlace;
+	CArrayTemplatePtr<CCircuitInstanceView>	apcPath;
+
+	//The menus ask while the window is made, before there's a circuit or a tree.
+	if (mpLogicimCircuit.IsNull() || mpSubcircuitTree.IsNull() || mpDock.IsNull() || (mpLogicimCircuit->GetEditor()->GetCircuits() == NULL))
+	{
+		return false;
+	}
+	pcEditor = mpLogicimCircuit->GetEditor();
+	pcCircuit = NULL;
+	if (eFrom == LRF_SubcircuitMenu)
+	{
+		pcCircuit = pcEditor->GetCircuits()->Get(msTreeMenuPlace.szCircuit.Text());
+	}
+	else if (eFrom == LRF_TabMenu)
+	{
+		for (i = 0; i < maTabPanes.NumElements(); i++)
+		{
+			if (&maTabPanes.Get(i) == &mpDock->GetMenuPane())
+			{
+				sPlace.Init();
+				GetTabPlace(i, &sPlace);
+				pcTop = pcEditor->GetCircuits()->Get(sPlace.szCircuit.Text());
+				apcPath.Init();
+				pcCircuit = ((pcTop != NULL) && !sPlace.szPath.Empty()) ? FindInstancePath(pcTop, sPlace.szPath.Text(), &apcPath) : pcTop;
+				apcPath.Kill();
+				sPlace.Kill();
+				break;
+			}
+		}
+	}
+	else
+	{
+		//As IntelliJ's Rename in its Project view: the tree's selection while it has the keys.
+		iNode = mpSubcircuitTree->GetSelectedNode();
+		if ((mpWindow->GetFocus()->GetFocussedComponent() == &mpSubcircuitTree) && (iNode != TREE_NO_NODE))
+		{
+			pcCircuit = pcEditor->GetCircuits()->Get((size)mpSubcircuitTree->GetNodeData(iNode));
+		}
+		else
+		{
+			pcCircuit = pcEditor->GetCircuit();
+		}
+	}
+	if (pcCircuit == NULL)
+	{
+		return false;
+	}
+	pszDest->Append(pcCircuit->GetTypeName());
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Rename Subcircuit (Shift+F6), from the Subcircuits tree's menu and from
+// a tab's: its dialog for the subcircuit each says, at the next tick, as
+// a dialog can't be shown from the input that asks for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::RenameFocussedSubcircuit(void) { QueueRenameSubcircuit(LRF_Focus); }
+void CLogicimWindowContent::RenameMenuSubcircuit(void) { QueueRenameSubcircuit(LRF_SubcircuitMenu); }
+void CLogicimWindowContent::RenameTabSubcircuit(void) { QueueRenameSubcircuit(LRF_TabMenu); }
+
+
+void CLogicimWindowContent::QueueRenameSubcircuit(ELogicimRenameFrom eFrom)
+{
+	mszRenaming.Clear();
+	if (GetRenameTarget(eFrom, &mszRenaming))
+	{
+		PostDialog(LDG_RenameSubcircuit);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether there's a subcircuit for each to rename.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::CanRenameFocussedSubcircuit(void)
+{
+	CChars	sz;
+	bool	bCan;
+
+	sz.Init();
+	bCan = GetRenameTarget(LRF_Focus, &sz);
+	sz.Kill();
+	return bCan;
+}
+
+
+bool CLogicimWindowContent::CanRenameMenuSubcircuit(void)
+{
+	CChars	sz;
+	bool	bCan;
+
+	sz.Init();
+	bCan = GetRenameTarget(LRF_SubcircuitMenu, &sz);
+	sz.Kill();
+	return bCan;
+}
+
+
+bool CLogicimWindowContent::CanRenameTabSubcircuit(void)
+{
+	CChars	sz;
+	bool	bCan;
+
+	sz.Init();
+	bCan = GetRenameTarget(LRF_TabMenu, &sz);
+	sz.Kill();
+	return bCan;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The documents' tab menu gets Rename Subcircuit, for the tab it's opened
+// on (see CDockManager::GetMenuPane).
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::DocumentMenuCreated(Ptr<CMenuContainer> pMenu)
+{
+	pMenu->AddSeparator();
+	pMenu->AddItem(mpCommands->Find("Document.RenameSubcircuit"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Rename Subcircuit's dialog: its name, selected so typing replaces it.
+// A name that won't do keeps the dialog open, saying why under it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::ShowRenameSubcircuitDialog(void)
+{
+	CChars	szName;
+	CChars	szReason;
+
+	OTMallocHeld<CDialog>(mpDialog, mpWindow, &msDialogLook, "Rename Subcircuit");
+	mpRenameName = mpDialog->AddTextField("Name", mszRenaming.Text());
+	OTMallocHeld<CLabel>(mpRenameReason, mpDialog->GetWindow(), msDialogLook.pcTheme->GetFont(), "");
+	mpRenameReason->SetAlignment(CSH_Left, CSV_Center);
+	mpDialog->AddEditor("", mpRenameReason);
+	mpDialog->SetApprover(this, &CLogicimWindowContent::ApproveRenameSubcircuit);
+
+	if (mpDialog->Show(LOGICIM_DIALOG_WIDTH))
+	{
+		szName.Init(mpRenameName->GetText());
+		szReason.Init();
+		if (!RenameSubcircuit(mszRenaming.Text(), szName.Text(), &szReason))
+		{
+			ShowMessage("Rename Subcircuit", szReason.Text());
+		}
+		szReason.Kill();
+		szName.Kill();
+	}
+
+	mpRenameReason = NULL;
+	mpRenameName = NULL;
+	mpDialog = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// OK closes Rename Subcircuit's dialog only for a name it can be given.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::ApproveRenameSubcircuit(void)
+{
+	CChars	szReason;
+	bool	bCan;
+
+	szReason.Init();
+	bCan = mpLogicimCircuit->GetEditor()->GetCircuits()->CanRename(mszRenaming.Text(), mpRenameName->GetText(), &szReason);
+	mpRenameReason->SetText(szReason.Text());
+	szReason.Kill();
+	return bCan;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Renames the subcircuit szTypeName szNewTypeName, as Rename Subcircuit's
+// OK does: in the project (CCircuitEditor::RenameCircuit), a change undo
+// takes back, and in the tabs, Back and Forward's places and its Place
+// command, which keeps its keys (see FollowSubcircuitCommands).  False if
+// it can't be, with why in pszReason (initialised, or NULL).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::RenameSubcircuit(const char* szTypeName, const char* szNewTypeName, CChars* pszReason)
+{
+	CCircuitEditor*	pcEditor;
+	bool			bResult;
+
+	pcEditor = mpLogicimCircuit->GetEditor();
+	if ((pcEditor->GetCircuits() == NULL) || !pcEditor->GetCircuits()->CanRename(szTypeName, szNewTypeName, pszReason))
+	{
+		return false;
+	}
+	if (StringCompare(szTypeName, szNewTypeName) == 0)
+	{
+		return true;
+	}
+	RecordCircuitNames();
+	bResult = pcEditor->RenameCircuit(szTypeName, szNewTypeName);
+	UpdateInfo();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Keeps the circuits' names as they are, before an undo, a redo or a
+// rename, for the next UpdateInfo to see which was renamed
+// (FollowRenamedCircuit) before the tabs follow the circuits: the tabs
+// and Back and Forward's places are outside the project, so undo can't
+// put back their names.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::RecordCircuitNames(void)
+{
+	CCircuitViews*	pcCircuits;
+	size			i;
+
+	maszCircuitNamesBefore.ReInit();
+	pcCircuits = mpLogicimCircuit->GetEditor()->GetCircuits();
+	for (i = 0; (pcCircuits != NULL) && (i < pcCircuits->NumCircuits()); i++)
+	{
+		maszCircuitNamesBefore.Add(pcCircuits->Get(i)->GetTypeName());
+	}
+	mbCircuitNamesRecorded = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// If the circuits recorded are the same in number and order but for one
+// name, it was renamed (or its rename undone): the places in it are
+// renamed too, so its tabs stay open and Back and Forward still go there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::FollowRenamedCircuit(void)
+{
+	CCircuitViews*	pcCircuits;
+	size			i;
+	size			uiRenamed;
+	size			uiDiffering;
+
+	if (!mbCircuitNamesRecorded)
+	{
+		return;
+	}
+	mbCircuitNamesRecorded = false;
+	pcCircuits = mpLogicimCircuit->GetEditor()->GetCircuits();
+	if ((pcCircuits != NULL) && (pcCircuits->NumCircuits() == maszCircuitNamesBefore.NumElements()))
+	{
+		uiDiffering = 0;
+		uiRenamed = 0;
+		for (i = 0; i < pcCircuits->NumCircuits(); i++)
+		{
+			if (!maszCircuitNamesBefore.Get(i)->Equals(pcCircuits->Get(i)->GetTypeName()))
+			{
+				uiDiffering++;
+				uiRenamed = i;
+			}
+		}
+		if (uiDiffering == 1)
+		{
+			RenamePlaces(maszCircuitNamesBefore.GetText(uiRenamed), pcCircuits->Get(uiRenamed)->GetTypeName());
+		}
+	}
+	maszCircuitNamesBefore.ReInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The places in the circuit szTypeName, outside the project, are in
+// szNewTypeName: the tabs not edited (the one edited is where the editor
+// is), Back and Forward's, the trees' menu's and the component chosen
+// last, if it was the subcircuit.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::RenamePlaces(const char* szTypeName, const char* szNewTypeName)
+{
+	size			i;
+	SCircuitPlace*	psPlace;
+
+	for (i = 0; i < maTabCanvases.NumElements(); i++)
+	{
+		psPlace = maTabCanvases.Get(i)->GetCircuitDraw()->GetOwnPlace();
+		if ((psPlace != NULL) && psPlace->szCircuit.Equals(szTypeName))
+		{
+			psPlace->szCircuit.Set(szNewTypeName);
+		}
+	}
+	mcHistory.RenameCircuit(szTypeName, szNewTypeName);
+	if (msTreeMenuPlace.szCircuit.Equals(szTypeName))
+	{
+		msTreeMenuPlace.szCircuit.Set(szNewTypeName);
+	}
+	if (mszChooserSelected.Equals(szTypeName))
+	{
+		mszChooserSelected.Set(szNewTypeName);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For checking: gives the keys to the part named, "subcircuits" (the
+// Subcircuits tree) or "canvas" (the tab edited's).  False for another.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::FocusPart(const char* szPart)
+{
+	if (StringCompare(szPart, "subcircuits") == 0)
+	{
+		mpWindow->GetFocus()->SetFocus(mpSubcircuitTree);
+		return mpWindow->GetFocus()->GetFocussedComponent() == &mpSubcircuitTree;
+	}
+	else if (StringCompare(szPart, "canvas") == 0)
+	{
+		mpWindow->GetFocus()->SetFocus(mpCircuit);
+		return mpWindow->GetFocus()->GetFocussedComponent() == &mpCircuit;
+	}
+	return false;
+}

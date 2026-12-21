@@ -33,7 +33,7 @@ typedef CQueueTemplate<SCircuitPlace>	CQueueCircuitPlace;
 //The places left, for Back, and the places gone back from, for Forward, the latest last.  A move records the place it
 //left (Record), which forgets those gone back from; Back takes the latest place left and puts the place it leaves on
 //Forward's side, and Forward the other way.  The places are copies: one that's gone by the time it's taken is for
-//whoever takes it to skip.
+//whoever takes it to skip.  A circuit renamed is renamed in them too (RenameCircuit).
 class CLogicimNavigationHistory
 {
 protected:
@@ -50,6 +50,7 @@ public:
 	void	Put(bool bBack, SCircuitPlace* psPlace);
 	size	Num(bool bBack);
 	void	Print(bool bBack, CChars* pszDest);
+	void	RenameCircuit(const char* szTypeName, const char* szNewTypeName);
 
 protected:
 	CQueueCircuitPlace*	GetSide(bool bBack);
