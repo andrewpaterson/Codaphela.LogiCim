@@ -159,6 +159,7 @@ void CLogicimWindowContent::Init(void)
 	muiActiveTab = 0;
 	muiTabsMade = 1;
 	mbFollowingTabs = false;
+	mbRestoringTabs = false;
 	mbUpdatingInfo = false;
 	msTreeMenuPlace.Init();
 	mszRenaming.Init();
@@ -224,6 +225,7 @@ void CLogicimWindowContent::Class(void)
 	U_Size(muiActiveTab);
 	U_Size(muiTabsMade);
 	U_Bool(mbFollowingTabs);
+	U_Bool(mbRestoringTabs);
 	U_Bool(mbUpdatingInfo);
 	M_Pointer(mpNewTabItem);
 	M_Pointer(mpTreeMenu);

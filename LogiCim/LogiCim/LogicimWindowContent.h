@@ -196,6 +196,7 @@ protected:
 	size					muiActiveTab;
 	size					muiTabsMade;  //For the next tab's pane's ID.
 	bool					mbFollowingTabs;  //While FollowTabPlaces closes a tab, which updates the info again.
+	bool					mbRestoringTabs;  //While RestoreTabs opens the tabs, each shown as it's made: none is switched to.
 	bool					mbUpdatingInfo;  //While UpdateInfo runs, as a change it makes tells it again.
 	Ptr<CMenuItem>			mpNewTabItem;  //The canvas menu's Open in New Tab, on a subcircuit instance.
 	Ptr<CMenuContainer>		mpTreeMenu;  //The Simulation tree's menu: Open in New Tab.

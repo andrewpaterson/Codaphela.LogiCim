@@ -109,7 +109,8 @@ void CLogicimWindowContent::DocumentSelected(CDockPane* pcPane) { SwitchToTab(Fi
 //
 // Tab uiTab is the one edited: the tab left keeps where it was, drawn
 // there, and the editor goes to the new tab's place (as a step for Back).
-// A tab whose place is gone shows where the editor already is.
+// A tab whose place is gone shows where the editor already is.  Not
+// while RestoreTabs opens the tabs.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::SwitchToTab(size uiTab)
@@ -118,7 +119,7 @@ void CLogicimWindowContent::SwitchToTab(size uiTab)
 	SCircuitPlace			sPlace;
 	Ptr<CCircuitCanvasDraw>	pDraw;
 
-	if ((uiTab >= maTabCanvases.NumElements()) || (uiTab == muiActiveTab))
+	if (mbRestoringTabs || (uiTab >= maTabCanvases.NumElements()) || (uiTab == muiActiveTab))
 	{
 		return;
 	}
@@ -275,30 +276,38 @@ void CLogicimWindowContent::StoreTabs(void)
 //
 // The tabs of the project just opened: those it kept (none in a new or
 // imported project, or one from before tabs), the first tab the first,
-// the one that was edited edited.
+// the one that was edited edited.  A tab is shown as it's made, which
+// would switch to it, taking the editor there and its place from it:
+// none is switched to until they're all made, each with its place.  The
+// places are copied, as moving the editor stores the tabs again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::RestoreTabs(void)
 {
-	CArrayCircuitPlace*	pasTabs;
+	CArrayCircuitPlace	asTabs;
 	size				uiActive;
 	size				i;
 
 	CloseExtraTabs();
-	pasTabs = mpLogicimCircuit->GetEditor()->GetTabs();
-	if (pasTabs->NumElements() == 0)
+	if (mpLogicimCircuit->GetEditor()->GetTabs()->NumElements() == 0)
 	{
 		return;
 	}
+	asTabs.Init();
+	CopyCircuitPlaces(&asTabs, mpLogicimCircuit->GetEditor()->GetTabs());
 	uiActive = mpLogicimCircuit->GetEditor()->GetActiveTab();
-	for (i = 1; i < pasTabs->NumElements(); i++)
+	mbRestoringTabs = true;
+	for (i = 1; i < asTabs.NumElements(); i++)
 	{
-		CreateTab(pasTabs->Get(i));
+		CreateTab(asTabs.Get(i));
 	}
-	maTabCanvases.Get(0)->GetCircuitDraw()->SetOwnPlace(pasTabs->Get(0));
+	maTabCanvases.Get(0)->GetCircuitDraw()->SetOwnPlace(asTabs.Get(0));
 	MakeTabActive((uiActive < maTabPanes.NumElements()) ? uiActive : 0);
-	ShowTabPlace(muiActiveTab);
 	mpDock->Activate(mpCircuitPane);
+	mbRestoringTabs = false;
+	ShowTabPlace(muiActiveTab);
+	ClearCircuitPlaces(&asTabs);
+	asTabs.Kill();
 }
 
 

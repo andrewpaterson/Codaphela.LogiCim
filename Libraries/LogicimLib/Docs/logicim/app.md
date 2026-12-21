@@ -184,4 +184,3 @@ line).  Where LogiCim differs from the target is in Not done.
   ([Drawing and Speed](../libraries/windowlib/drawing.md#not-done)).
 - Rename Subcircuit's dialog hasn't been used by hand: the checks rename through what its OK calls, and say what
   each place would rename.
-- A project saved with two tabs at the same place loads with the second tab empty, untitled.

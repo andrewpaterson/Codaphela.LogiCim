@@ -548,20 +548,22 @@ def CheckRenameSubcircuit(szExecutable):
 
 
 #Tabs: each a place of its own, the one edited moving the editor there (a step for Back); the first stays open; the
-#tabs, and which is edited, are saved with the project and come back with it; moving between them isn't a change.
+#tabs, and which is edited, are saved with the project and come back with it, each at its place whichever is edited;
+#moving between them isn't a change.
 def CheckTabs(szExecutable):
 	szDirectory = tempfile.mkdtemp(prefix='LogicimChecks')
 	try:
 		szSaved = os.path.join(szDirectory, 'Tabs.xml')
+		szFirst = os.path.join(szDirectory, 'First.xml')
 		bPassed = Check(szExecutable, 'tabs', ','.join(['load:../Checks/Nested.xml', 'tabs', 'newtab:Main:1/1', 'tabs', 'place', 'activatetab:0', 'tabs', 'place',
 														'activatetab:1', 'place', 'showplace:Main:0', 'tabs', 'history', 'modified', 'save:' + szSaved,
 														'closetab:0', 'closetab:1', 'tabs', 'place', 'load:' + szSaved, 'tabs', 'place', 'activatetab:0', 'place',
-														'new', 'tabs']),
+														'save:' + szFirst, 'load:' + szFirst, 'tabs', 'place', 'new', 'tabs']),
 			[r'^Tabs: 1$', r'^Tab 0: Main \[[^]]*\] \*$', r'^New tab Main:1/1$', r'^Tabs: 2$', r'^Tab 0: Main \[[^]]*\]$', r'^Tab 1: Gate in U3 \[[^]]*\] \*$', r'^Place: Main 1:U2/1:U3 \(Gate\)$',
 			 r'^Tab 0: Main \[[^]]*\] \*$', r'^Tab 1: Gate in U3 \[[^]]*\]$', r'^Place: Main \(Main\)$', r'^Place: Main 1:U2/1:U3 \(Gate\)$', r'^Tab 1: Board in U1 \[[^]]*\] \*$',
 			 r'^History: back \[Main 1:U2/1:U3, Main, Main 1:U2/1:U3, Main\] forward \[\]$', r'^Modified: no$', r'^Close tab 0: kept$', r'^Close tab 1: closed$',
 			 r'^Tabs: 1$', r'^Place: Main \(Main\)$', r'^Tabs: 2$', r'^Tab 1: Board in U1 \[[^]]*\] \*$', r'^Place: Main 0:U1 \(Board\)$', r'^Place: Main \(Main\)$',
-			 r'^Tabs: 1$'],
+			 r'^Load .*First\.xml: loaded$', r'^Tabs: 2$', r'^Tab 0: Main \[[^]]*\] \*$', r'^Tab 1: Board in U1 \[[^]]*\]$', r'^Place: Main \(Main\)$', r'^Tabs: 1$'],
 			[r'Unknown check step', r'ERROR'])
 		if bPassed and ('activeTab="1"' not in open(szSaved).read()):
 			print('FAIL tabs\n    the saved project hasn\'t its tabs')
