@@ -10,102 +10,114 @@
     <Filter Include="Source\Logicim">
       <UniqueIdentifier>{1eb4f6f8-99d3-5c4b-b2f0-9bea8f4e2725}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Logicim\Converter">
+      <UniqueIdentifier>{9e34fd6f-519d-46a5-a1c6-4ef097c7d704}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Logicim\Layout">
+      <UniqueIdentifier>{caea2ee2-cdc4-4741-a217-007b79411acc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Logicim\Parts">
+      <UniqueIdentifier>{18d7bc2d-f97c-4c8f-920a-6e52d254110d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Logicim\Boards">
+      <UniqueIdentifier>{8fc889c9-9fb6-4ab8-a3bb-4f93be2603be}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="KicadSchemBoards.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Boards</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicFunction.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimConverter.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimPlacer.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Layout</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimModel.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Layout</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimWiring.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Layout</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimBuses.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Layout</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimConverterSubcircuits.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimConverterLogic.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimConverterSupplies.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimConverterRails.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimConverterResistors.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimCounts.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Boards</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimDecode.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Boards</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemSupplyNames.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemPassives.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicPins.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="KicadSchemBoards.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Boards</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemImportProgress.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Boards</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicFunction.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Parts</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicimConverter.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicimModel.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Layout</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicimConverterInternal.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicimCounts.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Boards</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicimDecode.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Boards</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicimBuses.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Layout</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicimWiring.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Layout</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicimPlacer.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Layout</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemSupplyNames.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Parts</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemPassives.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Parts</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicPins.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Parts</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

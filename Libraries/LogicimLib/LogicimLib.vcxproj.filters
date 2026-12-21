@@ -10,148 +10,184 @@
     <Filter Include="Source">
       <UniqueIdentifier>{d4093398-7a55-5828-ba74-7cf9bba6620e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Common">
-      <UniqueIdentifier>{dc28253c-359a-5334-a2ad-5b95523f5208}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\File">
       <UniqueIdentifier>{42372f03-3bf3-57b8-9e54-9df82c20f17b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Gate">
-      <UniqueIdentifier>{fce286e2-1732-58df-a4ee-011bc5ef992b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Passive">
-      <UniqueIdentifier>{83ee0ff0-a2b9-5db0-bfaf-f8dbe16441a0}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\SimulationState">
       <UniqueIdentifier>{7e6adb65-a359-52bd-b429-18b6815ef5bd}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\View">
-      <UniqueIdentifier>{5402b72f-c7a4-5ba8-a1b8-8a60c8851800}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Editor">
       <UniqueIdentifier>{4270bec4-285c-4736-8408-44948ccb7e2a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Drawing">
+      <UniqueIdentifier>{d34e42c6-3f55-4584-9afe-4573da9cd0e7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Text">
+      <UniqueIdentifier>{6016e916-87e9-4c17-a72a-0e73d4929dec}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Geometry">
+      <UniqueIdentifier>{fd4c690e-b7a0-4771-9c56-e5939c43fe60}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Circuit">
+      <UniqueIdentifier>{ed740d89-5a8b-4de0-b7fa-d9d796b89183}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Subcircuits">
+      <UniqueIdentifier>{cbc4dace-481c-4779-bcf5-144473673364}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components">
+      <UniqueIdentifier>{a291a9ea-9c8c-4d39-a36e-df31f5dae4db}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Gates">
+      <UniqueIdentifier>{7453c5f5-0d02-4ae8-801f-0738cef06aca}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Power">
+      <UniqueIdentifier>{34f5b860-f7b5-4ef2-99ab-4219ab31a17d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Analog">
+      <UniqueIdentifier>{2e066a68-d2c7-4655-880d-0fdca2bb8bf1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Sequential">
+      <UniqueIdentifier>{9249795d-0f34-42f0-8fd4-6dcd45bf7225}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Processors">
+      <UniqueIdentifier>{01011d2c-5c62-4a68-b6c6-45706fe9dd7f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Chips">
+      <UniqueIdentifier>{dc55c2a8-ec28-4c52-82bb-eba5deaa3147}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Wiring">
+      <UniqueIdentifier>{c4ef2222-09fc-4036-b3e2-4f020191da93}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Display">
+      <UniqueIdentifier>{1b4aae2d-ffe2-4b9b-9371-9da4b6a4601a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Editor\Edits">
+      <UniqueIdentifier>{a6b3904d-63f7-4a6f-8836-73250fadc4c5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Editor\Components">
+      <UniqueIdentifier>{6c7675bd-0584-4336-a6ab-da08d53b7af1}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CircuitColours.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Drawing</Filter>
     </ClCompile>
     <ClCompile Include="CircuitGrid.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Drawing</Filter>
     </ClCompile>
     <ClCompile Include="CircuitPainter.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Drawing</Filter>
     </ClCompile>
     <ClCompile Include="ClockView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Sequential</Filter>
     </ClCompile>
     <ClCompile Include="ResetSupervisorView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power</Filter>
     </ClCompile>
     <ClCompile Include="RegulatorView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power</Filter>
     </ClCompile>
     <ClCompile Include="RCFilterView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog</Filter>
     </ClCompile>
     <ClCompile Include="AnalogComparatorView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog</Filter>
     </ClCompile>
     <ClCompile Include="PullView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power</Filter>
     </ClCompile>
     <ClCompile Include="LabelView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Display</Filter>
     </ClCompile>
     <ClCompile Include="TunnelView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Wiring</Filter>
     </ClCompile>
     <ClCompile Include="W65C816View.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Processors</Filter>
     </ClCompile>
     <ClCompile Include="65C64View.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Processors</Filter>
     </ClCompile>
     <ClCompile Include="OscilloscopeView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Display</Filter>
     </ClCompile>
     <ClCompile Include="SplitterView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Wiring</Filter>
     </ClCompile>
     <ClCompile Include="Radix.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Text</Filter>
     </ClCompile>
     <ClCompile Include="ValueView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Display</Filter>
     </ClCompile>
     <ClCompile Include="FlipFlopView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Sequential</Filter>
     </ClCompile>
     <ClCompile Include="CounterView.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Sequential</Filter>
     </ClCompile>
     <ClCompile Include="CircuitFonts.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Text</Filter>
     </ClCompile>
     <ClCompile Include="CircuitTextMarkupParser.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Text</Filter>
     </ClCompile>
     <ClCompile Include="CircuitViewport.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Drawing</Filter>
     </ClCompile>
     <ClCompile Include="ComponentShapes.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Drawing</Filter>
     </ClCompile>
     <ClCompile Include="ComponentSpriteCache.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Drawing</Filter>
     </ClCompile>
     <ClCompile Include="Rotation.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Geometry</Filter>
     </ClCompile>
     <ClCompile Include="CircuitView.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClCompile>
     <ClCompile Include="CircuitPlace.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Subcircuits</Filter>
     </ClCompile>
     <ClCompile Include="InstancePath.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Subcircuits</Filter>
     </ClCompile>
     <ClCompile Include="ViewPath.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Subcircuits</Filter>
     </ClCompile>
     <ClCompile Include="CircuitViews.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClCompile>
     <ClCompile Include="SubcircuitInstanceView.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Subcircuits</Filter>
     </ClCompile>
     <ClCompile Include="CircuitWiring.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClCompile>
     <ClCompile Include="ComponentView.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClCompile>
     <ClCompile Include="IntegratedCircuitView.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Components\Chips</Filter>
     </ClCompile>
     <ClCompile Include="PortView.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClCompile>
     <ClCompile Include="TraceView.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClCompile>
     <ClCompile Include="TraceAutoConnector.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClCompile>
     <ClCompile Include="Logic74View.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Components\Chips</Filter>
     </ClCompile>
     <ClCompile Include="LogicBlockView.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Components\Chips</Filter>
     </ClCompile>
     <ClCompile Include="Logic74Parts.cpp">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Components\Chips</Filter>
     </ClCompile>
     <ClCompile Include="CircuitFile.cpp">
       <Filter>Source\File</Filter>
@@ -169,31 +205,31 @@
       <Filter>Source\SimulationState</Filter>
     </ClCompile>
     <ClCompile Include="AndGateView.cpp">
-      <Filter>Source\Gate</Filter>
+      <Filter>Source\Components\Gates</Filter>
     </ClCompile>
     <ClCompile Include="BufferView.cpp">
-      <Filter>Source\Gate</Filter>
+      <Filter>Source\Components\Gates</Filter>
     </ClCompile>
     <ClCompile Include="LogicGateView.cpp">
-      <Filter>Source\Gate</Filter>
+      <Filter>Source\Components\Gates</Filter>
     </ClCompile>
     <ClCompile Include="OrGateView.cpp">
-      <Filter>Source\Gate</Filter>
+      <Filter>Source\Components\Gates</Filter>
     </ClCompile>
     <ClCompile Include="PowerSourceView.cpp">
-      <Filter>Source\Passive</Filter>
+      <Filter>Source\Components\Power</Filter>
     </ClCompile>
     <ClCompile Include="CircuitSelection.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edits</Filter>
     </ClCompile>
     <ClCompile Include="CircuitEdit.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edits</Filter>
     </ClCompile>
     <ClCompile Include="MoveComponentsEdit.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edits</Filter>
     </ClCompile>
     <ClCompile Include="SelectionEdit.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edits</Filter>
     </ClCompile>
     <ClCompile Include="CircuitEditor.cpp">
       <Filter>Source\Editor</Filter>
@@ -214,144 +250,144 @@
       <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="ComponentPlacement.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Components</Filter>
     </ClCompile>
     <ClCompile Include="TraceLines.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Geometry</Filter>
     </ClCompile>
     <ClCompile Include="WirePullEdit.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edits</Filter>
     </ClCompile>
     <ClCompile Include="ComponentLibraries.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Components</Filter>
     </ClCompile>
     <ClCompile Include="ComponentProperties.cpp">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Components</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CircuitColours.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Drawing</Filter>
     </ClInclude>
     <ClInclude Include="CircuitGrid.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Drawing</Filter>
     </ClInclude>
     <ClInclude Include="CircuitPainter.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Drawing</Filter>
     </ClInclude>
     <ClInclude Include="ClockView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Sequential</Filter>
     </ClInclude>
     <ClInclude Include="ResetSupervisorView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power</Filter>
     </ClInclude>
     <ClInclude Include="RegulatorView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power</Filter>
     </ClInclude>
     <ClInclude Include="RCFilterView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog</Filter>
     </ClInclude>
     <ClInclude Include="AnalogComparatorView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog</Filter>
     </ClInclude>
     <ClInclude Include="PullView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power</Filter>
     </ClInclude>
     <ClInclude Include="LabelView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Display</Filter>
     </ClInclude>
     <ClInclude Include="TunnelView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Wiring</Filter>
     </ClInclude>
     <ClInclude Include="W65C816View.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Processors</Filter>
     </ClInclude>
     <ClInclude Include="65C64View.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Processors</Filter>
     </ClInclude>
     <ClInclude Include="OscilloscopeView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Display</Filter>
     </ClInclude>
     <ClInclude Include="SplitterView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Wiring</Filter>
     </ClInclude>
     <ClInclude Include="Radix.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Text</Filter>
     </ClInclude>
     <ClInclude Include="ValueView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Display</Filter>
     </ClInclude>
     <ClInclude Include="FlipFlopView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Sequential</Filter>
     </ClInclude>
     <ClInclude Include="CounterView.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Sequential</Filter>
     </ClInclude>
     <ClInclude Include="CircuitFonts.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Text</Filter>
     </ClInclude>
     <ClInclude Include="CircuitTextMarkupParser.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Text</Filter>
     </ClInclude>
     <ClInclude Include="CircuitViewport.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Drawing</Filter>
     </ClInclude>
     <ClInclude Include="Bounds.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Geometry</Filter>
     </ClInclude>
     <ClInclude Include="ComponentShapes.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Drawing</Filter>
     </ClInclude>
     <ClInclude Include="ComponentSpriteCache.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Drawing</Filter>
     </ClInclude>
     <ClInclude Include="Rotation.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Geometry</Filter>
     </ClInclude>
     <ClInclude Include="CircuitView.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="CircuitPlace.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Subcircuits</Filter>
     </ClInclude>
     <ClInclude Include="InstancePath.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Subcircuits</Filter>
     </ClInclude>
     <ClInclude Include="ViewPath.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Subcircuits</Filter>
     </ClInclude>
     <ClInclude Include="CircuitViews.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="SubcircuitInstanceView.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Subcircuits</Filter>
     </ClInclude>
     <ClInclude Include="CircuitWiring.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="ComponentView.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="IntegratedCircuitView.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Components\Chips</Filter>
     </ClInclude>
     <ClInclude Include="PortView.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="TraceView.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="TraceAutoConnector.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="Logic74View.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Components\Chips</Filter>
     </ClInclude>
     <ClInclude Include="LogicBlockView.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Components\Chips</Filter>
     </ClInclude>
     <ClInclude Include="Logic74Parts.h">
-      <Filter>Source\View</Filter>
+      <Filter>Source\Components\Chips</Filter>
     </ClInclude>
     <ClInclude Include="CircuitFile.h">
       <Filter>Source\File</Filter>
@@ -369,31 +405,31 @@
       <Filter>Source\SimulationState</Filter>
     </ClInclude>
     <ClInclude Include="AndGateView.h">
-      <Filter>Source\Gate</Filter>
+      <Filter>Source\Components\Gates</Filter>
     </ClInclude>
     <ClInclude Include="BufferView.h">
-      <Filter>Source\Gate</Filter>
+      <Filter>Source\Components\Gates</Filter>
     </ClInclude>
     <ClInclude Include="LogicGateView.h">
-      <Filter>Source\Gate</Filter>
+      <Filter>Source\Components\Gates</Filter>
     </ClInclude>
     <ClInclude Include="OrGateView.h">
-      <Filter>Source\Gate</Filter>
+      <Filter>Source\Components\Gates</Filter>
     </ClInclude>
     <ClInclude Include="PowerSourceView.h">
-      <Filter>Source\Passive</Filter>
+      <Filter>Source\Components\Power</Filter>
     </ClInclude>
     <ClInclude Include="CircuitSelection.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edits</Filter>
     </ClInclude>
     <ClInclude Include="CircuitEdit.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edits</Filter>
     </ClInclude>
     <ClInclude Include="MoveComponentsEdit.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edits</Filter>
     </ClInclude>
     <ClInclude Include="SelectionEdit.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edits</Filter>
     </ClInclude>
     <ClInclude Include="CircuitEditor.h">
       <Filter>Source\Editor</Filter>
@@ -402,19 +438,19 @@
       <Filter>Source\Editor</Filter>
     </ClInclude>
     <ClInclude Include="ComponentPlacement.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Components</Filter>
     </ClInclude>
     <ClInclude Include="TraceLines.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Geometry</Filter>
     </ClInclude>
     <ClInclude Include="WirePullEdit.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Edits</Filter>
     </ClInclude>
     <ClInclude Include="ComponentLibraries.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Components</Filter>
     </ClInclude>
     <ClInclude Include="ComponentProperties.h">
-      <Filter>Source\Editor</Filter>
+      <Filter>Source\Editor\Components</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

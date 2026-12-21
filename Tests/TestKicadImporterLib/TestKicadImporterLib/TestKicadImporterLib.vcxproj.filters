@@ -1,17 +1,54 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClCompile Include="TestKicadImporterLib.cpp" />
-    <ClCompile Include="TestKicadSchemParser.cpp" />
-    <ClCompile Include="TestKicadSchemImporter.cpp" />
-    <ClCompile Include="TestKicadSchemFile.cpp" />
-    <ClCompile Include="TestKicadSchemNetlist.cpp" />
-    <ClCompile Include="TestKicadSchemLogicim.cpp" />
-    <ClCompile Include="TestKicadSchemDecode.cpp" />
-    <ClCompile Include="TestKicadSchemPower.cpp" />
-    <ClCompile Include="TestKicadSchemPassives.cpp" />
+    <Filter Include="Source">
+      <UniqueIdentifier>{cff81f5b-d2a9-426e-a895-06b1dce3579e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Parser">
+      <UniqueIdentifier>{0e3b36d5-3686-4c79-9639-b95326214776}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File">
+      <UniqueIdentifier>{a986ea90-a712-46a3-8ba9-ba1a4df68cef}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Netlist">
+      <UniqueIdentifier>{322ca852-bf8d-42b7-a7ac-d7b31ee8efc2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Logicim">
+      <UniqueIdentifier>{593a0a53-c820-441c-9fa4-accadbe51efb}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="TestKicadSchemBoard.h" />
+    <ClCompile Include="TestKicadImporterLib.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestKicadSchemParser.cpp">
+      <Filter>Source\Parser</Filter>
+    </ClCompile>
+    <ClCompile Include="TestKicadSchemImporter.cpp">
+      <Filter>Source\File</Filter>
+    </ClCompile>
+    <ClCompile Include="TestKicadSchemFile.cpp">
+      <Filter>Source\File</Filter>
+    </ClCompile>
+    <ClCompile Include="TestKicadSchemNetlist.cpp">
+      <Filter>Source\Netlist</Filter>
+    </ClCompile>
+    <ClCompile Include="TestKicadSchemLogicim.cpp">
+      <Filter>Source\Logicim</Filter>
+    </ClCompile>
+    <ClCompile Include="TestKicadSchemDecode.cpp">
+      <Filter>Source\Logicim</Filter>
+    </ClCompile>
+    <ClCompile Include="TestKicadSchemPower.cpp">
+      <Filter>Source\Logicim</Filter>
+    </ClCompile>
+    <ClCompile Include="TestKicadSchemPassives.cpp">
+      <Filter>Source\Logicim</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="TestKicadSchemBoard.h">
+      <Filter>Source\Logicim</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

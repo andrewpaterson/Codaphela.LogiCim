@@ -1,22 +1,87 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClCompile Include="TestLogicimLib.cpp" />
-    <ClCompile Include="TestCircuitFile.cpp" />
-    <ClCompile Include="TestTextViews.cpp" />
-    <ClCompile Include="TestComponentSprites.cpp" />
-    <ClCompile Include="TestCircuitGrid.cpp" />
-    <ClCompile Include="TestWiring.cpp" />
-    <ClCompile Include="TestTraceAutoConnector.cpp" />
-    <ClCompile Include="TestLogic74Views.cpp" />
-    <ClCompile Include="TestGateViews.cpp" />
-    <ClCompile Include="TestLogicimRender.cpp" />
-    <ClCompile Include="TestSimulationState.cpp" />
-    <ClCompile Include="TestViewPaths.cpp" />
-    <ClCompile Include="TestSubcircuits.cpp" />
-    <ClCompile Include="TestCircuitEditor.cpp" />
+    <Filter Include="Source">
+      <UniqueIdentifier>{9c9445e8-077b-4a80-b944-1908250f15e0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Editor">
+      <UniqueIdentifier>{6305031d-7037-4edd-9f5c-b40a2666be55}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File">
+      <UniqueIdentifier>{45c81faa-ead2-487c-81e5-62036a0987c4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Drawing">
+      <UniqueIdentifier>{5efbf8c6-d163-44fc-a237-a010286c9455}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Text">
+      <UniqueIdentifier>{cb3b040e-2a89-40e7-a2c1-7aa13ef18fb7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Circuit">
+      <UniqueIdentifier>{73b1f6ce-586c-4d74-a9e8-369278808b6f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Subcircuits">
+      <UniqueIdentifier>{019e9181-8beb-4d3f-b23c-0ebcfa6d1435}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components">
+      <UniqueIdentifier>{af67097f-a8fe-48c0-a0ec-be6727d805a2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Gates">
+      <UniqueIdentifier>{23ae3241-ac6f-4f4f-819a-2e9a9bc87055}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Chips">
+      <UniqueIdentifier>{0caa8dcd-1745-469f-b3f9-34531c8e408b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\SimulationState">
+      <UniqueIdentifier>{02deb18f-53b2-47ed-9e15-66ec3aad1b0a}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="TestLogicimRender.h" />
+    <ClCompile Include="TestLogicimLib.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestCircuitFile.cpp">
+      <Filter>Source\File</Filter>
+    </ClCompile>
+    <ClCompile Include="TestTextViews.cpp">
+      <Filter>Source\Text</Filter>
+    </ClCompile>
+    <ClCompile Include="TestComponentSprites.cpp">
+      <Filter>Source\Drawing</Filter>
+    </ClCompile>
+    <ClCompile Include="TestCircuitGrid.cpp">
+      <Filter>Source\Drawing</Filter>
+    </ClCompile>
+    <ClCompile Include="TestWiring.cpp">
+      <Filter>Source\Circuit</Filter>
+    </ClCompile>
+    <ClCompile Include="TestTraceAutoConnector.cpp">
+      <Filter>Source\Circuit</Filter>
+    </ClCompile>
+    <ClCompile Include="TestLogic74Views.cpp">
+      <Filter>Source\Components\Chips</Filter>
+    </ClCompile>
+    <ClCompile Include="TestGateViews.cpp">
+      <Filter>Source\Components\Gates</Filter>
+    </ClCompile>
+    <ClCompile Include="TestLogicimRender.cpp">
+      <Filter>Source\Drawing</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSimulationState.cpp">
+      <Filter>Source\SimulationState</Filter>
+    </ClCompile>
+    <ClCompile Include="TestViewPaths.cpp">
+      <Filter>Source\Subcircuits</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSubcircuits.cpp">
+      <Filter>Source\Subcircuits</Filter>
+    </ClCompile>
+    <ClCompile Include="TestCircuitEditor.cpp">
+      <Filter>Source\Editor</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="TestLogicimRender.h">
+      <Filter>Source\Drawing</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

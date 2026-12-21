@@ -16,102 +16,117 @@
     <Filter Include="Source">
       <UniqueIdentifier>{2f88dc1f-58bb-480c-b6e6-e563eb3c0579}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\App">
+      <UniqueIdentifier>{1a681b39-451d-4a58-b9d1-b24877c3044c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Canvas">
+      <UniqueIdentifier>{b8e5c78a-a15c-4f1e-b0cd-0ebc400a776e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Window">
+      <UniqueIdentifier>{cb3142aa-cc21-4f49-810d-6ec327a848c9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Navigation">
+      <UniqueIdentifier>{693ac764-83eb-4e54-8176-6e517ed8baca}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Project">
+      <UniqueIdentifier>{2be59e1d-2e2b-49ff-aea7-d95e6385b70e}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="LogiCim_Windows.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="LogiCim_Linux.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="CircuitCanvas.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="CircuitCanvasDraw.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="LogicimCircuit.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Project</Filter>
     </ClCompile>
     <ClCompile Include="LogicimComponentChooser.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Project</Filter>
     </ClCompile>
     <ClCompile Include="LogicimSettings.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="LogicimGoTo.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowContentTabs.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="LogicimNavigationHistory.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowContentTrees.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowContentNavigation.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowContent.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowContentSubcircuits.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowContentDialogs.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowContentLayout.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowData.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="LogicimApp.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowTick.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CircuitCanvas.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClInclude>
     <ClInclude Include="CircuitCanvasDraw.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClInclude>
     <ClInclude Include="LogicimCircuit.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Project</Filter>
     </ClInclude>
     <ClInclude Include="LogicimComponentChooser.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Project</Filter>
     </ClInclude>
     <ClInclude Include="LogicimSettings.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="LogicimGoTo.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="LogicimNavigationHistory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="LogicimWindowContent.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="LogicimWindowContentInternal.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="LogicimWindowData.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="LogicimApp.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="LogicimWindowTick.h">
-      <Filter>Source</Filter>
+      <Filter>Source\App</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
