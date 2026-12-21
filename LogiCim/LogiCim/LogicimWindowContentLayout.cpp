@@ -494,8 +494,8 @@ Ptr<CFont> CLogicimWindowContent::GenerateFont(const char* szFontFilename, const
 	cColour.Init(1.0f, 1.0f, 1.0f);
 	szCharacters.Init(LOGICIM_FONT_CHARACTERS);
 	cFactory.Init(&cTrueTypeFont, fPixelSize);
-	pDescription = cFactory.Describe(Lifetime(), (char*)szName, szCharacters.Text());
-	pImage = cFactory.Rasterise(Lifetime(), pDescription, &cColour);
+	pDescription = cFactory.Describe((char*)szName, szCharacters.Text());
+	pImage = cFactory.Rasterise(pDescription, &cColour);
 	if (pImage.IsNotNull())
 	{
 		if (pImage->GetColourOrder() != eOrder)
