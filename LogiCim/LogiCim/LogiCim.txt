@@ -1,4 +1,4 @@
-Status: not started 2026-12-21 — the app's outstanding work, moved here from app.md's Not done list, and items 8 and 9 added; nothing built
+Status: not started 2026-12-21 — the app's outstanding work, moved here from app.md's Not done list, and items 8 to 10 added; nothing built
 Waiting on the user: which item to build first
 
 LogiCim: what isn't done in the app
@@ -81,3 +81,20 @@ Settled 2026-12-21:
   choosing one starts placing it.  With none to place it says to make one with New Subcircuit.
 - The popup gives a subcircuit's placing keys: Add Shortcut... and Remove for the one selected, as the chooser has
   for components, and each subcircuit's keys beside its name.  The keys stay the project's, saved with the circuit.
+
+
+10. The component chooser's tree is Solution Explorer's
+-------------------------------------------------------
+
+Added 2026-12-21: the chooser's tree is to be the component the IDE's Solution Explorer is, WindowLib's CTreeContainer
+(as LogiCim's Subcircuits and Simulation trees already are).
+
+Now the chooser makes its own tree on a plain CListContainer (CLogicimComponentChooser::AddLibraryRow,
+AddComponentRow): a library is a row of a chevron icon and a label, a component an indented row of its name and its
+description in the dim font.  Which libraries are open is the chooser's own (maiExpanded), and every row is made again
+when one opens or closes or the filter changes.  A CTreeContainer would bring the tree's own chevrons, Left and Right
+to close and open, * to open a level, typing to find a row, and rows made only for what's in view.
+
+To settle before building:
+- A component's description: a column after its name (SetNumColumns), or dim text after the name in the same node
+  (AddNodeRange).
