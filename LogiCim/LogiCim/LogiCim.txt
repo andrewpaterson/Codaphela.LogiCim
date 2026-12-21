@@ -76,6 +76,8 @@ Now the chooser's last library is the project's subcircuits (CLogicimComponentCh
 the tree while there's none to place.  The chooser is also where a subcircuit's placing keys are given (Add
 Shortcut...), the keys the project keeps with the circuit (app.md, Commands and keys).
 
-To settle before building:
-- How a subcircuit is placed instead: what Add Subcircuit (item 1) shows to choose one.
-- Where a subcircuit's placing keys are given once the chooser hasn't it.
+Settled 2026-12-21:
+- Add Subcircuit (item 1) opens a small popup of the project's subcircuits with a filter, as IntelliJ's popups are;
+  choosing one starts placing it.  With none to place it says to make one with New Subcircuit.
+- The popup gives a subcircuit's placing keys: Add Shortcut... and Remove for the one selected, as the chooser has
+  for components, and each subcircuit's keys beside its name.  The keys stay the project's, saved with the circuit.
