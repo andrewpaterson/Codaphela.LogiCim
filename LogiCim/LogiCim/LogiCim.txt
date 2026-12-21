@@ -1,4 +1,4 @@
-Status: not started 2026-12-21 — the app's outstanding work, moved here from app.md's Not done list, and item 8 added; nothing built
+Status: not started 2026-12-21 — the app's outstanding work, moved here from app.md's Not done list, and items 8 and 9 added; nothing built
 Waiting on the user: which item to build first
 
 LogiCim: what isn't done in the app
@@ -12,8 +12,7 @@ yet.  The library's and the importer's gaps stay on design.md's Not done list.
 ---------------------------------------
 
 Cut, Copy, Paste and Duplicate, and the Add Trace, Add Connection and Add Subcircuit buttons, only log "isn't done
-yet".  Add Subcircuit could open the component chooser at its Subcircuits library, or say to make one with New
-Subcircuit first when the project has none to place.
+yet".  Add Subcircuit is to be the way to place a subcircuit (item 9).
 
 
 2. One simulation at a time
@@ -36,8 +35,7 @@ Toggle Point View doesn't show whether the grid is on.
 5. Components are added from a chooser dialog
 ---------------------------------------------
 
-The chooser is KiCad's style, not an IntelliJ search popup.  The chooser also leaves out a library with no entries,
-so the Subcircuits library can't be seen until the project has a subcircuit to place.
+The chooser is KiCad's style, not an IntelliJ search popup.
 
 
 6. Partial redraw hasn't been checked by hand
@@ -67,3 +65,17 @@ Settled 2026-12-21:
 - Kept per path: each instance of a subcircuit has its own view, as does each circuit at the top of a path.
 - Saved with the project.
 - Go To still centres on the component it finds, keeping the zoom of the path it's in.
+
+
+9. Subcircuits come out of the component chooser
+------------------------------------------------
+
+Added 2026-12-21: "Sub circuits don't belong in the component chooser."
+
+Now the chooser's last library is the project's subcircuits (CLogicimComponentChooser::FindSubcircuits), left out of
+the tree while there's none to place.  The chooser is also where a subcircuit's placing keys are given (Add
+Shortcut...), the keys the project keeps with the circuit (app.md, Commands and keys).
+
+To settle before building:
+- How a subcircuit is placed instead: what Add Subcircuit (item 1) shows to choose one.
+- Where a subcircuit's placing keys are given once the chooser hasn't it.
