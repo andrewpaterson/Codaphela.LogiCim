@@ -1598,6 +1598,17 @@ void TestCircuitEditorRenameCircuit(void)
 	AssertNotNull(pcCircuits->Get("A Much Longer Not Gate"));
 	AssertString("A Much Longer Not Gate", ((CSubcircuitInstanceView*)pcEditor->GetCircuit()->GetComponent(0))->GetTypeName());
 
+	//Undoing the rename of the circuit edited goes back to it by its old name; redoing, by its new one.
+	AssertTrue(pcEditor->Simulate("A Much Longer Not Gate"));
+	AssertTrue(pcEditor->RenameCircuit("A Much Longer Not Gate", "Short"));
+	AssertString("Short", pcEditor->GetCircuit()->GetTypeName());
+	AssertTrue(pcEditor->Undo());
+	AssertString("A Much Longer Not Gate", pcEditor->GetCircuit()->GetTypeName());
+	AssertTrue(pcEditor->Redo());
+	AssertString("Short", pcEditor->GetCircuit()->GetTypeName());
+	AssertTrue(pcEditor->Undo());
+	AssertTrue(pcEditor->Simulate("Main"));
+
 	//The top circuit renamed renames its simulation.
 	AssertTrue(pcEditor->RenameCircuit("Main", "Top"));
 	AssertString("Top", pcEditor->GetTopCircuit()->GetTypeName());

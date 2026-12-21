@@ -555,12 +555,33 @@ void CCircuitEditor::TellProjectChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The index of the circuit szTypeName among the project's,
+// ARRAY_ELEMENT_NOT_FOUND if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCircuitEditor::FindCircuitIndex(const char* szTypeName)
+{
+	size	i;
+
+	for (i = 0; i < mpcCircuits->NumCircuits(); i++)
+	{
+		if (StringCompare(mpcCircuits->Get(i)->GetTypeName(), szTypeName) == 0)
+		{
+			return i;
+		}
+	}
+	return ARRAY_ELEMENT_NOT_FOUND;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Ctrl+Z goes back to before the last change that wasn't only to the
 // selection; bStep (Ctrl+Alt+Z) goes back one change, whatever it was.
 // The editor is then where the change undone was made (see
-// GetUndoPlace).  An edit in progress is discarded first.  False if
-// there's nothing to undo or the snapshot couldn't be loaded, when nothing
-// changes.
+// GetUndoPlace), its circuit by its old name if the change renamed it.
+// An edit in progress is discarded first.  False if there's nothing to
+// undo or the snapshot couldn't be loaded, when nothing changes.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCircuitEditor::Undo(bool bStep)
@@ -568,12 +589,22 @@ bool CCircuitEditor::Undo(bool bStep)
 	size			uiIndex;
 	SCircuitPlace	sPlace;
 	bool			bResult;
+	size			uiCircuit;
+	size			uiCircuits;
 
 	uiIndex = mcUndo.FindUndo(bStep);
 	sPlace.Init();
-	bResult = (uiIndex != ARRAY_ELEMENT_NOT_FOUND) && ReadUndoPlace(uiIndex + 1, &sPlace) && LoadUndo(uiIndex);
+	bResult = (uiIndex != ARRAY_ELEMENT_NOT_FOUND) && ReadUndoPlace(uiIndex + 1, &sPlace);
+	uiCircuit = FindCircuitIndex(sPlace.szCircuit.Text());
+	uiCircuits = mpcCircuits->NumCircuits();
+	bResult = bResult && LoadUndo(uiIndex);
 	if (bResult)
 	{
+		//A rename keeps the circuits in their order, so the circuit renamed is the one where it was.
+		if ((mpcCircuits->Get(sPlace.szCircuit.Text()) == NULL) && (uiCircuit != ARRAY_ELEMENT_NOT_FOUND) && (mpcCircuits->NumCircuits() == uiCircuits))
+		{
+			sPlace.szCircuit.Set(mpcCircuits->Get(uiCircuit)->GetTypeName());
+		}
 		EnterPlace(&sPlace);
 		TellProjectChanged();
 	}

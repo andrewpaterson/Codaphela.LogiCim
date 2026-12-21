@@ -340,6 +340,7 @@ protected:
 	void				UpdateInstancePins(void);
 	void				KillProject(bool bFreeing = false);
 	bool				LoadUndo(size uiIndex);
+	size				FindCircuitIndex(const char* szTypeName);
 	void				SaveTabsXML(CXMLWriter* pcWriter);
 	void				TellProjectChanged(void);
 	bool				ReadUndoPlace(size uiIndex, SCircuitPlace* psDest);
