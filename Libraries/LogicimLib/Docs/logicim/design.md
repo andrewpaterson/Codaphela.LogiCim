@@ -69,6 +69,12 @@ it; the KiCad importer places and routes with it.
 A [`CCircuitView`] is one circuit's views and wires, which it owns, named by its type name.  A project's circuits
 are a [`CCircuitViews`]: any of them can be simulated on its own and placed in the others as instances.
 
+A circuit is renamed with [`CCircuitViews::Rename`], which refuses an empty name or another circuit's
+([`CCircuitViews::CanRename`]).  Its instances take the new name ([`CSubcircuitInstanceView::FollowTypeName`]):
+only the name they draw changes, as their boxes and pins are saved with them, so their wires stay on their ports.
+The editor's rename ([`CCircuitEditor::RenameCircuit`]) is a change undo takes back, and renames the simulation if
+the circuit is its top.
+
 A circuit used in several places has one set of views and a component of each per use, as in Logicim.  A
 [`CViewPath`] is one use: the top circuit, then each instance down to the circuit.  A view keeps the component it
 made, and a port view or wire its ports or traces, for each view path and circuit simulation it is in
