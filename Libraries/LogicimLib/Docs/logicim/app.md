@@ -173,18 +173,8 @@ bars and tool tips; splitters, trees, tabs and tool window stripes; search popup
 accelerators, disabled and check items; a shared theme; and on the canvas dashed strokes, turned text and a zoom
 transform.  All but menu check items was built, in WindowLib ([WindowLib](../libraries/windowlib/index.md)),
 SupportLib (turned text) and LogicimLib (the viewport's zoom; the selection rectangle's dashes, drawn as pieces of
-line).  Where LogiCim differs from the target is in Not done.
+line).
 
-## Not done
-
-- Cut, Copy, Paste and Duplicate, and the Add Trace, Add Connection and Add Subcircuit buttons: they only log
-  "isn't done yet".
-- One simulation at a time: New Simulation only names it.  Logicim's several simulations of a circuit, and the
-  target's Run widget and simulation combo on the main toolbar, aren't built.
-- The properties dialog has no Save Defaults.
-- Menu items can't show a tick (Toggle Point View doesn't show whether the grid is on).
-- Components are added from a chooser dialog, KiCad's style, not an IntelliJ search popup.
-- Partial redraw hasn't been checked by hand in LogiCim, and its checks never show the window
-  ([Drawing and Speed](../libraries/windowlib/drawing.md#not-done)).
-- Rename Subcircuit's dialog hasn't been used by hand: the checks rename through what its OK calls, and say what
-  each place would rename.
+LogiCim doesn't reach the target yet.  It has one simulation and no Run widget or simulation combo; components
+come from a chooser dialog rather than a search popup; its properties dialog has no Save Defaults; and its menu
+items can't show a tick.

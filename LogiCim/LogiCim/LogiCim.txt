@@ -1,0 +1,52 @@
+Status: not started 2026-12-21 — the app's outstanding work, moved here from app.md's Not done list; nothing built
+Waiting on the user: which item to build first
+
+LogiCim: what isn't done in the app
+====================================
+
+The app's design page (Libraries/LogicimLib/Docs/logicim/app.md) says what LogiCim does; this is what it doesn't do
+yet.  The library's and the importer's gaps stay on design.md's Not done list.
+
+
+1. Unbuilt editing commands and buttons
+---------------------------------------
+
+Cut, Copy, Paste and Duplicate, and the Add Trace, Add Connection and Add Subcircuit buttons, only log "isn't done
+yet".  Add Subcircuit could open the component chooser at its Subcircuits library, or say to make one with New
+Subcircuit first when the project has none to place.
+
+
+2. One simulation at a time
+---------------------------
+
+New Simulation only names it.  Logicim's several simulations of a circuit, and the target's Run widget and simulation
+combo on the main toolbar (app.md, The WindowLib port), aren't built.
+
+
+3. The properties dialog has no Save Defaults
+---------------------------------------------
+
+
+4. Menu items can't show a tick
+-------------------------------
+
+Toggle Point View doesn't show whether the grid is on.
+
+
+5. Components are added from a chooser dialog
+---------------------------------------------
+
+The chooser is KiCad's style, not an IntelliJ search popup.  The chooser also leaves out a library with no entries,
+so the Subcircuits library can't be seen until the project has a subcircuit to place.
+
+
+6. Partial redraw hasn't been checked by hand
+---------------------------------------------
+
+Its checks never show the window (WindowLib's Drawing and Speed page, Not done).
+
+
+7. Rename Subcircuit's dialog hasn't been used by hand
+------------------------------------------------------
+
+The checks rename through what its OK calls, and say what each place would rename.

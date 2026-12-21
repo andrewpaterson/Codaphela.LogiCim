@@ -10,6 +10,9 @@
     <Filter Include="Checks">
       <UniqueIdentifier>{2f3df4f7-a5b3-4882-8eb6-234bc1ea8469}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Plans">
+      <UniqueIdentifier>{7d7ad155-db77-433c-b6f0-6027a9e258b4}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source">
       <UniqueIdentifier>{2f88dc1f-58bb-480c-b6e6-e563eb3c0579}</UniqueIdentifier>
     </Filter>
@@ -122,6 +125,11 @@
   <ItemGroup>
     <None Include="..\Tools\ConvertLogicimIcons.py">
       <Filter>Tools</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="LogiCim.txt">
+      <Filter>Plans</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

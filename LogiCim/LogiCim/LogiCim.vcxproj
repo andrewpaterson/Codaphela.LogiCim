@@ -205,6 +205,9 @@
     <None Include="..\Tools\ConvertLogicimIcons.py" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="LogiCim.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="DanglingWire.xml" />
     <None Include="FlipFlop.xml" />
     <None Include="FlipFlopClose.xml" />
