@@ -7,27 +7,6 @@
     <Filter Include="Source">
       <UniqueIdentifier>{cb511c71-b8f3-5e9b-a52c-a575cc2e00be}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Common">
-      <UniqueIdentifier>{3a7afcf0-1209-5ab3-ab7e-96201299d350}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Parser">
-      <UniqueIdentifier>{3d449d66-dc78-56c7-b3ae-ddd17530127a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Symbol">
-      <UniqueIdentifier>{a74c24ec-6df1-5ffd-a37c-494cd075155c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Wiring">
-      <UniqueIdentifier>{9d57810a-062c-512c-962c-c5552c6fb44d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Sheet">
-      <UniqueIdentifier>{4558853e-5cb4-5b77-b877-06470b82e805}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\File">
-      <UniqueIdentifier>{e44cc37b-581c-5b23-aea5-718e2d08d73f}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Netlist">
-      <UniqueIdentifier>{0eb3c383-f34d-593d-a13a-4e393ef2def3}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Logicim">
       <UniqueIdentifier>{1eb4f6f8-99d3-5c4b-b2f0-9bea8f4e2725}</UniqueIdentifier>
     </Filter>
