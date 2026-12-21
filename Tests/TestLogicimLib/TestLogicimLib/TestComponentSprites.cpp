@@ -36,9 +36,9 @@ static Ptr<CImage> RenderWithCache(CCircuitView* pcCircuit, CCircuitColours* pcC
 	CCircuitViewport	cViewport;
 	CCircuitPainter		cPainter;
 
-	pImage = OMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-	pMap = OMalloc<CGeometryMap>();
-	pSprites = OMalloc<CSpriteMap>();
+	pImage = OPMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pMap = OPMalloc<CGeometryMap>();
+	pSprites = OPMalloc<CSpriteMap>();
 
 	cViewport.Init(iWidth, iHeight);
 	cViewport.SetZoom(fZoom);
@@ -127,7 +127,7 @@ static void InitSpriteTestCircuit(SSpriteTestCircuit* psTest)
 	psTest->pFonts = LoadTestCircuitFonts();
 	psTest->cFamilies.Init();
 	AssertTrue(psTest->cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-	psTest->pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Sprites");
+	psTest->pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Sprites");
 	psTest->cCircuit.Init();
 	psTest->cPaths.Init();
 	psTest->pcPath = psTest->cPaths.AddTop(&psTest->cCircuit);
@@ -198,7 +198,7 @@ void TestComponentSpritesMatchShapes(void)
 
 	ObjectsInit();
 	InitSpriteTestCircuit(&sTest);
-	pCache = OMalloc<CComponentSpriteCache>();
+	pCache = OTMalloc<CComponentSpriteCache>();
 
 	for (k = 0; k < 2; k++)
 	{
@@ -274,7 +274,7 @@ void TestComponentSpritesShared(void)
 	ObjectsInit();
 	InitSpriteTestCircuit(&sTest);
 	cColours.InitLogicim();
-	pCache = OMalloc<CComponentSpriteCache>();
+	pCache = OTMalloc<CComponentSpriteCache>();
 
 	AssertMatchesShapes(&sTest, &cColours, 2, 0, 0, sTest.pcPath, &sTest.pSimulation, &pCache);
 	uiSprites = pCache->NumSprites();
@@ -350,7 +350,7 @@ void TestComponentSpritesText(void)
 	ObjectsInit();
 	InitSpriteTestCircuit(&sTest);
 	cColours.InitLogicim();
-	pCache = OMalloc<CComponentSpriteCache>();
+	pCache = OTMalloc<CComponentSpriteCache>();
 
 	pBefore = AssertMatchesShapes(&sTest, &cColours, 2, 0, 0, sTest.pcPath, &sTest.pSimulation, &pCache);
 	uiSprites = pCache->NumSprites();
@@ -398,7 +398,7 @@ void TestComponentSpritesZoomsAndScrolls(void)
 	ObjectsInit();
 	InitSpriteTestCircuit(&sTest);
 	cColours.InitLogicim();
-	pCache = OMalloc<CComponentSpriteCache>();
+	pCache = OTMalloc<CComponentSpriteCache>();
 
 	AssertMatchesShapes(&sTest, &cColours, 2, 0, 0, sTest.pcPath, &sTest.pSimulation, &pCache);
 	uiMisses = pCache->NumMisses();
@@ -448,13 +448,13 @@ void TestComponentSpritesPages(void)
 	InitSpriteTestCircuit(&sTest);
 	cColours.InitLogicim();
 
-	pCache = OMalloc<CComponentSpriteCache>();
+	pCache = OTMalloc<CComponentSpriteCache>();
 	AssertMatchesShapes(&sTest, &cColours, 2, 0, 0, sTest.pcPath, &sTest.pSimulation, &pCache);
 	AssertTrue((pCache->NumPages() >= 1) && (pCache->NumPages() < pCache->NumSprites()));
 	AssertLSize((lsize)pCache->NumPages() * COMPONENT_SPRITE_PAGE_SIZE * COMPONENT_SPRITE_PAGE_SIZE * 4, pCache->GetBytes());
 
 	//Pages of 32 pixels: the ports share pages, the bodies are each on one their own size.
-	pCache = OMalloc<CComponentSpriteCache>((lsize)COMPONENT_SPRITE_CACHE_DEFAULT_BYTES, (int32)32);
+	pCache = OTMalloc<CComponentSpriteCache>((lsize)COMPONENT_SPRITE_CACHE_DEFAULT_BYTES, (int32)32);
 	AssertMatchesShapes(&sTest, &cColours, 2, 0, 0, sTest.pcPath, &sTest.pSimulation, &pCache);
 	AssertTrue(pCache->NumPages() > 1);
 	uiCels = 0;
@@ -502,7 +502,7 @@ void TestComponentSpritesEviction(void)
 	cColours.InitLogicim();
 
 	//Room for one page of 64 pixels.
-	pCache = OMalloc<CComponentSpriteCache>((lsize)64 * 64 * 4, (int32)64);
+	pCache = OTMalloc<CComponentSpriteCache>((lsize)64 * 64 * 4, (int32)64);
 	AssertMatchesShapes(&sTest, &cColours, 2, 0, 0, sTest.pcPath, &sTest.pSimulation, &pCache);
 	uiPages = pCache->NumPages();
 	AssertTrue(uiPages > 1);
@@ -555,13 +555,13 @@ void TestComponentSpritesLongKeys(void)
 	ObjectsInit();
 	pFonts = LoadTestCircuitFonts();
 	cColours.InitLogicim();
-	pCache = OMalloc<CComponentSpriteCache>();
+	pCache = OTMalloc<CComponentSpriteCache>();
 	uiSprites = 0;
 	for (uiPaint = 0; uiPaint < 3; uiPaint++)
 	{
-		pImage = OMalloc<CImage>(200, 200, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pMap = OMalloc<CGeometryMap>();
-		pSprites = OMalloc<CSpriteMap>();
+		pImage = OPMalloc<CImage>(200, 200, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pMap = OPMalloc<CGeometryMap>();
+		pSprites = OPMalloc<CSpriteMap>();
 		cViewport.Init(200, 200);
 		cPainter.InitImage(pImage, &cViewport, &pMap, &pSprites, &cColours, &pFonts, NULL, NULL);
 		pCache->BeginFrame();

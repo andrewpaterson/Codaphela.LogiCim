@@ -162,7 +162,7 @@ CIntegratedCircuit* CClockView::CreateIntegratedCircuit(CSubcircuitSimulation* p
 {
 	CClockOscillator*		pcClock;
 
-	pcClock = &OMalloc<CClockOscillator>(pcSimulation, mszName.Text(), OMalloc<CClockOscillatorPins>(pcFamily, mbInverseOut), (float32)mfFrequency);
+	pcClock = &OPMalloc<CClockOscillator>(pcSimulation, mszName.Text(), OPMalloc<CClockOscillatorPins>(pcFamily, mbInverseOut), (float32)mfFrequency);
 	return pcClock;
 }
 

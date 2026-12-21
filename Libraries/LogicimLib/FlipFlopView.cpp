@@ -82,7 +82,7 @@ CIntegratedCircuit* CDTypeFlipFlopView::CreateIntegratedCircuit(CSubcircuitSimul
 {
 	CDTypeFlipFlop*			pcFlipFlop;
 
-	pcFlipFlop = &OMalloc<CDTypeFlipFlop>(pcSimulation, mszName.Text(), OMalloc<CDTypeFlipFlopPins>(pcFamily));
+	pcFlipFlop = &OPMalloc<CDTypeFlipFlop>(pcSimulation, mszName.Text(), OPMalloc<CDTypeFlipFlopPins>(pcFamily));
 	return pcFlipFlop;
 }
 

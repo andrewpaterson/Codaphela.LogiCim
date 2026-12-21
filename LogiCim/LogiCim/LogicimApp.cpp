@@ -73,29 +73,29 @@ bool CLogicimApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcN
 	Ptr<CLogicimWindowTick>	pTick;
 	Ptr<CClearCanvasDraw>	pBackground;
 
-	pTick = OMalloc<CLogicimWindowTick>(&msData);
+	pTick = OTMalloc<CLogicimWindowTick>(&msData);
 	if (getenv("LOGICIM_SNAPSHOT") != NULL)
 	{
 		pTick->SetSnapshot(getenv("LOGICIM_SNAPSHOT"), (getenv("LOGICIM_SNAPSHOT_TICKS") != NULL) ? atoi(getenv("LOGICIM_SNAPSHOT_TICKS")) : 60);
 	}
-	pBackground = OMalloc<CClearCanvasDraw>(0);  //Coloured once the content has made the theme.
-	OMallocHeld<CWindow>(mpWindow, "LogiCim", pcNativeFactory, pTick, pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+	pBackground = OTMalloc<CClearCanvasDraw>(0);  //Coloured once the content has made the theme.
+	OTMallocHeld<CWindow>(mpWindow, "LogiCim", pcNativeFactory, pTick, pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 
 	//Only what changed is drawn.  LOGICIM_VERIFY_REDRAW checks every partial paint against drawing all of the window and
 	//logs where they differ, for finding a component that changes without being invalidated.
 	mpWindow->SetPartialRedraw(true);
 	mpWindow->SetVerifyRedraw(getenv("LOGICIM_VERIFY_REDRAW") != NULL);
 
-	OMallocHeld<CLogicimWindowContent>(mpContent);
+	OTMallocHeld<CLogicimWindowContent>(mpContent);
 	mbValid = mpContent->Setup(mpWindow, &msData, "Resources/InterVariable.ttf", "Resources/Icons", "Resources/PropagationTimes.csv", "Resources/Fonts");
 	if (mbValid)
 	{
 		mpContent->GetLogicimCircuit()->SetJobs(&gcLogicimJobs);
 		pBackground->SetColour(mpContent->GetTheme()->GetColour(TC_Panel));
-		OMallocHeld<CInput>(mpInput, (CNativeInput*)NULL);
+		OTMallocHeld<CInput>(mpInput, (CNativeInput*)NULL);
 		mbValid = mpInput->Read((char*)szInputDirectory);
 		mpInput->AddNativeInput(pcNativeInput);
-		OMallocHeld<CWindowInputSource>(mpInputSource, mpInput);
+		OTMallocHeld<CWindowInputSource>(mpInputSource, mpInput);
 		mcComponentInput.Init(&mpInputSource, &mpWindow);
 		mbInputs = true;
 		mcComponentInput.AddKeyboards();
@@ -842,7 +842,7 @@ bool RunLogicimApp(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNative
 
 	gcObjects.DisableValidation();
 
-	pApp = OMallocHeldByRoot<CLogicimApp>();
+	pApp = OTMallocHeldByRoot<CLogicimApp>();
 	bResult = pApp->Setup(pcNativeFactory, pcNativeInput, szInputDirectory);
 	if (bResult)
 	{

@@ -71,7 +71,7 @@ struct SEditorTest
 		{
 			pFonts = LoadTestCircuitFonts();
 		}
-		pEditor = OMallocHeldByRoot<CCircuitEditor>(&cFamilies, pFonts);
+		pEditor = OTMallocHeldByRoot<CCircuitEditor>(&cFamilies, pFonts);
 	}
 
 	//Rooted objects leave the root changed; it isn't checked.
@@ -1274,7 +1274,7 @@ void TestCircuitEditorSaveLoad(void)
 	cFileUtil.MakeDir("Output");
 	AssertTrue(sSaved.pEditor->Save("Output" _FS_ "Editor.xml"));
 
-	pLoaded = OMallocHeldByRoot<CCircuitEditor>(&sSaved.cFamilies, Ptr<CCircuitFonts>());
+	pLoaded = OTMallocHeldByRoot<CCircuitEditor>(&sSaved.cFamilies, Ptr<CCircuitFonts>());
 	AssertTrue(pLoaded->Load("Output" _FS_ "Editor.xml"));
 	AssertString("Main", pLoaded->GetCircuit()->GetTypeName());
 	AssertSize(2, pLoaded->GetCircuits()->NumCircuits());
@@ -2174,9 +2174,9 @@ static bool GetPaintedHoverBox(CCircuitEditor* pcEditor, CCircuitViewport* pcVie
 	int32				y;
 
 	sSize = pcViewport->GetSize();
-	pImage = OMalloc<CImage>(sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-	pMap = OMalloc<CGeometryMap>();
-	pSprites = OMalloc<CSpriteMap>();
+	pImage = OPMalloc<CImage>(sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pMap = OPMalloc<CGeometryMap>();
+	pSprites = OPMalloc<CSpriteMap>();
 
 	cPainter.InitImage(pImage, pcViewport, &pMap, &pSprites, pcColours, NULL, pcEditor->GetViewPath(), pcEditor->GetSimulation());
 	pcEditor->Paint(&cPainter);
@@ -3482,7 +3482,7 @@ void TestCircuitEditorUndoLoad(void)
 	cFileUtil.MakeDir("Output");
 	AssertTrue(pcEditor->Save("Output" _FS_ "Undo.xml"));
 
-	pLoaded = OMallocHeldByRoot<CCircuitEditor>(&sTest.cFamilies, Ptr<CCircuitFonts>());
+	pLoaded = OTMallocHeldByRoot<CCircuitEditor>(&sTest.cFamilies, Ptr<CCircuitFonts>());
 	AssertTrue(pLoaded->Load("Output" _FS_ "Undo.xml"));
 	AssertSize(1, pLoaded->GetUndoStack()->NumSnapshots());
 	AssertFalse(pLoaded->CanUndo(true));

@@ -113,7 +113,7 @@ bool CLogicimCircuit::Setup(const char* szPropagationTimes, const char* szFontDi
 	Ptr<CCircuitFonts>	pFonts;
 
 	pFonts = LoadCircuitFonts(szFontDirectory, eColourOrder);
-	OMallocHeld<CCircuitEditor>(mpEditor, &mcFamilies, pFonts);
+	OTMallocHeld<CCircuitEditor>(mpEditor, &mcFamilies, pFonts);
 	if (!pFonts->HasFamilies() || !mcFamilies.Load(szPropagationTimes))
 	{
 		return false;

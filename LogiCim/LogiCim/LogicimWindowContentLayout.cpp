@@ -105,7 +105,7 @@ Ptr<CImageCel> CLogicimWindowContent::ReadIcon(const char* szIconDirectory, cons
 	szFilename.Kill();
 
 	pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, mpWindow->GetColourOrder());
-	return OMalloc<CImageCel>(pImage);
+	return OTMalloc<CImageCel>(pImage);
 }
 
 
@@ -178,7 +178,7 @@ Ptr<CMenuContainer> CLogicimWindowContent::CreateFileMenu(const char* szText)
 	Ptr<CMenuContainer>		pMenu;
 
 	pMenu = CreateMenu(szText, aeProject, sizeof(aeProject) / sizeof(ELogicimAction));
-	OMallocHeld<CMenuContainer>(mpRecentMenu, mpWindow, mpTheme);
+	OTMallocHeld<CMenuContainer>(mpRecentMenu, mpWindow, mpTheme);
 	pMenu->AddItem("Recent Projects", NULL, mpRecentMenu);
 	pMenu->AddItem(mpCommands->Find("File.ClearRecentProjects"));
 	AddMenuActions(pMenu, aeImport, sizeof(aeImport) / sizeof(ELogicimAction));
@@ -202,7 +202,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateMenuBar(void)
 	Ptr<CMenuContainer>	pWindowMenu;
 	Ptr<CMenuContainer>	pSimulationMenu;
 
-	OMallocHeld<CMenuBar>(mpMenuBar, mpWindow, mpTheme);
+	OTMallocHeld<CMenuBar>(mpMenuBar, mpWindow, mpTheme);
 	CreateFileMenu("File");
 	CreateMenu("Edit", aeEdit, sizeof(aeEdit) / sizeof(ELogicimAction));
 	CreateViewMenu("View");
@@ -232,7 +232,7 @@ Ptr<CCanvas> CLogicimWindowContent::CreateLine(int32 iWidth, int32 iHeight, ARGB
 {
 	Ptr<CCanvas>	pLine;
 
-	pLine = OMalloc<CCanvas>(mpWindow, OMalloc<CClearCanvasDraw>(sColour));
+	pLine = OTMalloc<CCanvas>(mpWindow, OTMalloc<CClearCanvasDraw>(sColour));
 	pLine->SetDesiredSize(iWidth, iHeight);
 	pLine->SetAlignment(iWidth < 0 ? CSH_Stretch : CSH_Center, iHeight < 0 ? CSV_Stretch : CSV_Center);
 	return pLine;
@@ -266,7 +266,7 @@ Ptr<CToolbar> CLogicimWindowContent::CreateToolStrip(ELogicimAction* aeActions, 
 	Ptr<CToolbar>	pStrip;
 	int				i;
 
-	pStrip = OMalloc<CToolbar>(mpWindow, mpTheme, bVertical);
+	pStrip = OTMalloc<CToolbar>(mpWindow, mpTheme, bVertical);
 	for (i = 0; i < iNumActions; i++)
 	{
 		if (aeActions[i] == LA_Separator)
@@ -295,8 +295,8 @@ Ptr<CTreeContainer> CLogicimWindowContent::CreateTree(void)
 	int						aiInsets[4] = { 0, 6, 0, 6 };
 
 	sInsets.Init(aiInsets);
-	pTree = OMalloc<CTreeContainer>(mpWindow, mpTheme);
-	pTree->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(mpTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(mpTheme->GetColour(TC_ListHover), 4, &sInsets));
+	pTree = OTMalloc<CTreeContainer>(mpWindow, mpTheme);
+	pTree->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(mpTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(mpTheme->GetColour(TC_ListHover), 4, &sInsets));
 	pTree->SetAlignment(CSH_Stretch, CSV_Top);
 	pTree->SetDoubleClickActivates(true);
 	return pTree;
@@ -313,7 +313,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateToolWindow(Ptr<CListContainer> pLis
 {
 	Ptr<CScrollPane>		pScrollPane;
 
-	pScrollPane = OMalloc<CScrollPane>(mpWindow, mpTheme);
+	pScrollPane = OTMalloc<CScrollPane>(mpWindow, mpTheme);
 	pScrollPane->SetPolicy(SBO_Horizontal, SPP_Never);
 	pScrollPane->SetContent(pList);
 	pScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -340,21 +340,21 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	Ptr<CComponent>			pSubcircuits;
 	Ptr<CComponent>			pSimulation;
 
-	pEditor = OMalloc<CGridContainer>(mpWindow);
+	pEditor = OTMalloc<CGridContainer>(mpWindow);
 	pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	mpSubcircuitTree = CreateTree();
 	mpSubcircuitTree->GetSelectionEvent()->Add(this, &CLogicimWindowContent::SubcircuitSelected);
 	pSubcircuits = CreateToolWindow(mpSubcircuitTree);
 
-	OMallocHeld<CMenuContainer>(mpCanvasMenu, mpWindow, mpTheme);
+	OTMallocHeld<CMenuContainer>(mpCanvasMenu, mpWindow, mpTheme);
 	mpCanvasMenu->GetItemClickEvent()->Add(this, &CLogicimWindowContent::CanvasMenuItemClicked);
 	mpSimulationTree = CreateTree();
 	mpSimulationTree->GetActivationEvent()->Add(this, &CLogicimWindowContent::SimulationNodeActivated);
 	pSimulation = CreateToolWindow(mpSimulationTree);
 
 	//The trees' menu is opened on a node, which their own action finds before the menu's opens.
-	OMallocHeld<CMenuContainer>(mpTreeMenu, mpWindow, mpTheme);
+	OTMallocHeld<CMenuContainer>(mpTreeMenu, mpWindow, mpTheme);
 	mpTreeMenu->AddItem("Open in New Tab");
 	mpTreeMenu->GetItemClickEvent()->Add(this, &CLogicimWindowContent::TreeMenuItemClicked);
 	mpSimulationTree->AddInputAction(CIC_ContextMenu, this, &CLogicimWindowContent::SimulationTreeMenuAction);
@@ -362,7 +362,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	mpSubcircuitTree->AddInputAction(CIC_ContextMenu, this, &CLogicimWindowContent::SubcircuitTreeMenuAction);
 	mpSubcircuitTree->SetContextMenu(mpTreeMenu);
 
-	OMallocHeld<CDockManager>(mpDock, mpWindow, mpTheme, Ptr<CFont>());
+	OTMallocHeld<CDockManager>(mpDock, mpWindow, mpTheme, Ptr<CFont>());
 	mpDock->SetListener(this);
 	CreateTab(NULL);
 	MakeTabActive(0);
@@ -371,7 +371,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	sPlace.BesideWell(DS_Bottom, 150);
 	mpDock->AddPane(LOGICIM_SIMULATION_PANE, "Simulation", Ptr<CImageCel>(), pSimulation, DPK_Tool, &sPlace);
 
-	pCentre = OMalloc<CGridContainer>(mpWindow);
+	pCentre = OTMalloc<CGridContainer>(mpWindow);
 	pCentre->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pCentre->AddComponent(mpDock->GetArea(), 0, 0, 1, 1, 1, 1);
 
@@ -440,7 +440,7 @@ Ptr<CStatusBar> CLogicimWindowContent::CreateStatusBar(void)
 {
 	Ptr<CStatusBar>	pBar;
 
-	pBar = OMalloc<CStatusBar>(mpWindow, mpTheme, mpDimFont);
+	pBar = OTMalloc<CStatusBar>(mpWindow, mpTheme, mpDimFont);
 	mpSubcircuitInfo = AddStatusField(pBar, 190);
 	mpSimulationInfo = AddStatusField(pBar, 250);
 	mpViewPathInfo = AddStatusField(pBar, 250);
@@ -502,7 +502,7 @@ Ptr<CFont> CLogicimWindowContent::GenerateFont(const char* szFontFilename, const
 		{
 			pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, eOrder);
 		}
-		pFont = OMalloc<CFont>(pDescription, pImage);
+		pFont = OTMalloc<CFont>(pDescription, pImage);
 	}
 	cFactory.Kill();
 	szCharacters.Kill();

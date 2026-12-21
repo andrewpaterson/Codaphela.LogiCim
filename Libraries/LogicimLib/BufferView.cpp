@@ -111,9 +111,9 @@ CIntegratedCircuit* CBufferView::CreateIntegratedCircuit(CSubcircuitSimulation* 
 {
 	if (mbNegated)
 	{
-		return &OMalloc<CInverter>(pcSimulation, mszName.Text(), OMalloc<CBufferPins>(miInputCount * miInputWidth, pcFamily));
+		return &OPMalloc<CInverter>(pcSimulation, mszName.Text(), OPMalloc<CBufferPins>(miInputCount * miInputWidth, pcFamily));
 	}
-	return &OMalloc<CBuffer>(pcSimulation, mszName.Text(), OMalloc<CBufferPins>(miInputCount * miInputWidth, pcFamily));
+	return &OPMalloc<CBuffer>(pcSimulation, mszName.Text(), OPMalloc<CBufferPins>(miInputCount * miInputWidth, pcFamily));
 }
 
 

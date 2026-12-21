@@ -90,7 +90,7 @@ void CComponentSpritePage::Reset(int32 iWidth, int32 iHeight, uint32 uiGeneratio
 	maCels.RemoveAll();
 	if (mpImage.IsNull() || (mpImage->GetWidth() != (uint32)iWidth) || (mpImage->GetHeight() != (uint32)iHeight))
 	{
-		OMallocHeld<CImage>(mpImage, iWidth, iHeight, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
+		OTMallocHeld<CImage>(mpImage, iWidth, iHeight, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
 	}
 	memset(mpImage->GetData(), 0, (size_t)GetBytes());
 	miShelfX = 0;
@@ -173,7 +173,7 @@ CImageCel* CComponentSpritePage::AddCel(Ptr<CImage> pSprite, SInt32Vec2 sPositio
 		puiDest += uiDestRow;
 	}
 
-	pCel = OMalloc<CImageCel>(mpImage, sPosition.x, sPosition.y, sPosition.x + iWidth, sPosition.y + iHeight);
+	pCel = OTMalloc<CImageCel>(mpImage, sPosition.x, sPosition.y, sPosition.x + iWidth, sPosition.y + iHeight);
 	maCels.Add(pCel);
 	return &pCel;
 }
@@ -204,7 +204,7 @@ void CComponentSpriteCache::Init(lsize uiMaxBytes, int32 iPageSize)
 	maPages.Init();
 	muiCurrentPage = COMPONENT_SPRITE_NO_PAGE;
 	miPageSize = iPageSize;
-	OMallocHeld<CGeometryMap>(mpScratch);
+	OTMallocHeld<CGeometryMap>(mpScratch);
 	mpRaster = NULL;
 	mauiKey.Init();
 	muiFrame = 1;
@@ -565,7 +565,7 @@ size CComponentSpriteCache::NewPage(int32 iWidth, int32 iHeight)
 	}
 
 	muiGenerations++;
-	pPage = OMalloc<CComponentSpritePage>(iWidth, iHeight, muiGenerations);
+	pPage = OTMalloc<CComponentSpritePage>(iWidth, iHeight, muiGenerations);
 	maPages.Add(pPage);
 	muiBytes += pPage->GetBytes();
 	return maPages.NumElements() - 1;
@@ -616,7 +616,7 @@ Ptr<CImage> CComponentSpriteCache::NewSpriteImage(int32 iWidth, int32 iHeight)
 {
 	Ptr<CImage>		pImage;
 
-	pImage = OMalloc<CImage>(iWidth, iHeight, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
+	pImage = OTMalloc<CImage>(iWidth, iHeight, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
 	memset(pImage->GetData(), 0, (size_t)((lsize)pImage->GetPixelByteStride() * iWidth * iHeight));
 	return pImage;
 }

@@ -478,7 +478,7 @@ Ptr<CFontFamily> CreateCircuitFontFamily(const char* szName, const char* szRegul
 {
 	Ptr<CFontFamily>	pFamily;
 
-	pFamily = OMalloc<CFontFamily>(szName, CIRCUIT_FONT_CHARACTERS, 10.0f, eColourOrder);
+	pFamily = OPMalloc<CFontFamily>(szName, CIRCUIT_FONT_CHARACTERS, 10.0f, eColourOrder);
 	if (!pFamily->SetFace(FS_Regular, szRegularFilename))
 	{
 		return NULL;
@@ -522,7 +522,7 @@ Ptr<CCircuitFonts> LoadCircuitFonts(const char* szDirectory, EColourOrder eColou
 	szBold.Kill();
 	szRegular.Kill();
 
-	return OMalloc<CCircuitFonts>(pSansSerif, pMonospaced);
+	return OTMalloc<CCircuitFonts>(pSansSerif, pMonospaced);
 }
 
 

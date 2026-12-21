@@ -118,17 +118,17 @@ CIntegratedCircuit* COrGateView::CreateIntegratedCircuit(CSubcircuitSimulation* 
 	{
 		if (mbNegated)
 		{
-			return &OMalloc<CXnorGate>(pcSimulation, mszName.Text(), OMalloc<CXorGatePins>(miInputCount * miInputWidth, pcFamily));
+			return &OPMalloc<CXnorGate>(pcSimulation, mszName.Text(), OPMalloc<CXorGatePins>(miInputCount * miInputWidth, pcFamily));
 		}
-		return &OMalloc<CXorGate>(pcSimulation, mszName.Text(), OMalloc<CXorGatePins>(miInputCount * miInputWidth, pcFamily));
+		return &OPMalloc<CXorGate>(pcSimulation, mszName.Text(), OPMalloc<CXorGatePins>(miInputCount * miInputWidth, pcFamily));
 	}
 	else
 	{
 		if (mbNegated)
 		{
-			return &OMalloc<CNorGate>(pcSimulation, mszName.Text(), OMalloc<COrGatePins>(miInputCount * miInputWidth, pcFamily));
+			return &OPMalloc<CNorGate>(pcSimulation, mszName.Text(), OPMalloc<COrGatePins>(miInputCount * miInputWidth, pcFamily));
 		}
-		return &OMalloc<COrGate>(pcSimulation, mszName.Text(), OMalloc<COrGatePins>(miInputCount * miInputWidth, pcFamily));
+		return &OPMalloc<COrGate>(pcSimulation, mszName.Text(), OPMalloc<COrGatePins>(miInputCount * miInputWidth, pcFamily));
 	}
 }
 

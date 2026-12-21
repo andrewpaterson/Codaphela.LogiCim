@@ -168,7 +168,7 @@ void CLogicimWindowContent::Init(void)
 	mszLayoutFile.Init();
 	mszKeymapFile.Init();
 	mszChooserSelected.Init();
-	OMallocHeld<CLogicimCircuit>(mpLogicimCircuit);
+	OTMallocHeld<CLogicimCircuit>(mpLogicimCircuit);
 	mcGoTo.Init(&mpLogicimCircuit);
 	mcUndo.Init(this);
 	mbUndoStep = false;
@@ -286,7 +286,7 @@ bool CLogicimWindowContent::Setup(Ptr<CWindow> pWindow, SLogicimWindowData* psDa
 		return false;
 	}
 	//The content holds the font colours and the theme; the widgets only hold their parts.
-	OMallocHeld<CFontColours>(mpFontColours, pWhite);
+	OTMallocHeld<CFontColours>(mpFontColours, pWhite);
 	mpDimFont = mpFontColours->GetFont(LOGICIM_DIM_TEXT);
 
 	if (!LoadIcons(szIconDirectory))
@@ -294,14 +294,14 @@ bool CLogicimWindowContent::Setup(Ptr<CWindow> pWindow, SLogicimWindowData* psDa
 		return false;
 	}
 	CreateLooks();
-	OMallocHeld<CPasteHistoryDialog>(mpPasteHistory, pWindow, &msDialogLook, mpFont);
+	OTMallocHeld<CPasteHistoryDialog>(mpPasteHistory, pWindow, &msDialogLook, mpFont);
 	pWindow->GetClipboard()->GetHistory()->SetChooser(&mpPasteHistory);
 	AddCommands();
 	pWindow->SetCommands(mpCommands);
-	pWindow->SetToolTips(OMalloc<CToolTips>(pWindow, mpTheme));
+	pWindow->SetToolTips(OTMalloc<CToolTips>(pWindow, mpTheme));
 	pWindow->SetCloseApprover(this, &CLogicimWindowContent::RequestExit);  //The close button asks to save the changes.
 
-	pGrid = OMalloc<CGridContainer>(pWindow);
+	pGrid = OTMalloc<CGridContainer>(pWindow);
 	pWindow->SetContainer(pGrid);
 	pGrid->AddComponent(CreateMenuBar(), 0, 0, 1, 1, 1, 0);
 	pGrid->AddComponent(CreateToolbar(), 0, 1, 1, 1, 1, 0);
@@ -590,7 +590,7 @@ void CLogicimWindowContent::AddCommands(void)
 	Ptr<CCommand>		pCommand;
 	SLogicimActionDesc*	psAction;
 
-	OMallocHeld<CCommandSet>(mpCommands);
+	OTMallocHeld<CCommandSet>(mpCommands);
 	for (i = 0; i < NUM_LOGICIM_ACTIONS; i++)
 	{
 		psAction = &gasLogicimActions[i];

@@ -42,7 +42,7 @@ Ptr<CDockPane> CLogicimWindowContent::CreateTab(SCircuitPlace* psPlace)
 	bool				bFirst;
 
 	bFirst = maTabPanes.NumElements() == 0;
-	pCanvas = OMalloc<CCircuitCanvas>(mpWindow, OMalloc<CCircuitCanvasDraw>(&mpLogicimCircuit), this, mpLogicimCircuit->GetEditor());
+	pCanvas = OTMalloc<CCircuitCanvas>(mpWindow, OTMalloc<CCircuitCanvasDraw>(&mpLogicimCircuit), this, mpLogicimCircuit->GetEditor());
 	pCanvas->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	//The circuit's draw reads the circuit, which its edits, the simulation and the view change without telling the canvas.

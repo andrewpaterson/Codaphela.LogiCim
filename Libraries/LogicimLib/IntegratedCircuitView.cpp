@@ -397,7 +397,7 @@ void AddImplicitSupply(CSubcircuitSimulation* pcSimulation, CPort* pcPort, float
 
 	pcTrace = pcSimulation->GetCircuit()->AddTrace();
 	pcPort->Connect(pcTrace, false);
-	pcPower = &OMalloc<CPowerSource>(pcSimulation, "", fVoltage);
+	pcPower = &OPMalloc<CPowerSource>(pcSimulation, "", fVoltage);
 	pcPower->GetPowerOutPort()->Connect(pcTrace, false);
 	papcSupplies->Add(pcPower);
 }

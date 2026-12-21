@@ -74,7 +74,7 @@ void CLogicimComponentChooser::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CL
 	mcGiver.Init(&mcKeys, pcInput);
 	mbKeysChanged = false;
 
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Choose Component");
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Choose Component");
 	mcGiver.SetDialog(mpDialog->GetWindow(), psLook);
 	mpDialog->GetWindow()->GetColourFormat(&cFormat);
 	pBody = CreateBody();
@@ -184,55 +184,55 @@ Ptr<CComponent> CLogicimComponentChooser::CreateBody(void)
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
-	pBody = OMalloc<CGridContainer>(pWindow);
+	pBody = OTMalloc<CGridContainer>(pWindow);
 
-	OMallocHeld<CTextField>(mpFilter, pWindow, psLook->pcTheme, "");
+	OTMallocHeld<CTextField>(mpFilter, pWindow, psLook->pcTheme, "");
 	mpFilter->SetColumns(10);
 	mpFilter->SetAlignment(CSH_Stretch, CSV_Center);
 	pBody->AddComponent(mpFilter, 0, 0, 3, 1, 1, 0);
 
-	pGap = OMalloc<CFillContainer>(pWindow);
+	pGap = OTMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(CHOOSER_GAP, CHOOSER_GAP);
 	pBody->AddComponent(pGap, 0, 1);
 
 	sInsets.Init(aiInsets);
-	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
+	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
+	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpList->SetDoubleClickActivates(true);  //A click selects; a double click (or enter) opens a library or chooses a component.
 	mpList->GetSelectionEvent()->Add(this, &CLogicimComponentChooser::SelectionChanged);
 	mpList->GetActivationEvent()->Add(this, &CLogicimComponentChooser::ItemActivated);
-	pScrollPane = OMalloc<CScrollPane>(pWindow, psLook->pcTheme);
+	pScrollPane = OTMalloc<CScrollPane>(pWindow, psLook->pcTheme);
 	pScrollPane->SetContent(mpList);
 	pScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(pScrollPane, 0, 2, 1, 1, 1, 1);
 
-	pGap = OMalloc<CFillContainer>(pWindow);
+	pGap = OTMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(CHOOSER_GAP, CHOOSER_GAP);
 	pBody->AddComponent(pGap, 1, 2);
 
-	OMallocHeld<CCircuitCanvasDraw>(mpPreviewDraw, mpcCircuit);
+	OTMallocHeld<CCircuitCanvasDraw>(mpPreviewDraw, mpcCircuit);
 	mpPreviewDraw->SetGrid(false);
 	mpPreviewDraw->SetPreviewOnly(true);  //A library's row shows nothing, not the project's circuit.
-	OMallocHeld<CCanvas>(mpPreview, pWindow, mpPreviewDraw);
+	OTMallocHeld<CCanvas>(mpPreview, pWindow, mpPreviewDraw);
 	mpPreview->SetAlignment(CSH_Stretch, CSV_Stretch);
-	pPreview = OMalloc<CGridContainer>(pWindow);
+	pPreview = OTMalloc<CGridContainer>(pWindow);
 	pPreview->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pPreview->AddComponent(CreateShortcut(), 0, 0, 1, 1, 1, 0);
 	pPreview->AddComponent(mpPreview, 0, 1, 1, 1, 1, 1);
 	pBody->AddComponent(pPreview, 2, 2, 1, 1, 1, 1);
 
-	pGap = OMalloc<CFillContainer>(pWindow);
+	pGap = OTMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(CHOOSER_GAP, CHOOSER_GAP);
 	pBody->AddComponent(pGap, 0, 3);
 
-	pDetails = OMalloc<CGridContainer>(pWindow);
+	pDetails = OTMalloc<CGridContainer>(pWindow);
 	pDetails->SetAlignment(CSH_Stretch, CSV_Top);
-	OMallocHeld<CLabel>(mpName, pWindow, psLook->pcTheme->GetFont(), " ");
+	OTMallocHeld<CLabel>(mpName, pWindow, psLook->pcTheme->GetFont(), " ");
 	mpName->SetAlignment(CSH_Left, CSV_Center);
-	OMallocHeld<CLabel>(mpDescription, pWindow, psLook->pcDimFont, " ");
+	OTMallocHeld<CLabel>(mpDescription, pWindow, psLook->pcDimFont, " ");
 	mpDescription->SetAlignment(CSH_Left, CSV_Center);
-	OMallocHeld<CLabel>(mpLibrary, pWindow, psLook->pcDimFont, " ");
+	OTMallocHeld<CLabel>(mpLibrary, pWindow, psLook->pcDimFont, " ");
 	mpLibrary->SetAlignment(CSH_Left, CSV_Center);
 	pDetails->AddComponent(mpName, 0, 0, 1, 1, 1, 0);
 	pDetails->AddComponent(mpDescription, 0, 1, 1, 1, 1, 0);
@@ -500,11 +500,11 @@ void CLogicimComponentChooser::AddLibraryRow(int iLibrary)
 
 	pWindow = mpDialog->GetWindow();
 	iRow = mpList->AddRow(true);
-	pGap = OMalloc<CFillContainer>(pWindow);
+	pGap = OTMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(CHOOSER_INDENT, CHOOSER_ROW_HEIGHT);
-	pChevron = OMalloc<CIconComponent>(pWindow, mpDialog->GetLook()->pcTheme->GetImage(maiExpanded.GetValue(iLibrary) ? TI_DownChevron : TI_Chevron), CHOOSER_CHEVRON_WIDTH, CHOOSER_ROW_HEIGHT);
+	pChevron = OTMalloc<CIconComponent>(pWindow, mpDialog->GetLook()->pcTheme->GetImage(maiExpanded.GetValue(iLibrary) ? TI_DownChevron : TI_Chevron), CHOOSER_CHEVRON_WIDTH, CHOOSER_ROW_HEIGHT);
 	pChevron->SetCelAlignment(CSH_Left, CSV_Center);
-	pLabel = OMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcTheme->GetFont(), GetLibraryName(iLibrary));
+	pLabel = OTMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcTheme->GetFont(), GetLibraryName(iLibrary));
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
 	mpList->AddToRow(iRow, pGap, 0);
 	mpList->AddToRow(iRow, pChevron, 1);
@@ -532,12 +532,12 @@ void CLogicimComponentChooser::AddComponentRow(int iLibrary, int iEntry)
 
 	pWindow = mpDialog->GetWindow();
 	iRow = mpList->AddRow(true);
-	pGap = OMalloc<CFillContainer>(pWindow);
+	pGap = OTMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(CHOOSER_INDENT, CHOOSER_ROW_HEIGHT);
-	pName = OMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcTheme->GetFont(), GetEntryName(iLibrary, iEntry));
+	pName = OTMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcTheme->GetFont(), GetEntryName(iLibrary, iEntry));
 	pName->SetDesiredSize(CHOOSER_NAME_WIDTH, -1);
 	pName->SetAlignment(CSH_Left, CSV_Center);
-	pDescription = OMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcDimFont, GetEntryDescription(iLibrary, iEntry));
+	pDescription = OTMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcDimFont, GetEntryDescription(iLibrary, iEntry));
 	pDescription->SetAlignment(CSH_Left, CSV_Center);
 	mpList->AddToRow(iRow, pGap, 0, 2);
 	mpList->AddToRow(iRow, pName, 2);
@@ -661,28 +661,28 @@ Ptr<CComponent> CLogicimComponentChooser::CreateShortcut(void)
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
-	pShortcut = OMalloc<CGridContainer>(pWindow);
+	pShortcut = OTMalloc<CGridContainer>(pWindow);
 	pShortcut->SetAlignment(CSH_Stretch, CSV_Top);
-	OMallocHeld<CLabel>(mpShortcut, pWindow, psLook->pcTheme->GetFont(), " ");
+	OTMallocHeld<CLabel>(mpShortcut, pWindow, psLook->pcTheme->GetFont(), " ");
 	mpShortcut->SetAlignment(CSH_Left, CSV_Center);
 	pShortcut->AddComponent(mpShortcut, 0, 0, 4, 1, 1, 0);
-	OMallocHeld<CButton>(mpAddShortcut, pWindow, psLook->pcTheme, "Add Shortcut...");
+	OTMallocHeld<CButton>(mpAddShortcut, pWindow, psLook->pcTheme, "Add Shortcut...");
 	mpAddShortcut->SetAlignment(CSH_Left, CSV_Center);
 	mpAddShortcut->GetClickEvent()->Add(this, &CLogicimComponentChooser::AddShortcutClicked);
 	pShortcut->AddComponent(mpAddShortcut, 0, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
+	pGap = OTMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(CHOOSER_GAP, 1);
 	pShortcut->AddComponent(pGap, 1, 1);
-	OMallocHeld<CButton>(mpRemoveShortcut, pWindow, psLook->pcTheme, "Remove");
+	OTMallocHeld<CButton>(mpRemoveShortcut, pWindow, psLook->pcTheme, "Remove");
 	mpRemoveShortcut->SetAlignment(CSH_Left, CSV_Center);
 	mpRemoveShortcut->GetClickEvent()->Add(this, &CLogicimComponentChooser::RemoveShortcutClicked);
 	pShortcut->AddComponent(mpRemoveShortcut, 2, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
+	pGap = OTMalloc<CFillContainer>(pWindow);
 	pShortcut->AddComponent(pGap, 3, 1, 1, 1, 1, 0);
-	OMallocHeld<CLabel>(mpShortcutStatus, pWindow, psLook->pcDimFont, " ");
+	OTMallocHeld<CLabel>(mpShortcutStatus, pWindow, psLook->pcDimFont, " ");
 	mpShortcutStatus->SetAlignment(CSH_Left, CSV_Center);
 	pShortcut->AddComponent(mpShortcutStatus, 0, 2, 4, 1, 1, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
+	pGap = OTMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(1, CHOOSER_GAP);
 	pShortcut->AddComponent(pGap, 0, 3);
 	return pShortcut;
@@ -764,7 +764,7 @@ void CLogicimComponentChooser::ShowCapture(void)
 		mpShortcutStatus->SetText("Select a component first.");
 		return;
 	}
-	OMallocHeld<CKeyCaptureDialog>(mpCapture, mpDialog->GetWindow(), mpDialog->GetLook(), this, pcCommand, pcCommand->GetFirstContext());
+	OTMallocHeld<CKeyCaptureDialog>(mpCapture, mpDialog->GetWindow(), mpDialog->GetLook(), this, pcCommand, pcCommand->GetFirstContext());
 	if (mpCapture->Show())
 	{
 		szKeys.Init(mpCapture->GetKeys());

@@ -301,11 +301,11 @@ void CCircuitGrid::Build(CCircuitViewport* pcViewport, Ptr<CImage> pViewport, in
 	int32				iColumn;
 	int32				iLeft;
 
-	OMallocHeld<CImage>(mpTile, (uint32)iTileWidth, (uint32)iTileHeight, pViewport);
+	OTMallocHeld<CImage>(mpTile, (uint32)iTileWidth, (uint32)iTileHeight, pViewport);
 	maCels.RemoveAll();
 	maiCelHeights.ReInit();
 
-	pMap = OMalloc<CGeometryMap>();
+	pMap = OTMalloc<CGeometryMap>();
 	pMap->SetViewport(mpTile);
 	pMap->AddRectangle(0, 0, iTileWidth, iTileHeight, msBackground);
 
@@ -349,7 +349,7 @@ CImageCel* CCircuitGrid::GetCel(int32 iHeight)
 	{
 		iHeight = (int32)mpTile->GetHeight();
 	}
-	pCel = OMalloc<CImageCel>(mpTile, 0, 0, (int32)mpTile->GetWidth(), iHeight);
+	pCel = OTMalloc<CImageCel>(mpTile, 0, 0, (int32)mpTile->GetWidth(), iHeight);
 	maCels.Add(pCel);
 	maiCelHeights.Add(&iHeight);
 	return &pCel;

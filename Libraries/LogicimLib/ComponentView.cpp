@@ -843,8 +843,8 @@ bool CComponentView::GetImportBoundingBox(CCircuitFonts* pcFonts, SFloat64Bounds
 
 	GetBoundingBox(psBox);
 
-	pMap = OMalloc<CGeometryMap>();
-	pSprites = OMalloc<CSpriteMap>();
+	pMap = OPMalloc<CGeometryMap>();
+	pSprites = OPMalloc<CSpriteMap>();
 	cViewport.Init(0, 0);
 	cViewport.SetZoom(COMPONENT_IMPORT_BOX_ZOOM);
 	cColours.InitLogicim();

@@ -53,7 +53,7 @@ struct SWiringTest
 		CTrace::ResetNextID();
 		cFamilies.Init();
 		AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-		pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Wiring");
+		pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Wiring");
 		cCircuit.Init();
 		cPaths.Init();
 		pcPath = cPaths.AddTop(&cCircuit);

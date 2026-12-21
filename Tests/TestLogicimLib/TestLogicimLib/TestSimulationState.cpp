@@ -128,7 +128,7 @@ CPowerSource* AddRingEnable(CCircuitSimulation* pcSimulation, CCircuitView* pcCi
 {
 	CPowerSource*	pcSupply;
 
-	pcSupply = &OMalloc<CPowerSource>(pcSimulation->GetSubcircuitTopSimulation(), "Enable", fVoltage);
+	pcSupply = &OPMalloc<CPowerSource>(pcSimulation->GetSubcircuitTopSimulation(), "Enable", fVoltage);
 	if (bLive)
 	{
 		AssertTrue(pcSupply->GetPowerOutPort()->ConnectLive(pcCircuit->GetTrace(0)->GetTrace(pcViewPath, pcSimulation, 0), pcSimulation->GetTimeline()));
@@ -178,7 +178,7 @@ void TestSimulationStateRingRoundTrip(void (*fAddViews)(CCircuitView*), int64 iS
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	fVcc = cFamilies.Get("LVC")->GetDefaultVoltageConfiguration(DEFAULT_LOGIC_LEVEL)->GetVcc();
 
-	pOriginal = OMallocHeldByRoot<CCircuitSimulation>("Ring");
+	pOriginal = OPMallocHeldByRoot<CCircuitSimulation>("Ring");
 	cOriginalView.Init();
 	cPaths.Init();
 	pcOriginalPath = cPaths.AddTop(&cOriginalView);
@@ -194,7 +194,7 @@ void TestSimulationStateRingRoundTrip(void (*fAddViews)(CCircuitView*), int64 iS
 	cFileUtil.MakeDir("Output");
 	AssertTrue(SaveCircuitFile(&cOriginalView, pcOriginalPath, &pOriginal, "Output" _FS_ "Ring.xml"));
 
-	pLoaded = OMallocHeldByRoot<CCircuitSimulation>("Ring");
+	pLoaded = OPMallocHeldByRoot<CCircuitSimulation>("Ring");
 	cLoadedView.Init();
 	pcLoadedPath = cPaths.AddTop(&cLoadedView);
 	AssertTrue(LoadCircuitFile(&cLoadedView, pcLoadedPath, &pLoaded, &cFamilies, "Output" _FS_ "Ring.xml"));
@@ -288,7 +288,7 @@ void TestSimulationStatePowerRamp(void)
 	cFamilies.Init();
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 
-	pOriginal = OMallocHeldByRoot<CCircuitSimulation>("Power");
+	pOriginal = OPMallocHeldByRoot<CCircuitSimulation>("Power");
 	cOriginalView.Init();
 	cPaths.Init();
 	pcOriginalPath = cPaths.AddTop(&cOriginalView);
@@ -315,7 +315,7 @@ void TestSimulationStatePowerRamp(void)
 
 	cFileUtil.MakeDir("Output");
 	AssertTrue(SaveCircuitFile(&cOriginalView, pcOriginalPath, &pOriginal, "Output" _FS_ "Power.xml"));
-	pLoaded = OMallocHeldByRoot<CCircuitSimulation>("Power");
+	pLoaded = OPMallocHeldByRoot<CCircuitSimulation>("Power");
 	cLoadedView.Init();
 	pcLoadedPath = cPaths.AddTop(&cLoadedView);
 	AssertTrue(LoadCircuitFile(&cLoadedView, pcLoadedPath, &pLoaded, &cFamilies, "Output" _FS_ "Power.xml"));
@@ -402,7 +402,7 @@ void TestSimulationStatePowerRails(void)
 	cFamilies.Init();
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 
-	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Rails");
+	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Rails");
 	cView.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cView);
@@ -464,7 +464,7 @@ void TestSimulationStatePowerRails(void)
 
 	cFileUtil.MakeDir("Output");
 	AssertTrue(SaveCircuitFile(&cView, "Output" _FS_ "Rails.xml"));
-	pLoaded = OMallocHeldByRoot<CCircuitSimulation>("Rails");
+	pLoaded = OPMallocHeldByRoot<CCircuitSimulation>("Rails");
 	cLoadedView.Init();
 	pcLoadedPath = cPaths.AddTop(&cLoadedView);
 	AssertTrue(LoadCircuitFile(&cLoadedView, pcLoadedPath, &pLoaded, &cFamilies, "Output" _FS_ "Rails.xml"));
@@ -530,7 +530,7 @@ void TestSimulationStatePulls(void)
 	cFamilies.Init();
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 
-	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Pulls");
+	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Pulls");
 	cView.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cView);
@@ -571,7 +571,7 @@ void TestSimulationStatePulls(void)
 
 	cFileUtil.MakeDir("Output");
 	AssertTrue(SaveCircuitFile(&cView, "Output" _FS_ "Pulls.xml"));
-	pLoaded = OMallocHeldByRoot<CCircuitSimulation>("Pulls");
+	pLoaded = OPMallocHeldByRoot<CCircuitSimulation>("Pulls");
 	cLoadedView.Init();
 	pcLoadedPath = cPaths.AddTop(&cLoadedView);
 	AssertTrue(LoadCircuitFile(&cLoadedView, pcLoadedPath, &pLoaded, &cFamilies, "Output" _FS_ "Pulls.xml"));
@@ -623,7 +623,7 @@ void TestSimulationStateFreshStart(void)
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	pcFamily = cFamilies.Get("LVC");
 	fVcc = pcFamily->GetDefaultVoltageConfiguration(DEFAULT_LOGIC_LEVEL)->GetVcc();
-	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Ground");
+	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Ground");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);
@@ -732,15 +732,15 @@ void TestSimulationStateStates(void)
 	cFamilies.Init();
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	pcFamily = cFamilies.Get("LVC");
-	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("States");
+	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("States");
 	pcTop = pSimulation->GetSubcircuitTopSimulation();
 	for (i = 0; i < 2; i++)
 	{
-		apcClock[i] = &OMalloc<CClockOscillator>(pcTop, "Clock", OMalloc<CClockOscillatorPins>(pcFamily, true), 1000000.0f);
-		apcConstant[i] = &OMalloc<CConstant>(pcTop, "Constant", OMalloc<CConstantPins>(pcFamily, 8), 0x12);
-		apcCounter[i] = &OMalloc<CCounter>(pcTop, "Counter", OMalloc<CCounterPins>(pcFamily, 4), 4, 15);
-		apcFlop[i] = &OMalloc<CDTypeFlipFlop>(pcTop, "Flop", OMalloc<CDTypeFlipFlopPins>(pcFamily));
-		apcScope[i] = &OMalloc<COscilloscope>(pcTop, "Scope", OMalloc<COscilloscopePins>(2), 1000000.0f, 1, 3);
+		apcClock[i] = &OPMalloc<CClockOscillator>(pcTop, "Clock", OPMalloc<CClockOscillatorPins>(pcFamily, true), 1000000.0f);
+		apcConstant[i] = &OPMalloc<CConstant>(pcTop, "Constant", OPMalloc<CConstantPins>(pcFamily, 8), 0x12);
+		apcCounter[i] = &OPMalloc<CCounter>(pcTop, "Counter", OPMalloc<CCounterPins>(pcFamily, 4), 4, 15);
+		apcFlop[i] = &OPMalloc<CDTypeFlipFlop>(pcTop, "Flop", OPMalloc<CDTypeFlipFlopPins>(pcFamily));
+		apcScope[i] = &OPMalloc<COscilloscope>(pcTop, "Scope", OPMalloc<COscilloscopePins>(2), 1000000.0f, 1, 3);
 	}
 
 	//Made, they remember how they start.
@@ -794,11 +794,11 @@ void TestSimulationStateStates(void)
 		apcFlop[i]->ResetState();
 		apcScope[i]->ResetState();
 	}
-	apcClock[1] = &OMalloc<CClockOscillator>(pcTop, "Clock", OMalloc<CClockOscillatorPins>(pcFamily, true), 1000000.0f);
-	apcConstant[1] = &OMalloc<CConstant>(pcTop, "Constant", OMalloc<CConstantPins>(pcFamily, 8), 0x12);
-	apcCounter[1] = &OMalloc<CCounter>(pcTop, "Counter", OMalloc<CCounterPins>(pcFamily, 4), 4, 15);
-	apcFlop[1] = &OMalloc<CDTypeFlipFlop>(pcTop, "Flop", OMalloc<CDTypeFlipFlopPins>(pcFamily));
-	apcScope[1] = &OMalloc<COscilloscope>(pcTop, "Scope", OMalloc<COscilloscopePins>(2), 1000000.0f, 1, 3);
+	apcClock[1] = &OPMalloc<CClockOscillator>(pcTop, "Clock", OPMalloc<CClockOscillatorPins>(pcFamily, true), 1000000.0f);
+	apcConstant[1] = &OPMalloc<CConstant>(pcTop, "Constant", OPMalloc<CConstantPins>(pcFamily, 8), 0x12);
+	apcCounter[1] = &OPMalloc<CCounter>(pcTop, "Counter", OPMalloc<CCounterPins>(pcFamily, 4), 4, 15);
+	apcFlop[1] = &OPMalloc<CDTypeFlipFlop>(pcTop, "Flop", OPMalloc<CDTypeFlipFlopPins>(pcFamily));
+	apcScope[1] = &OPMalloc<COscilloscope>(pcTop, "Scope", OPMalloc<COscilloscopePins>(2), 1000000.0f, 1, 3);
 	AssertSameStateXML(apcClock[1], apcClock[0]);
 	AssertSameStateXML(apcConstant[1], apcConstant[0]);
 	AssertSameStateXML(apcCounter[1], apcCounter[0]);
@@ -806,7 +806,7 @@ void TestSimulationStateStates(void)
 	AssertSameStateXML(apcScope[1], apcScope[0]);
 	AssertLong(0x12, apcConstant[0]->GetConstantValue());
 
-	pcAnd = &OMalloc<CAndGate>(pcTop, "And", OMalloc<CAndGatePins>(2, pcFamily));
+	pcAnd = &OPMalloc<CAndGate>(pcTop, "And", OPMalloc<CAndGatePins>(2, pcFamily));
 	AssertTrue(pcAnd->GetStateXMLName() == NULL);
 
 	ORoot()->Remove(pSimulation);
@@ -847,7 +847,7 @@ bool LoadSimulationText(const char* szSimulation)
 	ObjectsInit();
 	cFamilies.Init();
 	cFamilies.Load("Input" _FS_ "PropagationTimes.csv");
-	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Bad");
+	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Bad");
 	cCircuit.Init();
 	cPaths.Init();
 	bResult = LoadCircuitFile(&cCircuit, cPaths.AddTop(&cCircuit), &pSimulation, &cFamilies, "Output" _FS_ "BadSimulation.xml");
@@ -963,10 +963,10 @@ void TestSimulationStateW65C816Core(void)
 	ObjectsInit();
 	cFamilies.Init();
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Core");
+	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Core");
 	for (i = 0; i < 2; i++)
 	{
-		apcChip[i] = &OMalloc<CW65C816Chip>(pSimulation->GetSubcircuitTopSimulation(), "MPU", OMalloc<CW65C816ChipPins>(cFamilies.Get("LVC")));
+		apcChip[i] = &OPMalloc<CW65C816Chip>(pSimulation->GetSubcircuitTopSimulation(), "MPU", OPMalloc<CW65C816ChipPins>(cFamilies.Get("LVC")));
 	}
 
 	memset(&sSet, 0, sizeof(SW65CCoreState));
@@ -1086,10 +1086,10 @@ void TestSimulationState65C64Core(void)
 	ObjectsInit();
 	cFamilies.Init();
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Core");
+	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Core");
 	for (i = 0; i < 2; i++)
 	{
-		apcChip[i] = &OMalloc<C65C64Chip>(pSimulation->GetSubcircuitTopSimulation(), "MPU", OMalloc<C65C64ChipPins>(cFamilies.Get("LVC")));
+		apcChip[i] = &OPMalloc<C65C64Chip>(pSimulation->GetSubcircuitTopSimulation(), "MPU", OPMalloc<C65C64ChipPins>(cFamilies.Get("LVC")));
 	}
 
 	//An interrupt part way through with a transfer pending.
@@ -1222,7 +1222,7 @@ void TestSimulationStateW65C816RoundTrip(void)
 	cFamilies.Init();
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 
-	pOriginal = OMallocHeldByRoot<CCircuitSimulation>("MPU");
+	pOriginal = OPMallocHeldByRoot<CCircuitSimulation>("MPU");
 	cOriginalView.Init();
 	cPaths.Init();
 	pcOriginalPath = cPaths.AddTop(&cOriginalView);
@@ -1240,7 +1240,7 @@ void TestSimulationStateW65C816RoundTrip(void)
 	cFileUtil.MakeDir("Output");
 	AssertTrue(SaveCircuitFile(&cOriginalView, pcOriginalPath, &pOriginal, "Output" _FS_ "MPU.xml"));
 
-	pLoaded = OMallocHeldByRoot<CCircuitSimulation>("MPU");
+	pLoaded = OPMallocHeldByRoot<CCircuitSimulation>("MPU");
 	cLoadedView.Init();
 	pcLoadedPath = cPaths.AddTop(&cLoadedView);
 	AssertTrue(LoadCircuitFile(&cLoadedView, pcLoadedPath, &pLoaded, &cFamilies, "Output" _FS_ "MPU.xml"));

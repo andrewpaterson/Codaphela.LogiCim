@@ -245,7 +245,7 @@ CCircuitComponent* CRCFilterView::CreateComponent(CViewPath* pcViewPath, CCircui
 //////////////////////////////////////////////////////////////////////////
 CIntegratedCircuit* CRCFilterView::CreateIntegratedCircuit(CSubcircuitSimulation* pcSimulation, CFamilyVoltageConfiguration* pcFamily)
 {
-	return &OMalloc<CRCFilter>(pcSimulation, mszName.Text(), OMalloc<CRCFilterPins>(), GetRiseTimeConstant(), GetFallTimeConstant());
+	return &OPMalloc<CRCFilter>(pcSimulation, mszName.Text(), OPMalloc<CRCFilterPins>(), GetRiseTimeConstant(), GetFallTimeConstant());
 }
 
 

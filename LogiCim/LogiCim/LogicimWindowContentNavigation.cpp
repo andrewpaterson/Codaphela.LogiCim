@@ -187,7 +187,7 @@ void CLogicimWindowContent::RequestGoTo(void)
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::ShowGoToDialog(void)
 {
-	OMallocHeld<CGoToDialog>(mpGoToDialog, mpWindow, &msDialogLook, "Go To", &mcGoTo, mpFontColours->GetFont(mpTheme->GetColour(TC_BrightText)));
+	OTMallocHeld<CGoToDialog>(mpGoToDialog, mpWindow, &msDialogLook, "Go To", &mcGoTo, mpFontColours->GetFont(mpTheme->GetColour(TC_BrightText)));
 	mpGoToDialog->AddTab("Components", mpCommands->Find("View.GoTo"));
 	mpGoToDialog->AddTab("Nets");
 	mpGoToDialog->AddTab("Subcircuits");

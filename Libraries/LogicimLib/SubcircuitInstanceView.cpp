@@ -1180,7 +1180,7 @@ CCircuitComponent* CSubcircuitInstanceView::CreateComponent(CViewPath* pcViewPat
 		return NULL;
 	}
 
-	pcInstance = &OMalloc<CSubcircuitInstance>(pcSimulation, mszName.Text());
+	pcInstance = &OPMalloc<CSubcircuitInstance>(pcSimulation, mszName.Text());
 	apcPins.Init();
 	GetCircuitPinViews(mpcInstanceCircuitView, &apcPins);
 	bResult = true;

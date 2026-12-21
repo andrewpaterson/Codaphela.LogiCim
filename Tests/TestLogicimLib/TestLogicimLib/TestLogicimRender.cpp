@@ -23,9 +23,9 @@ bool RenderCircuitPNG(CCircuitView* pcCircuit, CCircuitColours* pcColours, int32
 	CCircuitPainter		cPainter;
 	bool				bResult;
 
-	pImage = OMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-	pMap = OMalloc<CGeometryMap>();
-	pSprites = OMalloc<CSpriteMap>();
+	pImage = OPMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pMap = OPMalloc<CGeometryMap>();
+	pSprites = OPMalloc<CSpriteMap>();
 
 	cViewport.Init(iWidth, iHeight);
 	cViewport.SetZoom(fZoom);

@@ -24,10 +24,10 @@ static Ptr<CImage> RenderGrid(CCircuitGrid* pcGrid, CCircuitColours* pcColours, 
 	CCircuitViewport	cViewport;
 	CCircuitPainter		cPainter;
 
-	pImage = OMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	memset(pImage->GetData(), 0xC3, (size_t)((lsize)pImage->GetPixelByteStride() * iWidth * iHeight));
-	pMap = OMalloc<CGeometryMap>();
-	pSprites = OMalloc<CSpriteMap>();
+	pMap = OPMalloc<CGeometryMap>();
+	pSprites = OPMalloc<CSpriteMap>();
 
 	cViewport.Init(iWidth, iHeight);
 	cViewport.SetZoom(fZoom);
@@ -99,7 +99,7 @@ void TestCircuitGridMatchesDots(void)
 	bool				bSame;
 
 	ObjectsInit();
-	pGrid = OMalloc<CCircuitGrid>();
+	pGrid = OTMalloc<CCircuitGrid>();
 
 	bSame = true;
 	for (uiColours = 0; uiColours < 2; uiColours++)
@@ -157,7 +157,7 @@ void TestCircuitGridZoomedOut(void)
 
 	ObjectsInit();
 	cColours.InitLogicim();
-	pGrid = OMalloc<CCircuitGrid>();
+	pGrid = OTMalloc<CCircuitGrid>();
 
 	pTiles = RenderGrid(&pGrid, &cColours, 200, 100, 0.25, 0, 0, &bDrawn);
 	AssertFalse(bDrawn);
@@ -191,7 +191,7 @@ void TestCircuitGridTileSizes(void)
 
 	ObjectsInit();
 	cColours.InitLogicim();
-	pGrid = OMalloc<CCircuitGrid>(100);
+	pGrid = OTMalloc<CCircuitGrid>(100);
 
 	//Ten pixels a grid unit: ten pixels repeat.
 	pTiles = RenderGrid(&pGrid, &cColours, 900, 300, 1, 0, 0, &bDrawn);
@@ -244,7 +244,7 @@ void TestCircuitGridBuilds(void)
 
 	ObjectsInit();
 	cColours.InitLogicim();
-	pGrid = OMalloc<CCircuitGrid>();
+	pGrid = OTMalloc<CCircuitGrid>();
 
 	pTiles = RenderGrid(&pGrid, &cColours, 900, 300, 1.5, 0, 0, &bDrawn);
 	AssertSize(1, pGrid->NumBuilds());

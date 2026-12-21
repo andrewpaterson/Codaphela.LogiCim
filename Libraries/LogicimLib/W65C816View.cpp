@@ -243,7 +243,7 @@ CIntegratedCircuit* CW65C816View::CreateIntegratedCircuit(CSubcircuitSimulation*
 {
 	CW65C816Chip*		pcChip;
 
-	pcChip = &OMalloc<CW65C816Chip>(pcSimulation, mszName.Text(), OMalloc<CW65C816ChipPins>(pcFamily));
+	pcChip = &OPMalloc<CW65C816Chip>(pcSimulation, mszName.Text(), OPMalloc<CW65C816ChipPins>(pcFamily));
 	return pcChip;
 }
 

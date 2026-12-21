@@ -289,7 +289,7 @@ void TestLogic74ViewsSimulation(void)
 	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	pcFamily = cFamilies.Get("LVC");
 	fVcc = pcFamily->GetDefaultVoltageConfiguration(DEFAULT_LOGIC_LEVEL)->GetVcc();
-	pSimulation = OMallocHeldByRoot<CCircuitSimulation>("Logic 74 Parts");
+	pSimulation = OPMallocHeldByRoot<CCircuitSimulation>("Logic 74 Parts");
 	cCircuit.Init();
 	cPaths.Init();
 	pcPath = cPaths.AddTop(&cCircuit);
@@ -319,7 +319,7 @@ void TestLogic74ViewsSimulation(void)
 	AssertTrue(pcPackage->GetPortView("2Y")->GetPort(pcPath, &pSimulation, 0)->GetTrace() == pcOut->GetTrace(pcPath, &pSimulation, 0));
 	AssertTrue(pcUnit->GetPortView("Input 0")->GetPort(pcPath, &pSimulation, 0)->GetTrace() == pcIn->GetTrace(pcPath, &pSimulation, 0));
 
-	pcSupply = &OMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Supply", fVcc);
+	pcSupply = &OPMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Supply", fVcc);
 	AssertTrue(pcSupply->GetPowerOutPort()->ConnectLive(pcIn->GetTrace(pcPath, &pSimulation, 0), pSimulation->GetTimeline()));
 	pSimulation->GetTimeline()->Run();
 	AssertInt(TV_High, pcFamily->GetValue(pcIn->GetTrace(pcPath, &pSimulation, 0)->GetVoltage(pSimulation->GetTime()), fVcc));

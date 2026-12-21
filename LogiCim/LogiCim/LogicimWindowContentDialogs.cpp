@@ -239,7 +239,7 @@ void CLogicimWindowContent::ShowPropertiesDialog(void)
 
 	sz.Init(pcComponent->GetType());
 	sz.Append(" Properties");
-	OMallocHeld<CDialog>(mpDialog, mpWindow, &msDialogLook, sz.Text());
+	OTMallocHeld<CDialog>(mpDialog, mpWindow, &msDialogLook, sz.Text());
 	sz.Kill();
 
 	aTextFields.Init();
@@ -294,7 +294,7 @@ int CLogicimWindowContent::AddPropertyEditor(CComponentProperties* pcProperties,
 		paCheckBoxes->Add(mpDialog->AddCheckBox(psProperty->szLabel.Text(), psProperty->szValue.Equals("true")));
 		return iEditor;
 	case CPT_Choice:
-		pComboBox = OMalloc<CComboBox>(mpDialog->GetWindow(), msDialogLook.pcTheme);
+		pComboBox = OTMalloc<CComboBox>(mpDialog->GetWindow(), msDialogLook.pcTheme);
 		for (j = 0; j < psProperty->aszChoices.NumElements(); j++)
 		{
 			pComboBox->AddItem(psProperty->aszChoices.GetText(j));
@@ -335,7 +335,7 @@ void CLogicimWindowContent::ShowNewSubcircuitDialog(void)
 	const char*			szName;
 	CChars				szMessage;
 
-	OMallocHeld<CDialog>(mpDialog, mpWindow, &msDialogLook, "New Subcircuit");
+	OTMallocHeld<CDialog>(mpDialog, mpWindow, &msDialogLook, "New Subcircuit");
 	pName = mpDialog->AddTextField("Name", "");
 
 	if (mpDialog->Show(LOGICIM_DIALOG_WIDTH))
@@ -372,7 +372,7 @@ void CLogicimWindowContent::ShowNewSubcircuitDialog(void)
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::ShowMessage(const char* szTitle, const char* szMessage)
 {
-	OMallocHeld<CMessageDialog>(mpMessageDialog, mpWindow, &msDialogLook, szTitle, szMessage);
+	OTMallocHeld<CMessageDialog>(mpMessageDialog, mpWindow, &msDialogLook, szTitle, szMessage);
 	mpMessageDialog->GetDialog()->SetCancelCaption(NULL);
 	mpMessageDialog->Show();
 	mpMessageDialog = NULL;
@@ -395,7 +395,7 @@ void CLogicimWindowContent::ShowNewSimulationDialog(void)
 	szDefault.Append(" ");
 	szDefault.Append(miSimulationCount + 1);
 
-	OMallocHeld<CDialog>(mpDialog, mpWindow, &msDialogLook, "New Simulation");
+	OTMallocHeld<CDialog>(mpDialog, mpWindow, &msDialogLook, "New Simulation");
 	pName = mpDialog->AddTextField("Name", szDefault.Text());
 	szDefault.Kill();
 
@@ -434,7 +434,7 @@ void CLogicimWindowContent::ShowSelectZoomDialog(void)
 	pDraw = mpCircuit->GetCircuitDraw();
 	szZoom.Init();
 	AppendTenths(&szZoom, pDraw->GetZoom());
-	OMallocHeld<CDialog>(mpDialog, mpWindow, &msDialogLook, "Select Zoom");
+	OTMallocHeld<CDialog>(mpDialog, mpWindow, &msDialogLook, "Select Zoom");
 	pZoom = mpDialog->AddTextField("Zoom (1 is 100%)", szZoom.Text());
 	szZoom.Kill();
 
@@ -470,7 +470,7 @@ void CLogicimWindowContent::ShowComponentChooser(void)
 	char*	szChosen;
 	bool	bSubcircuit;
 
-	OMallocHeld<CLogicimComponentChooser>(mpComponentChooser, mpWindow, &msDialogLook, &mpLogicimCircuit, mszChooserSelected.Text(), &mpCommands, mpWindow->GetComponentInput());
+	OTMallocHeld<CLogicimComponentChooser>(mpComponentChooser, mpWindow, &msDialogLook, &mpLogicimCircuit, mszChooserSelected.Text(), &mpCommands, mpWindow->GetComponentInput());
 	if (mpComponentChooser->Show())
 	{
 		szChosen = mpComponentChooser->GetChosen(&bSubcircuit);
@@ -531,7 +531,7 @@ bool CLogicimWindowContent::ShowProjectDialog(bool bSave)
 	bool	bResult;
 
 	bResult = false;
-	OMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, bSave ? "Save Project" : "Load Project", bSave, GetProjectDialogStart(bSave), gasProjectFileTypes, sizeof(gasProjectFileTypes) / sizeof(SFileChooserType), mapIcons.Get(LA_LoadProject), mpFileIcon);
+	OTMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, bSave ? "Save Project" : "Load Project", bSave, GetProjectDialogStart(bSave), gasProjectFileTypes, sizeof(gasProjectFileTypes) / sizeof(SFileChooserType), mapIcons.Get(LA_LoadProject), mpFileIcon);
 	if (mpFileChooser->Show())
 	{
 		if (bSave)
@@ -585,7 +585,7 @@ bool CLogicimWindowContent::AskToSaveProject(void)
 		szMessage.Append('?');
 		szName.Kill();
 	}
-	OMallocHeld<CMessageDialog>(mpMessageDialog, mpWindow, &msDialogLook, "Save Changes", szMessage.Text());
+	OTMallocHeld<CMessageDialog>(mpMessageDialog, mpWindow, &msDialogLook, "Save Changes", szMessage.Text());
 	szMessage.Kill();
 	mpMessageDialog->GetDialog()->SetOKCaption("Save");
 	mpMessageDialog->GetDialog()->AddExtraButton("Don't Save");
@@ -809,7 +809,7 @@ void CLogicimWindowContent::RequestSettings(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CKeymapPage> CLogicimWindowContent::CreateKeymapPage(Ptr<CSettingsDialog> pDialog)
 {
-	return OMalloc<CKeymapPage>(pDialog->GetDialog(), mpCommands, mpWindow->GetComponentInput(), gasLogicimKeymapGroups, sizeof(gasLogicimKeymapGroups) / sizeof(gasLogicimKeymapGroups[0]));
+	return OTMalloc<CKeymapPage>(pDialog->GetDialog(), mpCommands, mpWindow->GetComponentInput(), gasLogicimKeymapGroups, sizeof(gasLogicimKeymapGroups) / sizeof(gasLogicimKeymapGroups[0]));
 }
 
 
@@ -823,7 +823,7 @@ void CLogicimWindowContent::ShowSettingsDialog(void)
 {
 	bool	bOK;
 
-	OMallocHeld<CSettingsDialog>(mpSettingsDialog, mpWindow, &msDialogLook);
+	OTMallocHeld<CSettingsDialog>(mpSettingsDialog, mpWindow, &msDialogLook);
 	mpSettingsDialog->AddPage(CreateKeymapPage(mpSettingsDialog));
 	bOK = mpSettingsDialog->Show();
 	mpSettingsDialog = NULL;
@@ -876,7 +876,7 @@ bool CLogicimWindowContent::ApplyKeymapEdits(const char* szEdits)
 	{
 		return false;
 	}
-	pDialog = OMalloc<CSettingsDialog>(mpWindow, &msDialogLook);
+	pDialog = OTMalloc<CSettingsDialog>(mpWindow, &msDialogLook);
 	pPage = CreateKeymapPage(pDialog);
 	pDialog->AddPage(pPage);
 	pPage->ApplyEdits(szEdits);
@@ -901,7 +901,7 @@ bool CLogicimWindowContent::ApplyChooserEdits(const char* szEdits)
 	{
 		return false;
 	}
-	pChooser = OMalloc<CLogicimComponentChooser>(mpWindow, &msDialogLook, &mpLogicimCircuit, mszChooserSelected.Text(), &mpCommands, mpWindow->GetComponentInput());
+	pChooser = OTMalloc<CLogicimComponentChooser>(mpWindow, &msDialogLook, &mpLogicimCircuit, mszChooserSelected.Text(), &mpCommands, mpWindow->GetComponentInput());
 	pChooser->ApplyEdits(szEdits);
 	if (pChooser->KeysChanged())
 	{
@@ -1191,7 +1191,7 @@ void CLogicimWindowContent::ShowImportKicadDialog(void)
 {
 	const char*				szFilename;
 
-	OMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, "Import KiCad Schematic", false, mcSettings.GetKicadImport(), gasKicadFileTypes, sizeof(gasKicadFileTypes) / sizeof(SFileChooserType), mapIcons.Get(LA_LoadProject), mpFileIcon);
+	OTMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, "Import KiCad Schematic", false, mcSettings.GetKicadImport(), gasKicadFileTypes, sizeof(gasKicadFileTypes) / sizeof(SFileChooserType), mapIcons.Get(LA_LoadProject), mpFileIcon);
 	if (mpFileChooser->Show())
 	{
 		szFilename = mpFileChooser->GetChosen();
@@ -1285,7 +1285,7 @@ bool CLogicimWindowContent::ShowImportProgressDialog(void)
 {
 	bool	bLaidOut;
 
-	OMallocHeld<CProgressDialog>(mpImportDialog, mpWindow, &msDialogLook, "Import KiCad Schematic", "");
+	OTMallocHeld<CProgressDialog>(mpImportDialog, mpWindow, &msDialogLook, "Import KiCad Schematic", "");
 	mpImportDialog->SetTicker(this, &CLogicimWindowContent::ImportTick);
 	ShowImportProgress();
 	bLaidOut = mpImportDialog->Show();

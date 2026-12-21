@@ -118,7 +118,7 @@ CCircuitComponent* CPowerSourceView::CreateComponent(CViewPath* pcViewPath, CCir
 		return NULL;
 	}
 
-	pcPowerSource = &OMalloc<CPowerSource>(pcSimulation, mszName.Text(), mfVoltage);
+	pcPowerSource = &OPMalloc<CPowerSource>(pcSimulation, mszName.Text(), mfVoltage);
 	pcPowerSource->SetRiseTime(miRiseTime);
 	pcPowerSource->SetOnAtStart(mbOnAtStart);
 	InitPowerSource(pcPowerSource);
