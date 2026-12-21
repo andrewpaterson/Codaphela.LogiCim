@@ -162,6 +162,9 @@ enum EEditTransform
 //its change was made, and undoing a change goes back there (GetUndoPlace says where, for an application to show it
 //first).
 //
+//Renaming a circuit (RenameCircuit) is a change: its instances take the new name, keeping their boxes and pins, and the
+//simulation keeps running.
+//
 //What's told when the project changes: after each change saved for undo (an edit, a change of selection) and after an
 //undo or redo, so an application's views of the circuits can follow them.
 class CCircuitEditorListener
@@ -214,6 +217,7 @@ public:
 	void				Free(void) override;
 
 	CCircuitView*		AddCircuit(const char* szTypeName);
+	bool				RenameCircuit(const char* szTypeName, const char* szNewTypeName);
 	bool				Simulate(const char* szTypeName);
 	void				SetPowerUp(EPowerUpState ePowerUpState, uint32 uiSeed);
 	bool				SwitchPower(void);

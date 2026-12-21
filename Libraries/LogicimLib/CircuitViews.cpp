@@ -114,6 +114,86 @@ CCircuitView* CCircuitViews::Get(const char* szTypeName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the circuit szTypeName can be renamed szNewTypeName.  If it
+// can't, pszReason (initialised, or NULL) is given why, as a sentence.
+// Its own name again can.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitViews::CanRename(const char* szTypeName, const char* szNewTypeName, CChars* pszReason)
+{
+	CCircuitView*	pcCircuit;
+	CCircuitView*	pcOther;
+
+	pcCircuit = Get(szTypeName);
+	pcOther = StrEmpty(szNewTypeName) ? NULL : Get(szNewTypeName);
+	if (pszReason != NULL)
+	{
+		if (pcCircuit == NULL)
+		{
+			pszReason->Append("There is no subcircuit called ");
+			pszReason->Append(szTypeName);
+			pszReason->Append('.');
+		}
+		else if (StrEmpty(szNewTypeName))
+		{
+			pszReason->Append("A subcircuit needs a name.");
+		}
+		else if ((pcOther != NULL) && (pcOther != pcCircuit))
+		{
+			pszReason->Append("There is already a subcircuit called ");
+			pszReason->Append(szNewTypeName);
+			pszReason->Append('.');
+		}
+	}
+	return (pcCircuit != NULL) && !StrEmpty(szNewTypeName) && ((pcOther == NULL) || (pcOther == pcCircuit));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Renames the circuit szTypeName szNewTypeName, and every instance of it
+// in the circuits (CSubcircuitInstanceView::FollowTypeName).  NULL, with
+// the reason logged, if it can't be (see CanRename).
+//
+//////////////////////////////////////////////////////////////////////////
+CCircuitView* CCircuitViews::Rename(const char* szTypeName, const char* szNewTypeName)
+{
+	CCircuitView*			pcCircuit;
+	CChars					szReason;
+	size					i;
+	size					j;
+	CComponentView*			pcComponent;
+	CCircuitInstanceView*	pcInstanceView;
+
+	szReason.Init();
+	if (!CanRename(szTypeName, szNewTypeName, &szReason))
+	{
+		gcLogger.Error2(__METHOD__, " ", szReason.Text(), NULL);
+		szReason.Kill();
+		return NULL;
+	}
+	szReason.Kill();
+
+	pcCircuit = Get(szTypeName);
+	pcCircuit->SetTypeName(szNewTypeName);
+	for (i = 0; i < mapcCircuits.NumElements(); i++)
+	{
+		for (j = 0; j < mapcCircuits.GetPtr(i)->NumComponents(); j++)
+		{
+			pcComponent = mapcCircuits.GetPtr(i)->GetComponent(j);
+			pcInstanceView = pcComponent->GetCircuitInstanceView();
+			if ((pcInstanceView != NULL) && (pcInstanceView->GetInstanceCircuitView() == pcCircuit))
+			{
+				((CSubcircuitInstanceView*)pcComponent)->FollowTypeName();
+			}
+		}
+	}
+	return pcCircuit;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 size CCircuitViews::NumCircuits(void) const { return mapcCircuits.NumElements(); }

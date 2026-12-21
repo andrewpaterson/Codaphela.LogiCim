@@ -74,6 +74,9 @@ struct SSubcircuitInstanceLayout
 //
 //An instance loaded from a file knows only its subcircuit's type name; its subcircuit is set afterwards
 //(SetInstanceCircuitView), which lays out its pins.  It saves as <Subcircuit> with its type, comment and layout.
+//
+//A subcircuit renamed (CCircuitViews::Rename) changes only the name its instances draw (FollowTypeName): their boxes and
+//pins stay as they were laid out, so their wires stay on their ports.
 class CSubcircuitInstanceView : public CComponentView, public CCircuitInstanceView
 {
 CONSTRUCTABLE(CSubcircuitInstanceView);
@@ -84,6 +87,7 @@ protected:
 	SSubcircuitInstanceLayout	msLayout;
 	CArraySubcircuitPinView		masPins;
 	CChars						mszPinsKey;  //What the pins were laid out from (see GetPinsKey).
+	size						muiTypeText;  //The shape drawing the type name.
 
 public:
 			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szComment, CCircuitView* pcInstanceCircuitView, CCircuitFonts* pcFonts, int32 iPinSpacing = 1);
@@ -114,6 +118,7 @@ public:
 			SSubcircuitPinView*		GetPin(CPinView* pcPin);
 			bool					PinsChanged(void);
 			bool					UpdatePins(CCircuitFonts* pcFonts);
+			bool					FollowTypeName(void);
 
 	static	void					MeasureLayout(CCircuitFonts* pcFonts, CCircuitView* pcInstanceCircuitView, const char* szName, const char* szComment, int32 iPinSpacing, SSubcircuitInstanceLayout* psLayout);
 

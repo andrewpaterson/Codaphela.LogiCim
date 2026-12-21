@@ -1496,6 +1496,133 @@ void TestCircuitEditorInstancePins(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Renaming a subcircuit renames its instances, which keep their boxes,
+// port views and simulated ports, so their wires stay on them; the
+// simulation runs on.  An empty name, another circuit's and a circuit
+// that isn't there are refused, saying why; its own name changes nothing.
+// Undo and redo take it back and forward; the top circuit renamed renames
+// the simulation; a saved project keeps the new name.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircuitEditorRenameCircuit(void)
+{
+	SEditorTest					sTest;
+	CCircuitEditor*				pcEditor;
+	CCircuitViews*				pcCircuits;
+	CCircuitView*				pcInverter;
+	CSubcircuitInstanceView*	pcInstance;
+	CCircuitSimulation*			pcSimulation;
+	CSubcircuitInstance*		pcSimulated;
+	CTracePort*					pcInPort;
+	SInt32Vec2					sInPosition;
+	SInt32Bounds				sBox;
+	CChars						szReason;
+	CChars						szText;
+	size						uiSnapshots;
+	SLogConfig					sLogConfig;
+	Ptr<CCircuitEditor>			pLoaded;
+	CFileUtil					cFileUtil;
+
+	sTest.Init(true);
+	pcEditor = &sTest.pEditor;
+	AddEditorInverterSubcircuit(pcEditor, &sTest.pFonts);
+	pcEditor->AddCircuit("Main");
+	AssertTrue(pcEditor->Simulate("Main"));
+	sTest.PointAt(0, 0);
+	AssertTrue(pcEditor->StartPlaceSubcircuit("Inverter"));
+	sTest.Click(5, 5);
+	pcEditor->StopEdit();
+	pcCircuits = pcEditor->GetCircuits();
+	pcInverter = pcCircuits->Get("Inverter");
+	pcInstance = (CSubcircuitInstanceView*)pcEditor->GetCircuit()->GetComponent(0);
+	pcSimulation = pcEditor->GetSimulation();
+	pcSimulated = (CSubcircuitInstance*)pcInstance->GetComponent(pcEditor->GetViewPath(), pcSimulation);
+	pcInPort = pcSimulated->GetTracePorts("In")->GetPtr(0);
+	sInPosition = pcInstance->GetPin("In")->pcPortView->GetGridPosition();
+	sBox = pcInstance->GetLayout()->sBox;
+	uiSnapshots = pcEditor->GetUndoStack()->NumSnapshots();
+
+	//What won't do, and why.
+	szReason.Init();
+	AssertFalse(pcCircuits->CanRename("Inverter", "", &szReason));
+	AssertString("A subcircuit needs a name.", szReason.Text());
+	szReason.Clear();
+	AssertFalse(pcCircuits->CanRename("Inverter", "Main", &szReason));
+	AssertString("There is already a subcircuit called Main.", szReason.Text());
+	szReason.Clear();
+	AssertFalse(pcCircuits->CanRename("Missing", "Other", &szReason));
+	AssertString("There is no subcircuit called Missing.", szReason.Text());
+	szReason.Clear();
+	AssertTrue(pcCircuits->CanRename("Inverter", "Inverter", &szReason));
+	AssertTrue(pcCircuits->CanRename("Inverter", "Not Gate", &szReason));
+	AssertString("", szReason.Text());
+	szReason.Kill();
+	gcLogger.GetConfig(&sLogConfig);
+	gcLogger.SetSilent();
+	AssertFalse(pcEditor->RenameCircuit("Inverter", ""));
+	AssertFalse(pcEditor->RenameCircuit("Inverter", "Main"));
+	AssertFalse(pcEditor->RenameCircuit("Missing", "Other"));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(pcEditor->RenameCircuit("Inverter", "Inverter"));
+	AssertSize(uiSnapshots, pcEditor->GetUndoStack()->NumSnapshots());
+
+	//Renamed, with its instance; the instance's box, ports and simulated ports are as they were.
+	AssertTrue(pcEditor->RenameCircuit("Inverter", "A Much Longer Not Gate"));
+	AssertSize(uiSnapshots + 1, pcEditor->GetUndoStack()->NumSnapshots());
+	AssertPointer(pcInverter, pcCircuits->Get("A Much Longer Not Gate"));
+	AssertNull(pcCircuits->Get("Inverter"));
+	AssertString("A Much Longer Not Gate", pcInstance->GetTypeName());
+	AssertTrue(sInPosition == pcInstance->GetPin("In")->pcPortView->GetGridPosition());
+	AssertTrue(sBox.sMinimum == pcInstance->GetLayout()->sBox.sMinimum);
+	AssertTrue(sBox.sMaximum == pcInstance->GetLayout()->sBox.sMaximum);
+	AssertPointer(pcSimulation, pcEditor->GetSimulation());
+	AssertPointer(pcSimulated, pcInstance->GetComponent(pcEditor->GetViewPath(), pcSimulation));
+	AssertPointer(pcInPort, pcSimulated->GetTracePorts("In")->GetPtr(0));
+	AssertPointer(pcInPort, pcInstance->GetPin("In")->pcPortView->GetPort(pcEditor->GetViewPath(), pcSimulation, 0));
+	AssertString("Main", pcSimulation->GetName());
+	szText.Init();
+	pcInstance->AppendDescription(&szText);
+	AssertTrue(szText.Contains("A Much Longer Not Gate"));
+	szText.Kill();
+	AssertTrue(pcEditor->StartPlaceSubcircuit("A Much Longer Not Gate"));
+	pcEditor->StopEdit();
+
+	//Undo and redo; the views are made again, so they're looked up afresh.
+	AssertTrue(pcEditor->Undo());
+	pcCircuits = pcEditor->GetCircuits();
+	AssertNotNull(pcCircuits->Get("Inverter"));
+	AssertNull(pcCircuits->Get("A Much Longer Not Gate"));
+	AssertString("Inverter", ((CSubcircuitInstanceView*)pcEditor->GetCircuit()->GetComponent(0))->GetTypeName());
+	AssertTrue(pcEditor->Redo());
+	pcCircuits = pcEditor->GetCircuits();
+	AssertNotNull(pcCircuits->Get("A Much Longer Not Gate"));
+	AssertString("A Much Longer Not Gate", ((CSubcircuitInstanceView*)pcEditor->GetCircuit()->GetComponent(0))->GetTypeName());
+
+	//The top circuit renamed renames its simulation.
+	AssertTrue(pcEditor->RenameCircuit("Main", "Top"));
+	AssertString("Top", pcEditor->GetTopCircuit()->GetTypeName());
+	AssertString("Top", pcEditor->GetSimulation()->GetName());
+
+	//Saved and loaded, the names are the new ones.
+	cFileUtil.MakeDir("Output");
+	AssertTrue(pcEditor->Save("Output" _FS_ "Renamed.xml"));
+	pLoaded = OTMallocHeldByRoot<CCircuitEditor>(&sTest.cFamilies, Ptr<CCircuitFonts>());
+	AssertTrue(pLoaded->Load("Output" _FS_ "Renamed.xml"));
+	AssertString("Top", pLoaded->GetCircuit()->GetTypeName());
+	AssertNotNull(pLoaded->GetCircuits()->Get("A Much Longer Not Gate"));
+	AssertNull(pLoaded->GetCircuits()->Get("Inverter"));
+	AssertString("A Much Longer Not Gate", ((CSubcircuitInstanceView*)pLoaded->GetCircuit()->GetComponent(0))->GetTypeName());
+	ORoot()->Remove(pLoaded);
+	pLoaded = NULL;
+	cFileUtil.Delete("Output" _FS_ "Renamed.xml");
+	cFileUtil.RemoveDir("Output");
+
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Entering an instance edits its subcircuit as it's simulated inside the
 // instance, its path saved with the editor so undo comes back to it;
 // leaving it goes back with the instance selected.
@@ -3825,6 +3952,7 @@ void TestCircuitEditor(void)
 	TestCircuitEditorSubcircuit();
 	TestCircuitEditorEnterInstance();
 	TestCircuitEditorInstancePins();
+	TestCircuitEditorRenameCircuit();
 	TestCircuitEditorTabs();
 	TestCircuitEditorComponentLibraries();
 	TestCircuitEditorPlaceEveryComponent();

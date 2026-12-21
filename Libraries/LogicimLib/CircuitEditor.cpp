@@ -210,6 +210,46 @@ CCircuitView* CCircuitEditor::AddCircuit(const char* szTypeName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Renames the circuit szTypeName, and its instances, szNewTypeName (see
+// CCircuitViews::Rename), a change undo takes back.  An edit in progress
+// is dropped first.  The simulation keeps running; it's named after its
+// top circuit, so it follows that one's rename.  Fails if it can't be
+// renamed (CCircuitViews::CanRename); its own name again changes nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitEditor::RenameCircuit(const char* szTypeName, const char* szNewTypeName)
+{
+	CCircuitView*	pcCircuit;
+	bool			bTop;
+
+	if (!mpcCircuits->CanRename(szTypeName, szNewTypeName, NULL))
+	{
+		return gcLogger.Error2(__METHOD__, " Circuit [", szTypeName, "] can't be renamed [", szNewTypeName, "].", NULL);
+	}
+	if (StringCompare(szTypeName, szNewTypeName) == 0)
+	{
+		return true;
+	}
+
+	DiscardEdit();
+	bTop = (mpcCircuit != NULL) && (GetTopCircuit() == mpcCircuits->Get(szTypeName));
+	pcCircuit = mpcCircuits->Rename(szTypeName, szNewTypeName);
+	if (pcCircuit == NULL)
+	{
+		return false;
+	}
+	if (bTop && mpSimulation.IsNotNull())
+	{
+		mpSimulation->SetName(szNewTypeName);
+	}
+	UpdateHover();
+	PushUndo(false);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Edits the circuit of the type and simulates it, in a new simulation
 // started afresh; the last one is killed.  Going to another circuit isn't
 // a change to undo, only the project's first snapshot is saved here.

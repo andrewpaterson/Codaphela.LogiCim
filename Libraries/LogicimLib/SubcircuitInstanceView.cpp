@@ -464,6 +464,7 @@ void CSubcircuitInstanceView::Init(int32 x, int32 y, ERotation eRotation, const 
 	msLayout = *psLayout;
 	masPins.Init();
 	mszPinsKey.Init();
+	muiTypeText = 0;
 }
 
 
@@ -730,6 +731,7 @@ void CSubcircuitInstanceView::LayOut(void)
 	sBottom.Kill();
 	sTop.Kill();
 
+	muiTypeText = mcShapes.NumShapes();
 	mcShapes.AddText(0, msLayout.fTypeY, mszTypeName.Text(), CF_SansSerifBold, SUBCIRCUIT_TYPE_FONT_SIZE, TA_Centre);
 	if (!mszComment.Empty())
 	{
@@ -924,6 +926,26 @@ bool CSubcircuitInstanceView::UpdatePins(CCircuitFonts* pcFonts)
 		}
 	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Takes the subcircuit's type name after it's renamed, and draws it.  The
+// box and pins aren't measured again (a longer name may reach past the
+// box), so the wires on its ports stay joined.  True if the name changed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSubcircuitInstanceView::FollowTypeName(void)
+{
+	if ((mpcInstanceCircuitView == NULL) || mszTypeName.Equals(mpcInstanceCircuitView->GetTypeName()))
+	{
+		return false;
+	}
+	mszTypeName.Set(mpcInstanceCircuitView->GetTypeName());
+	mcShapes.SetText(muiTypeText, mszTypeName.Text());
+	CalculateBounds();
+	return true;
 }
 
 

@@ -36,7 +36,10 @@ typedef CArrayTemplatePtr<CCircuitView>	CArrayCircuitViewPtr;
 //of its type (SetInstanceCircuitViews).
 //
 //The project's power-up state (what chips remember as their power comes, EPowerUpState) and its seed are kept here and
-//given to each simulation made of its circuits (ApplyPowerUp).  It is Zero unless set, as every project saved before
+//given to each simulation made of its circuits (ApplyPowerUp).
+//
+//A circuit is renamed with Rename, which gives every instance of it the new name too; CanRename says why a name won't
+//do (empty, or another circuit's).  It is Zero unless set, as every project saved before
 //it was; <Circuits> has powerUp and powerUpSeed attributes when it isn't.
 class CCircuitViews
 {
@@ -52,6 +55,8 @@ public:
 
 	CCircuitView*	Add(const char* szTypeName);
 	CCircuitView*	Get(const char* szTypeName);
+	bool			CanRename(const char* szTypeName, const char* szNewTypeName, CChars* pszReason);
+	CCircuitView*	Rename(const char* szTypeName, const char* szNewTypeName);
 	size			NumCircuits(void) const;
 	CCircuitView*	Get(size uiIndex);
 
