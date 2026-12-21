@@ -1,4 +1,4 @@
-Status: not started 2026-12-21 — the app's outstanding work, moved here from app.md's Not done list; nothing built
+Status: not started 2026-12-21 — the app's outstanding work, moved here from app.md's Not done list, and item 8 added; nothing built
 Waiting on the user: which item to build first
 
 LogiCim: what isn't done in the app
@@ -50,3 +50,20 @@ Its checks never show the window (WindowLib's Drawing and Speed page, Not done).
 ------------------------------------------------------
 
 The checks rename through what its OK calls, and say what each place would rename.
+
+
+8. Each circuit keeps its scroll position and zoom
+--------------------------------------------------
+
+Added 2026-12-21: "Each circuit / sub circuit keeps it's scrolled position and zoom.  (The constant centering and
+zooming is annoying.)"
+
+Now moving to a circuit zooms it to fit whenever the place gone to has no zoom of its own (ShowPlace): choosing one in
+the Subcircuits or Simulation tree, Go To's circuits, and entering or leaving an instance (EnterSubcircuit,
+LeaveSubcircuit).  Back and Forward and the tabs keep the zoom and centre their places had.  Each circuit should
+instead come back where it was last scrolled and zoomed, fitted only the first time it's shown.
+
+To settle before building:
+- Kept per circuit, or per path (two instances of one subcircuit each with its own view)?
+- Kept with the project when it's saved, or only while LogiCim runs?
+- Does Go To still centre on the component it finds, keeping the circuit's zoom?
