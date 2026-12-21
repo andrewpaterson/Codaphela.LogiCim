@@ -63,7 +63,7 @@ the Subcircuits or Simulation tree, Go To's circuits, and entering or leaving an
 LeaveSubcircuit).  Back and Forward and the tabs keep the zoom and centre their places had.  Each circuit should
 instead come back where it was last scrolled and zoomed, fitted only the first time it's shown.
 
-To settle before building:
-- Kept per circuit, or per path (two instances of one subcircuit each with its own view)?
-- Kept with the project when it's saved, or only while LogiCim runs?
-- Does Go To still centre on the component it finds, keeping the circuit's zoom?
+Settled 2026-12-21:
+- Kept per path: each instance of a subcircuit has its own view, as does each circuit at the top of a path.
+- Saved with the project.
+- Go To still centres on the component it finds, keeping the zoom of the path it's in.
