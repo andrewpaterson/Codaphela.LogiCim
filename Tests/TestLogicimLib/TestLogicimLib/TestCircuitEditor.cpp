@@ -1675,6 +1675,53 @@ void TestCircuitEditorRenameCircuit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A new circuit is a change made in it, edited: the project is changed,
+// undo takes it away, the editor back where it was before, and redo
+// brings it back.  An empty name and another circuit's are refused,
+// changing nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircuitEditorNewCircuit(void)
+{
+	SEditorTest		sTest;
+	CCircuitEditor*	pcEditor;
+	size			uiSnapshots;
+	size			uiCircuits;
+	SLogConfig		sLogConfig;
+
+	sTest.Init(true);
+	pcEditor = &sTest.pEditor;
+	pcEditor->AddCircuit("Main");
+	AssertTrue(pcEditor->Simulate("Main"));
+	uiSnapshots = pcEditor->GetUndoStack()->NumSnapshots();
+	uiCircuits = pcEditor->GetCircuits()->NumCircuits();
+
+	AssertNotNull(pcEditor->NewCircuit("Spare"));
+	AssertSize(uiCircuits + 1, pcEditor->GetCircuits()->NumCircuits());
+	AssertSize(uiSnapshots + 1, pcEditor->GetUndoStack()->NumSnapshots());
+	AssertString("Spare", pcEditor->GetCircuit()->GetTypeName());
+
+	gcLogger.GetConfig(&sLogConfig);
+	gcLogger.SetSilent();
+	AssertNull(pcEditor->NewCircuit("Spare"));
+	AssertNull(pcEditor->NewCircuit(""));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertSize(uiCircuits + 1, pcEditor->GetCircuits()->NumCircuits());
+	AssertSize(uiSnapshots + 1, pcEditor->GetUndoStack()->NumSnapshots());
+
+	AssertTrue(pcEditor->Undo());
+	AssertNull(pcEditor->GetCircuits()->Get("Spare"));
+	AssertString("Main", pcEditor->GetCircuit()->GetTypeName());
+	AssertTrue(pcEditor->Redo());
+	AssertNotNull(pcEditor->GetCircuits()->Get("Spare"));
+	AssertString("Spare", pcEditor->GetCircuit()->GetTypeName());
+
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Entering an instance edits its subcircuit as it's simulated inside the
 // instance, its path saved with the editor so undo comes back to it;
 // leaving it goes back with the instance selected.
@@ -4005,6 +4052,7 @@ void TestCircuitEditor(void)
 	TestCircuitEditorEnterInstance();
 	TestCircuitEditorInstancePins();
 	TestCircuitEditorRenameCircuit();
+	TestCircuitEditorNewCircuit();
 	TestCircuitEditorTabs();
 	TestCircuitEditorComponentLibraries();
 	TestCircuitEditorPlaceEveryComponent();

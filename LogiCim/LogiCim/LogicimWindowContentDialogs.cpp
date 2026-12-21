@@ -331,40 +331,68 @@ int CLogicimWindowContent::AddPropertyEditor(CComponentProperties* pcProperties,
 
 //////////////////////////////////////////////////////////////////////////
 //
+// New Subcircuit's dialog: OK with a name makes the subcircuit
+// (NewSubcircuit), or says why it can't.  OK with none does nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::ShowNewSubcircuitDialog(void)
 {
 	Ptr<CTextField>		pName;
-	const char*			szName;
-	CChars				szMessage;
+	CChars				szName;
+	CChars				szReason;
 
 	OTMallocHeld<CDialog>(mpDialog, mpWindow, &msDialogLook, "New Subcircuit");
 	pName = mpDialog->AddTextField("Name", "");
 
 	if (mpDialog->Show(LOGICIM_DIALOG_WIDTH))
 	{
-		szName = pName->GetText();
-		if (szName[0] != '\0')
+		szName.Init(pName->GetText());
+		szReason.Init();
+		if (!szName.Empty() && !NewSubcircuit(szName.Text(), &szReason))
 		{
-			if (mpLogicimCircuit->GetEditor()->GetCircuits()->Get(szName) != NULL)
-			{
-				szMessage.Init("There is already a subcircuit called ");
-				szMessage.Append(szName);
-				szMessage.Append('.');
-				ShowMessage("New Subcircuit", szMessage.Text());
-				szMessage.Kill();
-			}
-			else if (mpLogicimCircuit->GetEditor()->AddCircuit(szName) != NULL)
-			{
-				mpLogicimCircuit->GetEditor()->Simulate(szName);
-			}
-			UpdateInfo();
+			ShowMessage("New Subcircuit", szReason.Text());
 		}
+		szReason.Kill();
+		szName.Kill();
 	}
 
 	pName = NULL;
 	mpDialog = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Makes the subcircuit szName, as New Subcircuit's OK does, edited and
+// simulated on its own: a change undo takes back
+// (CCircuitEditor::NewCircuit).  False, with why in pszReason (initialised), if there's already one
+// of that name or it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::NewSubcircuit(const char* szName, CChars* pszReason)
+{
+	CCircuitEditor*	pcEditor;
+
+	pcEditor = mpLogicimCircuit->GetEditor();
+	if (StrEmpty(szName))
+	{
+		pszReason->Append("A subcircuit needs a name.");
+		return false;
+	}
+	if (pcEditor->GetCircuits()->Get(szName) != NULL)
+	{
+		pszReason->Append("There is already a subcircuit called ");
+		pszReason->Append(szName);
+		pszReason->Append('.');
+		return false;
+	}
+	if (pcEditor->NewCircuit(szName) == NULL)
+	{
+		pszReason->Append("The subcircuit couldn't be made.");
+		return false;
+	}
+	UpdateInfo();
+	return true;
 }
 
 

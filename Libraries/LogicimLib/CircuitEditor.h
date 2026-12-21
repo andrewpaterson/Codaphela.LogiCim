@@ -219,6 +219,7 @@ public:
 
 	CCircuitView*		AddCircuit(const char* szTypeName);
 	bool				RenameCircuit(const char* szTypeName, const char* szNewTypeName);
+	CCircuitView*		NewCircuit(const char* szTypeName);
 	bool				Simulate(const char* szTypeName);
 	void				SetPowerUp(EPowerUpState ePowerUpState, uint32 uiSeed);
 	bool				SwitchPower(void);

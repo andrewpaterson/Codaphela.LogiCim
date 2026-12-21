@@ -106,6 +106,14 @@ CHECKS = [
 								   'command:Edit.Undo', 'command:Edit.Undo', 'command:Edit.Undo', 'place', 'tabs']),
 		[r'^Tabs: 3$', r'^Tab 1: Spare \[Spare\]$', r'^Place: Main \(Main\)$', r'^Tabs: 2$', r'^Tab 0: Main \[Main\] \*$', r'^Tab 1: Main \[Main\]$'],
 		[r'Unknown check step', r'ERROR']),
+	#New Subcircuit is a change: the project is changed, undo takes the subcircuit away and redo brings it back.  A name
+	#that's taken, or none, is refused.
+	('new-subcircuit', ','.join(['new', 'newsubcircuit:Spare', 'modified', 'subcircuits', 'place', 'command:Edit.Undo', 'subcircuits', 'place',
+								 'command:Edit.Redo', 'subcircuits', 'newsubcircuit:Spare', 'newsubcircuit:']),
+		[r'^New subcircuit Spare: made$', r'^Modified: yes$', r'^Subcircuits tree: 2$', r'^Place: Spare \(Spare\)$', r'^Command Edit\.Undo: run$',
+		 r'^Subcircuits tree: 1$', r'^Place: Main \(Main\)$', r'^Command Edit\.Redo: run$', r'^Subcircuits tree: 2$',
+		 r'^New subcircuit Spare: There is already a subcircuit called Spare\.$', r'^New subcircuit : A subcircuit needs a name\.$'],
+		[r'Unknown check step', r'ERROR']),
 	#Undo never undoes what can't be seen: a change made where the editor isn't is shown by the first press, which says
 	#so, and undone by the second; one made where it is is undone at once.  Redo too.
 	('undo-out-of-view', ','.join(['load:../Checks/Nested.xml', 'gotopick:0:u12 and:0', 'command:Edit.Delete', 'showplace:Main:', 'command:Edit.Undo',

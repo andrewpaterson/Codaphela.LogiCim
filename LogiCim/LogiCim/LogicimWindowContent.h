@@ -334,6 +334,7 @@ public:
 	bool				GetRenameTarget(ELogicimRenameFrom eFrom, CChars* pszDest);
 	void				SetSubcircuitMenuNode(int32 iNode);
 	bool				FocusPart(const char* szPart);
+	bool				NewSubcircuit(const char* szName, CChars* pszReason);
 	void				DocumentMenuCreated(Ptr<CMenuContainer> pMenu) override;
 
 protected:

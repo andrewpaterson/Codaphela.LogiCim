@@ -104,7 +104,10 @@ Moving isn't a change to undo.  Undo and redo go through WindowLib's [`CRevealin
 editor is is undone at once; one made elsewhere is shown by the first press, the status bar saying "Ctrl+Z again to
 undo the change in Gate in U3", and undone by the second.
 
-## Renaming a subcircuit
+## Making and renaming subcircuits
+
+Place, New Subcircuit makes an empty subcircuit with the name given and edits it, simulated on its own.  Making it
+is a change in the project, made in the new subcircuit, so undo takes it away at once ([`CCircuitEditor::NewCircuit`]).
 
 Edit, Rename Subcircuit (Shift+F6, as IntelliJ's Rename) asks for a subcircuit's new name in a dialog, its name
 filled in and selected.  What it renames follows the keys, as IntelliJ's does in its Project view: the Subcircuits
@@ -142,7 +145,8 @@ website's build checks the HCP65's memory map pages against the HCP65 MPU Addres
 
 [`LogiCim/Checks/LogicimChecks.py`] runs LogiCim with steps in `#!text LOGICIM_CHECK` ([`CLogicimApp::Check`]),
 which it runs once the window is set up, without showing it, and checks what they print: the panes, the trees,
-places, tabs, Back and Forward, Go To, the keymap, renaming a subcircuit, closing with changes, the dock layout.  A scripted run uses none
+places, tabs, Back and Forward, Go To, the keymap, making and renaming a subcircuit, closing with changes, the dock
+layout.  A scripted run uses none
 of the user's files unless their variables name them: the user's own aren't what's checked.
 
 | Variable | Does |

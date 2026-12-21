@@ -70,6 +70,7 @@ protected:
 	void	ReadPlaceStep(const char* szStep, SCircuitPlace* psDest);
 	bool	SelectTreeNode(Ptr<CTreeContainer> pTree, const char* szNode);
 	void	RenameStep(const char* szStep);
+	void	NewSubcircuitStep(const char* szStep);
 	void	PrintRenameTarget(const char* szStep);
 	void	PrintTree(const char* szName, Ptr<CTreeContainer> pTree);
 	void	ShowPlace(const char* szStep);

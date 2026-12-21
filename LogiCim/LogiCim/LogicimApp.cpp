@@ -259,7 +259,8 @@ bool CLogicimApp::Check(const char* szSteps)
 // run there, a Global one if the context has none.
 //
 // rename:<subcircuit>:<name> renames a subcircuit as Rename Subcircuit's
-// OK does, or says why it can't.  renametarget:focus says which
+// OK does, or says why it can't.  newsubcircuit:<name> makes one as New
+// Subcircuit's OK does.  renametarget:focus says which
 // subcircuit Rename Subcircuit (Shift+F6) renames now,
 // renametarget:subcircuits:<n> which the Subcircuits tree's menu opened
 // on its nth node renames, and renametarget:tab:<n> which tab n's menu's
@@ -377,6 +378,10 @@ bool CLogicimApp::CheckStep(const char* szStep)
 	else if (strncmp(szStep, "rename:", 7) == 0)
 	{
 		RenameStep(&szStep[7]);
+	}
+	else if (strncmp(szStep, "newsubcircuit:", 14) == 0)
+	{
+		NewSubcircuitStep(&szStep[14]);
 	}
 	else if (strncmp(szStep, "renametarget:", 13) == 0)
 	{
@@ -572,6 +577,28 @@ void CLogicimApp::RenameStep(const char* szStep)
 	}
 	szReason.Kill();
 	szTypeName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szStep is the new subcircuit's name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::NewSubcircuitStep(const char* szStep)
+{
+	CChars	szReason;
+
+	szReason.Init();
+	if (mpContent->NewSubcircuit(szStep, &szReason))
+	{
+		printf("New subcircuit %s: made\n", szStep);
+	}
+	else
+	{
+		printf("New subcircuit %s: %s\n", szStep, szReason.Text());
+	}
+	szReason.Kill();
 }
 
 

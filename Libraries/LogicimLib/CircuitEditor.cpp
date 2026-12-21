@@ -210,6 +210,36 @@ CCircuitView* CCircuitEditor::AddCircuit(const char* szTypeName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A new, empty circuit szTypeName added to the project and edited,
+// simulated on its own (see Simulate), as New Subcircuit makes it: a
+// change undo takes back, made in the new circuit, so undo takes it away
+// at once (AddCircuit is the project being built, which isn't a change).
+// An edit in progress is dropped first.  NULL, logged, if the name is
+// empty or another circuit's.
+//
+//////////////////////////////////////////////////////////////////////////
+CCircuitView* CCircuitEditor::NewCircuit(const char* szTypeName)
+{
+	CCircuitView*	pcCircuit;
+
+	if (StrEmpty(szTypeName) || (mpcCircuits->Get(szTypeName) != NULL))
+	{
+		gcLogger.Error2(__METHOD__, " Circuit [", szTypeName, "] can't be added: it has no name or there's one of that name.", NULL);
+		return NULL;
+	}
+	DiscardEdit();
+	pcCircuit = mpcCircuits->Add(szTypeName);
+	if ((pcCircuit == NULL) || !Simulate(szTypeName))
+	{
+		return NULL;
+	}
+	PushUndo(false);
+	return pcCircuit;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Renames the circuit szTypeName, and its instances, szNewTypeName (see
 // CCircuitViews::Rename), a change undo takes back.  Each instance whose
 // box the new name changes is laid out again, its wires routed to where
