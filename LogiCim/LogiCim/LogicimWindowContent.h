@@ -424,7 +424,7 @@ protected:
 	void					FollowRenamedCircuit(void);
 	void					RenamePlaces(const char* szTypeName, const char* szNewTypeName);
 	void					SubcircuitMenuItemClicked(CMenuItem* pcItem);
-	void					ShowMessage(const char* szTitle, const char* szMessage);
+	void					ShowMessage(const char* szTitle, const char* szMessage, const char* szItems = NULL);
 	void					ShowNewSimulationDialog(void);
 	void					ShowSelectZoomDialog(void);
 	void					ShowZoom(void);

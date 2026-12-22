@@ -59,6 +59,11 @@ struct SLogicimKicadImport;
 //IsImportKicadSchematicDone.  The project is only replaced by End.  Meanwhile the import can be cancelled
 //(CancelImportKicadSchematic): the circuits stop being laid out, and End, which there must still be, leaves the project
 //as it was.
+//The most boards of each kind of fault that an import names; the rest are counted (see
+//CLogicimCircuit::GetImportFaults).
+#define LOGICIM_IMPORT_FAULTS_SHOWN	3
+
+
 class CLogicimCircuit : public CObject
 {
 CONSTRUCTABLE(CLogicimCircuit);
@@ -70,6 +75,7 @@ protected:
 	CArrayLogicimProjectStart			masProjects;  //The projects in the undo stack, the oldest first.
 	CJobs*								mpcJobs;  //What lays an import's circuits out, NULL for the importing thread.
 	SLogicimKicadImport*				mpsImport;  //While a KiCad schematic is being imported.
+	CChars								mszImportFaults;  //What the last import couldn't make whole, see GetImportFaults.
 
 public:
 	void				Init(void);
@@ -89,6 +95,7 @@ public:
 	bool				IsImportKicadSchematicDone(void);
 	void				CancelImportKicadSchematic(void);
 	bool				EndImportKicadSchematic(void);
+	const char*			GetImportFaults(void);
 	bool				NewProject(void);
 
 	CCircuitEditor*		GetEditor(void);

@@ -137,6 +137,13 @@ them out on a pool of threads (see [KiCad import](design.md#kicad-import)).  Mea
 and step it is on; its Cancel gives the import up, each circuit stopping at its next step, and leaves the project as
 it was.
 
+An import that loads tells which boards drawn on the schematic aren't whole in the project, and why
+([`CLogicimCircuit::GetImportFaults`], see [KiCad import](design.md#kicad-import)): a message dialog lists each kind
+of fault with how many boards have it, the first three of them and a count of the rest
+([`CLogicimWindowContent::ImportKicadSchematic`]).  With no window shown, as in a scripted check, the same lines are
+printed after `Import faults:`, for an import cancelled too, as the faults are known once its circuits are built.
+An import with every board whole says nothing.
+
 `#!text LogiCim --decode <board.kicad_sch>` (on Linux, run from `LogiCim/LogiCim` for its resources) opens no
 window: it simulates the board's address decode ([`CKicadSchemLogicimDecode`], see
 [KiCad import](design.md#kicad-import)) and prints each chip select's address ranges in each mode, a line each.  The

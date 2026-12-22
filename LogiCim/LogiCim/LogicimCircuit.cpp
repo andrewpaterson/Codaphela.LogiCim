@@ -61,6 +61,7 @@ void CLogicimCircuit::Init(void)
 	masProjects.Init();
 	mpcJobs = NULL;
 	mpsImport = NULL;
+	mszImportFaults.Init();
 
 	PostInit();
 }
@@ -78,6 +79,7 @@ void CLogicimCircuit::Class(void)
 	U_Unknown(CCircuitColours, mcColours);
 	U_Unknown(CArrayLogicimProjectStart, masProjects);
 	U_Pointer(mpcJobs);
+	U_String(mszImportFaults);
 	U_Pointer(mpsImport);
 }
 
@@ -98,6 +100,7 @@ void CLogicimCircuit::Free(void)
 		KillImport();
 	}
 	KillProjects();
+	mszImportFaults.Kill();
 	mcFamilies.Kill();
 	mcColours.Kill();
 }
@@ -365,7 +368,9 @@ void CLogicimCircuit::CancelImportKicadSchematic(void)
 //
 // Waits for the import's circuits to be laid out and loads them in place
 // of the project's.  False, with the project as it was, if they couldn't
-// be made or loaded, the import was cancelled, or none was begun.
+// be made or loaded, the import was cancelled, or none was begun.  What
+// it couldn't make whole of the boards it built is kept, loaded or not
+// (GetImportFaults).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLogicimCircuit::EndImportKicadSchematic(void)
@@ -374,6 +379,7 @@ bool CLogicimCircuit::EndImportKicadSchematic(void)
 	bool			bResult;
 	CChars			szProject;
 
+	mszImportFaults.Clear();
 	if (mpsImport == NULL)
 	{
 		return false;
@@ -394,8 +400,25 @@ bool CLogicimCircuit::EndImportKicadSchematic(void)
 		StartProject(szProject.Text());
 		szProject.Kill();
 	}
+	mpsImport->cImporter.GetFaultsText(&mszImportFaults, LOGICIM_IMPORT_FAULTS_SHOWN);
 	KillImport();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The boards drawn on the schematic of the last import ended that it
+// couldn't make whole: for each kind of fault a line saying what and how
+// many, then the first few a line each and a line counting the rest (see
+// CKicadSchemBoardImporter::GetFaultsText).  Empty if every board is
+// whole.  An import cancelled has them too, as they come of building its
+// circuits, which is done before it can be cancelled.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CLogicimCircuit::GetImportFaults(void)
+{
+	return mszImportFaults.Text();
 }
 
 

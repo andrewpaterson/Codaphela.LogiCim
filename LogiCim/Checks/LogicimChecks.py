@@ -581,6 +581,64 @@ def CheckTabs(szExecutable):
 		shutil.rmtree(szDirectory, ignore_errors=True)
 
 
+#A schematic that draws a board twice (the reference B and a number makes a symbol a board's): B1 names a schematic
+#that isn't there and B2 names none.
+FAULTY_SCHEMATIC = """(kicad_sch (version 20250114) (generator "eeschema") (uuid "root") (paper "A4")
+	(lib_symbols
+		(symbol "Test:Board" (exclude_from_sim no) (in_bom yes) (on_board yes)
+			(property "Reference" "B" (at 0 7.62 0) (effects (font (size 1.27 1.27))))
+			(property "Value" "Board" (at 0 -7.62 0) (effects (font (size 1.27 1.27))))
+			(symbol "Board_0_1"
+				(rectangle (start -5.08 5.08) (end 5.08 -5.08) (stroke (width 0) (type default)) (fill (type none))))
+			(symbol "Board_1_1"
+				(pin input line (at -7.62 0 0) (length 2.54) (name "A" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+				(pin output line (at 7.62 0 180) (length 2.54) (name "Y" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27))))))))
+	(symbol (lib_id "Test:Board") (at 50.8 50.8 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b1")
+		(property "Reference" "B1" (at 50.8 43.18 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "Board" (at 50.8 58.42 0) (effects (font (size 1.27 1.27))))
+		(property "Schematic" "Missing.kicad_sch" (at 50.8 50.8 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "b1p1")) (pin "2" (uuid "b1p2"))
+		(instances (project "Faulty" (path "/root" (reference "B1") (unit 1)))))
+	(symbol (lib_id "Test:Board") (at 101.6 50.8 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b2")
+		(property "Reference" "B2" (at 101.6 43.18 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "Board" (at 101.6 58.42 0) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "b2p1")) (pin "2" (uuid "b2p2"))
+		(instances (project "Faulty" (path "/root" (reference "B2") (unit 1)))))
+	(sheet_instances (path "/" (page "1"))))
+"""
+
+
+#An import says which boards drawn on the schematic it couldn't make whole, and why: printed here, as a scripted run
+#shows no window; with one it is a message dialog.  KiCad's settings aren't this machine's (HOME, APPDATA,
+#XDG_CONFIG_HOME), so there is no symbol library table to find B2's library in.  A schematic with nothing wrong says
+#nothing.  An import cancelled says them too: they're known once its circuits are built.
+def CheckImportFaults(szExecutable):
+	szDirectory = tempfile.mkdtemp(prefix='LogicimChecks')
+	try:
+		szSchematic = os.path.join(szDirectory, 'Faulty.kicad_sch')
+		with open(szSchematic, 'w') as cFile:
+			cFile.write(FAULTY_SCHEMATIC)
+		szEmpty = os.path.join(szDirectory, 'Empty.kicad_sch')
+		with open(szEmpty, 'w') as cFile:
+			cFile.write('(kicad_sch (version 20250114) (generator "eeschema") (uuid "root") (paper "A4"))\n')
+		E = re.escape
+		asEnv = {'HOME': szDirectory, 'APPDATA': szDirectory, 'XDG_CONFIG_HOME': szDirectory, 'LOGICIM_SETTINGS': os.path.join(szDirectory, 'Settings.xml')}
+
+		aszFaults = [r'^Import faults:$',
+			 r"^Board symbols whose library wasn't found, left as placeholders: 1$",
+			 r"^    B2 \(Test:Board\) on Faulty: its library isn't in a symbol library table$",
+			 r"^Boards whose schematic isn't there or couldn't be read, left as placeholders: 1$",
+			 r'^    B1 \(Test:Board\) on Faulty: Missing\.kicad_sch$']
+		bPassed = Check(szExecutable, 'import-faults', 'import:' + szSchematic + ',cancelimport:' + szSchematic,
+			aszFaults + [r'^Import %s: imported$' % E(szSchematic)] + aszFaults + [r'^Cancelled import %s: not imported$' % E(szSchematic)],
+			[r'Unknown check step'], asEnv)
+		return Check(szExecutable, 'import-no-faults', 'import:' + szEmpty,
+			[r'^Import %s: imported$' % E(szEmpty)],
+			[r'Unknown check step', r'^Import faults:'], asEnv) and bPassed
+	finally:
+		shutil.rmtree(szDirectory, ignore_errors=True)
+
+
 def main():
 	szExecutable = os.path.join(ROOT, 'build', 'LogiCimRelease', 'LogiCim')
 	aszNames = []
@@ -600,6 +658,9 @@ def main():
 			iFailed += 1
 	if (not aszNames) or ('cancelled-import' in aszNames):
 		if not CheckCancelledImport(szExecutable):
+			iFailed += 1
+	if (not aszNames) or ('import-faults' in aszNames):
+		if not CheckImportFaults(szExecutable):
 			iFailed += 1
 	if (not aszNames) or ('keymap' in aszNames):
 		if not CheckKeymap(szExecutable):

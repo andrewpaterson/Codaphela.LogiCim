@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — steps 1 to 9 built: every board drawn on a real board is found and joined (seven by the DIP rule, three by their Pinout field), and the importer keeps what it couldn't make whole
-Next: step 10, the import says what it kept
+Status: in progress 2026-12-22 — steps 1 to 10 built: every board drawn on a real board is found and joined (seven by the DIP rule, three by their Pinout field), and an import says which boards it couldn't make whole
+Next: step 11, the survey of the 20 boards through the app
 
 Importing every HCP65 board with its sub-boards
 ===============================================
@@ -109,6 +109,9 @@ after looking for one that exists.
 10. The import says so [LogiCim, app]. A message dialog after the import (`ShowMessage`) lists what step 9 kept, the
     first few of each reason and a count of the rest. With no window shown, as in a scripted check, it is printed
     instead. A check in `LogicimChecks.py`.
+    Built 2026-12-22 (`CLogicimCircuit::GetImportFaults`, `CLogicimWindowContent::ShowMessage`'s list). The dialog
+    names the first three boards of each kind. Checks `import-faults` and `import-no-faults`; the dialog itself was
+    looked at on Xephyr (`~/tmp/hcp65-boards/import-faults-dialog.png`).
 11. Survey of the 20 boards [LogiCim]. Each of the 20 imported through the app's check steps, which already have an
     import step, on Xephyr: it fails on anything step 9 kept. No new program option. It takes as long as the slowest
     layout, about four minutes; if an import cancelled once its circuits are built still keeps step 9's record, the

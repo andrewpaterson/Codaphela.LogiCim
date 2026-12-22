@@ -398,13 +398,33 @@ bool CLogicimWindowContent::NewSubcircuit(const char* szName, CChars* pszReason)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// szMessage told in a dialog with only OK.  Show it from a tick (after
-// another dialog, say), not from input.
+// szMessage told in a dialog with only OK, with szItems' lines, if it's
+// given, as a list under it.  Show it from a tick (after another dialog,
+// say), not from input.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogicimWindowContent::ShowMessage(const char* szTitle, const char* szMessage)
+void CLogicimWindowContent::ShowMessage(const char* szTitle, const char* szMessage, const char* szItems)
 {
+	CChars		szLines;
+	CArrayChars	aszLines;
+	size		i;
+
 	OTMallocHeld<CMessageDialog>(mpMessageDialog, mpWindow, &msDialogLook, szTitle, szMessage);
+	if (!StrEmpty(szItems))
+	{
+		szLines.Init(szItems);
+		aszLines.Init();
+		szLines.SplitLines(&aszLines);
+		for (i = 0; i < aszLines.NumElements(); i++)
+		{
+			if (!StrEmpty(aszLines.GetText(i)))
+			{
+				mpMessageDialog->AddItem(aszLines.GetText(i));
+			}
+		}
+		aszLines.Kill();
+		szLines.Kill();
+	}
 	mpMessageDialog->GetDialog()->SetCancelCaption(NULL);
 	mpMessageDialog->Show();
 	mpMessageDialog = NULL;
@@ -1274,13 +1294,18 @@ void CLogicimWindowContent::SetStartupImport(const char* szFilename)
 // With no window shown, as in a scripted check, it just waits for them.
 // Call it from a tick, as it shows a dialog.
 //
+// Then the boards drawn on the schematic that the import couldn't make
+// whole are told in a dialog, with why (CLogicimCircuit::GetImportFaults);
+// with no window shown they're printed, for an import cancelled too.
+//
 // bCancel is for checking: the import is cancelled once it has begun, as
 // the dialog's Cancel clicked straight away would, with no dialog shown.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLogicimWindowContent::ImportKicadSchematic(const char* szFilename, bool bCancel)
 {
-	bool	bResult;
+	bool		bResult;
+	const char*	szFaults;
 
 	mcImportProgress.Reset();
 	if (mpLogicimCircuit->BeginImportKicadSchematic(szFilename, &mcImportProgress) && mpWindow->IsShown() && !bCancel)
@@ -1302,6 +1327,19 @@ bool CLogicimWindowContent::ImportKicadSchematic(const char* szFilename, bool bC
 		ZoomToFit(false);
 	}
 	UpdateInfo();
+
+	szFaults = mpLogicimCircuit->GetImportFaults();
+	if (!StrEmpty(szFaults))
+	{
+		if (!mpWindow->IsShown())
+		{
+			printf("Import faults:\n%s", szFaults);
+		}
+		else if (bResult)
+		{
+			ShowMessage("Import KiCad Schematic", "These boards drawn on the schematic aren't whole in what was imported:", szFaults);
+		}
+	}
 	return bResult;
 }
 
