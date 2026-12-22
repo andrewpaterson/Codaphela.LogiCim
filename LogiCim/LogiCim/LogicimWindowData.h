@@ -20,7 +20,6 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __LOGICIM_WINDOW_DATA_H__
 #define __LOGICIM_WINDOW_DATA_H__
-#include "BaseLib/PrimitiveTypes.h"
 
 
 //Dialogs are shown from the window's tick, not from the listener of the button or menu item that asked for them,

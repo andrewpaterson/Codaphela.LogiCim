@@ -36,8 +36,6 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/FillContainer.h"
 #include "WindowLib/RoundedBoxCanvasDraw.h"
 #include "WindowLib/FileChooser.h"
-#include "LogicimLib/ComponentProperties.h"
-#include "MicroprocessorLib/LongTime.h"
 #include "LogicimComponentChooser.h"
 #include "LogicimWindowContent.h"
 #include "LogicimWindowContentInternal.h"

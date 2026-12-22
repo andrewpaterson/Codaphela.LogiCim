@@ -24,23 +24,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
-#include "StandardLib/ObjectReader.h"
-#include "StandardLib/ObjectWriter.h"
-#include "SupportLib/ColourARGB32.h"
-#include "SupportLib/ImageColour.h"
-#include "SupportLib/ImageColourConverter.h"
-#include "SupportLib/ImageReader.h"
-#include "SupportLib/TrueTypeFont.h"
-#include "SupportLib/TrueTypeFontFactory.h"
-#include "WindowLib/JewelColours.h"
-#include "WindowLib/JewelTheme.h"
-#include "WindowLib/ClearCanvasDraw.h"
 #include "WindowLib/FillContainer.h"
-#include "WindowLib/RoundedBoxCanvasDraw.h"
-#include "WindowLib/FileChooser.h"
-#include "LogicimLib/ComponentProperties.h"
-#include "MicroprocessorLib/LongTime.h"
-#include "LogicimComponentChooser.h"
 #include "LogicimWindowContent.h"
 
 
