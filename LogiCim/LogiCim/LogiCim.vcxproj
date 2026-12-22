@@ -198,6 +198,7 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\Checks\BoardSurvey.py" />
     <None Include="..\Checks\LogicimChecks.py" />
     <None Include="..\Checks\Nested.xml" />
   </ItemGroup>

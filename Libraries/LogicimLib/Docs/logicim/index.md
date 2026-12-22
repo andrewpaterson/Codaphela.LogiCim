@@ -14,7 +14,7 @@ inspiration, not ported line by line: each class says in its header which Logici
 | LogicimLib | `#!text Libraries/LogicimLib` | The views of components and wires, drawing, wiring a simulation, files, and the editor ([LogiCim Design](design.md)). |
 | KicadImporterLib | `#!text Libraries/KicadImporterLib` | KiCad schematics, read with CommonLibraries' KicadLib, made into LogiCim circuits ([KiCad import](design.md#kicad-import)). |
 | TestLogicimLib, TestKicadImporterLib | `#!text Tests` | The libraries' tests. |
-| Checks | [`LogiCim/Checks/LogicimChecks.py`] | The application run with scripted steps ([Checks](app.md#checks)). |
+| Checks | [`LogiCim/Checks/LogicimChecks.py`], [`LogiCim/Checks/BoardSurvey.py`] | The application run with scripted steps, and the HCP65's boards imported ([Checks](app.md#checks)). |
 
 ## What it is built on
 

@@ -133,6 +133,9 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\Checks\BoardSurvey.py">
+      <Filter>Checks</Filter>
+    </None>
     <None Include="..\Checks\LogicimChecks.py">
       <Filter>Checks</Filter>
     </None>

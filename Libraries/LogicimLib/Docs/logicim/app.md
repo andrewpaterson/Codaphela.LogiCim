@@ -157,6 +157,13 @@ places, tabs, Back and Forward, Go To, the keymap, making and renaming a subcirc
 layout.  A scripted run uses none of the user's files unless their variables name them: the user's own aren't what's
 checked.
 
+[`LogiCim/Checks/BoardSurvey.py`] imports each of the HCP65's boards that draws boards, the schematics under
+`HCP65/Kicad/Computer` in the repository beside this one, and fails a board whose import says a board drawn on it
+isn't whole ([KiCad import](#kicad-import)).  It uses the `cancelimport:` step, which builds every board's circuit
+and lays none out, so twenty boards take about two minutes.  Unlike the checks it reads this machine's KiCad
+settings, as any import does: KiCad's `_658_COMPUTER_` path variable is to be the HCP65 repository and its global
+symbol library table is to have the libraries of `HCP65/Kicad/Symbols`.
+
 | Variable | Does |
 |---|---|
 | `#!text LOGICIM_CHECK` | The check steps, comma separated. |

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — steps 1 to 10 built: every board drawn on a real board is found and joined (seven by the DIP rule, three by their Pinout field), and an import says which boards it couldn't make whole
-Next: step 11, the survey of the 20 boards through the app
+Status: in progress 2026-12-22 — steps 1 to 12 built: every board drawn on a real board is found and joined (seven by the DIP rule, three by their Pinout field), an import says which boards it couldn't make whole, the survey of the 20 boards passes, and the Audio Board and Mainboard Full are shown imported
+Next: step 13, routing and speed
 
 Importing every HCP65 board with its sub-boards
 ===============================================
@@ -116,7 +116,13 @@ after looking for one that exists.
     import step, on Xephyr: it fails on anything step 9 kept. No new program option. It takes as long as the slowest
     layout, about four minutes; if an import cancelled once its circuits are built still keeps step 9's record, the
     survey cancels and takes seconds.
+    Built 2026-12-22: `LogiCim/Checks/BoardSurvey.py [executable]`, no new option of LogiCim's. It cancels, as a
+    cancelled import keeps the record. 20 boards, 0 failed, about two minutes (six seconds a board, nearly all of it
+    LogiCim starting on a busy machine). With no KiCad settings every board fails, each naming its boards.
 12. Show it. The Audio Board and Mainboard Full imported in LogiCim, screenshots in `~/tmp/hcp65-boards/`.
+    Done 2026-12-22: `audio-board.png` and `mainboard-full.png` there, each imported from the real files by LogiCim
+    on Xephyr with this machine's KiCad settings, every board in its Subcircuits tree, no faults told; and
+    `import-faults-dialog.png`, step 10's dialog.
 13. Routing and speed, for looking at a board, not for checking it [LogiCim, CommonLibraries]. Six boards leave 60
     connections unrouted between them and three take 43 to 229 s. Find why the router gives up, then
     `ImportSpeed.txt`'s ways in, each proved by the dry run's numbers before and after.
