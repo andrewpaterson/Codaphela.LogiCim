@@ -130,5 +130,8 @@
     <None Include="ResistorsPlan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="SubBoardsPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
   </ItemGroup>
 </Project>

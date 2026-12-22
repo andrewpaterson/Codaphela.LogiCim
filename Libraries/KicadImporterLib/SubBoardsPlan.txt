@@ -1,0 +1,202 @@
+Status: in progress 2026-12-22 — planned and every question settled; no step built yet
+Next: step 1, this machine's library table
+
+Importing every HCP65 board with its sub-boards
+===============================================
+
+Planned 2026-12-22 with the user, who said then: "Build all of the plan."  The steps are built in order, one commit
+each in each repository it touches; a step's line below says when it was built.
+
+The goal
+--------
+
+The imported schematics are to be used to check the HCP65 for faults (2026-12-22). This plan is the first stage: every
+board imported whole, each sub-board joined to its socket pin for pin. What the goal changes here:
+
+- Sockets are joined by pin number, never by net name. A symbol that disagrees with its daughter board is then wrong
+  in the simulation as it is on the bench, which is what a check has to see.
+- Drawn wires matter less. A check needs the nets, not the routing: the address decode already wires a board by net
+  name without laying it out. So routing and speed are the last step, for looking at a board, and hold up no check.
+- Chips with no model matter most. A board with an empty chip can't be checked past it. They move from "not in this
+  plan" to the next stage.
+
+Where it stands (2026-12-22)
+----------------------------
+
+- `HCP65/Kicad/Computer` has 142 schematics; 20 of them draw other boards as symbols (Mainboard Full and Small,
+  Processor, Audio, Video, Graphics, SDRAM, SD Card and so on).
+- Nearly all their sub-boards import as empty placeholders: only 20 of 285 board symbols resolve today.
+- Two causes. A board symbol names its schematic in a `Schematic` property, and the schematics' embedded symbol copies
+  don't have it. And only 16 symbols in the HCP65 library have it at all.
+- Dry run (scratch copies, nothing in HCP65 changed): with the property put in for 120 board symbols, all 20 boards
+  build with every board symbol resolved, none left a placeholder.
+- `${_658_COMPUTER_}` is set on this machine now. This machine has no KiCad symbol library table.
+
+Build order
+-----------
+
+A step is one change with its tests and its page text; it is one commit in each repository it touches, named in
+brackets. Commits only, no push. Each step's commit updates this plan's Status lines. New source
+files are added to their `.vcxproj` and `.filters`, which CMake reads; a new class that holds things is written only
+after looking for one that exists.
+
+1. This machine's library table [no repository]. A global `sym-lib-table` in KiCad's config folder: KiCad's stock one
+   plus the 41 libraries in `HCP65/Kicad/Symbols`. Done with KiCad closed.
+2. Read a symbol library [CommonLibraries for KicadLib, LogiCim for its tests, which are in TestKicadImporterLib]. A
+   `.kicad_sym` file holds the same symbol expressions as a schematic's `lib_symbols`, so the existing symbol reader
+   is reused. Test: a small library in `Input`, its symbols, pins and fields read.
+3. Find a library by its name [CommonLibraries, LogiCim]. Read `sym-lib-table`: the project's beside the schematic,
+   then the global one, paths through `CKicadPathVariables`. An entry whose path can't be resolved is passed over, not
+   an error: the stock entries use `${KICAD10_SYMBOL_DIR}`, which KiCad defines itself. The global table's place can
+   be given, so a test never reads this machine's. Test: a table in `Input`, a library found, one not in the table,
+   one whose file is gone.
+4. A board's schematic from the library [LogiCim, KicadImporterLib]. `Schematic` is looked for on the placed symbol,
+   then the embedded copy, then the library's symbol. Only fields come from the library: the pins stay the embedded
+   copy's, which is what the board was drawn with. Libraries are read once per import, on the caller's thread. Test:
+   the Audio Board with its `Schematic` properties stripped, plus a library and table in `Input`, gives the existing
+   `Audio Board.xml` byte for byte.
+5. Every board symbol names its schematic [HCP65]. A script writes the `Schematic` field into `HCP65.kicad_sym` for
+   the 102 board symbols that lack it, by the mapping settled below. Check: the library loads in KiCad 10 from a copy
+   and every field names a file that exists. No script in HCP65 reads the library.
+6. The DIP rule [LogiCim, KicadImporterLib]. Where no single connector has the symbol's pin count, take the connectors
+   whose pin counts add up to it and number their pins down the left column from the top, then up the right. A
+   connector symbol with no pins isn't one: seven of these boards also draw their pin headers as `J` symbols without
+   pins. The rule numbers a board only when exactly one set of connectors adds up and its pins are in two columns.
+   Test: a two-header board, its second header drawn each way up, and one with a pinless header beside them.
+7. The `Pinout` field [LogiCim, KicadImporterLib]. A custom field on a board's symbol, as `J2 1-9, J1 1-9, J3 1-8, J4
+   1-8`, read as `Schematic` is and used instead of the rule. Test: a board numbered by its field, and a field that
+   doesn't add up refused.
+8. `Pinout` on the three symbols [HCP65]. `W65C816_Debug_Instruction`, `W65C816_Debug_Display` and `Board_Presence`,
+   with the orders the PCBs gave, below.
+9. What an import couldn't do is kept [LogiCim, KicadImporterLib]. The importer records each board symbol left a
+   placeholder, and each board whose pins it couldn't number, with the reason: no `Schematic`, library not found,
+   schematic missing, drawn on itself, no rule or field fits. A pin on a supply or on nothing still has no circuit
+   pin, as now, and isn't a failure. Test: each reason.
+10. The import says so [LogiCim, app]. A message dialog after the import (`ShowMessage`) lists what step 9 kept, the
+    first few of each reason and a count of the rest. With no window shown, as in a scripted check, it is printed
+    instead. A check in `LogicimChecks.py`.
+11. Survey of the 20 boards [LogiCim]. Each of the 20 imported through the app's check steps, which already have an
+    import step, on Xephyr: it fails on anything step 9 kept. No new program option. It takes as long as the slowest
+    layout, about four minutes; if an import cancelled once its circuits are built still keeps step 9's record, the
+    survey cancels and takes seconds.
+12. Show it. The Audio Board and Mainboard Full imported in LogiCim, screenshots in `~/tmp/hcp65-boards/`.
+13. Routing and speed, for looking at a board, not for checking it [LogiCim, CommonLibraries]. Six boards leave 60
+    connections unrouted between them and three take 43 to 229 s. Find why the router gives up, then
+    `ImportSpeed.txt`'s ways in, each proved by the dry run's numbers before and after.
+
+Steps 1 to 4 make the Audio Board import whole from the real files. Steps 5 to 8 do the same for every board. Steps 9
+to 12 prove it. Step 13 can wait for the check stages.
+
+Settled
+-------
+
+- How a library is found: KiCad's `sym-lib-table`. KiCad 10 still reads that file, and 41 of the 47 library names the
+  boards use are files in `HCP65/Kicad/Symbols`; the other 6 are KiCad's stock libraries. A missing table or library
+  is reported by steps 9 and 10.
+- Which schematic each symbol is. 80 by file name (and the two GPIO boards left out). 17 by an obvious name
+  (`MPU_Address_Decode` is `HCP65 MPU Address Decode`, `UART RS232` is `RS232`). The five doubtful ones are settled by
+  KiCad's netlists, connector pin by pin:
+    - `Adder_8bit` is `Added 8bit`: all 32 pins the same.
+    - `Device_Memory_Select` is `Video Device RAM Select`: same pinout, and its footprint is
+      `HCP65_Video_Device_RAM_Select`.
+    - `Video_Row_Select` is `Video Row Latch`: all 24 pins the same.
+    - `W65C816_Debug_Instruction` is `W65C816 Opcode Display` (titled "W65C816 Instruction Debug"): 34 of 34 pins,
+      over four connectors.
+    - `Main_Clock_Generator` is `Triple MPU Clock Generator`: same 56 pin layout, though the clock and slot pins are
+      named differently.
+- KiCad will warn that the library and the schematics differ (2026-12-22: "it will. I'll update as it complains").
+  After steps 5 and 8, 105 library symbols have fields their embedded copies in the schematics lack. The user updates
+  each schematic's symbols from the library as KiCad complains; this plan touches no schematic, and the importer reads
+  the library's fields either way.
+- The pin numbering is checked once, then trusted (2026-12-22: "Do the check once, then trust"). Done that day, read
+  only: for the seven boards the rule numbers and the three with a `Pinout` field, each socket pin's name on the
+  symbol beside the net the daughter board has on the pin it is joined to. 203 of the 260 named pins are spelt the
+  same; I read the other 57 by eye, and 55 are the same signal spelt differently (`A23` and `Addr23`, `5Va_{EN}` and
+  `EN1_{5V}`, `CLK` and `SD CLK`). The two true differences are `Power_and_Reset`'s pins 29 and 32, the fault already
+  recorded. Any other way round, only four to six supply pins agree. The importer makes no such check: a board drawn
+  against the convention later, or a daughter's connectors renumbered under a `Pinout` field (my reading: the ruling
+  covers the fields too), is joined wrongly until the first check stage compares the names.
+- Three symbols get no property: `Address_Buffer_24bit_Old`, `Native_Memory_Select` and `Video_Address_Selector` have
+  no schematic and no board draws them.
+- Hierarchical sheets: not in this plan. Only the two W65C816 display boards use them, for their LED digits and the
+  GALs that drive them. Those boards only read the buses, nothing comes back from them, and neither part has a model.
+- Unresolved boards are shown in a message dialog, as New Subcircuit and Rename Subcircuit show their reasons.
+- The test's Audio Board stays as it is, so the expected circuits don't move in this work.
+- Speed and routing: the last step. Measured on the dry run (Release x64, every board of each import laid out on one
+  thread, other imports running beside it). An import in the app takes about as long as its slowest board, since
+  boards are laid out on threads.
+    - 17 of the 20 take 20 s or less in all; 14 of them route everything.
+    - Three are slow, all in their own top sheet: Video Board - Signals 229 s, Processor Board 140 s, Coprocessor
+      Board - Main 43 s. They leave 24, 23 and 6 connections unrouted.
+    - Default Board leaves 5 unrouted, SD Card Board 1 and Video Board - Memory 1.
+    - No earlier step depends on this.
+
+The three boards the DIP rule doesn't fit, from their PCBs
+----------------------------------------------------------
+
+The rule (2026-12-22: "like a dip ... numbered anti-clockwise from the top left") checked against KiCad's netlists and
+the connectors' places on each sheet:
+
+- All 108 boards with one connector: the rule gives the connector's own pin numbers, so nothing changes for them.
+- Seven boards with two headers side by side fit it: Status Device, Clock Device, Main Memory Full Abort, SD Card Full
+  Socket, GPIO 16bit, GPIO Power Switch, Power and Reset. Checked against the PCBs too: on all seven the rule's order
+  is one of the ways the daughter's pads fit the socket's, to 0.00 mm. A DIP's pads fit either way round, so the PCB
+  can't choose between them; the drawing does. Power and Reset fits mirrored, since its socket is on the back of its
+  hosts.
+- Board Presence and the two W65C816 display boards don't.
+
+Those three are settled from the PCBs (2026-12-22: "will need to be determined from their PCB files"): each daughter
+board's connector pads laid over its socket's pads on the Processor Board. Read only; nothing changed.
+
+- W65C816 Opcode Display (socket B18): pads 1 to 9 are J2 1 to 9, 10 to 18 are J1 1 to 9, 19 to 26 are J3 1 to 8, 27
+  to 34 are J4 1 to 8. One fit only, and all 34 pads carry the same net name on both boards.
+- W65C816 Debug Display (socket B13): pads 1 to 8 are J4 8 to 1, pad 9 is J2, 10 to 33 are J3 24 to 1, pad 34 is J1,
+  35 to 49 are J5 15 to 1. The pads fit two ways round, so net names chose between them, this once: the other way none
+  agrees, and this way every symbol pin is the signal the daughter has there.
+- Board Presence (socket B20): pads 1 to 24 are J1 1 to 24, 25 to 28 are J3 4 to 1. One fit only.
+- Checked on a board the rule already fits: Status Device on Mainboard Full comes out as the rule has it, J1 1 to 20
+  then J2 20 to 1.
+
+Their `Pinout` fields (2026-12-22: "once off by you then added with a custom schematic field describing the pinout"),
+the importer reading no PCB:
+
+- `W65C816_Debug_Instruction`: `J2 1-9, J1 1-9, J3 1-8, J4 1-8`
+- `W65C816_Debug_Display`: `J4 8-1, J2 1, J3 24-1, J1 1, J5 15-1`
+- `Board_Presence`: `J1 1-24, J3 4-1`
+
+Nothing is left open.
+
+The `Power_and_Reset` symbol's pins 29 and 32 are named the wrong way round (the sub-board is right, 2026-12-22). That
+was already item 1 of both boards it is on, `GPIO Controller Board Faults.txt` and `SDRAM Faults.txt`, from the socket
+review of 2026-11-23, so nothing was added. That review's nine symbols that don't match their daughter boards
+(`Symbols/Symbol Faults.txt`) are imported as drawn: the simulation has the fault the boards have.
+
+The stages after this one
+-------------------------
+
+Each gets its own plan when this one is built; listed so this stage is built to suit them.
+
+1. Checks that need no chip models, over every board: an input nothing drives, two outputs on one net, a 5V output
+   into a 3.3V part, a socket pin the host and daughter name differently. The reviews found most of their faults this
+   way by hand.
+2. Models for the chips that block the most boards: the SST39VF010 flash (20 placed), the 74LVC273 (11), the CBT bus
+   switches (18), the 74LCX540 (8), SRAMs, the 74LVC163 and 74HCT193, then the GALs, which need their fuse files.
+3. A whole board, then the whole computer, wired by its nets and run: the decode's way of wiring, taken from one board
+   to a board with its sub-boards; then reset, the buses and the processor running.
+
+The measure for all three: the 289 faults in the 91 `Faults.txt` files, found by review. A check is worth having when
+it finds the ones of its kind that are already written down.
+
+Not in this plan
+----------------
+
+- Chips with no model (255 placeholders of 83 kinds): the boards will be whole, but those chips stay empty until the
+  second stage above.
+- Hierarchical sheets (above).
+- The GPIO 32bit Board and the GPIO Controller Board are left out: no `Schematic` property, no pin numbering.
+- The other boards only the Pico and tester boards draw get their field in step 5, but aren't in the survey.
+
+Questions for the user
+----------------------
+
+Kept as the steps are built; none stops a step.  (None yet.)
