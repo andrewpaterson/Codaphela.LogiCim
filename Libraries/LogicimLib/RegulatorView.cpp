@@ -96,7 +96,7 @@ void CRegulatorView::Kill(void)
 // The regulator joins nothing by name: only its OUT port is on its rail.
 //
 //////////////////////////////////////////////////////////////////////////
-const char* CRegulatorView::GetConnectionName(void)
+const char* CRegulatorView::GetConnectionName(void) const
 {
 	return NULL;
 }

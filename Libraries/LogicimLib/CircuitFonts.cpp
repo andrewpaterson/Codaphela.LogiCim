@@ -288,7 +288,7 @@ bool CCircuitTextLine::Layout(CCircuitFonts* pcFonts, ECircuitFont eFont, float3
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CCircuitTextLine::GetText(void) { return mszText.Text(); }
+const char* CCircuitTextLine::GetText(void) const { return mszText.Text(); }
 CFont* CCircuitTextLine::GetFont(void) const { return mpcFont; }
 int32 CCircuitTextLine::GetWidth(void) const { return miWidth; }
 size CCircuitTextLine::NumRuns(void) const { return masRuns.NumElements(); }

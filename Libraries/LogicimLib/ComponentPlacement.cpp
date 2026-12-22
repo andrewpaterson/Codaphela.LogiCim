@@ -122,12 +122,12 @@ void SplitComponentName(const char* szName, CChars* pszStem, int* piNumber)
 //////////////////////////////////////////////////////////////////////////
 void GetFreeReference(CChars* psz, CCircuitView* pcCircuit, const char* szPrefix)
 {
-	size	i;
-	size	uiPrefix;
-	int		iNumber;
-	int		iUsed;
-	char*	szName;
-	char*	szEnd;
+	size		i;
+	size		uiPrefix;
+	int			iNumber;
+	int			iUsed;
+	const char*	szName;
+	char*		szEnd;
 
 	uiPrefix = StrLen(szPrefix);
 	iUsed = 0;

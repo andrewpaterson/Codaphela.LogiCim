@@ -181,7 +181,7 @@ CCircuitComponent* CTunnelView::CreateComponent(CViewPath* pcViewPath, CCircuitS
 // The name without the spaces around it.  Names are case sensitive.
 //
 //////////////////////////////////////////////////////////////////////////
-const char* CTunnelView::GetConnectionName(void)
+const char* CTunnelView::GetConnectionName(void) const
 {
 	return mszConnectionName.Text();
 }

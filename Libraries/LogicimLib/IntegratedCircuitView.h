@@ -82,15 +82,15 @@ public:
 	virtual CIntegratedCircuitView*	GetIntegratedCircuitView(void);
 	virtual CIntegratedCircuit*		CreateIntegratedCircuit(CSubcircuitSimulation* pcSimulation, CFamilyVoltageConfiguration* pcFamily) =0;
 
-			char*					GetFamily(void);
-	virtual char*					GetPartType(void);
+			const char*				GetFamily(void) const;
+	virtual const char*				GetPartType(void) const;
 			bool					IsExplicitPowerPorts(void) const;
 			void					SetImpliedVcc(float32 fImpliedVcc);
 			float32					GetImpliedVcc(void) const;
 			void					SetPowerRails(const char* szVccRail, const char* szGndRail);
 			bool					HasPowerRails(void) const;
-			char*					GetVccRail(void);
-			char*					GetGndRail(void);
+			const char*				GetVccRail(void) const;
+			const char*				GetGndRail(void) const;
 	static	bool					LoadIntegratedCircuitXML(CMarkupTag* pcTag, SIntegratedCircuitXML* psIntegratedCircuit);
 	virtual bool					LoadXML(CMarkupTag* pcTag);
 	virtual bool					InitFromProperties(int32 x, int32 y, ERotation eRotation, CComponentProperties* pcProperties, SComponentPropertiesContext* psContext);

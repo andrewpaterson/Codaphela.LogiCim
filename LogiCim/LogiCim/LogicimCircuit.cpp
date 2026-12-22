@@ -619,7 +619,7 @@ void CLogicimCircuit::KillProjects(void)
 // follows undo and redo back and forth over a project's start.
 //
 //////////////////////////////////////////////////////////////////////////
-char* CLogicimCircuit::GetFilename(void)
+const char* CLogicimCircuit::GetFilename(void)
 {
 	SLogicimProjectStart*	psProject;
 

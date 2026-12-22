@@ -58,7 +58,7 @@ public:
 	void		AddPin(const char* szNumber, CPinView* pcPin);
 	CPinView*	GetPin(const char* szNumber);
 
-	char*		GetReference(void);
+	const char*	GetReference(void) const;
 	size		NumPins(void) const;
 	size		NumCircuitPins(void);
 };
@@ -98,7 +98,7 @@ public:
 	void						SetLaidOut(void);
 	void						SetCounts(SKicadSchemLogicimCounts* psCounts);
 
-	char*						GetSchematic(void);
+	const char*					GetSchematic(void) const;
 	CCircuitView*				GetCircuit(void) const;
 	bool						IsConverting(void) const;
 	bool						IsLaidOut(void) const;

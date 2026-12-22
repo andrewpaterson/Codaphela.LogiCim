@@ -46,8 +46,8 @@ public:
 	void			ReadRecent(const char* szFile);
 	bool			WriteRecent(void);
 
-	char*			GetKicadImport(void);
-	char*			GetProjectLoad(void);
+	const char*		GetKicadImport(void) const;
+	const char*		GetProjectLoad(void) const;
 	void			SetKicadImport(const char* szFilename);
 	void			SetProjectLoad(const char* szFilename);
 

@@ -182,8 +182,8 @@ void CLogicimSettings::SetProjectLoad(const char* szFilename)
 }
 
 
-char* CLogicimSettings::GetKicadImport(void) { return mszKicadImport.Text(); }
-char* CLogicimSettings::GetProjectLoad(void) { return mszProjectLoad.Text(); }
+const char* CLogicimSettings::GetKicadImport(void) const { return mszKicadImport.Text(); }
+const char* CLogicimSettings::GetProjectLoad(void) const { return mszProjectLoad.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -296,7 +296,7 @@ public:
 	bool				NewProject(void);
 	bool				LoadProject(const char* szFilename);
 	bool				SaveProject(const char* szFilename);
-	char*				GetProjectDialogStart(bool bSave);
+	const char*			GetProjectDialogStart(bool bSave);
 	void				SetStartupImport(const char* szFilename);
 	Ptr<CWindowTheme>	GetTheme(void) const;
 	CLogicimSettings*	GetSettings(void);

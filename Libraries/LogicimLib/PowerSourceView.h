@@ -52,7 +52,7 @@ public:
 	virtual bool					LoadXMLAfterInit(CMarkupTag* pcTag);
 	virtual void					InitAfterProperties(CComponentProperties* pcProperties);
 	virtual void					Kill(void);
-	virtual const char*				GetConnectionName(void);
+	virtual const char*				GetConnectionName(void) const;
 	virtual void					GetProperties(CComponentProperties* pcProperties, SComponentPropertiesContext* psContext);
 	virtual void					SetRail(const char* szRail);
 			const char*				GetRail(void);

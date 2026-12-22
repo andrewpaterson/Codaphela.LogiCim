@@ -123,7 +123,7 @@ void CPortView::SetHidden(const char* szConnectionName)
 // a supply's rail), NULL for none.
 //
 //////////////////////////////////////////////////////////////////////////
-const char* CPortView::GetConnectionName(void)
+const char* CPortView::GetConnectionName(void) const
 {
 	if (!mszConnectionName.Empty())
 	{
@@ -405,7 +405,7 @@ SInt32Vec2 CPortView::GetGridPosition(void) const
 bool CPortView::IsInverting(void) const { return mbInverting; }
 bool CPortView::IsClock(void) const { return mbClock; }
 SFloat64Vec2* CPortView::GetClockNotch(void) { return masClockNotch; }
-char* CPortView::GetText(void) { return mszText.Text(); }
+const char* CPortView::GetText(void) const { return mszText.Text(); }
 size CPortView::NumPortNames(void) const { return maszPortNames.NumElements(); }
 char* CPortView::GetPortName(size uiIndex) { return maszPortNames.GetText(uiIndex); }
 CComponentView* CPortView::GetOwner(void) const { return mpcOwner; }

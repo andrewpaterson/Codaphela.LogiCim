@@ -705,7 +705,7 @@ void CCircuitView::SetTypeName(const char* szTypeName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CCircuitView::GetTypeName(void)
+const char* CCircuitView::GetTypeName(void) const
 {
 	return mszTypeName.Text();
 }
@@ -833,7 +833,7 @@ int32 CCircuitView::GetPinPositions(EPinAlignment eSide)
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitView::SetPlaceKeys(const char* szKeys) { mszPlaceKeys.Set(StrEmpty(szKeys) ? "" : szKeys); }
-char* CCircuitView::GetPlaceKeys(void) { return mszPlaceKeys.Text(); }
+const char* CCircuitView::GetPlaceKeys(void) const { return mszPlaceKeys.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -595,7 +595,7 @@ bool CLogicimWindowContent::AskToSaveProject(void)
 	CChars		szMessage;
 	CChars		szName;
 	CChars		szClicked;
-	char*		szFilename;
+	const char*	szFilename;
 	bool		bSave;
 
 	if (!mpLogicimCircuit->IsModified())
@@ -650,7 +650,7 @@ bool CLogicimWindowContent::AskToSaveProject(void)
 // loaded, as does Save when the project hasn't a file.
 //
 //////////////////////////////////////////////////////////////////////////
-char* CLogicimWindowContent::GetProjectDialogStart(bool bSave)
+const char* CLogicimWindowContent::GetProjectDialogStart(bool bSave)
 {
 	if (bSave && !StrEmpty(mpLogicimCircuit->GetFilename()))
 	{

@@ -81,7 +81,7 @@ public:
 	void				SetHidden(const char* szConnectionName);
 	void				SetConnectionName(const char* szConnectionName);
 	bool				IsHidden(void) const;
-	const char*			GetConnectionName(void);
+	const char*			GetConnectionName(void) const;
 	void				Rotate(ERotation eRotation);
 
 	bool				Connect(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation, CCircuitComponent* pcComponent);
@@ -96,7 +96,7 @@ public:
 	bool				IsInverting(void) const;
 	bool				IsClock(void) const;
 	SFloat64Vec2*		GetClockNotch(void);
-	char*				GetText(void);
+	const char*			GetText(void) const;
 	size				NumPortNames(void) const;
 	char*				GetPortName(size uiIndex);
 	size				NumPorts(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation);

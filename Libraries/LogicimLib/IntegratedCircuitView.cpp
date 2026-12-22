@@ -560,14 +560,14 @@ size CIntegratedCircuitView::AddDetail(float64 y, int32 iWidth, const char* szNa
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CIntegratedCircuitView::GetFamily(void) { return mszFamily.Text(); }
+const char* CIntegratedCircuitView::GetFamily(void) const { return mszFamily.Text(); }
 bool CIntegratedCircuitView::IsExplicitPowerPorts(void) const { return mbExplicitPowerPorts; }
 CIntegratedCircuitView* CIntegratedCircuitView::GetIntegratedCircuitView(void) { return this; }
 void CIntegratedCircuitView::SetImpliedVcc(float32 fImpliedVcc) { mfImpliedVcc = fImpliedVcc; }
 bool CIntegratedCircuitView::HasPowerRails(void) const { return !mszVccRail.Empty(); }
-char* CIntegratedCircuitView::GetPartType(void) { return NULL; }
-char* CIntegratedCircuitView::GetVccRail(void) { return mszVccRail.Text(); }
-char* CIntegratedCircuitView::GetGndRail(void) { return mszGndRail.Text(); }
+const char* CIntegratedCircuitView::GetPartType(void) const { return NULL; }
+const char* CIntegratedCircuitView::GetVccRail(void) const { return mszVccRail.Text(); }
+const char* CIntegratedCircuitView::GetGndRail(void) const { return mszGndRail.Text(); }
 float32 CIntegratedCircuitView::GetImpliedVcc(void) const { return mfImpliedVcc; }
 CIntegratedCircuit* CIntegratedCircuitView::GetIntegratedCircuit(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation) { return (CIntegratedCircuit*)GetComponent(pcViewPath, pcCircuitSimulation); }
 

@@ -112,7 +112,7 @@ CPinView* CKicadSchemBoardConnector::GetPin(const char* szNumber)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CKicadSchemBoardConnector::GetReference(void) { return mszReference.Text(); }
+const char* CKicadSchemBoardConnector::GetReference(void) const { return mszReference.Text(); }
 size CKicadSchemBoardConnector::NumPins(void) const { return muiNumPins; }
 size CKicadSchemBoardConnector::NumCircuitPins(void) { return mcPins.NumElements(); }
 
@@ -221,7 +221,7 @@ void CKicadSchemBoard::SetConversion(SKicadSchemBoardConversion* psConversion) {
 SKicadSchemBoardConversion* CKicadSchemBoard::GetConversion(void) const { return mpsConversion; }
 void CKicadSchemBoard::SetConverting(bool bConverting) { mbConverting = bConverting; }
 void CKicadSchemBoard::SetLaidOut(void) { mbLaidOut = true; }
-char* CKicadSchemBoard::GetSchematic(void) { return mszSchematic.Text(); }
+const char* CKicadSchemBoard::GetSchematic(void) const { return mszSchematic.Text(); }
 CCircuitView* CKicadSchemBoard::GetCircuit(void) const { return mpcCircuit; }
 bool CKicadSchemBoard::IsConverting(void) const { return mbConverting; }
 bool CKicadSchemBoard::IsLaidOut(void) const { return mbLaidOut; }

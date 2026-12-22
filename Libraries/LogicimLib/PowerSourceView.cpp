@@ -60,7 +60,7 @@ void CPowerSourceView::Kill(void)
 // The rail it is on, which it joins wherever it is; NULL for none.
 //
 //////////////////////////////////////////////////////////////////////////
-const char* CPowerSourceView::GetConnectionName(void)
+const char* CPowerSourceView::GetConnectionName(void) const
 {
 	return mszRail.Empty() ? NULL : mszRail.Text();
 }

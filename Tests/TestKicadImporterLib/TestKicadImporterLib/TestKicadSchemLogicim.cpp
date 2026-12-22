@@ -856,7 +856,7 @@ static void AssertKicadSchemImportProgress(CKicadSchemTestProgress* pcProgress, 
 {
 	size		i;
 	size		j;
-	char*		szBoard;
+	const char*	szBoard;
 	int			iLast;
 	bool		bRead;
 	bool		bDone;

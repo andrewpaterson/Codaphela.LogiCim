@@ -102,11 +102,11 @@ public:
 	CCircuitView*		GetInstanceCircuitView(void);
 	void				AppendDescription(CChars* psz);
 	void				SetTypeName(const char* szTypeName);
-	char*				GetTypeName(void);
+	const char*			GetTypeName(void) const;
 	void				SetPinPositions(EPinAlignment eSide, int32 iPositions);
 	int32				GetPinPositions(EPinAlignment eSide);
 	void				SetPlaceKeys(const char* szKeys);
-	char*				GetPlaceKeys(void);
+	const char*			GetPlaceKeys(void) const;
 
 	void				SaveXML(CXMLWriter* pcWriter);
 	bool				LoadXML(CMarkupTag* pcCircuitTag);

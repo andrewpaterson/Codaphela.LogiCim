@@ -502,7 +502,7 @@ bool CLogic74PackageView::InitFromProperties(int32 x, int32 y, ERotation eRotati
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CLogic74PackageView::GetPartType(void) { return mszPartType.Text(); }
+const char* CLogic74PackageView::GetPartType(void) const { return mszPartType.Text(); }
 SLogic74Part* CLogic74PackageView::GetPart(void) const { return msType.psPart; }
 int CLogic74PackageView::GetUnitCount(void) const { return msType.iUnitCount; }
 
@@ -834,7 +834,7 @@ bool CLogic74UnitView::InitFromProperties(int32 x, int32 y, ERotation eRotation,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CLogic74UnitView::GetPartType(void) { return mszPartType.Text(); }
+const char* CLogic74UnitView::GetPartType(void) const { return mszPartType.Text(); }
 SLogic74Part* CLogic74UnitView::GetPart(void) const { return msType.psPart; }
 int CLogic74UnitView::GetUnit(void) const { return miUnit; }
 char CLogic74UnitView::GetUnitLetter(void) const { return (char)('A' + miUnit); }

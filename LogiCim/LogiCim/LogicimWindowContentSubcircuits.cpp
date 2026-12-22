@@ -292,7 +292,7 @@ void WritePlaceKeys(CCommandKeyList* pcKeys, CChars* pszText)
 void CLogicimWindowContent::SubcircuitSelected(void)
 {
 	CCircuitEditor*		pcEditor;
-	char*				szName;
+	const char*			szName;
 	SCircuitPlace		sPlace;
 	int32				iNode;
 

@@ -121,7 +121,7 @@ public:
 	virtual void					AppendPartName(CChars* pszDest);
 	virtual CCircuitComponent*		CreateComponent(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation, CFamilyVoltageConfigurationStore* pcFamilies) =0;
 	virtual bool					MakesComponent(void);
-	virtual const char*				GetConnectionName(void);
+	virtual const char*				GetConnectionName(void) const;
 	virtual void					GetBitJoins(CArrayPortBitJoin* pasJoins);
 	virtual CCircuitInstanceView*	GetCircuitInstanceView(void);
 	virtual CIntegratedCircuitView*	GetIntegratedCircuitView(void);
@@ -151,7 +151,7 @@ public:
 			ERotation				GetRotation(void) const;
 			void					SetMirrored(bool bMirrored);
 			bool					IsMirrored(void) const;
-			char*					GetName(void);
+			const char*				GetName(void) const;
 			CComponentShapes*		GetShapes(void);
 
 			CPortView*				AddPortView(const char* szPortName, int32 x, int32 y);

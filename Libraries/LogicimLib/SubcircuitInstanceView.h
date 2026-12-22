@@ -110,8 +110,8 @@ public:
 	virtual void					AppendDescription(CChars* psz);
 	virtual void					GetPinPortJoins(CArrayPinPortJoin* pasJoins);
 
-			char*					GetTypeName(void);
-			char*					GetComment(void);
+			const char*				GetTypeName(void) const;
+			const char*				GetComment(void) const;
 			SSubcircuitInstanceLayout*	GetLayout(void);
 			size					NumPins(void) const;
 			SSubcircuitPinView*		GetPin(size uiIndex);

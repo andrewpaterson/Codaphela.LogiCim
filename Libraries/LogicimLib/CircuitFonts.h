@@ -126,7 +126,7 @@ public:
 
 	bool				Layout(CCircuitFonts* pcFonts, ECircuitFont eFont, float32 fPixelSize, EFontTurn eTurn, ARGB32 sColour, const char* szMarkup);
 
-	char*				GetText(void);
+	const char*			GetText(void) const;
 	CFont*				GetFont(void) const;
 	int32				GetWidth(void) const;
 	size				NumRuns(void) const;

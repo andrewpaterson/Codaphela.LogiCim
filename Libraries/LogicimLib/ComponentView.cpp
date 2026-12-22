@@ -318,7 +318,7 @@ bool CComponentView::MakesComponent(void)
 // the same name.
 //
 //////////////////////////////////////////////////////////////////////////
-const char* CComponentView::GetConnectionName(void)
+const char* CComponentView::GetConnectionName(void) const
 {
 	return NULL;
 }
@@ -686,7 +686,7 @@ bool CComponentView::IsMirrored(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CComponentView::GetName(void)
+const char* CComponentView::GetName(void) const
 {
 	return mszName.Text();
 }

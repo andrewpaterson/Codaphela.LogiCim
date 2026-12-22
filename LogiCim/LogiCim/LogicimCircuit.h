@@ -94,7 +94,7 @@ public:
 	CCircuitEditor*		GetEditor(void);
 	CCircuitColours*	GetColours(void);
 	CCircuitFonts*		GetFonts(void);
-	char*				GetFilename(void);
+	const char*			GetFilename(void);
 	bool				IsModified(void);
 	int64				GetTime(void);
 
