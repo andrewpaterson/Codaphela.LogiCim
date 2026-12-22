@@ -525,11 +525,80 @@ void TestKicadSchemImporterKicad6(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A symbol library, a .kicad_sym file: its symbols are the file's library
+// symbols, named without the library, with their fields and pins.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemImporterLibrary(void)
+{
+	CKicadSchemFile			cFile;
+	CKicadSchemLibSymbol*	pcLibSymbol;
+	CKicadSchemLibPin*		pcPin;
+	char					szLibrary[] = "(kicad_symbol_lib (version 20251024) (generator \"kicad_symbol_editor\") (generator_version \"10.0\")\n"
+		"	(symbol \"Base\" (property \"Value\" \"Base\" (at 0 0 0)) (symbol \"Base_1_1\" (pin input line (at 0 0 0) (length 2.54) (name \"A\") (number \"1\"))))\n"
+		"	(symbol \"Derived\" (extends \"Base\") (property \"Value\" \"Derived\" (at 0 0 0)) (property \"Schematic\" \"Derived.kicad_sch\" (at 0 0 0))))\n";
+
+	cFile.Init();
+	AssertTrue(cFile.Load("Input" _FS_ "Kicad" _FS_ "Symbols" _FS_ "HCP65.kicad_sym"));
+	AssertTrue(cFile.IsLibrary());
+	AssertString("HCP65.kicad_sym", cFile.GetFileName());
+	AssertInt(20251024, cFile.GetVersion());
+	AssertString("kicad_symbol_editor", cFile.GetGenerator());
+	AssertString("10.0", cFile.GetGeneratorVersion());
+	AssertSize(17, cFile.NumLibSymbols());
+	AssertSize(0, cFile.NumSymbols());
+	AssertSize(0, cFile.NumWires());
+
+	AssertNull(cFile.GetLibSymbol("HCP65:Audio_Clock"));
+	pcLibSymbol = cFile.GetLibSymbol("Audio_Clock");
+	AssertNotNull(pcLibSymbol);
+	AssertString("B", pcLibSymbol->GetProperties()->GetValue("Reference"));
+	AssertString("Audio Clock", pcLibSymbol->GetProperties()->GetValue("Value"));
+	AssertString("${_658_COMPUTER_}/Kicad/Computer/Audio/Audio Clock/Audio Clock.kicad_sch", pcLibSymbol->GetProperties()->GetValue("Schematic"));
+	AssertSize(32, pcLibSymbol->NumPins());
+	pcPin = pcLibSymbol->GetPin("6", 1, 1);
+	AssertNotNull(pcPin);
+	AssertInt(KSPT_Input, pcPin->GetType());
+	AssertString("inverted", pcPin->GetGraphicStyle());
+	AssertString("~{Reset}", pcPin->GetName());
+	AssertKicadSchemPoint(-5.08, 0, pcPin->GetPosition());
+
+	//A part's symbol has no Schematic field.
+	pcLibSymbol = cFile.GetLibSymbol("R_0805");
+	AssertNotNull(pcLibSymbol);
+	AssertNull(pcLibSymbol->GetProperties()->GetValue("Schematic"));
+	AssertSize(2, pcLibSymbol->NumPins());
+	cFile.Kill();
+
+	//A derived symbol has its own fields; its pins are its parent's and aren't copied to it.
+	cFile.Init();
+	AssertTrue(cFile.Import(szLibrary, strlen(szLibrary), "Small.kicad_sym"));
+	AssertTrue(cFile.IsLibrary());
+	AssertSize(2, cFile.NumLibSymbols());
+	pcLibSymbol = cFile.GetLibSymbol("Derived");
+	AssertString("Base", pcLibSymbol->GetExtends());
+	AssertString("Derived.kicad_sch", pcLibSymbol->GetProperties()->GetValue("Schematic"));
+	AssertSize(0, pcLibSymbol->NumPins());
+	AssertSize(1, cFile.GetLibSymbol("Base")->NumPins());
+	cFile.Kill();
+
+	//A schematic isn't a library.
+	cFile.Init();
+	AssertTrue(cFile.Import(gszKicadSchemTestFile, strlen(gszKicadSchemTestFile), "test.kicad_sch"));
+	AssertFalse(cFile.IsLibrary());
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemImporterErrors(void)
 {
-	AssertKicadSchemImportError("(kicad_pcb (version 20250114))", "error.kicad_sch(1): Expected (kicad_sch at the start of the file.");
+	AssertKicadSchemImportError("(kicad_pcb (version 20250114))", "error.kicad_sch(1): Expected (kicad_sch or (kicad_symbol_lib at the start of the file.");
+	AssertKicadSchemImportError("(kicad_symbol_lib (generator \"kicad_symbol_editor\"))", "Expected (version yyyymmdd) in (kicad_symbol_lib.");
+	AssertKicadSchemImportError("(kicad_symbol_lib (version 20251024) (symbol \"b\" (symbol \"b_1\")))", "Expected a library sub-symbol name ending in _<unit>_<body style>.");
 	AssertKicadSchemImportError("(kicad_sch (generator \"eeschema\"))", "Expected (version yyyymmdd) in (kicad_sch.");
 	AssertKicadSchemImportError("(kicad_sch (version 20250114)\n(symbol (at 1 2 0)))", "error.kicad_sch(2): Expected (lib_id \"library:name\") in (symbol.");
 	AssertKicadSchemImportError("(kicad_sch (version 20250114) (symbol (lib_id \"a:b\")))", "Expected (at x y angle) in (symbol.");
@@ -562,6 +631,7 @@ void TestKicadSchemImporter(void)
 	TestKicadSchemImporterWiring();
 	TestKicadSchemImporterSheets();
 	TestKicadSchemImporterKicad6();
+	TestKicadSchemImporterLibrary();
 	TestKicadSchemImporterErrors();
 
 	TestStatistics();

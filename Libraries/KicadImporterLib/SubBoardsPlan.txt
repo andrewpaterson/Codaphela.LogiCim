@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — planned and every question settled; no step built yet
-Next: step 1, this machine's library table
+Status: in progress 2026-12-22 — steps 1 and 2 built: this machine's library table, and KicadLib reads a symbol library
+Next: step 3, finding a library by its name
 
 Importing every HCP65 board with its sub-boards
 ===============================================
@@ -42,9 +42,14 @@ after looking for one that exists.
 
 1. This machine's library table [no repository]. A global `sym-lib-table` in KiCad's config folder: KiCad's stock one
    plus the 41 libraries in `HCP65/Kicad/Symbols`. Done with KiCad closed.
+   Built 2026-12-22: `~/.config/kicad/10.0/sym-lib-table`, the stock 223 and all 57 libraries of the folder (the 41
+   the boards use and 16 more), as `${_658_COMPUTER_}/Kicad/Symbols/<name>.kicad_sym`. KiCad's rule check on a copy
+   of the Audio Board no longer says a library is missing, and lists 15 symbols that differ from the library's.
 2. Read a symbol library [CommonLibraries for KicadLib, LogiCim for its tests, which are in TestKicadImporterLib]. A
    `.kicad_sym` file holds the same symbol expressions as a schematic's `lib_symbols`, so the existing symbol reader
    is reused. Test: a small library in `Input`, its symbols, pins and fields read.
+   Built 2026-12-22: `CKicadSchemFile` loads one (`IsLibrary`); the test's library is the 17 symbols of the real one
+   that the test's Audio Board draws.
 3. Find a library by its name [CommonLibraries, LogiCim]. Read `sym-lib-table`: the project's beside the schematic,
    then the global one, paths through `CKicadPathVariables`. An entry whose path can't be resolved is passed over, not
    an error: the stock entries use `${KICAD10_SYMBOL_DIR}`, which KiCad defines itself. The global table's place can

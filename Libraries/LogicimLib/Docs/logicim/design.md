@@ -228,6 +228,10 @@ KicadImporterLib makes LogiCim circuits from KiCad schematics read by CommonLibr
 
 Power flags, test points and the like are left out, and resistors and capacitors aren't drawn.
 
+KicadLib reads a symbol library too, a `.kicad_sym` file: its symbols are the file's library symbols, named without
+the library, `#!text Audio_Clock` where a schematic's copy is `#!text HCP65:Audio_Clock`
+([`CKicadSchemFile::IsLibrary`]).
+
 A resistor between two nets that aren't supplies (a series termination, a network's element) joins them into one net
 ([`CKicadSchemLogicimConverter::JoinSeriesResistors`]).  Its labels' tunnels, and one at each of the resistor's pins,
 take the name of its label-named net: the connector's side first, else the driven side's
