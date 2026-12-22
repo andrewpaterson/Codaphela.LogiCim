@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — steps 1 to 7 built: every board symbol names its schematic in the library, a board whose symbol's pins are over two pin headers is joined by the DIP rule, and the importer reads a Pinout field; three boards wait for theirs
-Next: step 8, the Pinout field on the three symbols
+Status: in progress 2026-12-22 — steps 1 to 9 built: every board drawn on a real board is found and joined (seven by the DIP rule, three by their Pinout field), and the importer keeps what it couldn't make whole
+Next: step 10, the import says what it kept
 
 Importing every HCP65 board with its sub-boards
 ===============================================
@@ -95,10 +95,17 @@ after looking for one that exists.
    alone would have numbered it: a wrong field is to be seen, not made up for.
 8. `Pinout` on the three symbols [HCP65]. `W65C816_Debug_Instruction`, `W65C816_Debug_Display` and `Board_Presence`,
    with the orders the PCBs gave, below.
+   Built 2026-12-22 (HCP65 9695ac45f). KiCad 10 rewrites the library byte for byte. All ten boards whose symbol isn't
+   one connector are now numbered in the real files: seven by the rule, these three by their field.
 9. What an import couldn't do is kept [LogiCim, KicadImporterLib]. The importer records each board symbol left a
    placeholder, and each board whose pins it couldn't number, with the reason: no `Schematic`, library not found,
    schematic missing, drawn on itself, no rule or field fits. A pin on a supply or on nothing still has no circuit
    pin, as now, and isn't a failure. Test: each reason.
+   Built 2026-12-22 (`EKicadSchemBoardFault`, `CKicadSchemBoardImporter::NumFaults`, `GetFaultText`,
+   `GetFaultsText`). Seven kinds: the plan's five, a board with no connector, and "no rule fits" apart from "the
+   field doesn't fit". A board's symbol that names no schematic is known by its reference, B and a number: all 292
+   symbols so referenced in `HCP65/Kicad` are boards' and no board's symbol is referenced otherwise. The record is
+   complete once the circuits are built, so a cancelled import has it (step 11's survey can cancel).
 10. The import says so [LogiCim, app]. A message dialog after the import (`ShowMessage`) lists what step 9 kept, the
     first few of each reason and a count of the rest. With no window shown, as in a scripted check, it is printed
     instead. A check in `LogicimChecks.py`.
@@ -239,3 +246,8 @@ Kept as the steps are built; none stops a step.  Each says what was done meanwhi
 5. A board symbol whose pin count fits no connector, rule or field is now drawn with none of its pins joined. Before,
    it was joined pin for pin to the board's connector with the most pins, which was wrong for the seven two-header
    boards. Is no join right, or should such a board be a placeholder instead?
+6. A board's symbol that names no schematic is recognised by its reference, B and a number (step 9). That holds for
+   all of `HCP65/Kicad` today. Is it a rule you keep, or should a board's symbol be marked another way (a field)?
+7. Eight placed board symbols name no schematic and aren't in the mapping: `GPIO_32bit_Board` (4) and
+   `GPIO_Controller_Board` (1), which you left out, and `GPIO Bus`, `Pico_GPIO_Address_Decode` and `Pico_Power` (1
+   each), on the Pico boards. An import of a board that draws one now says so. Have the last three schematics?

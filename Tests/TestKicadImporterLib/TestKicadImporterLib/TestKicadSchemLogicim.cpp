@@ -1276,6 +1276,8 @@ void TestKicadSchemLogicimBoardsFromLibrary(void)
 	CKicadSchemBoardImporter	cImporter;
 	CCircuitView*				pcTop;
 	CFileUtil					cFileUtil;
+	CChars						szFaults;
+	CChars						szExpected;
 
 	ObjectsInit();
 	pFonts = LoadCircuitFonts(KICAD_SCHEM_LOGICIM_FONTS, CCO_Unknown);
@@ -1293,6 +1295,23 @@ void TestKicadSchemLogicimBoardsFromLibrary(void)
 	AssertSize(1, cImporter.NumBoards());
 	AssertSize(0, cImporter.GetBoard((size)0)->GetCounts()->uiBoards);
 	AssertSize(16, cImporter.GetBoard((size)0)->GetCounts()->uiPlaceholders);
+
+	//Each of its fifteen board symbols is kept as one that names no schematic; its flash chip, a placeholder too, isn't.
+	AssertSize(15, cImporter.NumFaults());
+	AssertSize(15, cImporter.NumFaults(KSBF_NoSchematic));
+	AssertInt(KSBF_NoSchematic, cImporter.GetFault(0));
+	szFaults.Init();
+	cImporter.GetFaultsText(&szFaults, 2);
+	szExpected.Init("Board symbols that name no schematic, left as placeholders: 15\n    ");
+	szExpected.Append(cImporter.GetFaultText(0));
+	szExpected.Append("\n    ");
+	szExpected.Append(cImporter.GetFaultText(1));
+	szExpected.Append("\n    and 13 more\n");
+	AssertString(szExpected.Text(), szFaults.Text());
+	AssertTrue(szExpected.Contains(" (HCP65:"));
+	AssertTrue(szExpected.Contains(") on Audio Board\n"));
+	szExpected.Kill();
+	szFaults.Kill();
 	cImporter.Kill();
 	cCircuits.Kill();
 
@@ -1307,6 +1326,11 @@ void TestKicadSchemLogicimBoardsFromLibrary(void)
 	AssertSize(15, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiBoards);
 	AssertSize(1, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
 	AssertSize(1, cLibraries.NumLibrariesRead());
+	AssertSize(0, cImporter.NumFaults());
+	szFaults.Init();
+	cImporter.GetFaultsText(&szFaults, 2);
+	AssertString("", szFaults.Text());
+	szFaults.Kill();
 	cFileUtil.MakeDir("Output");
 	AssertTrue(SaveCircuitsFile(&cCircuits, pcTop, NULL, "Output" _FS_ "Audio Board Library.xml"));
 	AssertFile("Input" _FS_ "Logicim" _FS_ "Audio Board.xml", "Output" _FS_ "Audio Board Library.xml");
@@ -1325,6 +1349,139 @@ void TestKicadSchemLogicimBoardsFromLibrary(void)
 	AssertNull(cImporter.End());
 	AssertSize(1, cImporter.NumBoards());
 	AssertSize(0, cImporter.GetBoard((size)0)->GetCounts()->uiBoards);
+	cImporter.Kill();
+	cCircuits.Kill();
+	cLibraries.Kill();
+	cVariables.Kill();
+
+	ORoot()->Remove(pFonts);
+	pFonts = NULL;
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertKicadSchemBoardFault(EKicadSchemBoardFault eExpected, const char* szExpected, CKicadSchemBoardImporter* pcImporter, size uiIndex)
+{
+	AssertTrue(uiIndex < pcImporter->NumFaults());
+	if (uiIndex < pcImporter->NumFaults())
+	{
+		AssertInt(eExpected, pcImporter->GetFault(uiIndex));
+		AssertString(szExpected, pcImporter->GetFaultText(uiIndex));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What an import can't make whole is kept, with why.  Faults.kicad_sch
+// draws the Power and Reset board's symbol nine times: one of each kind
+// of fault, one that is whole (B7) and one as a chip (U1), which is a
+// placeholder and no fault.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemLogicimBoardFaults(void)
+{
+	Ptr<CCircuitFonts>			pFonts;
+	CKicadPathVariables			cVariables;
+	CKicadSymbolLibraries		cLibraries;
+	CCircuitViews				cCircuits;
+	CKicadSchemBoardImporter	cImporter;
+	CCircuitView*				pcTop;
+	CChars						szFaults;
+	SLogConfig					sLogConfig;
+	char						szNoTable[] = "(sym_lib_table (version 7) (lib (name \"Other\") (type \"KiCad\") (uri \"${_658_COMPUTER_}/Kicad/Symbols/HCP65.kicad_sym\") (options \"\") (descr \"\")))";
+
+	ObjectsInit();
+	pFonts = LoadCircuitFonts(KICAD_SCHEM_LOGICIM_FONTS, CCO_Unknown);
+	ORoot()->Add(pFonts);
+	InitKicadSchemTestVariables(&cVariables);
+
+	//With no libraries.  The faults are in the order the symbols are drawn.
+	cCircuits.Init();
+	cImporter.Init(&cCircuits, &pFonts, &cVariables);
+	AssertSize(0, cImporter.NumFaults());
+	sLogConfig = gcLogger.SetSilent();  //Each is an error too.
+	pcTop = cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Faults/Faults.kicad_sch");
+	gcLogger.SetConfig(&sLogConfig);
+	AssertNotNull(pcTop);
+	AssertSize(3, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiBoards);
+	AssertSize(6, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
+	AssertSize(7, cImporter.NumFaults());
+	AssertKicadSchemBoardFault(KSBF_NoFile, "B1 (HCP65:Power_and_Reset) on Faults: ${_658_COMPUTER_}/Kicad/Library/Faults/Missing.kicad_sch", &cImporter, 0);
+	AssertKicadSchemBoardFault(KSBF_NoFile, "B2 (HCP65:Power_and_Reset) on Faults: ${_NOT_SET_}/Board.kicad_sch", &cImporter, 1);
+	AssertKicadSchemBoardFault(KSBF_OnItself, "B3 (HCP65:Power_and_Reset) on Faults: ${_658_COMPUTER_}/Kicad/Library/Faults/Faults.kicad_sch", &cImporter, 2);
+	AssertKicadSchemBoardFault(KSBF_NoConnector, "B4 (HCP65:Power_and_Reset) on Faults: ${_658_COMPUTER_}/Passives.kicad_sch", &cImporter, 3);
+	AssertKicadSchemBoardFault(KSBF_Pinout, "B5 (HCP65:Power_and_Reset) on Faults: [J2 1-20, J3 1-19], the symbol's 40 pins, the board's J2 20, J1 3, J3 20", &cImporter, 4);
+	AssertKicadSchemBoardFault(KSBF_NotNumbered, "B6 (HCP65:Power_and_Reset) on Faults: the symbol's 40 pins, the board's J2 32", &cImporter, 5);
+	AssertKicadSchemBoardFault(KSBF_NoSchematic, "B8 (HCP65:Power_and_Reset) on Faults", &cImporter, 6);
+	AssertSize(2, cImporter.NumFaults(KSBF_NoFile));
+	AssertSize(1, cImporter.NumFaults(KSBF_Pinout));
+	AssertSize(0, cImporter.NumFaults(KSBF_NoLibrary));
+
+	//All of them as text: each kind there is, how many, the first of them and how many more.
+	szFaults.Init();
+	cImporter.GetFaultsText(&szFaults, 1);
+	AssertString("\
+Board symbols that name no schematic, left as placeholders: 1\n\
+    B8 (HCP65:Power_and_Reset) on Faults\n\
+Boards whose schematic isn't there or couldn't be read, left as placeholders: 2\n\
+    B1 (HCP65:Power_and_Reset) on Faults: ${_658_COMPUTER_}/Kicad/Library/Faults/Missing.kicad_sch\n\
+    and 1 more\n\
+Boards drawn on themselves, left as placeholders: 1\n\
+    B3 (HCP65:Power_and_Reset) on Faults: ${_658_COMPUTER_}/Kicad/Library/Faults/Faults.kicad_sch\n\
+Boards with no connector, left as placeholders: 1\n\
+    B4 (HCP65:Power_and_Reset) on Faults: ${_658_COMPUTER_}/Passives.kicad_sch\n\
+Boards whose connectors don't fit their symbol's pins, drawn with no pin joined: 1\n\
+    B6 (HCP65:Power_and_Reset) on Faults: the symbol's 40 pins, the board's J2 32\n\
+Boards whose Pinout field doesn't fit their connectors, drawn with no pin joined: 1\n\
+    B5 (HCP65:Power_and_Reset) on Faults: [J2 1-20, J3 1-19], the symbol's 40 pins, the board's J2 20, J1 3, J3 20\n", szFaults.Text());
+	szFaults.Kill();
+	cImporter.Kill();
+	cCircuits.Kill();
+
+	//With libraries: B8's library, HCP65, is in the table but hasn't the symbol.  Cancelled, the faults are kept all
+	//the same: they come of building the circuits.
+	cLibraries.Init(&cVariables);
+	AssertTrue(cLibraries.LoadGlobalTable("Input" _FS_ "Kicad" _FS_ "sym-lib-table"));
+	cCircuits.Init();
+	cImporter.Init(&cCircuits, &pFonts, &cVariables);
+	cImporter.SetLibraries(&cLibraries);
+	cImporter.Cancel();
+	sLogConfig = gcLogger.SetSilent();
+	AssertTrue(cImporter.Begin("${_658_COMPUTER_}/Kicad/Library/Faults/Faults.kicad_sch"));
+	AssertNull(cImporter.End());
+	gcLogger.SetConfig(&sLogConfig);
+	AssertSize(7, cImporter.NumFaults());
+	AssertKicadSchemBoardFault(KSBF_NoFile, "B1 (HCP65:Power_and_Reset) on Faults: ${_658_COMPUTER_}/Kicad/Library/Faults/Missing.kicad_sch", &cImporter, 0);
+	AssertKicadSchemBoardFault(KSBF_NoLibrary, "B8 (HCP65:Power_and_Reset) on Faults: its library hasn't the symbol", &cImporter, 6);
+	AssertSize(0, cImporter.NumFaults(KSBF_NoSchematic));
+	cImporter.Kill();
+	cCircuits.Kill();
+	cLibraries.Kill();
+
+	//And where no table has its library.
+	cLibraries.Init(&cVariables);
+	AssertTrue(cLibraries.ReadTable(szNoTable, "Table"));
+	cCircuits.Init();
+	cImporter.Init(&cCircuits, &pFonts, &cVariables);
+	cImporter.SetLibraries(&cLibraries);
+	cImporter.Cancel();
+	sLogConfig = gcLogger.SetSilent();
+	AssertTrue(cImporter.Begin("${_658_COMPUTER_}/Kicad/Library/Faults/Faults.kicad_sch"));
+	AssertNull(cImporter.End());
+	gcLogger.SetConfig(&sLogConfig);
+	AssertSize(7, cImporter.NumFaults());
+	AssertKicadSchemBoardFault(KSBF_NoLibrary, "B8 (HCP65:Power_and_Reset) on Faults: its library isn't in a symbol library table", &cImporter, 6);
+	szFaults.Init();
+	cImporter.GetFaultsText(&szFaults, 0);
+	AssertTrue(szFaults.StartsWith("Board symbols whose library wasn't found, left as placeholders: 1\n    and 1 more\nBoards whose schematic"));
+	szFaults.Kill();
 	cImporter.Kill();
 	cCircuits.Kill();
 	cLibraries.Kill();
@@ -1806,6 +1963,7 @@ void TestKicadSchemLogicim(void)
 	TestKicadSchemLogicimTwoHeaders();
 	TestKicadSchemBoardPinoutField();
 	TestKicadSchemLogicimPinoutField();
+	TestKicadSchemLogicimBoardFaults();
 	TestKicadSchemLogicimBoardsJobs();
 	TestKicadSchemLogicimBoardsCancelled();
 

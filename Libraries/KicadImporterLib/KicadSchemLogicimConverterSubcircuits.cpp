@@ -425,6 +425,49 @@ const char* CKicadSchemLogicimConverter::GetBoardField(CKicadSchemSymbol* pcSymb
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the reference is a board's symbol's: B and a number, or B? of
+// one not yet given a number.  Every board's symbol in the HCP65's
+// libraries is so and nothing else is: it's how a board's symbol that
+// doesn't name its schematic is known for one.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsKicadSchemBoardReference(const char* szReference)
+{
+	const char*	sz;
+
+	if (StrEmpty(szReference) || (szReference[0] != 'B') || (szReference[1] == '\0'))
+	{
+		return false;
+	}
+	if (StringCompare(&szReference[1], "?") == 0)
+	{
+		return true;
+	}
+	for (sz = &szReference[1]; *sz != '\0'; sz++)
+	{
+		if ((*sz < '0') || (*sz > '9'))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Tells the board source that the board's symbol isn't whole in what's
+// made (see EKicadSchemBoardFault).
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimConverter::AddBoardFault(CKicadSchemSymbol* pcSymbol, EKicadSchemBoardFault eFault, const char* szDetail)
+{
+	mpcBoardSource->AddFault(eFault, GetSchematicPath(), pcSymbol->GetReference(), pcSymbol->GetLibId(), szDetail);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A board drawn as a symbol (one with a Schematic property, see
 // GetBoardField): an instance of the board's circuit, made
 // from its own schematic by the board source.  The symbol's pins are
@@ -433,17 +476,23 @@ const char* CKicadSchemLogicimConverter::GetBoardField(CKicadSchemSymbol* pcSymb
 // symbol's Pinout field if it has one, found as Schematic is; if the
 // board's pins can't be numbered for the symbol, none is joined.  False,
 // to make it a placeholder, if there's no board source, the board can't
-// be made or it has no connector.
+// be made or it has no connector.  The board source is told of each that
+// isn't whole, and why (AddBoardFault).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CKicadSchemLogicimConverter::AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol)
 {
 	const char*								szSchematic;
+	const char*								szPinout;
+	const char*								szNotFound;
 	CKicadSchemBoard*						pcBoard;
 	CArrayTemplatePtr<CKicadSchemLibPin>	apcPins;
 	CArrayChars								aszNames;
 	CSubcircuitInstanceView*				pcInstance;
 	size									uiItem;
+	size									uiNumPins;
+	EKicadSchemBoardFault					eFault;
+	CChars									szDetail;
 
 	if (mpcBoardSource == NULL)
 	{
@@ -452,16 +501,24 @@ bool CKicadSchemLogicimConverter::AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSc
 	szSchematic = GetBoardField(pcSymbol, pcLibSymbol, KICAD_SCHEM_BOARD_SCHEMATIC_PROPERTY);
 	if (szSchematic == NULL)
 	{
+		//Not a board, unless it's one by its reference: then one that should have named its schematic.
+		if (IsKicadSchemBoardReference(pcSymbol->GetReference()))
+		{
+			mpcBoardSource->GetLibrarySymbol(pcSymbol->GetLibId(), GetSchematicPath(), &szNotFound);
+			AddBoardFault(pcSymbol, (szNotFound != NULL) ? KSBF_NoLibrary : KSBF_NoSchematic, szNotFound);
+		}
 		return false;
 	}
-	pcBoard = mpcBoardSource->GetBoard(szSchematic, GetSchematicPath());
+	pcBoard = mpcBoardSource->GetBoard(szSchematic, GetSchematicPath(), &eFault);
 	if (pcBoard == NULL)
 	{
+		AddBoardFault(pcSymbol, eFault, szSchematic);
 		return gcLogger.Error2(__METHOD__, " Board [", pcSymbol->GetReference(), "]'s schematic [", szSchematic, "] couldn't be made, it's a placeholder.", NULL);
 	}
 
 	if (pcBoard->NumConnectors() == 0)
 	{
+		AddBoardFault(pcSymbol, KSBF_NoConnector, szSchematic);
 		return gcLogger.Error2(__METHOD__, " Board [", pcSymbol->GetReference(), "]'s schematic [", szSchematic, "] has no connector, it's a placeholder.", NULL);
 	}
 
@@ -469,7 +526,9 @@ bool CKicadSchemLogicimConverter::AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSc
 	apcPins.Init();
 	aszNames.Init();
 	GetPlaceholderPins(pcSymbol, pcLibSymbol, &apcPins, &aszNames);
-	if (pcBoard->NumberPins(pcSymbol->NumUnitPins(pcLibSymbol), GetBoardField(pcSymbol, pcLibSymbol, KICAD_SCHEM_BOARD_PINOUT_PROPERTY)))
+	uiNumPins = pcSymbol->NumUnitPins(pcLibSymbol);
+	szPinout = GetBoardField(pcSymbol, pcLibSymbol, KICAD_SCHEM_BOARD_PINOUT_PROPERTY);
+	if (pcBoard->NumberPins(uiNumPins, szPinout))
 	{
 		if (!pcBoard->IsLaidOut())
 		{
@@ -482,6 +541,21 @@ bool CKicadSchemLogicimConverter::AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSc
 	else
 	{
 		AddSubcircuitInstance(pcSymbol, pcBoard->GetCircuit(), &uiItem);
+
+		//What didn't fit: "the symbol's 34 pins, the board's J1 9, J2 9, J3 8, J4 8", after the field if it has one.
+		szDetail.Init();
+		if (szPinout != NULL)
+		{
+			szDetail.Append('[');
+			szDetail.Append(szPinout);
+			szDetail.Append("], ");
+		}
+		szDetail.Append("the symbol's ");
+		szDetail.Append(uiNumPins);
+		szDetail.Append(" pins, the board's ");
+		pcBoard->GetConnectorsText(&szDetail);
+		AddBoardFault(pcSymbol, (szPinout != NULL) ? KSBF_Pinout : KSBF_NotNumbered, szDetail.Text());
+		szDetail.Kill();
 		gcLogger.Error2(__METHOD__, " Board [", pcSymbol->GetReference(), "]'s schematic [", szSchematic, "]'s connectors' pins can't be numbered as the symbol's, none of its pins is joined.", NULL);
 	}
 	msCounts.uiBoards++;

@@ -33,14 +33,12 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "KicadSchemLogicimBuses.h"
 #include "KicadSchemLogicimWiring.h"
 #include "KicadSchemLogicimPlacer.h"
+#include "KicadSchemBoards.h"
 
 
 class CCircuitFonts;
 struct SKicadSchemLogicPins;
 class CFamilyVoltageConfigurationStore;
-class CKicadSchemBoard;
-class CKicadSchemBoardConnector;
-class CKicadSchemBoardSource;
 class CPinView;
 class CSubcircuitInstanceView;
 
@@ -261,6 +259,7 @@ protected:
 	bool							AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	const char*						GetBoardField(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, const char* szName);
 	const char*						GetSchematicPath(void);
+	void							AddBoardFault(CKicadSchemSymbol* pcSymbol, EKicadSchemBoardFault eFault, const char* szDetail);
 	void							JoinBoardPins(CKicadSchemSymbol* pcSymbol, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoard* pcBoard, CSubcircuitInstanceView* pcInstance, size uiItem);
 	CSubcircuitInstanceView*		AddSubcircuitInstance(CKicadSchemSymbol* pcSymbol, CCircuitView* pcSubcircuit, size* puiItem);
 	void							LayOutBoardPins(CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoard* pcBoard);

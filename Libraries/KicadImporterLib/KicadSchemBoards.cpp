@@ -708,6 +708,37 @@ void CKicadSchemBoard::GetPinout(CChars* pszPinout)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The board's connectors that have pins and how many each has, appended
+// to pszText: "J1 24, J3 4".
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemBoard::GetConnectorsText(CChars* pszText)
+{
+	size						i;
+	CKicadSchemBoardConnector*	pcConnector;
+	bool						bFirst;
+
+	bFirst = true;
+	for (i = 0; i < mapcConnectors.NumElements(); i++)
+	{
+		pcConnector = mapcConnectors.GetPtr(i);
+		if (pcConnector->NumPins() > 0)
+		{
+			if (!bFirst)
+			{
+				pszText->Append(", ");
+			}
+			pszText->Append(pcConnector->GetReference());
+			pszText->Append(' ');
+			pszText->Append(pcConnector->NumPins());
+			bFirst = false;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemBoard::SetCounts(SKicadSchemLogicimCounts* psCounts)
@@ -748,6 +779,8 @@ void CKicadSchemBoardImporter::Init(CCircuitViews* pcCircuits, CCircuitFonts* pc
 	mpcLibraries = NULL;
 	mpcFamilies = NULL;
 	mapcBoards.Init();
+	maiFaults.Init();
+	maszFaults.Init();
 	mpcProgress = NULL;
 	mpcJobs = NULL;
 	mpcTop = NULL;
@@ -808,9 +841,171 @@ void CKicadSchemBoardImporter::SetLibraries(CKicadSymbolLibraries* pcLibraries)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CKicadSchemLibSymbol* CKicadSchemBoardImporter::GetLibrarySymbol(const char* szLibraryId, const char* szDrawnIn)
+CKicadSchemLibSymbol* CKicadSchemBoardImporter::GetLibrarySymbol(const char* szLibraryId, const char* szDrawnIn, const char** pszNotFound)
 {
-	return (mpcLibraries != NULL) ? mpcLibraries->GetSymbol(szLibraryId, szDrawnIn, NULL) : NULL;
+	CKicadSchemLibSymbol*		pcSymbol;
+	EKicadSymbolLibraryFound	eFound;
+	const char*					szNotFound;
+
+	pcSymbol = NULL;
+	szNotFound = NULL;
+	if (mpcLibraries != NULL)
+	{
+		pcSymbol = mpcLibraries->GetSymbol(szLibraryId, szDrawnIn, &eFound);
+		switch (eFound)
+		{
+		case KSLF_NotInTable:
+			szNotFound = "its library isn't in a symbol library table";
+			break;
+		case KSLF_PathNotSet:
+			szNotFound = "its library's path has a variable that isn't set";
+			break;
+		case KSLF_NoFile:
+			szNotFound = "its library's file isn't there";
+			break;
+		case KSLF_NotRead:
+			szNotFound = "its library couldn't be read";
+			break;
+		case KSLF_NoSymbol:
+			szNotFound = "its library hasn't the symbol";
+			break;
+		default:
+			break;
+		}
+	}
+	if (pszNotFound != NULL)
+	{
+		*pszNotFound = szNotFound;
+	}
+	return pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The schematic's file name without its directory and ".kicad_sch".
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetKicadSchemBoardName(const char* szSchematic, CChars* pszName)
+{
+	CFileUtil	cFileUtil;
+	CChars		szDirectory;
+
+	pszName->Init();
+	szDirectory.Init();
+	cFileUtil.SplitPath(szSchematic, pszName, &szDirectory);
+	szDirectory.Kill();
+	if (pszName->EndsWith(".kicad_sch"))
+	{
+		pszName->RemoveFromEnd(10);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Kept as "B3 (HCP65:Audio_DAC) on Audio Board: what didn't fit".
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemBoardImporter::AddFault(EKicadSchemBoardFault eFault, const char* szDrawnIn, const char* szReference, const char* szLibraryId, const char* szDetail)
+{
+	CChars	szText;
+	CChars	szName;
+
+	szText.Init(szReference);
+	szText.Append(" (");
+	szText.Append(szLibraryId);
+	szText.Append(") on ");
+	GetKicadSchemBoardName(szDrawnIn, &szName);
+	szText.Append(szName.Text());
+	szName.Kill();
+	if (!StrEmpty(szDetail))
+	{
+		szText.Append(": ");
+		szText.Append(szDetail);
+	}
+	maiFaults.Add((int)eFault);
+	maszFaults.Add(szText.Text());
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the import couldn't make whole, as text for whoever imported:
+// appended to pszText, for each kind of fault there is a line saying what
+// and how many, then the first uiMostOfEach of them a line each (see
+// AddFault) and a line for how many more.  Nothing if there's no fault.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemBoardImporter::GetFaultsText(CChars* pszText, size uiMostOfEach)
+{
+	static const char*	aszKinds[KSBF_Count] =
+	{
+		"Board symbols that name no schematic, left as placeholders",
+		"Board symbols whose library wasn't found, left as placeholders",
+		"Boards whose schematic isn't there or couldn't be read, left as placeholders",
+		"Boards drawn on themselves, left as placeholders",
+		"Boards with no connector, left as placeholders",
+		"Boards whose connectors don't fit their symbol's pins, drawn with no pin joined",
+		"Boards whose Pinout field doesn't fit their connectors, drawn with no pin joined",
+	};
+	int		iFault;
+	size	i;
+	size	uiCount;
+	size	uiShown;
+
+	for (iFault = 0; iFault < KSBF_Count; iFault++)
+	{
+		uiCount = NumFaults((EKicadSchemBoardFault)iFault);
+		if (uiCount == 0)
+		{
+			continue;
+		}
+		pszText->Append(aszKinds[iFault]);
+		pszText->Append(": ");
+		pszText->Append(uiCount);
+		pszText->AppendNewLine();
+		uiShown = 0;
+		for (i = 0; (i < maiFaults.NumElements()) && (uiShown < uiMostOfEach); i++)
+		{
+			if (maiFaults.GetValue(i) == iFault)
+			{
+				pszText->Append("    ");
+				pszText->Append(maszFaults.GetText(i));
+				pszText->AppendNewLine();
+				uiShown++;
+			}
+		}
+		if (uiShown < uiCount)
+		{
+			pszText->Append("    and ");
+			pszText->Append(uiCount - uiShown);
+			pszText->Append(" more");
+			pszText->AppendNewLine();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CKicadSchemBoardImporter::NumFaults(EKicadSchemBoardFault eFault)
+{
+	size	i;
+	size	uiCount;
+
+	uiCount = 0;
+	for (i = 0; i < maiFaults.NumElements(); i++)
+	{
+		if (maiFaults.GetValue(i) == (int)eFault)
+		{
+			uiCount++;
+		}
+	}
+	return uiCount;
 }
 
 
@@ -831,6 +1026,8 @@ void CKicadSchemBoardImporter::Kill(void)
 		SafeKill(pcBoard);
 	}
 	mapcBoards.Kill();
+	maszFaults.Kill();
+	maiFaults.Kill();
 	mpcLibraries = NULL;
 	mpcVariables = NULL;
 	mpcFonts = NULL;
@@ -879,8 +1076,9 @@ bool CKicadSchemBoardImporter::Begin(const char* szSchematic)
 	CJobs*						pcJobs;
 	SKicadSchemBoardConversion*	psConversion;
 	size						i;
+	EKicadSchemBoardFault		eFault;
 
-	mpcTop = GetBoard(szSchematic, NULL);
+	mpcTop = GetBoard(szSchematic, NULL, &eFault);
 
 	//Counted before any is given, so that the count isn't seen at nothing while there are more to give.
 	for (i = 0; i < mapcBoards.NumElements(); i++)
@@ -990,13 +1188,14 @@ CCircuitView* CKicadSchemBoardImporter::End(void)
 // A board already made isn't made again, nor one that failed.
 //
 //////////////////////////////////////////////////////////////////////////
-CKicadSchemBoard* CKicadSchemBoardImporter::GetBoard(const char* szSchematic, const char* szDrawnIn)
+CKicadSchemBoard* CKicadSchemBoardImporter::GetBoard(const char* szSchematic, const char* szDrawnIn, EKicadSchemBoardFault* peFault)
 {
 	CChars				szFullPath;
 	size				i;
 	CKicadSchemBoard*	pcBoard;
 	CFileUtil			cFileUtil;
 
+	*peFault = KSBF_NoFile;
 	if (!mpcVariables->Resolve(szSchematic, szDrawnIn, &szFullPath))
 	{
 		return NULL;
@@ -1011,6 +1210,7 @@ CKicadSchemBoard* CKicadSchemBoardImporter::GetBoard(const char* szSchematic, co
 			if (pcBoard->IsConverting())
 			{
 				gcLogger.Error2(__METHOD__, " Board [", pcBoard->GetSchematic(), "] is drawn on itself.", NULL);
+				*peFault = KSBF_OnItself;
 				return NULL;
 			}
 			return (pcBoard->GetCircuit() != NULL) ? pcBoard : NULL;
@@ -1091,20 +1291,10 @@ CKicadSchemBoard* CKicadSchemBoardImporter::Convert(const char* szFullPath)
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemBoardImporter::GetTypeName(const char* szFullPath, CChars* pszTypeName)
 {
-	CFileUtil	cFileUtil;
-	CChars		szDirectory;
 	CChars		szName;
 	int32		iCopy;
 
-	szName.Init();
-	szDirectory.Init();
-	cFileUtil.SplitPath(szFullPath, &szName, &szDirectory);
-	szDirectory.Kill();
-	if (szName.EndsWith(".kicad_sch"))
-	{
-		szName.RemoveFromEnd(10);
-	}
-
+	GetKicadSchemBoardName(szFullPath, &szName);
 	pszTypeName->Init(szName.Text());
 	for (iCopy = 2; mpcCircuits->Get(pszTypeName->Text()) != NULL; iCopy++)
 	{
@@ -1141,3 +1331,6 @@ CKicadSchemBoard* CKicadSchemBoardImporter::GetBoardForCircuit(CCircuitView* pcC
 //////////////////////////////////////////////////////////////////////////
 size CKicadSchemBoardImporter::NumBoards(void) const { return mapcBoards.NumElements(); }
 CKicadSchemBoard* CKicadSchemBoardImporter::GetBoard(size uiIndex) { return mapcBoards.SafeGetPtr(uiIndex); }
+size CKicadSchemBoardImporter::NumFaults(void) const { return maiFaults.NumElements(); }
+EKicadSchemBoardFault CKicadSchemBoardImporter::GetFault(size uiIndex) { return (EKicadSchemBoardFault)maiFaults.GetValue(uiIndex); }
+const char* CKicadSchemBoardImporter::GetFaultText(size uiIndex) { return maszFaults.GetText(uiIndex); }

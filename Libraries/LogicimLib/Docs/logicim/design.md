@@ -325,6 +325,17 @@ A board whose pins can't be numbered is drawn with none of its pins joined, rath
 with no connector is a placeholder.  [`CKicadSchemBoard::GetPinout`] gives the numbering as text, in the field's
 form.
 
+The importer keeps what it couldn't make whole ([`CKicadSchemBoardImporter::NumFaults`],
+[`EKicadSchemBoardFault`]): each board's symbol left a placeholder, because it names no schematic, its library wasn't
+found to ask, its schematic isn't there or couldn't be read, it's drawn on itself or its board has no connector; and
+each drawn with none of its pins joined, because its connectors or its Pinout field don't fit its pins.  Each is
+kept with its symbol, the board it's drawn on and what didn't fit, and
+[`CKicadSchemBoardImporter::GetFaultsText`] gives them as lines, the first few of each kind and a count of the rest.
+A board's symbol that names no schematic is known by its reference, B and a number, which every board's symbol in
+the HCP65's libraries has and nothing else has; any other symbol with no model is a chip's placeholder and no fault.
+A pin of a board on a supply or on nothing has no circuit pin, and that is no fault either.  The faults come of
+building the circuits, so an import cancelled before it's laid out has them all.
+
 Building every board's circuit is quick and done on the caller's thread; laying each out is nearly all the time and
 touches only its own circuit, so each is a job on a thread pool, and the result is the same file byte for byte
 whichever finishes first.  The Audio Board's thirteen boards took 12.2 s before the layout went onto threads and
@@ -356,7 +367,7 @@ apart the repeats are and where they end (`LogiCim --decode`, [The LogiCim Appli
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing, and editing with undo |
-| [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field |
+| [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
 | [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 |
 | [`TestKicadImporterLib/TestKicadSchemDecode.cpp`] | the decode of a small board (a series resistor, a pull up, a GND label) and of the HCP65 MPU Address Decode board |

@@ -22,6 +22,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #define __KICAD_SCHEM_BOARDS_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
+#include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "BaseLib/Float64Vec2.h"
@@ -151,6 +152,7 @@ public:
 	CPinView*					GetSymbolPin(const char* szSymbolPinNumber);
 	EKicadSchemBoardNumbering	GetNumbering(void) const;
 	void						GetPinout(CChars* pszPinout);
+	void						GetConnectorsText(CChars* pszText);
 	size						NumConnectors(void) const;
 
 	void						SetCircuit(CCircuitView* pcCircuit);
@@ -173,17 +175,40 @@ protected:
 };
 
 
+//Why a board drawn on a board isn't whole in what an import made (see CKicadSchemBoardImporter::NumFaults).  A
+//board's symbol is known without its Schematic field by its reference, B and a number, which every board's symbol in
+//the HCP65's libraries has and nothing else has.  A pin of a board that is on a supply, or on nothing, has no circuit
+//pin and isn't joined: that is no fault.
+enum EKicadSchemBoardFault
+{
+	KSBF_NoSchematic,  //A board's symbol with no Schematic field, on it or in its library: a placeholder.
+	KSBF_NoLibrary,  //A board's symbol with no Schematic field on it, whose library wasn't found to ask: a placeholder.
+	KSBF_NoFile,  //Its schematic isn't there, or couldn't be read or made a circuit of: a placeholder.
+	KSBF_OnItself,  //Its schematic is one it's drawn in, however far up: a placeholder.
+	KSBF_NoConnector,  //Its board has no connector: a placeholder.
+	KSBF_NotNumbered,  //Its board's connectors don't fit its pins by any rule: none of its pins is joined.
+	KSBF_Pinout,  //Its Pinout field doesn't fit its board's connectors: none of its pins is joined.
+	KSBF_Count
+};
+
+
 //What the converter asks for the board a symbol stands for (see CKicadSchemLogicimConverter::AddBoard).
 class CKicadSchemBoardSource
 {
 public:
 	//The board made from the schematic, the symbol's Schematic property, which may use path variables and be
-	//relative to the directory of the schematic it's drawn in.  NULL if it can't be made.
-	virtual CKicadSchemBoard*		GetBoard(const char* szSchematic, const char* szDrawnIn) = 0;
+	//relative to the directory of the schematic it's drawn in.  NULL if it can't be made, and why in peFault.
+	virtual CKicadSchemBoard*		GetBoard(const char* szSchematic, const char* szDrawnIn, EKicadSchemBoardFault* peFault) = 0;
 
 	//The symbol in its library for one drawn in the schematic szDrawnIn, by its library id ("HCP65:Audio_Clock"): for
-	//the fields the schematic's copy of it hasn't.  NULL if its library, or the symbol in it, isn't found.
-	virtual CKicadSchemLibSymbol*	GetLibrarySymbol(const char* szLibraryId, const char* szDrawnIn) = 0;
+	//the fields the schematic's copy of it hasn't.  NULL if its library, or the symbol in it, isn't found; then
+	//pszNotFound, if given, is how its library failed ("isn't in a symbol library table"), or NULL where there was no
+	//library to ask.
+	virtual CKicadSchemLibSymbol*	GetLibrarySymbol(const char* szLibraryId, const char* szDrawnIn, const char** pszNotFound = NULL) = 0;
+
+	//The board's symbol with the reference, drawn in the schematic szDrawnIn, isn't whole in what's made, and why.
+	//szDetail, which may be NULL, is what it was that didn't fit.
+	virtual void					AddFault(EKicadSchemBoardFault eFault, const char* szDrawnIn, const char* szReference, const char* szLibraryId, const char* szDetail) = 0;
 };
 
 
@@ -207,6 +232,10 @@ public:
 //
 //With jobs a board's layout steps are told (SetProgress) by the thread that lays it out, so several boards' steps
 //come at once, from threads that aren't the caller's: what's told must be ready for that.
+//
+//What an import couldn't make whole is kept: each board's symbol left a placeholder, and each drawn with none of its
+//pins joined, with why (NumFaults, GetFault, GetFaultText, and GetFaultsText for all of them as text).  They are all
+//known once Begin returns, as they come of building the circuits, so a cancelled import has them too.
 class CKicadSchemBoardImporter : public CKicadSchemBoardSource
 {
 protected:
@@ -216,6 +245,8 @@ protected:
 	CKicadSymbolLibraries*				mpcLibraries;  //Where a symbol's own library is found, NULL for the schematics' copies alone.
 	CFamilyVoltageConfigurationStore*	mpcFamilies;  //For the converters' estimates, NULL for their defaults.
 	CArrayTemplatePtr<CKicadSchemBoard>	mapcBoards;
+	CArrayInt							maiFaults;  //Each fault's EKicadSchemBoardFault,
+	CArrayChars							maszFaults;  //and its symbol, where it's drawn and what didn't fit.
 	CKicadSchemImportProgress*			mpcProgress;  //Told each board's steps, NULL for none.
 	CJobs*								mpcJobs;  //What lays the circuits out, NULL for the caller's thread.
 	CKicadSchemBoard*					mpcTop;  //The board Begin was given, NULL if it couldn't be built.
@@ -237,12 +268,19 @@ public:
 	bool				IsCancelled(void);
 	CCircuitView*		End(void);
 	void				LaidOut(void);  //A job's: its circuit is laid out.
-	CKicadSchemBoard*		GetBoard(const char* szSchematic, const char* szDrawnIn) override;
-	CKicadSchemLibSymbol*	GetLibrarySymbol(const char* szLibraryId, const char* szDrawnIn) override;
+	CKicadSchemBoard*		GetBoard(const char* szSchematic, const char* szDrawnIn, EKicadSchemBoardFault* peFault) override;
+	CKicadSchemLibSymbol*	GetLibrarySymbol(const char* szLibraryId, const char* szDrawnIn, const char** pszNotFound = NULL) override;
+	void					AddFault(EKicadSchemBoardFault eFault, const char* szDrawnIn, const char* szReference, const char* szLibraryId, const char* szDetail) override;
 
 	size				NumBoards(void) const;
 	CKicadSchemBoard*	GetBoard(size uiIndex);
 	CKicadSchemBoard*	GetBoardForCircuit(CCircuitView* pcCircuit);
+
+	size					NumFaults(void) const;
+	size					NumFaults(EKicadSchemBoardFault eFault);
+	EKicadSchemBoardFault	GetFault(size uiIndex);
+	const char*				GetFaultText(size uiIndex);
+	void					GetFaultsText(CChars* pszText, size uiMostOfEach);
 
 protected:
 	CKicadSchemBoard*	Convert(const char* szFullPath);
