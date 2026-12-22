@@ -41,9 +41,9 @@ a subcircuit's keys are the project's, saved with its circuit.  Their keys are g
 commands' keys in the user's Keymap.xml.
 
 A running simulation is stepped every 16 ms by the time since the last tick times the speed, 0.25 simulated
-nanoseconds a millisecond by default, doubled or halved by the speed commands.  While it is powering up (a supply ramping, a supervisor
-holding its power-on reset) it runs flat out instead, batches of events a tick, so a board's millisecond ramps and
-150 millisecond reset take seconds rather than hours ([`CLogicimCircuit::RunPowerUp`]).
+nanoseconds a millisecond by default, doubled or halved by the speed commands.  While it is powering up (a supply
+ramping, a supervisor holding its power-on reset) it runs flat out instead, batches of events a tick, so a board's
+millisecond ramps and 150 millisecond reset take seconds rather than hours ([`CLogicimCircuit::RunPowerUp`]).
 
 Simulation, Power On/Off (Ctrl+Shift+P) is the board's power switch, not a click on a supply, as a click selects or
 moves: it switches the selected supplies, or every supply when none is selected, and they ramp as they would
@@ -146,8 +146,8 @@ website's build checks the HCP65's memory map pages against the HCP65 MPU Addres
 [`LogiCim/Checks/LogicimChecks.py`] runs LogiCim with steps in `#!text LOGICIM_CHECK` ([`CLogicimApp::Check`]),
 which it runs once the window is set up, without showing it, and checks what they print: the panes, the trees,
 places, tabs, Back and Forward, Go To, the keymap, making and renaming a subcircuit, closing with changes, the dock
-layout.  A scripted run uses none
-of the user's files unless their variables name them: the user's own aren't what's checked.
+layout.  A scripted run uses none of the user's files unless their variables name them: the user's own aren't what's
+checked.
 
 | Variable | Does |
 |---|---|
@@ -156,6 +156,7 @@ of the user's files unless their variables name them: the user's own aren't what
 | `#!text LOGICIM_VIEW` | `#!text x,y,size`: after the import, show that square of grid units instead. |
 | `#!text LOGICIM_SNAPSHOT`, `#!text LOGICIM_SNAPSHOT_TICKS` | Save the window as a PNG after that many ticks (60) and close. |
 | `#!text LOGICIM_VERIFY_REDRAW` | Check each partial paint against drawing the whole window. |
+| `#!text LOGICIM_KEYMAP_EDITS`, `#!text LOGICIM_CHOOSER_EDITS` | What the `#!text keymap` step does on Settings' Keymap, and the `#!text chooser` step with the component chooser's shortcut. |
 | `#!text LOGICIM_SETTINGS`, `#!text LOGICIM_RECENT`, `#!text LOGICIM_LAYOUT`, `#!text LOGICIM_KEYMAP` | Where the user's files are. |
 
 ## The WindowLib port
@@ -171,10 +172,9 @@ repeat, cursors, enabled and visible flags, Tab traversal, a window keymap, the 
 modal loops); text fields, check boxes, combo boxes, separators, a form helper and message boxes; toolbars, status
 bars and tool tips; splitters, trees, tabs and tool window stripes; search popups, file choosers and menu
 accelerators, disabled and check items; a shared theme; and on the canvas dashed strokes, turned text and a zoom
-transform.  All but menu check items was built, in WindowLib ([WindowLib](../libraries/windowlib/index.md)),
-SupportLib (turned text) and LogicimLib (the viewport's zoom; the selection rectangle's dashes, drawn as pieces of
-line).
+transform.  All of it was built, in WindowLib ([WindowLib](../libraries/windowlib/index.md)), SupportLib (turned
+text) and LogicimLib (the viewport's zoom; the selection rectangle's dashes, drawn as pieces of line).  Menu items
+that show a tick came last ([`CMenuItem::SetChecked`]); the Simulation menu's Power Up choices use them.
 
 LogiCim doesn't reach the target yet.  It has one simulation and no Run widget or simulation combo; components
-come from a chooser dialog rather than a search popup; its properties dialog has no Save Defaults; and its menu
-items can't show a tick.
+come from a chooser dialog rather than a search popup; and its properties dialog has no Save Defaults.

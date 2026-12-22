@@ -111,11 +111,9 @@ A chip's power ports are hidden, and it gets its own supply at its implied VCC, 
 ([`CIntegratedCircuitView::SetPowerRails`]): its hidden VCC and GND port views ([`CPortView::SetHidden`]) then join
 only the nets of the rails' names, as tunnels of those names would.  A supply on a rail
 ([`CPowerSourceView::SetRail`]) joins its rail's nets wherever it is, as KiCad's power symbols do, so imported boards'
-chips power up from their rails as the rails ramp ("Hidden power pins join their named rail", 2026-11-26).  Only a
-regulator's OUT is on its rail: its IN and GND join only what they are wired to, and it is on while its GND is
-at 0V and its IN is at its voltage plus its dropout, so where its power comes from is always drawn ("regulators should
-not have hidden / implied pins, the power source they're connected to must be obvious",
-2026-11-27).
+chips power up from their rails as the rails ramp.  Only a regulator's OUT is on its rail: its IN and GND join only
+what they are wired to, and it is on while its GND is at 0V and its IN is at its voltage plus its dropout.  A
+regulator has no hidden pins, so the supply it is wired to is always drawn.
 
 Editing a simulated circuit keeps it running: added views' components are made in every simulation of every path
 through the circuit and started ([`CCircuitView::CreateComponents`]), removed ones taken out
@@ -272,8 +270,8 @@ The boards mark supplies with labels rather than KiCad's power symbols, as KiCad
 schematic with sub-schematics.  A subnet joined to the rest of its net by labels gets a tunnel at each label.  A net a
 label names as a supply gets one supply, as a power symbol would give it, beside the first such label on a part of it
 that's drawn, and wired to that part; its labels' tunnels take it to the rest
-([`CKicadSchemLogicimConverter::AddSupplyLabels`]).  A supply in place of each label's tunnel, as a power symbol on
-each pin would be, left too little room to route the pins beside grounds on a 74573's pins.  A supply label is one
+([`CKicadSchemLogicimConverter::AddSupplyLabels`]).  A supply at every label instead of a tunnel, as a power symbol
+on each pin would give, left too little room to route a 74573's pins beside its grounds.  A supply label is one
 whose whole text is one of these ([`IsKicadSchemSupplyLabel`]):
 
 - GND, `#!text GND_{OUT1}` and the like (0V);
@@ -311,8 +309,9 @@ The board's pins on nets that only inputs read are driven through every combinat
 the address, and the rest as modes.  The pins on nets a part drives are read once the simulation settles; an output
 neither high nor low is an error.
 
-Each output's active addresses are written as ranges, a range repeating through address lines the board hasn't on
-one line (`LogiCim --decode`, [The LogiCim Application](app.md#kicad-import)).
+Each output's active addresses are written as ranges, a line each.  A range that repeats because the board doesn't
+decode some address lines (a register decoded by A0 to A3 alone, repeating every 16 bytes) is one line, with how far
+apart the repeats are and where they end (`LogiCim --decode`, [The LogiCim Application](app.md#kicad-import)).
 
 ## Tests
 
