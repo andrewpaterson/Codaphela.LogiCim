@@ -21,7 +21,10 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #ifndef __KICAD_SCHEM_BOARDS_H__
 #define __KICAD_SCHEM_BOARDS_H__
 #include "BaseLib/Chars.h"
+#include "BaseLib/ArrayChars.h"
+#include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
+#include "BaseLib/Float64Vec2.h"
 #include "BaseLib/MapStringTemplate.h"
 #include "LogicimLib/ValueView.h"
 #include "KicadSchemImportProgress.h"
@@ -48,23 +51,47 @@ class CFamilyVoltageConfigurationStore;
 //One of a board's connectors ("J1") and the circuit's pins its pins became, by the connector's pin numbers (see
 //CKicadSchemLogicimConverter::AddBoardPins).  A pin on a supply's net, or on no net, has no circuit pin.  Two of the
 //connector's pins on the same net share one.
+//
+//Each of its pins, with a circuit pin or not, has a place too: its number and where it's wired on the board's sheet,
+//which is what numbers the pins of a board with several connectors (see CKicadSchemBoard::NumberPins).
 class CKicadSchemBoardConnector
 {
 protected:
-	CChars						mszReference;
-	size						muiNumPins;
+	CChars							mszReference;
+	size							muiNumPins;
 	CMapStringTemplate<CPinView*>	mcPins;  //By the connector's pin number.
+	CArrayChars						maszPlaceNumbers;  //Each pin's number,
+	CArrayTemplate<SFloat64Vec2>	masPlaces;  //and where it's wired, in KiCad's millimetres, Y down.
 
 public:
-	void		Init(const char* szReference, size uiNumPins);
-	void		Kill(void);
+	void			Init(const char* szReference, size uiNumPins);
+	void			Kill(void);
 
-	void		AddPin(const char* szNumber, CPinView* pcPin);
-	CPinView*	GetPin(const char* szNumber);
+	void			AddPin(const char* szNumber, CPinView* pcPin);
+	CPinView*		GetPin(const char* szNumber);
+	void			AddPlace(const char* szNumber, SFloat64Vec2* psPlace);
 
-	const char*	GetReference(void) const;
-	size		NumPins(void) const;
-	size		NumCircuitPins(void);
+	const char*		GetReference(void) const;
+	size			NumPins(void) const;
+	size			NumCircuitPins(void);
+	size			NumPlaces(void) const;
+	const char*		GetPlaceNumber(size uiIndex);
+	SFloat64Vec2*	GetPlace(size uiIndex);
+};
+
+
+//The most connectors with pins that a board's pins are numbered over as a DIP's, and how close two pins' places are
+//to be in one column, in KiCad's millimetres (its grid is 1.27).
+#define KICAD_SCHEM_BOARD_MAX_DIP_CONNECTORS	16
+#define KICAD_SCHEM_BOARD_PLACE_TOLERANCE		0.01
+
+
+//How the pins of the symbol a board is drawn as are its connectors' pins (see CKicadSchemBoard::NumberPins).
+enum EKicadSchemBoardNumbering
+{
+	KSBN_None,  //Not worked out yet, or they can't be numbered.
+	KSBN_Connector,  //One connector has as many pins as the symbol: a symbol's pin is the connector's with its number.
+	KSBN_Dip,  //Several connectors' pins, numbered as a DIP's by where they're drawn.
 };
 
 
@@ -74,7 +101,18 @@ struct SKicadSchemBoardConversion;
 
 
 //A board made into a Logicim circuit from its own schematic, and its connectors.  Another board that has it drawn
-//as a symbol joins the symbol's pins to the circuit's pins of the connector the symbol stands for, by pin number.
+//as a symbol joins the symbol's pins to the circuit's pins of the connector pins the symbol's pins stand for
+//(GetSymbolPin), once the board's pins have been numbered for the symbol (NumberPins):
+//
+//- A connector with as many pins as the symbol is the symbol: its pins have the symbol's pins' numbers.  A board's
+//  audio jack is a connector too, but its edge connector is the board's symbol.
+//- If none has, the symbol's pins are over several connectors, as a board with a pin header down each side is drawn:
+//  those whose pins add up to the symbol's, numbered as a DIP's pins are, anticlockwise from the top left of where
+//  they're drawn on the board's sheet: down the left column, then up the right.  The boards are drawn so.  A connector
+//  with no pins isn't counted (the boards draw their pin headers as connectors with none, beside the connectors with
+//  pins), and the pins are numbered only if one set of connectors alone adds up and its pins are in two columns.
+//
+//A board whose pins can't be numbered is drawn with none of its pins joined, rather than joined by a guess.
 class CKicadSchemBoard
 {
 protected:
@@ -85,6 +123,10 @@ protected:
 	bool											mbConverting;
 	bool											mbLaidOut;
 	SKicadSchemLogicimCounts						msCounts;  //What converting it made.
+	EKicadSchemBoardNumbering						meNumbering;
+	size											muiNumbered;  //How many pins the symbol it's numbered for has.
+	CArrayTemplatePtr<CKicadSchemBoardConnector>	mapcNumbered;  //The symbol's pin i + 1's connector (pin 1's alone, for KSBN_Connector),
+	CArrayChars										maszNumbered;  //and its pin's number on it (KSBN_Dip).
 
 public:
 	void						Init(const char* szSchematic);
@@ -92,6 +134,10 @@ public:
 
 	CKicadSchemBoardConnector*	AddConnector(const char* szReference, size uiNumPins);
 	CKicadSchemBoardConnector*	FindConnector(size uiNumSymbolPins);
+	bool						NumberPins(size uiNumSymbolPins);
+	CPinView*					GetSymbolPin(const char* szSymbolPinNumber);
+	EKicadSchemBoardNumbering	GetNumbering(void) const;
+	void						GetPinout(CChars* pszPinout);
 	size						NumConnectors(void) const;
 	CKicadSchemBoardConnector*	GetConnector(size uiIndex);
 
@@ -107,6 +153,9 @@ public:
 	bool						IsConverting(void) const;
 	bool						IsLaidOut(void) const;
 	SKicadSchemLogicimCounts*	GetCounts(void);
+
+protected:
+	bool						NumberDip(size uiNumSymbolPins);
 };
 
 

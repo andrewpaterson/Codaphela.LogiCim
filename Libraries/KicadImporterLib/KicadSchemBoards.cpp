@@ -24,6 +24,8 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/PointerFunctions.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/StringHelper.h"
+#include "BaseLib/ArrayInt.h"
 #include "BaseLib/Jobs.h"
 #include "KicadLib/KicadSchemFile.h"
 #include "KicadLib/KicadSchemNetlist.h"
@@ -58,6 +60,35 @@ void SKicadSchemBoardConversion::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the text is a whole number, as a pin's number mostly is, and
+// the number.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool GetKicadSchemPinNumber(const char* szNumber, int32* piNumber)
+{
+	const char*	sz;
+	int32		iNumber;
+
+	if (StrEmpty(szNumber))
+	{
+		return false;
+	}
+	iNumber = 0;
+	for (sz = szNumber; *sz != '\0'; sz++)
+	{
+		if ((*sz < '0') || (*sz > '9') || (iNumber > 100000))
+		{
+			return false;
+		}
+		iNumber = iNumber * 10 + (int32)(*sz - '0');
+	}
+	*piNumber = iNumber;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // uiNumPins is how many pins the connector has, on a net or not.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -66,6 +97,8 @@ void CKicadSchemBoardConnector::Init(const char* szReference, size uiNumPins)
 	mszReference.Init(szReference);
 	muiNumPins = uiNumPins;
 	mcPins.Init();
+	maszPlaceNumbers.Init();
+	masPlaces.Init();
 }
 
 
@@ -75,6 +108,8 @@ void CKicadSchemBoardConnector::Init(const char* szReference, size uiNumPins)
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemBoardConnector::Kill(void)
 {
+	masPlaces.Kill();
+	maszPlaceNumbers.Kill();
 	mcPins.Kill();
 	mszReference.Kill();
 }
@@ -92,6 +127,18 @@ void CKicadSchemBoardConnector::AddPin(const char* szNumber, CPinView* pcPin)
 	{
 		mcPins.Put(szNumber, &pcPin);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The connector's pin szNumber is wired at psPlace on the board's sheet.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemBoardConnector::AddPlace(const char* szNumber, SFloat64Vec2* psPlace)
+{
+	maszPlaceNumbers.Add(szNumber);
+	masPlaces.Add(psPlace);
 }
 
 
@@ -116,6 +163,9 @@ CPinView* CKicadSchemBoardConnector::GetPin(const char* szNumber)
 const char* CKicadSchemBoardConnector::GetReference(void) const { return mszReference.Text(); }
 size CKicadSchemBoardConnector::NumPins(void) const { return muiNumPins; }
 size CKicadSchemBoardConnector::NumCircuitPins(void) { return mcPins.NumElements(); }
+size CKicadSchemBoardConnector::NumPlaces(void) const { return maszPlaceNumbers.NumElements(); }
+const char* CKicadSchemBoardConnector::GetPlaceNumber(size uiIndex) { return maszPlaceNumbers.GetText(uiIndex); }
+SFloat64Vec2* CKicadSchemBoardConnector::GetPlace(size uiIndex) { return masPlaces.Get(uiIndex); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -131,6 +181,10 @@ void CKicadSchemBoard::Init(const char* szSchematic)
 	mbConverting = false;
 	mbLaidOut = false;
 	msCounts.Init();
+	meNumbering = KSBN_None;
+	muiNumbered = 0;
+	mapcNumbered.Init();
+	maszNumbered.Init();
 }
 
 
@@ -144,6 +198,8 @@ void CKicadSchemBoard::Kill(void)
 	size						i;
 	CKicadSchemBoardConnector*	pcConnector;
 
+	maszNumbered.Kill();
+	mapcNumbered.Kill();
 	for (i = 0; i < mapcConnectors.NumElements(); i++)
 	{
 		pcConnector = mapcConnectors.GetPtr(i);
@@ -173,18 +229,14 @@ CKicadSchemBoardConnector* CKicadSchemBoard::AddConnector(const char* szReferenc
 //////////////////////////////////////////////////////////////////////////
 //
 // The connector a symbol of the board with uiNumSymbolPins pins stands
-// for: the one with as many pins, or failing that the one with the most
-// circuit pins (a board's audio jack is a connector too, but its edge
-// connector is the board's symbol).  NULL if it has none.
+// for: the first with as many pins.  NULL if none has.
 //
 //////////////////////////////////////////////////////////////////////////
 CKicadSchemBoardConnector* CKicadSchemBoard::FindConnector(size uiNumSymbolPins)
 {
 	size						i;
 	CKicadSchemBoardConnector*	pcConnector;
-	CKicadSchemBoardConnector*	pcMost;
 
-	pcMost = NULL;
 	for (i = 0; i < mapcConnectors.NumElements(); i++)
 	{
 		pcConnector = mapcConnectors.GetPtr(i);
@@ -192,12 +244,300 @@ CKicadSchemBoardConnector* CKicadSchemBoard::FindConnector(size uiNumSymbolPins)
 		{
 			return pcConnector;
 		}
-		if ((pcMost == NULL) || (pcConnector->NumCircuitPins() > pcMost->NumCircuitPins()))
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Numbers the board's pins for a symbol with uiNumSymbolPins pins (see
+// the class), unless they already are for that many.  False if they
+// can't be numbered.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemBoard::NumberPins(size uiNumSymbolPins)
+{
+	CKicadSchemBoardConnector*	pcConnector;
+
+	if ((meNumbering != KSBN_None) && (muiNumbered == uiNumSymbolPins))
+	{
+		return true;
+	}
+	meNumbering = KSBN_None;
+	muiNumbered = uiNumSymbolPins;
+	mapcNumbered.ReInit();
+	maszNumbered.ReInit();
+	if (uiNumSymbolPins == 0)
+	{
+		return false;
+	}
+
+	pcConnector = FindConnector(uiNumSymbolPins);
+	if (pcConnector != NULL)
+	{
+		mapcNumbered.Add(pcConnector);
+		meNumbering = KSBN_Connector;
+		return true;
+	}
+	if (NumberDip(uiNumSymbolPins))
+	{
+		meNumbering = KSBN_Dip;
+		return true;
+	}
+	mapcNumbered.ReInit();
+	maszNumbered.ReInit();
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pins of the connectors whose pins add up to uiNumSymbolPins, in a
+// DIP's order by where they're drawn: down the left column from the top,
+// then up the right.  False unless one set of two or more connectors with
+// pins adds up, every pin of theirs has a place, the places are in two
+// columns and no two are the same.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemBoard::NumberDip(size uiNumSymbolPins)
+{
+	CArrayTemplatePtr<CKicadSchemBoardConnector>	apcConnectors;
+	CKicadSchemBoardConnector*						pcConnector;
+	size											i;
+	size											j;
+	size											uiSet;
+	size											uiSets;
+	size											uiFound;
+	size											uiTotal;
+	size											uiMembers;
+	size											uiBest;
+	float64											fLeft;
+	float64											fRight;
+	float64											fBest;
+	SFloat64Vec2*									psPlace;
+	bool											bLeft;
+	bool											bResult;
+	CArrayTemplatePtr<CKicadSchemBoardConnector>	apcPinConnectors;
+	CArrayInt										aiPinPlaces;
+	CArrayInt										aiTaken;
+
+	apcConnectors.Init();
+	for (i = 0; i < mapcConnectors.NumElements(); i++)
+	{
+		pcConnector = mapcConnectors.GetPtr(i);
+		if ((pcConnector->NumPins() > 0) && (pcConnector->NumPlaces() == pcConnector->NumPins()))
 		{
-			pcMost = pcConnector;
+			apcConnectors.Add(pcConnector);
 		}
 	}
-	return pcMost;
+	if ((apcConnectors.NumElements() < 2) || (apcConnectors.NumElements() > KICAD_SCHEM_BOARD_MAX_DIP_CONNECTORS))
+	{
+		apcConnectors.Kill();
+		return false;
+	}
+
+	//The one set of them that adds up.
+	uiSets = (size)1 << apcConnectors.NumElements();
+	uiFound = 0;
+	uiBest = 0;
+	for (uiSet = 1; uiSet < uiSets; uiSet++)
+	{
+		uiTotal = 0;
+		uiMembers = 0;
+		for (i = 0; i < apcConnectors.NumElements(); i++)
+		{
+			if (uiSet & ((size)1 << i))
+			{
+				uiTotal += apcConnectors.GetPtr(i)->NumPins();
+				uiMembers++;
+			}
+		}
+		if ((uiTotal == uiNumSymbolPins) && (uiMembers >= 2))
+		{
+			uiFound++;
+			uiBest = uiSet;
+		}
+	}
+	if (uiFound != 1)
+	{
+		apcConnectors.Kill();
+		return false;
+	}
+
+	//Its pins, and the two columns they're in.
+	apcPinConnectors.Init();
+	aiPinPlaces.Init();
+	fLeft = 0;
+	fRight = 0;
+	for (i = 0; i < apcConnectors.NumElements(); i++)
+	{
+		if (!(uiBest & ((size)1 << i)))
+		{
+			continue;
+		}
+		pcConnector = apcConnectors.GetPtr(i);
+		for (j = 0; j < pcConnector->NumPlaces(); j++)
+		{
+			psPlace = pcConnector->GetPlace(j);
+			if ((apcPinConnectors.NumElements() == 0) || (psPlace->x < fLeft))
+			{
+				fLeft = psPlace->x;
+			}
+			if ((apcPinConnectors.NumElements() == 0) || (psPlace->x > fRight))
+			{
+				fRight = psPlace->x;
+			}
+			apcPinConnectors.Add(pcConnector);
+			aiPinPlaces.Add((int)j);
+		}
+	}
+	apcConnectors.Kill();
+
+	bResult = (fRight - fLeft) > KICAD_SCHEM_BOARD_PLACE_TOLERANCE;
+	for (i = 0; bResult && (i < apcPinConnectors.NumElements()); i++)
+	{
+		psPlace = apcPinConnectors.GetPtr(i)->GetPlace((size)aiPinPlaces.GetValue(i));
+		bResult = ((psPlace->x - fLeft) < KICAD_SCHEM_BOARD_PLACE_TOLERANCE) || ((fRight - psPlace->x) < KICAD_SCHEM_BOARD_PLACE_TOLERANCE);
+	}
+
+	//Down the left column, then up the right: each time the pin not yet taken that's next.
+	aiTaken.Init();
+	for (i = 0; bResult && (i < apcPinConnectors.NumElements()); i++)
+	{
+		aiTaken.Add(0);
+	}
+	for (bLeft = true; bResult; bLeft = false)
+	{
+		for (;;)
+		{
+			uiBest = ARRAY_ELEMENT_NOT_FOUND;
+			fBest = 0;
+			for (i = 0; i < apcPinConnectors.NumElements(); i++)
+			{
+				psPlace = apcPinConnectors.GetPtr(i)->GetPlace((size)aiPinPlaces.GetValue(i));
+				if ((aiTaken.GetValue(i) != 0) || (((psPlace->x - fLeft) < KICAD_SCHEM_BOARD_PLACE_TOLERANCE) != bLeft))
+				{
+					continue;
+				}
+				if ((uiBest == ARRAY_ELEMENT_NOT_FOUND) || (bLeft ? (psPlace->y < fBest) : (psPlace->y > fBest)))
+				{
+					uiBest = i;
+					fBest = psPlace->y;
+				}
+				else if (((psPlace->y - fBest) < KICAD_SCHEM_BOARD_PLACE_TOLERANCE) && ((fBest - psPlace->y) < KICAD_SCHEM_BOARD_PLACE_TOLERANCE))
+				{
+					bResult = false;
+				}
+			}
+			if ((uiBest == ARRAY_ELEMENT_NOT_FOUND) || !bResult)
+			{
+				break;
+			}
+			aiTaken.SetValue(uiBest, 1);
+			mapcNumbered.Add(apcPinConnectors.GetPtr(uiBest));
+			maszNumbered.Add(apcPinConnectors.GetPtr(uiBest)->GetPlaceNumber((size)aiPinPlaces.GetValue(uiBest)));
+		}
+		if (!bLeft)
+		{
+			break;
+		}
+	}
+	aiTaken.Kill();
+	aiPinPlaces.Kill();
+	apcPinConnectors.Kill();
+	return bResult && (mapcNumbered.NumElements() == uiNumSymbolPins);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The circuit pin of the connector pin that the symbol's pin with the
+// number stands for, as the board's pins were numbered (NumberPins).
+// NULL if they weren't, if the symbol's pin isn't one of them, or if the
+// connector's pin has no circuit pin (it's on a supply, or on nothing).
+//
+//////////////////////////////////////////////////////////////////////////
+CPinView* CKicadSchemBoard::GetSymbolPin(const char* szSymbolPinNumber)
+{
+	int32	iNumber;
+
+	if (meNumbering == KSBN_Connector)
+	{
+		return mapcNumbered.GetPtr(0)->GetPin(szSymbolPinNumber);
+	}
+
+	//The symbol's pins are numbered from 1.
+	if ((meNumbering != KSBN_Dip) || !GetKicadSchemPinNumber(szSymbolPinNumber, &iNumber) || (iNumber < 1) || ((size)iNumber > mapcNumbered.NumElements()))
+	{
+		return NULL;
+	}
+	return mapcNumbered.GetPtr((size)iNumber - 1)->GetPin(maszNumbered.GetText((size)iNumber - 1));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How the board's pins are numbered, appended to pszPinout: the connector
+// pins in the order of the symbol's pins, each run of a connector's pins
+// that count up or down by one as its first and last, "J2 1-20, J3 20-1".
+// A connector that is the symbol is its name alone, "J1".  Nothing if
+// they aren't numbered.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemBoard::GetPinout(CChars* pszPinout)
+{
+	size						i;
+	size						uiStart;
+	CKicadSchemBoardConnector*	pcConnector;
+	int32						iNumber;
+	int32						iNext;
+	int32						iStep;
+	bool						bNumber;
+	bool						bNext;
+
+	if (meNumbering == KSBN_Connector)
+	{
+		pszPinout->Append(mapcNumbered.GetPtr(0)->GetReference());
+		return;
+	}
+	if (meNumbering != KSBN_Dip)
+	{
+		return;
+	}
+
+	i = 0;
+	while (i < mapcNumbered.NumElements())
+	{
+		uiStart = i;
+		pcConnector = mapcNumbered.GetPtr(i);
+		bNumber = GetKicadSchemPinNumber(maszNumbered.GetText(i), &iNumber);
+		iStep = 0;
+		i++;
+		while (bNumber && (i < mapcNumbered.NumElements()) && (mapcNumbered.GetPtr(i) == pcConnector))
+		{
+			bNext = GetKicadSchemPinNumber(maszNumbered.GetText(i), &iNext);
+			if (!bNext || ((iNext != iNumber + 1) && (iNext != iNumber - 1)) || ((iStep != 0) && (iNext - iNumber != iStep)))
+			{
+				break;
+			}
+			iStep = iNext - iNumber;
+			iNumber = iNext;
+			i++;
+		}
+		if (uiStart > 0)
+		{
+			pszPinout->Append(", ");
+		}
+		pszPinout->Append(pcConnector->GetReference());
+		pszPinout->Append(' ');
+		pszPinout->Append(maszNumbered.GetText(uiStart));
+		if (i - 1 > uiStart)
+		{
+			pszPinout->Append('-');
+			pszPinout->Append(maszNumbered.GetText(i - 1));
+		}
+	}
 }
 
 
@@ -226,6 +566,7 @@ const char* CKicadSchemBoard::GetSchematic(void) const { return mszSchematic.Tex
 CCircuitView* CKicadSchemBoard::GetCircuit(void) const { return mpcCircuit; }
 bool CKicadSchemBoard::IsConverting(void) const { return mbConverting; }
 bool CKicadSchemBoard::IsLaidOut(void) const { return mbLaidOut; }
+EKicadSchemBoardNumbering CKicadSchemBoard::GetNumbering(void) const { return meNumbering; }
 SKicadSchemLogicimCounts* CKicadSchemBoard::GetCounts(void) { return &msCounts; }
 
 

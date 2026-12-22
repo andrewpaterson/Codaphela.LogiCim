@@ -1340,6 +1340,250 @@ void TestKicadSchemLogicimBoardsFromLibrary(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A connector of a board made by hand: uiNumPins pins numbered from 1,
+// in a column at fX, pin 1 at fY and each next one fStep further down
+// the sheet (up it, for a negative step).  Each pin's circuit pin is a
+// pointer that stands for it and is never followed: uiBase and its
+// number.
+//
+//////////////////////////////////////////////////////////////////////////
+static CKicadSchemBoardConnector* AddKicadSchemTestConnector(CKicadSchemBoard* pcBoard, const char* szReference, size uiNumPins, float64 fX, float64 fY, float64 fStep, size uiBase)
+{
+	CKicadSchemBoardConnector*	pcConnector;
+	size						i;
+	CChars						szNumber;
+	SFloat64Vec2				sPlace;
+
+	pcConnector = pcBoard->AddConnector(szReference, uiNumPins);
+	for (i = 1; i <= uiNumPins; i++)
+	{
+		szNumber.Init();
+		szNumber.Append(i);
+		sPlace.Init(fX, fY + fStep * (float64)(i - 1));
+		pcConnector->AddPlace(szNumber.Text(), &sPlace);
+		pcConnector->AddPin(szNumber.Text(), (CPinView*)(uiBase + i));
+		szNumber.Kill();
+	}
+	return pcConnector;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertKicadSchemBoardPinout(const char* szExpected, EKicadSchemBoardNumbering eExpected, CKicadSchemBoard* pcBoard, size uiNumSymbolPins)
+{
+	CChars	szPinout;
+
+	AssertBool(eExpected != KSBN_None, pcBoard->NumberPins(uiNumSymbolPins));
+	AssertInt(eExpected, pcBoard->GetNumbering());
+	szPinout.Init();
+	pcBoard->GetPinout(&szPinout);
+	AssertString(szExpected, szPinout.Text());
+	szPinout.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A board's connectors' pins numbered as the pins of the symbol it's
+// drawn as: one connector with as many pins is the symbol; failing that,
+// the connectors whose pins add up, as a DIP's by where they're drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemBoardNumbering(void)
+{
+	CKicadSchemBoard	cBoard;
+
+	//One connector with as many pins as the symbol: its pins have the symbol's numbers, whatever else the board has.
+	cBoard.Init("One.kicad_sch");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 8);
+	AssertNull(cBoard.GetSymbolPin("1"));
+	AddKicadSchemTestConnector(&cBoard, "J1", 3, 10, 10, 2.54, 0x1000);
+	AddKicadSchemTestConnector(&cBoard, "J2", 8, 50, 10, 2.54, 0x2000);
+	AddKicadSchemTestConnector(&cBoard, "J3", 5, 90, 10, 2.54, 0x3000);
+	AssertKicadSchemBoardPinout("J2", KSBN_Connector, &cBoard, 8);
+	AssertPointer((CPinView*)0x2001, cBoard.GetSymbolPin("1"));
+	AssertPointer((CPinView*)0x2008, cBoard.GetSymbolPin("8"));
+	AssertNull(cBoard.GetSymbolPin("9"));
+	AssertNull(cBoard.GetSymbolPin(""));
+	AssertNull(cBoard.GetSymbolPin(NULL));
+	AssertNotNull(cBoard.FindConnector(8));
+	AssertNull(cBoard.FindConnector(7));
+
+	//Numbered again for a symbol with another number of pins: the two that add up to it, as a DIP's.  J1 and J3 add
+	//up to 8, but a symbol with 8 pins is J2.
+	AssertKicadSchemBoardPinout("J1 1-3, J2 8-1", KSBN_Dip, &cBoard, 11);
+	AssertPointer((CPinView*)0x1003, cBoard.GetSymbolPin("3"));
+	AssertPointer((CPinView*)0x2008, cBoard.GetSymbolPin("4"));
+	AssertKicadSchemBoardPinout("J2 1-8, J3 5-1", KSBN_Dip, &cBoard, 13);
+	AssertKicadSchemBoardPinout("J2", KSBN_Connector, &cBoard, 8);
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 7);
+	AssertNull(cBoard.GetSymbolPin("1"));
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 0);
+	cBoard.Kill();
+
+	//Two pin headers side by side, both drawn pin 1 at the top: down the left one, then up the right.
+	cBoard.Init("Down.kicad_sch");
+	AddKicadSchemTestConnector(&cBoard, "J1", 4, 30, 10, 2.54, 0x1000);
+	AddKicadSchemTestConnector(&cBoard, "J2", 4, 60, 10, 2.54, 0x2000);
+	AssertKicadSchemBoardPinout("J1 1-4, J2 4-1", KSBN_Dip, &cBoard, 8);
+	AssertPointer((CPinView*)0x1001, cBoard.GetSymbolPin("1"));
+	AssertPointer((CPinView*)0x1004, cBoard.GetSymbolPin("4"));
+	AssertPointer((CPinView*)0x2004, cBoard.GetSymbolPin("5"));
+	AssertPointer((CPinView*)0x2001, cBoard.GetSymbolPin("8"));
+	AssertNull(cBoard.GetSymbolPin("0"));
+	AssertNull(cBoard.GetSymbolPin("9"));
+	AssertNull(cBoard.GetSymbolPin("A1"));
+	AssertNull(cBoard.GetSymbolPin("1A"));
+	AssertNull(cBoard.GetSymbolPin(""));
+	AssertNull(cBoard.GetSymbolPin("99999999999999999999"));
+	cBoard.Kill();
+
+	//The right one drawn the other way up, pin 1 at the bottom; the left one is the higher numbered connector.  The
+	//boards' pin headers are drawn too, as connectors with no pins, and aren't counted; nor is the board's jack.
+	cBoard.Init("Up.kicad_sch");
+	AddKicadSchemTestConnector(&cBoard, "J1", 3, 45, 0, 2.54, 0x5000);
+	AddKicadSchemTestConnector(&cBoard, "J2", 4, 60, 17.62, -2.54, 0x2000);
+	AddKicadSchemTestConnector(&cBoard, "J3", 0, 30, 30, 2.54, 0x3000);
+	AddKicadSchemTestConnector(&cBoard, "J4", 0, 60, 30, 2.54, 0x4000);
+	AddKicadSchemTestConnector(&cBoard, "J5", 4, 30, 10, 2.54, 0x1000);
+	AssertKicadSchemBoardPinout("J5 1-4, J2 1-4", KSBN_Dip, &cBoard, 8);
+	AssertPointer((CPinView*)0x1001, cBoard.GetSymbolPin("1"));
+	AssertPointer((CPinView*)0x2001, cBoard.GetSymbolPin("5"));
+	AssertPointer((CPinView*)0x2004, cBoard.GetSymbolPin("8"));
+	cBoard.Kill();
+
+	//Two headers in each column: the upper before the lower down the left, the lower before the upper up the right.
+	cBoard.Init("Four.kicad_sch");
+	AddKicadSchemTestConnector(&cBoard, "J1", 2, 30, 10, 2.54, 0x1000);
+	AddKicadSchemTestConnector(&cBoard, "J2", 2, 30, 20, 2.54, 0x2000);
+	AddKicadSchemTestConnector(&cBoard, "J3", 2, 60, 10, 2.54, 0x3000);
+	AddKicadSchemTestConnector(&cBoard, "J4", 2, 60, 22.54, -2.54, 0x4000);
+	AssertKicadSchemBoardPinout("J1 1-2, J2 1-2, J4 1-2, J3 2-1", KSBN_Dip, &cBoard, 8);
+	cBoard.Kill();
+
+	//Not numbered: two sets of connectors add up.
+	cBoard.Init("Sets.kicad_sch");
+	AddKicadSchemTestConnector(&cBoard, "J1", 4, 30, 10, 2.54, 0x1000);
+	AddKicadSchemTestConnector(&cBoard, "J2", 4, 60, 10, 2.54, 0x2000);
+	AddKicadSchemTestConnector(&cBoard, "J3", 4, 90, 10, 2.54, 0x3000);
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 8);
+	AssertNull(cBoard.GetSymbolPin("1"));
+
+	//Nor are three columns, though one set adds up.
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 12);
+	cBoard.Kill();
+
+	//Nor one column, nor two pins at one place, nor pins in a row.
+	cBoard.Init("Column.kicad_sch");
+	AddKicadSchemTestConnector(&cBoard, "J1", 4, 30, 10, 2.54, 0x1000);
+	AddKicadSchemTestConnector(&cBoard, "J2", 4, 30, 40, 2.54, 0x2000);
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 8);
+	cBoard.Kill();
+	cBoard.Init("Same.kicad_sch");
+	AddKicadSchemTestConnector(&cBoard, "J1", 4, 30, 10, 2.54, 0x1000);
+	AddKicadSchemTestConnector(&cBoard, "J2", 2, 60, 10, 2.54, 0x2000);
+	AddKicadSchemTestConnector(&cBoard, "J3", 2, 60, 12.54, 2.54, 0x3000);
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 8);
+	cBoard.Kill();
+	cBoard.Init("Row.kicad_sch");
+	AddKicadSchemTestConnector(&cBoard, "J1", 4, 30, 10, 0, 0x1000);
+	AddKicadSchemTestConnector(&cBoard, "J2", 4, 60, 10, 0, 0x2000);
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 8);
+	cBoard.Kill();
+
+	//Nor a connector whose pins' places aren't all known.
+	cBoard.Init("Places.kicad_sch");
+	AddKicadSchemTestConnector(&cBoard, "J1", 4, 30, 10, 2.54, 0x1000);
+	cBoard.AddConnector("J2", 4);
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 8);
+	AssertKicadSchemBoardPinout("J1", KSBN_Connector, &cBoard, 4);
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Power and Reset board drawn twice on a board: its symbol's 40 pins
+// are over its two 20 pin headers, drawn side by side, and are joined as
+// a DIP's, down J2 and up J3 (drawn pin 1 at the bottom).  Its jack and
+// the two headers drawn with no pins aren't counted.  The two are wired
+// to each other, the one's pin 29 to the other's 32.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemLogicimTwoHeaders(void)
+{
+	Ptr<CCircuitFonts>			pFonts;
+	CKicadPathVariables			cVariables;
+	CCircuitViews				cCircuits;
+	CKicadSchemBoardImporter	cImporter;
+	CCircuitView*				pcTop;
+	CKicadSchemBoard*			pcBoard;
+	CSubcircuitInstanceView*	pcInstance;
+	CPinView*					pcPin;
+	CChars						szPinout;
+	CFileUtil					cFileUtil;
+
+	ObjectsInit();
+	pFonts = LoadCircuitFonts(KICAD_SCHEM_LOGICIM_FONTS, CCO_Unknown);
+	ORoot()->Add(pFonts);
+	InitKicadSchemTestVariables(&cVariables);
+	cCircuits.Init();
+	cImporter.Init(&cCircuits, &pFonts, &cVariables);
+	pcTop = cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Two Headers/Two Headers.kicad_sch");
+	AssertNotNull(pcTop);
+	AssertSize(2, cImporter.NumBoards());
+	AssertSize(2, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiBoards);
+	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
+	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiUnconnected);
+
+	pcInstance = (CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcTop, "B1");
+	AssertNotNull(pcInstance);
+	AssertString("Power and Reset", pcInstance->GetInstanceCircuitView()->GetTypeName());
+	pcBoard = cImporter.GetBoardForCircuit(pcInstance->GetInstanceCircuitView());
+	AssertSize(5, pcBoard->NumConnectors());
+	AssertNull(pcBoard->FindConnector(40));
+	AssertInt(KSBN_Dip, pcBoard->GetNumbering());
+	szPinout.Init();
+	pcBoard->GetPinout(&szPinout);
+	AssertString("J2 1-20, J3 1-20", szPinout.Text());
+	szPinout.Kill();
+
+	//The symbol's pin 8 is J2's 8 and its pin 29 J3's 9.  The symbol calls its pin 29 the 3V reset and its pin 32 the
+	//5V one; the board has them the other way round, and they are joined as the board has them.
+	pcPin = pcBoard->GetSymbolPin("8");
+	AssertNotNull(pcPin);
+	AssertString("~{Reset} SW", pcPin->GetName());
+	AssertNotNull(pcInstance->GetPin(pcPin));
+	pcPin = pcBoard->GetSymbolPin("29");
+	AssertNotNull(pcPin);
+	AssertString("~{Reset}_{5V}", pcPin->GetName());
+	AssertNotNull(pcInstance->GetPin(pcPin));
+	pcPin = pcBoard->GetSymbolPin("32");
+	AssertNotNull(pcPin);
+	AssertString("~{Reset}_{3.3V}", pcPin->GetName());
+	AssertNull(pcBoard->GetSymbolPin("3"));  //5V.
+	AssertNull(pcBoard->GetSymbolPin("7"));  //GND.
+
+	cFileUtil.MakeDir("Output");
+	AssertTrue(SaveCircuitsFile(&cCircuits, pcTop, NULL, "Output" _FS_ "Two Headers.xml"));
+	AssertKicadSchemLogicimExpected("Two Headers");
+
+	cImporter.Kill();
+	cCircuits.Kill();
+	cVariables.Kill();
+	ORoot()->Remove(pFonts);
+	pFonts = NULL;
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // KiCad's path variables, from kicad_common.json's text.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1406,6 +1650,8 @@ void TestKicadSchemLogicim(void)
 	TestKicadPathVariables();
 	TestKicadSchemLogicimBoards();
 	TestKicadSchemLogicimBoardsFromLibrary();
+	TestKicadSchemBoardNumbering();
+	TestKicadSchemLogicimTwoHeaders();
 	TestKicadSchemLogicimBoardsJobs();
 	TestKicadSchemLogicimBoardsCancelled();
 

@@ -108,29 +108,33 @@ ERotation CKicadSchemLogicimConverter::GetBoardPinFacing(CKicadSchemSymbol* pcSy
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The board's record of the connector, with a place for each of its
-// unit's pins.  NULL if the sheet isn't a board's.
+// The board's record of the connector, with each of its unit's pins'
+// numbers and where it's wired on the sheet.  NULL if the sheet isn't a
+// board's.
 //
 //////////////////////////////////////////////////////////////////////////
 CKicadSchemBoardConnector* CKicadSchemLogicimConverter::AddBoardConnector(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol)
 {
-	size	i;
-	size	uiNumPins;
+	size						i;
+	CKicadSchemBoardConnector*	pcConnector;
+	CKicadSchemLibPin*			pcPin;
+	SFloat64Vec2				sPlace;
 
 	if (mpcBoard == NULL)
 	{
 		return NULL;
 	}
 
-	uiNumPins = 0;
+	pcConnector = mpcBoard->AddConnector(pcSymbol->GetReference(), pcSymbol->NumUnitPins(pcLibSymbol));
 	for (i = 0; i < pcLibSymbol->NumPins(); i++)
 	{
-		if (pcSymbol->IsUnitPin(pcLibSymbol->GetPin(i)))
+		pcPin = pcLibSymbol->GetPin(i);
+		if (pcSymbol->IsUnitPin(pcPin) && mpcFile->GetPinPosition(&sPlace, pcSymbol, pcPin))
 		{
-			uiNumPins++;
+			pcConnector->AddPlace(pcPin->GetNumber(), &sPlace);
 		}
 	}
-	return mpcBoard->AddConnector(pcSymbol->GetReference(), uiNumPins);
+	return pcConnector;
 }
 
 
@@ -424,16 +428,17 @@ const char* CKicadSchemLogicimConverter::GetBoardField(CKicadSchemSymbol* pcSymb
 // A board drawn as a symbol (one with a Schematic property, see
 // GetBoardField): an instance of the board's circuit, made
 // from its own schematic by the board source.  The symbol's pins are
-// joined to the circuit's pins of the board's connector with the same
-// numbers (see JoinBoardPins).  False, to make it a placeholder, if
-// there's no board source or the board can't be made.
+// joined to the circuit's pins of the board's connector pins they stand
+// for (see CKicadSchemBoard::NumberPins and JoinBoardPins); if the
+// board's pins can't be numbered for the symbol, none is joined.  False,
+// to make it a placeholder, if there's no board source, the board can't
+// be made or it has no connector.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CKicadSchemLogicimConverter::AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol)
 {
 	const char*								szSchematic;
 	CKicadSchemBoard*						pcBoard;
-	CKicadSchemBoardConnector*				pcConnector;
 	CArrayTemplatePtr<CKicadSchemLibPin>	apcPins;
 	CArrayChars								aszNames;
 	CSubcircuitInstanceView*				pcInstance;
@@ -454,41 +459,48 @@ bool CKicadSchemLogicimConverter::AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSc
 		return gcLogger.Error2(__METHOD__, " Board [", pcSymbol->GetReference(), "]'s schematic [", szSchematic, "] couldn't be made, it's a placeholder.", NULL);
 	}
 
+	if (pcBoard->NumConnectors() == 0)
+	{
+		return gcLogger.Error2(__METHOD__, " Board [", pcSymbol->GetReference(), "]'s schematic [", szSchematic, "] has no connector, it's a placeholder.", NULL);
+	}
+
+	//The symbol has a pin for each of the board's, shown or not: the ones the board leaves unconnected are mostly hidden.
 	apcPins.Init();
 	aszNames.Init();
 	GetPlaceholderPins(pcSymbol, pcLibSymbol, &apcPins, &aszNames);
-	pcConnector = pcBoard->FindConnector(apcPins.NumElements());
-	if (pcConnector != NULL)
+	if (pcBoard->NumberPins(pcSymbol->NumUnitPins(pcLibSymbol)))
 	{
 		if (!pcBoard->IsLaidOut())
 		{
-			LayOutBoardPins(&apcPins, pcConnector, pcBoard->GetCircuit());
+			LayOutBoardPins(&apcPins, pcBoard);
 			pcBoard->SetLaidOut();
 		}
 		pcInstance = AddSubcircuitInstance(pcSymbol, pcBoard->GetCircuit(), &uiItem);
-		JoinBoardPins(pcSymbol, &apcPins, pcConnector, pcInstance, uiItem);
-		msCounts.uiBoards++;
+		JoinBoardPins(pcSymbol, &apcPins, pcBoard, pcInstance, uiItem);
 	}
 	else
 	{
-		gcLogger.Error2(__METHOD__, " Board [", pcSymbol->GetReference(), "]'s schematic [", szSchematic, "] has no connector, it's a placeholder.", NULL);
+		AddSubcircuitInstance(pcSymbol, pcBoard->GetCircuit(), &uiItem);
+		gcLogger.Error2(__METHOD__, " Board [", pcSymbol->GetReference(), "]'s schematic [", szSchematic, "]'s connectors' pins can't be numbered as the symbol's, none of its pins is joined.", NULL);
 	}
+	msCounts.uiBoards++;
 	aszNames.Kill();
 	apcPins.Kill();
-	return pcConnector != NULL;
+	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The symbol's pins joined to the instance's pins for the circuit's pins
-// of the board's connector with the same numbers.  A pin on a supply or
-// on nothing on the board has no circuit pin and isn't joined, and two of
+// of the board's connector pins they stand for, as the board's pins are
+// numbered (CKicadSchemBoard::GetSymbolPin).  A pin on a supply or on
+// nothing on the board has no circuit pin and isn't joined, and two of
 // the symbol's pins on one circuit pin (one net on the board) are joined
 // to it once.
 //
 //////////////////////////////////////////////////////////////////////////
-void CKicadSchemLogicimConverter::JoinBoardPins(CKicadSchemSymbol* pcSymbol, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoardConnector* pcConnector, CSubcircuitInstanceView* pcInstance, size uiItem)
+void CKicadSchemLogicimConverter::JoinBoardPins(CKicadSchemSymbol* pcSymbol, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoard* pcBoard, CSubcircuitInstanceView* pcInstance, size uiItem)
 {
 	CArrayTemplatePtr<CPortView>	apcJoined;
 	SSubcircuitPinView*				psPin;
@@ -498,7 +510,7 @@ void CKicadSchemLogicimConverter::JoinBoardPins(CKicadSchemSymbol* pcSymbol, CAr
 	apcJoined.Init();
 	for (i = 0; i < papcPins->NumElements(); i++)
 	{
-		pcPinView = pcConnector->GetPin(papcPins->GetPtr(i)->GetNumber());
+		pcPinView = pcBoard->GetSymbolPin(papcPins->GetPtr(i)->GetNumber());
 		psPin = (pcPinView != NULL) ? pcInstance->GetPin(pcPinView) : NULL;
 		if ((psPin != NULL) && (apcJoined.Find(psPin->pcPortView) == ARRAY_ELEMENT_NOT_FOUND))
 		{
@@ -654,8 +666,9 @@ static void GetKicadSchemLibPinPositions(CArrayTemplatePtr<CKicadSchemLibPin>* p
 // pins at a position.
 //
 //////////////////////////////////////////////////////////////////////////
-void CKicadSchemLogicimConverter::LayOutBoardPins(CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoardConnector* pcConnector, CCircuitView* pcCircuit)
+void CKicadSchemLogicimConverter::LayOutBoardPins(CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoard* pcBoard)
 {
+	CCircuitView*				pcCircuit;
 	size						i;
 	CKicadSchemLibPin*			pcPin;
 	CPinView*					pcPinView;
@@ -669,10 +682,11 @@ void CKicadSchemLogicimConverter::LayOutBoardPins(CArrayTemplatePtr<CKicadSchemL
 	bool						abOther[4];
 	int							iSide;
 
+	pcCircuit = pcBoard->GetCircuit();
 	apcConnectorPins.Init();
 	for (i = 0; i < papcPins->NumElements(); i++)
 	{
-		pcPinView = pcConnector->GetPin(papcPins->GetPtr(i)->GetNumber());
+		pcPinView = pcBoard->GetSymbolPin(papcPins->GetPtr(i)->GetNumber());
 		if (pcPinView != NULL)
 		{
 			apcConnectorPins.Add(pcPinView);
@@ -702,7 +716,7 @@ void CKicadSchemLogicimConverter::LayOutBoardPins(CArrayTemplatePtr<CKicadSchemL
 	for (i = 0; i < papcPins->NumElements(); i++)
 	{
 		pcPin = papcPins->GetPtr(i);
-		pcPinView = pcConnector->GetPin(pcPin->GetNumber());
+		pcPinView = pcBoard->GetSymbolPin(pcPin->GetNumber());
 		if ((pcPinView == NULL) || (apcLaidOut.Find(pcPinView) != ARRAY_ELEMENT_NOT_FOUND))
 		{
 			continue;

@@ -303,11 +303,25 @@ instances are its symbols.  A symbol is a board if it has a Schematic field, whi
 The field is looked for on the symbol as it's drawn, then on the schematic's copy of its library symbol, then on the
 symbol in its library ([`CKicadSchemLogicimConverter::GetBoardField`]): a schematic keeps the copy it was drawn with,
 so a field given to the library since isn't in it until KiCad updates the schematic's symbols.  Only fields are the
-library's; a symbol's pins are those the schematic was drawn with.  Building every board's circuit is quick and done on the
-caller's thread; laying each out is nearly all the time and touches only its own circuit, so each is a job on a thread
-pool, and the result is the same file byte for byte whichever finishes first.  The Audio Board's thirteen boards took
-12.2 s before the layout went onto threads and about 6 s after (the build wasn't recorded).  An import can be
-cancelled and tells a [`CKicadSchemImportProgress`] its steps.
+library's; a symbol's pins are those the schematic was drawn with.
+
+A board's symbol has a pin for each pin of the board's connectors, and its pins are joined to the circuit's pins of
+the connector pins they stand for ([`CKicadSchemBoard::NumberPins`], [`CKicadSchemBoard::GetSymbolPin`]).  A connector
+with as many pins as the symbol, hidden ones too, is the symbol: pin for pin by number, whatever other connectors the
+board has (its audio jack is one too).  If none has, the symbol's pins are over several connectors, as a board with a
+pin header down each side is drawn, and they are numbered as a DIP's pins are, anticlockwise from the top left of
+where the connectors are drawn on the board's own sheet: down the left column, then up the right.  The HCP65's boards
+are drawn so.  A connector with no pins isn't counted (those boards also draw their pin headers as connectors
+without pins), and the pins are numbered only if exactly one set of connectors adds up to the symbol's pins and their
+pins are in two columns.  A board whose pins can't be numbered is drawn with none of its pins joined, rather than
+joined by a guess; a board with no connector is a placeholder.  [`CKicadSchemBoard::GetPinout`] gives the numbering
+as text, `J2 1-20, J3 1-20`.
+
+Building every board's circuit is quick and done on the caller's thread; laying each out is nearly all the time and
+touches only its own circuit, so each is a job on a thread pool, and the result is the same file byte for byte
+whichever finishes first.  The Audio Board's thirteen boards took 12.2 s before the layout went onto threads and
+about 6 s after (the build wasn't recorded).  An import can be cancelled and tells a [`CKicadSchemImportProgress`]
+its steps.
 
 [`CKicadSchemLogicimDecode`] reads a board's address decode by simulating it.
 
@@ -334,7 +348,7 @@ apart the repeats are and where they end (`LogiCim --decode`, [The LogiCim Appli
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing, and editing with undo |
-| [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled |
+| [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector or as a DIP's |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
 | [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 |
 | [`TestKicadImporterLib/TestKicadSchemDecode.cpp`] | the decode of a small board (a series resistor, a pull up, a GND label) and of the HCP65 MPU Address Decode board |
