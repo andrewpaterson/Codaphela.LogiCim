@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — steps 1 and 2 built: this machine's library table, and KicadLib reads a symbol library
-Next: step 3, finding a library by its name
+Status: in progress 2026-12-22 — steps 1 to 3 built: this machine's library table, and KicadLib reads a symbol library and finds one by its name
+Next: step 4, a board's schematic from the library
 
 Importing every HCP65 board with its sub-boards
 ===============================================
@@ -55,6 +55,9 @@ after looking for one that exists.
    an error: the stock entries use `${KICAD10_SYMBOL_DIR}`, which KiCad defines itself. The global table's place can
    be given, so a test never reads this machine's. Test: a table in `Input`, a library found, one not in the table,
    one whose file is gone.
+   Built 2026-12-22: `CKicadSymbolLibraries` (`LoadGlobalTable`, `GetSymbol`, which says why a symbol wasn't found).
+   A path that isn't absolute is from its table's directory, and `${KIPRJMOD}` in a project's table is that
+   directory. Entries that are disabled or not in KiCad's own format ("Legacy", "Table") are left out.
 4. A board's schematic from the library [LogiCim, KicadImporterLib]. `Schematic` is looked for on the placed symbol,
    then the embedded copy, then the library's symbol. Only fields come from the library: the pins stay the embedded
    copy's, which is what the board was drawn with. Libraries are read once per import, on the caller's thread. Test:

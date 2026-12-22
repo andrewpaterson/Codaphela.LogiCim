@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "HCP65") (type "KiCad") (uri "${KIPRJMOD}/Project.kicad_sym") (options "") (descr "The project's own"))
+)

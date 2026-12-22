@@ -230,7 +230,11 @@ Power flags, test points and the like are left out, and resistors and capacitors
 
 KicadLib reads a symbol library too, a `.kicad_sym` file: its symbols are the file's library symbols, named without
 the library, `#!text Audio_Clock` where a schematic's copy is `#!text HCP65:Audio_Clock`
-([`CKicadSchemFile::IsLibrary`]).
+([`CKicadSchemFile::IsLibrary`]).  [`CKicadSymbolLibraries`] finds a symbol's library as KiCad does, by the name
+before the colon of its library id, in a symbol library table: the `#!text sym-lib-table` beside the schematic the
+symbol is drawn in, and then the one in KiCad's settings directory.  A library is read the first time one of its
+symbols is asked for.  An entry whose path uses a variable that isn't set is passed over: KiCad's own libraries are at
+`#!text ${KICAD10_SYMBOL_DIR}`, which KiCad knows without its being set anywhere.
 
 A resistor between two nets that aren't supplies (a series termination, a network's element) joins them into one net
 ([`CKicadSchemLogicimConverter::JoinSeriesResistors`]).  Its labels' tunnels, and one at each of the resistor's pins,

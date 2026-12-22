@@ -1,0 +1,10 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "HCP65") (type "KiCad") (uri "${_658_COMPUTER_}/Kicad/Symbols/HCP65.kicad_sym") (options "") (descr "The boards' symbols"))
+	(lib (name "Gone") (type "KiCad") (uri "${_658_COMPUTER_}/Kicad/Symbols/Gone.kicad_sym") (options "") (descr "Its file is not there"))
+	(lib (name "Device") (type "KiCad") (uri "${KICAD_TEST_SYMBOL_DIR}/Device.kicad_sym") (options "") (descr "Its variable is not set"))
+	(lib (name "Schematic") (type "KiCad") (uri "${_658_COMPUTER_}/Kicad/Computer/Audio/Audio Clock/Audio Clock.kicad_sch") (options "") (descr "Not a library"))
+	(lib (name "Old") (type "Legacy") (uri "${_658_COMPUTER_}/Kicad/Symbols/HCP65.kicad_sym") (options "") (descr "Not in KiCad's own format"))
+	(lib (name "Off") (type "KiCad") (uri "${_658_COMPUTER_}/Kicad/Symbols/HCP65.kicad_sym") (options "") (descr "Disabled") (disabled))
+	(lib (name "Relative") (type "KiCad") (uri "Symbols/HCP65.kicad_sym") (options "") (descr "From the table's directory"))
+)

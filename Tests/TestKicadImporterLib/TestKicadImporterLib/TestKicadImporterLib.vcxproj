@@ -78,6 +78,7 @@
     <ClCompile Include="TestKicadSchemLogicim.cpp" />
     <ClCompile Include="TestKicadSchemDecode.cpp" />
     <ClCompile Include="TestKicadSchemPower.cpp" />
+    <ClCompile Include="TestKicadSymbolLibraries.cpp" />
     <ClCompile Include="TestKicadSchemPassives.cpp" />
   </ItemGroup>
   <ItemGroup>

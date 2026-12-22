@@ -51,6 +51,9 @@
     <ClCompile Include="TestKicadSchemPower.cpp">
       <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
+    <ClCompile Include="TestKicadSymbolLibraries.cpp">
+      <Filter>Source\Logicim\Converter</Filter>
+    </ClCompile>
     <ClCompile Include="TestKicadSchemPassives.cpp">
       <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>

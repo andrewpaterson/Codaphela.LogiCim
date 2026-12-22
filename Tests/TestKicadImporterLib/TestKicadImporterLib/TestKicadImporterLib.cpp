@@ -15,6 +15,7 @@ void TestKicadSchemLogicim(void);
 void TestKicadSchemDecode(void);
 void TestKicadSchemPower(void);
 void TestKicadSchemPassives(void);
+void TestKicadSymbolLibraries(void);
 
 
 int __cdecl main(void)
@@ -31,6 +32,7 @@ int __cdecl main(void)
 	TestKicadSchemParser();
 	TestKicadSchemImporter();
 	TestKicadSchemFile();
+	TestKicadSymbolLibraries();
 	TestKicadSchemNetlist();
 	TestKicadSchemLogicim();
 	TestKicadSchemPassives();
