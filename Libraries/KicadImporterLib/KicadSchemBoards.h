@@ -33,11 +33,15 @@ class CCircuitView;
 class CCircuitViews;
 class CCircuitFonts;
 class CKicadPathVariables;
+class CKicadSymbolLibraries;
+class CKicadSchemLibSymbol;
 class CFamilyVoltageConfigurationStore;
 
 
-//The property of a board's symbol that names the board's own schematic, as
-//"${_658_COMPUTER_}/Kicad/Computer/Audio/Audio Clock/Audio Clock.kicad_sch".
+//The property (KiCad's field) of a board's symbol that names the board's own schematic, as
+//"${_658_COMPUTER_}/Kicad/Computer/Audio/Audio Clock/Audio Clock.kicad_sch".  It's looked for on the symbol as it's
+//drawn, then on the schematic's own copy of its library symbol, then on the symbol in its library, which may have
+//been given the field since the schematic was drawn (see CKicadSchemLogicimConverter::GetBoardField).
 #define KICAD_SCHEM_BOARD_SCHEMATIC_PROPERTY	"Schematic"
 
 
@@ -112,12 +116,17 @@ class CKicadSchemBoardSource
 public:
 	//The board made from the schematic, the symbol's Schematic property, which may use path variables and be
 	//relative to the directory of the schematic it's drawn in.  NULL if it can't be made.
-	virtual CKicadSchemBoard*	GetBoard(const char* szSchematic, const char* szDrawnIn) = 0;
+	virtual CKicadSchemBoard*		GetBoard(const char* szSchematic, const char* szDrawnIn) = 0;
+
+	//The symbol in its library for one drawn in the schematic szDrawnIn, by its library id ("HCP65:Audio_Clock"): for
+	//the fields the schematic's copy of it hasn't.  NULL if its library, or the symbol in it, isn't found.
+	virtual CKicadSchemLibSymbol*	GetLibrarySymbol(const char* szLibraryId, const char* szDrawnIn) = 0;
 };
 
 
 //Imports a board's schematic into Logicim circuits with every board drawn on it (a symbol with a Schematic
-//property), and every board drawn on those, each made once however many times it's drawn.  Each board is a circuit
+//property), and every board drawn on those, each made once however many times it's drawn.  With symbol libraries
+//(SetLibraries) a symbol whose schematic has no Schematic property for it has its library's.  Each board is a circuit
 //named as its schematic's file ("Audio Clock"), with its connectors' pins as the circuit's pins, so each symbol drawn
 //for it is an instance of it.  Boards are made before the boards that draw them; a board that draws itself, however
 //far down, fails.
@@ -141,6 +150,7 @@ protected:
 	CCircuitViews*						mpcCircuits;
 	CCircuitFonts*						mpcFonts;
 	CKicadPathVariables*				mpcVariables;
+	CKicadSymbolLibraries*				mpcLibraries;  //Where a symbol's own library is found, NULL for the schematics' copies alone.
 	CFamilyVoltageConfigurationStore*	mpcFamilies;  //For the converters' estimates, NULL for their defaults.
 	CArrayTemplatePtr<CKicadSchemBoard>	mapcBoards;
 	CKicadSchemImportProgress*			mpcProgress;  //Told each board's steps, NULL for none.
@@ -155,6 +165,7 @@ public:
 	void				SetProgress(CKicadSchemImportProgress* pcProgress);
 	void				SetJobs(CJobs* pcJobs);  //They outlive the import.
 	void				SetFamilies(CFamilyVoltageConfigurationStore* pcFamilies);  //They outlive the import.
+	void				SetLibraries(CKicadSymbolLibraries* pcLibraries);  //They outlive the import.
 
 	CCircuitView*		Import(const char* szSchematic);
 	bool				Begin(const char* szSchematic);
@@ -163,7 +174,8 @@ public:
 	bool				IsCancelled(void);
 	CCircuitView*		End(void);
 	void				LaidOut(void);  //A job's: its circuit is laid out.
-	CKicadSchemBoard*	GetBoard(const char* szSchematic, const char* szDrawnIn) override;
+	CKicadSchemBoard*		GetBoard(const char* szSchematic, const char* szDrawnIn) override;
+	CKicadSchemLibSymbol*	GetLibrarySymbol(const char* szLibraryId, const char* szDrawnIn) override;
 
 	size				NumBoards(void) const;
 	CKicadSchemBoard*	GetBoard(size uiIndex);

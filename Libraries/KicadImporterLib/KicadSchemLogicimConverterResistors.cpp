@@ -27,6 +27,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "LogicimLib/PullView.h"
 #include "KicadSchemSupplyNames.h"
 #include "KicadSchemLogicPins.h"
+#include "KicadSchemBoards.h"
 #include "KicadSchemLogicimConverter.h"
 #include "KicadSchemLogicimConverterInternal.h"
 
@@ -591,7 +592,7 @@ bool CKicadSchemLogicimConverter::IsNetRead(CKicadSchemNet* pcNet)
 			{
 				continue;
 			}
-			if ((mcModel.GetItem(*puiItem)->eKind != KSLIK_Subcircuit) || (GetKicadSchemBoardSchematic(psPin->pcSymbol, mpcFile->GetLibSymbol(psPin->pcSymbol)) != NULL))
+			if ((mcModel.GetItem(*puiItem)->eKind != KSLIK_Subcircuit) || (GetBoardField(psPin->pcSymbol, mpcFile->GetLibSymbol(psPin->pcSymbol), KICAD_SCHEM_BOARD_SCHEMATIC_PROPERTY) != NULL))
 			{
 				return true;
 			}

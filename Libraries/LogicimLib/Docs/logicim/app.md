@@ -131,8 +131,9 @@ place it undoes to ([`CCircuitEditor::Undo`]).
 
 ## KiCad import
 
-An import builds its boards' circuits on the window's thread, then lays them out on a pool of threads (see [KiCad
-import](design.md#kicad-import)).  Meanwhile a progress dialog ([`CProgressDialog`]), and only it, says which board
+An import reads KiCad's own settings for this machine: its path variables and its global symbol library table
+([`CLogicimCircuit::BeginImportKicadSchematic`]).  It builds its boards' circuits on the window's thread, then lays
+them out on a pool of threads (see [KiCad import](design.md#kicad-import)).  Meanwhile a progress dialog ([`CProgressDialog`]), and only it, says which board
 and step it is on; its Cancel gives the import up, each circuit stopping at its next step, and leaves the project as
 it was.
 

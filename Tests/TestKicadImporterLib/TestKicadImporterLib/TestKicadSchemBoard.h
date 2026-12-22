@@ -19,8 +19,32 @@
 #include "TestLib/Assert.h"
 
 
+#include "BaseLib/FileUtil.h"
+#include "KicadLib/KicadPathVariables.h"
+
+
 #define KICAD_SCHEM_TEST_BOARD_FONTS		"Input" _FS_ "Fonts"
 #define KICAD_SCHEM_TEST_BOARD_FAMILIES		"Input" _FS_ "PropagationTimes.csv"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The variables, with ${_658_COMPUTER_} the test's Input directory in
+// full: a path that isn't absolute once its variables are put in is from
+// the directory of the schematic, or the library table, that names it.
+//
+//////////////////////////////////////////////////////////////////////////
+inline void InitKicadSchemTestVariables(CKicadPathVariables* pcVariables)
+{
+	CChars		szInput;
+	CFileUtil	cFileUtil;
+
+	szInput.Init("Input");
+	cFileUtil.FullPath(&szInput);
+	pcVariables->Init();
+	pcVariables->Set("_658_COMPUTER_", szInput.Text());
+	szInput.Kill();
+}
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -3,32 +3,13 @@
 #include "KicadLib/KicadPathVariables.h"
 #include "KicadLib/KicadSymbolLibraries.h"
 #include "TestLib/Assert.h"
+#include "TestKicadSchemBoard.h"
 
 
 #define KICAD_TEST_LIBRARY_TABLE		"Input" _FS_ "Kicad" _FS_ "sym-lib-table"
 #define KICAD_TEST_PROJECT_SCHEMATIC	"Input" _FS_ "Kicad" _FS_ "Library" _FS_ "Project" _FS_ "Project.kicad_sch"
 #define KICAD_TEST_OTHER_SCHEMATIC		"Input" _FS_ "Kicad" _FS_ "Computer" _FS_ "Audio" _FS_ "Audio Clock" _FS_ "Audio Clock.kicad_sch"
 #define KICAD_TEST_CLOCK_SCHEMATIC		"${_658_COMPUTER_}/Kicad/Computer/Audio/Audio Clock/Audio Clock.kicad_sch"
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The variables with ${_658_COMPUTER_} as the test's Input directory, in
-// full: a library's path that isn't absolute is from its table's
-// directory.
-//
-//////////////////////////////////////////////////////////////////////////
-static void InitKicadTestVariables(CKicadPathVariables* pcVariables)
-{
-	CChars		szInput;
-	CFileUtil	cFileUtil;
-
-	szInput.Init("Input");
-	cFileUtil.FullPath(&szInput);
-	pcVariables->Init();
-	pcVariables->Set("_658_COMPUTER_", szInput.Text());
-	szInput.Kill();
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -57,7 +38,7 @@ void TestKicadSymbolLibrariesGlobalTable(void)
 	CKicadSchemLibSymbol*		pcSymbol;
 	EKicadSymbolLibraryFound	eFound;
 
-	InitKicadTestVariables(&cVariables);
+	InitKicadSchemTestVariables(&cVariables);
 	cLibraries.Init(&cVariables);
 
 	//With no table no library is found.
@@ -123,7 +104,7 @@ void TestKicadSymbolLibrariesNotRead(void)
 	CLogToMemory			cMemoryLog;
 	char					szLogText[1024];
 
-	InitKicadTestVariables(&cVariables);
+	InitKicadSchemTestVariables(&cVariables);
 	cLibraries.Init(&cVariables);
 	AssertTrue(cLibraries.LoadGlobalTable(KICAD_TEST_LIBRARY_TABLE));
 
@@ -173,7 +154,7 @@ void TestKicadSymbolLibrariesProjectTable(void)
 	CKicadSchemLibSymbol*	pcSymbol;
 	CKicadSchemLibSymbol*	pcGlobal;
 
-	InitKicadTestVariables(&cVariables);
+	InitKicadSchemTestVariables(&cVariables);
 	cLibraries.Init(&cVariables);
 
 	//With no global table, the project's alone.

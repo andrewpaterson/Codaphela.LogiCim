@@ -298,8 +298,12 @@ The pieces are [`CKicadSchemLogicimModel`] (the items, terminals and connections
 [`CKicadSchemLogicimPlacer`] (spread out from KiCad's places, lined up, moved clear, dense areas exploded) and
 [`CKicadSchemLogicimWiring`], which routes with [`CTraceAutoConnector`].
 
-[`CKicadSchemBoardImporter`] imports a board with every board drawn on it (a symbol with a Schematic property), each
-made once as a circuit whose instances are its symbols.  Building every board's circuit is quick and done on the
+[`CKicadSchemBoardImporter`] imports a board with every board drawn on it, each made once as a circuit whose
+instances are its symbols.  A symbol is a board if it has a Schematic field, which names the board's own schematic.
+The field is looked for on the symbol as it's drawn, then on the schematic's copy of its library symbol, then on the
+symbol in its library ([`CKicadSchemLogicimConverter::GetBoardField`]): a schematic keeps the copy it was drawn with,
+so a field given to the library since isn't in it until KiCad updates the schematic's symbols.  Only fields are the
+library's; a symbol's pins are those the schematic was drawn with.  Building every board's circuit is quick and done on the
 caller's thread; laying each out is nearly all the time and touches only its own circuit, so each is a job on a thread
 pool, and the result is the same file byte for byte whichever finishes first.  The Audio Board's thirteen boards took
 12.2 s before the layout went onto threads and about 6 s after (the build wasn't recorded).  An import can be

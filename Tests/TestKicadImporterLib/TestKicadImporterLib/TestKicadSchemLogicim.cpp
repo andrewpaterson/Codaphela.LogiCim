@@ -15,11 +15,13 @@
 #include "LogicimLib/SubcircuitInstanceView.h"
 #include "KicadLib/KicadSchemSubnetGraph.h"
 #include "KicadLib/KicadPathVariables.h"
+#include "KicadLib/KicadSymbolLibraries.h"
 #include "KicadImporterLib/KicadSchemLogicimConverter.h"
 #include "KicadImporterLib/KicadSchemBoards.h"
 #include "KicadImporterLib/KicadSchemSupplyNames.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
+#include "TestKicadSchemBoard.h"
 
 
 #define KICAD_SCHEM_LOGICIM_FONTS		"Input" _FS_ "Fonts"
@@ -1003,8 +1005,7 @@ void TestKicadSchemLogicimBoardsJobs(void)
 	ORoot()->Add(pFonts);
 
 	cJobs.Init();
-	cVariables.Init();
-	cVariables.Set("_658_COMPUTER_", "Input");
+	InitKicadSchemTestVariables(&cVariables);
 	cCircuits.Init();
 	cImporter.Init(&cCircuits, &pFonts, &cVariables);
 	cImporter.SetJobs(&cJobs);
@@ -1079,8 +1080,7 @@ void TestKicadSchemLogicimBoardsCancelled(void)
 	ObjectsInit();
 	pFonts = LoadCircuitFonts(KICAD_SCHEM_LOGICIM_FONTS, CCO_Unknown);
 	ORoot()->Add(pFonts);
-	cVariables.Init();
-	cVariables.Set("_658_COMPUTER_", "Input");
+	InitKicadSchemTestVariables(&cVariables);
 
 	cCircuits.Init();
 	cImporter.Init(&cCircuits, &pFonts, &cVariables);
@@ -1159,8 +1159,7 @@ void TestKicadSchemLogicimBoards(void)
 	pFonts = LoadCircuitFonts(KICAD_SCHEM_LOGICIM_FONTS, CCO_Unknown);
 	ORoot()->Add(pFonts);
 
-	cVariables.Init();
-	cVariables.Set("_658_COMPUTER_", "Input");
+	InitKicadSchemTestVariables(&cVariables);
 	cCircuits.Init();
 	cImporter.Init(&cCircuits, &pFonts, &cVariables);
 	cProgress.Init();
@@ -1262,6 +1261,85 @@ void TestKicadSchemLogicimBoards(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The Audio Board drawn with symbols that have no Schematic property, as
+// the real boards' schematics are: each board's schematic is its symbol's
+// in the HCP65 library, which the library table finds, and the circuits
+// are those made with the property in the schematic, byte for byte.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemLogicimBoardsFromLibrary(void)
+{
+	Ptr<CCircuitFonts>			pFonts;
+	CKicadPathVariables			cVariables;
+	CKicadSymbolLibraries		cLibraries;
+	CCircuitViews				cCircuits;
+	CKicadSchemBoardImporter	cImporter;
+	CCircuitView*				pcTop;
+	CFileUtil					cFileUtil;
+
+	ObjectsInit();
+	pFonts = LoadCircuitFonts(KICAD_SCHEM_LOGICIM_FONTS, CCO_Unknown);
+	ORoot()->Add(pFonts);
+	InitKicadSchemTestVariables(&cVariables);
+	cLibraries.Init(&cVariables);
+	AssertTrue(cLibraries.LoadGlobalTable("Input" _FS_ "Kicad" _FS_ "sym-lib-table"));
+
+	//Without the libraries every board on it is a placeholder.  (Cancelled, its circuit is built and not laid out.)
+	cCircuits.Init();
+	cImporter.Init(&cCircuits, &pFonts, &cVariables);
+	cImporter.Cancel();
+	AssertTrue(cImporter.Begin("${_658_COMPUTER_}/Kicad/Library/Audio Board/Audio Board.kicad_sch"));
+	AssertNull(cImporter.End());
+	AssertSize(1, cImporter.NumBoards());
+	AssertSize(0, cImporter.GetBoard((size)0)->GetCounts()->uiBoards);
+	AssertSize(16, cImporter.GetBoard((size)0)->GetCounts()->uiPlaceholders);
+	cImporter.Kill();
+	cCircuits.Kill();
+
+	//With them: the HCP65 library is read; the board's parts' libraries aren't in the table.
+	cCircuits.Init();
+	cImporter.Init(&cCircuits, &pFonts, &cVariables);
+	cImporter.SetLibraries(&cLibraries);
+	pcTop = cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Audio Board/Audio Board.kicad_sch");
+	AssertNotNull(pcTop);
+	AssertString("Audio Board", pcTop->GetTypeName());
+	AssertSize(13, cImporter.NumBoards());
+	AssertSize(15, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiBoards);
+	AssertSize(1, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
+	AssertSize(1, cLibraries.NumLibrariesRead());
+	cFileUtil.MakeDir("Output");
+	AssertTrue(SaveCircuitsFile(&cCircuits, pcTop, NULL, "Output" _FS_ "Audio Board Library.xml"));
+	AssertFile("Input" _FS_ "Logicim" _FS_ "Audio Board.xml", "Output" _FS_ "Audio Board Library.xml");
+	cImporter.Kill();
+	cCircuits.Kill();
+	cLibraries.Kill();
+
+	//A schematic whose own copies of the symbols have the property doesn't ask the library for it.
+	cLibraries.Init(&cVariables);
+	AssertTrue(cLibraries.LoadGlobalTable("Input" _FS_ "Kicad" _FS_ "sym-lib-table"));
+	cCircuits.Init();
+	cImporter.Init(&cCircuits, &pFonts, &cVariables);
+	cImporter.SetLibraries(&cLibraries);
+	cImporter.Cancel();
+	AssertTrue(cImporter.Begin("${_658_COMPUTER_}/Kicad/Computer/Audio/Audio Clock/Audio Clock.kicad_sch"));
+	AssertNull(cImporter.End());
+	AssertSize(1, cImporter.NumBoards());
+	AssertSize(0, cImporter.GetBoard((size)0)->GetCounts()->uiBoards);
+	cImporter.Kill();
+	cCircuits.Kill();
+	cLibraries.Kill();
+	cVariables.Kill();
+
+	ORoot()->Remove(pFonts);
+	pFonts = NULL;
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // KiCad's path variables, from kicad_common.json's text.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1327,6 +1405,7 @@ void TestKicadSchemLogicim(void)
 	TestKicadSchemLogicimConvert();
 	TestKicadPathVariables();
 	TestKicadSchemLogicimBoards();
+	TestKicadSchemLogicimBoardsFromLibrary();
 	TestKicadSchemLogicimBoardsJobs();
 	TestKicadSchemLogicimBoardsCancelled();
 

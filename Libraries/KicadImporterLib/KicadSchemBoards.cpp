@@ -28,6 +28,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "KicadLib/KicadSchemFile.h"
 #include "KicadLib/KicadSchemNetlist.h"
 #include "KicadLib/KicadPathVariables.h"
+#include "KicadLib/KicadSymbolLibraries.h"
 #include "KicadSchemLogicimConverter.h"
 #include "KicadSchemBoards.h"
 
@@ -239,6 +240,7 @@ void CKicadSchemBoardImporter::Init(CCircuitViews* pcCircuits, CCircuitFonts* pc
 	mpcCircuits = pcCircuits;
 	mpcFonts = pcFonts;
 	mpcVariables = pcVariables;
+	mpcLibraries = NULL;
 	mpcFamilies = NULL;
 	mapcBoards.Init();
 	mpcProgress = NULL;
@@ -285,6 +287,30 @@ void CKicadSchemBoardImporter::SetFamilies(CFamilyVoltageConfigurationStore* pcF
 
 //////////////////////////////////////////////////////////////////////////
 //
+// With pcLibraries a symbol's fields are looked for in its own library
+// too (see GetLibrarySymbol); with NULL, in its schematic alone.  The
+// libraries are read as the boards' circuits are built, on the thread
+// that calls Begin.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemBoardImporter::SetLibraries(CKicadSymbolLibraries* pcLibraries)
+{
+	mpcLibraries = pcLibraries;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CKicadSchemLibSymbol* CKicadSchemBoardImporter::GetLibrarySymbol(const char* szLibraryId, const char* szDrawnIn)
+{
+	return (mpcLibraries != NULL) ? mpcLibraries->GetSymbol(szLibraryId, szDrawnIn, NULL) : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The circuits keep what was made.  An import begun is ended first.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -300,6 +326,7 @@ void CKicadSchemBoardImporter::Kill(void)
 		SafeKill(pcBoard);
 	}
 	mapcBoards.Kill();
+	mpcLibraries = NULL;
 	mpcVariables = NULL;
 	mpcFonts = NULL;
 	mpcCircuits = NULL;

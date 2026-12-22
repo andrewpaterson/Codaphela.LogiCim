@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — steps 1 to 3 built: this machine's library table, and KicadLib reads a symbol library and finds one by its name
-Next: step 4, a board's schematic from the library
+Status: in progress 2026-12-22 — steps 1 to 4 built: the importer finds a board's schematic in its symbol's library (the Audio Board imports whole from the real files)
+Next: step 5, every board symbol names its schematic
 
 Importing every HCP65 board with its sub-boards
 ===============================================
@@ -63,6 +63,10 @@ after looking for one that exists.
    copy's, which is what the board was drawn with. Libraries are read once per import, on the caller's thread. Test:
    the Audio Board with its `Schematic` properties stripped, plus a library and table in `Input`, gives the existing
    `Audio Board.xml` byte for byte.
+   Built 2026-12-22 (`CKicadSchemLogicimConverter::GetBoardField`, `CKicadSchemBoardImporter::SetLibraries`); the app
+   loads KiCad's global table for each import. A `Schematic` path that isn't absolute is now from the directory of the
+   schematic it's drawn in, as the importer's comment always said: it was from the working directory, because the
+   converter gave the schematic's name without its directory.
 5. Every board symbol names its schematic [HCP65]. A script writes the `Schematic` field into `HCP65.kicad_sym` for
    the 102 board symbols that lack it, by the mapping settled below. Check: the library loads in KiCad 10 from a copy
    and every field names a file that exists. No script in HCP65 reads the library.

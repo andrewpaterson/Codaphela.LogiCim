@@ -377,28 +377,52 @@ static int32 GetKicadSchemLibPinPlace(CArrayTemplatePtr<CKicadSchemLibPin>* papc
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The schematic of the board a symbol stands for: its Schematic property
-// (see KICAD_SCHEM_BOARD_SCHEMATIC_PROPERTY), or else its library
-// symbol's.  NULL if neither has one.
+// The sheet's schematic with its directory if the sheet is a board's
+// (the importer's, see SetBoards), its file's name alone if not.
 //
 //////////////////////////////////////////////////////////////////////////
-const char* GetKicadSchemBoardSchematic(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol)
+const char* CKicadSchemLogicimConverter::GetSchematicPath(void)
 {
-	const char*	szSchematic;
+	return (mpcBoard != NULL) ? mpcBoard->GetSchematic() : mpcFile->GetFileName();
+}
 
-	szSchematic = pcSymbol->GetProperties()->GetValue(KICAD_SCHEM_BOARD_SCHEMATIC_PROPERTY);
-	if (StrEmpty(szSchematic))
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field of a board's symbol (KICAD_SCHEM_BOARD_SCHEMATIC_PROPERTY): the
+// symbol's own as it's drawn, or else that of the schematic's copy of its
+// library symbol, pcLibSymbol, or else that of the symbol in its library,
+// which the board source finds.  Only fields are the library's: the
+// symbol's pins are those the schematic was drawn with.  NULL if none has
+// it, or has it empty.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CKicadSchemLogicimConverter::GetBoardField(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, const char* szName)
+{
+	const char*				szValue;
+	CKicadSchemLibSymbol*	pcLibrarySymbol;
+
+	szValue = pcSymbol->GetProperties()->GetValue(szName);
+	if (StrEmpty(szValue) && (pcLibSymbol != NULL))
 	{
-		szSchematic = pcLibSymbol->GetProperties()->GetValue(KICAD_SCHEM_BOARD_SCHEMATIC_PROPERTY);
+		szValue = pcLibSymbol->GetProperties()->GetValue(szName);
 	}
-	return StrEmpty(szSchematic) ? NULL : szSchematic;
+	if (StrEmpty(szValue) && (mpcBoardSource != NULL))
+	{
+		pcLibrarySymbol = mpcBoardSource->GetLibrarySymbol(pcSymbol->GetLibId(), GetSchematicPath());
+		if (pcLibrarySymbol != NULL)
+		{
+			szValue = pcLibrarySymbol->GetProperties()->GetValue(szName);
+		}
+	}
+	return StrEmpty(szValue) ? NULL : szValue;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // A board drawn as a symbol (one with a Schematic property, see
-// GetKicadSchemBoardSchematic): an instance of the board's circuit, made
+// GetBoardField): an instance of the board's circuit, made
 // from its own schematic by the board source.  The symbol's pins are
 // joined to the circuit's pins of the board's connector with the same
 // numbers (see JoinBoardPins).  False, to make it a placeholder, if
@@ -415,12 +439,16 @@ bool CKicadSchemLogicimConverter::AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSc
 	CSubcircuitInstanceView*				pcInstance;
 	size									uiItem;
 
-	szSchematic = GetKicadSchemBoardSchematic(pcSymbol, pcLibSymbol);
-	if ((mpcBoardSource == NULL) || (szSchematic == NULL))
+	if (mpcBoardSource == NULL)
 	{
 		return false;
 	}
-	pcBoard = mpcBoardSource->GetBoard(szSchematic, mpcFile->GetFileName());
+	szSchematic = GetBoardField(pcSymbol, pcLibSymbol, KICAD_SCHEM_BOARD_SCHEMATIC_PROPERTY);
+	if (szSchematic == NULL)
+	{
+		return false;
+	}
+	pcBoard = mpcBoardSource->GetBoard(szSchematic, GetSchematicPath());
 	if (pcBoard == NULL)
 	{
 		return gcLogger.Error2(__METHOD__, " Board [", pcSymbol->GetReference(), "]'s schematic [", szSchematic, "] couldn't be made, it's a placeholder.", NULL);

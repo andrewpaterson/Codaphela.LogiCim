@@ -27,6 +27,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "LogicimLib/CircuitFile.h"
 #include "BaseLib/ConstructorCall.h"
 #include "KicadLib/KicadPathVariables.h"
+#include "KicadLib/KicadSymbolLibraries.h"
 #include "KicadImporterLib/KicadSchemBoards.h"
 #include "LogicimCircuit.h"
 
@@ -34,6 +35,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 struct SLogicimKicadImport
 {
 	CKicadPathVariables			cVariables;
+	CKicadSymbolLibraries		cLibraries;  //KiCad's, for the fields a schematic's copy of a symbol hasn't.
 	CCircuitViews				cCircuits;
 	CKicadSchemBoardImporter	cImporter;
 	CChars						szFilename;  //The schematic's.
@@ -313,11 +315,14 @@ bool CLogicimCircuit::BeginImportKicadSchematic(const char* szFilename, CKicadSc
 	mpsImport->szFilename.Init(szFilename);
 	mpsImport->cVariables.Init();
 	mpsImport->cVariables.LoadKicadCommon();
+	mpsImport->cLibraries.Init(&mpsImport->cVariables);
+	mpsImport->cLibraries.LoadGlobalTable();
 	mpsImport->cCircuits.Init();
 	mpsImport->cImporter.Init(&mpsImport->cCircuits, mpEditor->GetFonts(), &mpsImport->cVariables);
 	mpsImport->cImporter.SetProgress(pcProgress);
 	mpsImport->cImporter.SetJobs(mpcJobs);
 	mpsImport->cImporter.SetFamilies(&mcFamilies);
+	mpsImport->cImporter.SetLibraries(&mpsImport->cLibraries);
 	bResult = mpsImport->cImporter.Begin(szFilename);
 	if (!bResult)
 	{
@@ -402,6 +407,7 @@ void CLogicimCircuit::KillImport(void)
 {
 	mpsImport->cImporter.Kill();
 	mpsImport->cCircuits.Kill();
+	mpsImport->cLibraries.Kill();
 	mpsImport->cVariables.Kill();
 	mpsImport->szFilename.Kill();
 	free(mpsImport);
