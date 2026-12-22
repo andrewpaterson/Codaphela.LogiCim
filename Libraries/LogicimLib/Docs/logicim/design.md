@@ -19,7 +19,7 @@ are MicroprocessorLib's ([Logic Simulation](../libraries/microprocessorlib/logic
 | Views | Are |
 |---|---|
 | [`CAndGateView`], [`COrGateView`] (and XOR with its flag), [`CBufferView`], their NAND, NOR, XNOR and inverter kinds | Logicim's gates, any number of inputs of any width |
-| [`CLogic74PackageView`], [`CLogic74UnitView`] | a real 74 series part whole, or one of its units, from the table in [`LogicimLib/Logic74Parts.h`] |
+| [`CLogic74PackageView`], [`CLogic74UnitView`] | a real 74 series part whole, or one of its units, from the table in [`Logic74Parts.h`] |
 | [`CLogicBlockView`]'s kinds: [`CRegisterView`], [`CLatchView`], [`CMultiplexerView`], [`CDecoderView`], [`CAdderView`] ... | generic chips drawn as a box of labelled pins |
 | [`CDTypeFlipFlopView`], [`CCounterView`], [`CClockView`], [`CConstantView`], [`CProbeView`], [`COscilloscopeView`] | Logicim's chips and instruments |
 | [`CW65C816View`], [`C65C64View`] | the processors, with their registers and flags shown live |
@@ -39,7 +39,7 @@ each view lists its own properties ([`CComponentProperties`]), and a properties 
 that replaces the old one.  [`CComponentView::InitPlaced`] sets up a view placed new, as Logicim's
 `#!text createInitialProperties` does (the LVC family, implicit power, two inputs on a gate, the next free
 reference).  The editor's choosers list what can be placed from the libraries in
-[`LogicimLib/ComponentLibraries.h`].  A chip's family is its part's ([`CIntegratedCircuitView::GetPartType`],
+[`ComponentLibraries.h`].  A chip's family is its part's ([`CIntegratedCircuitView::GetPartType`],
 [`CFamilyVoltageConfigurationStore::GetPart`]): a Schmitt trigger 74 series part, a 74LVC14 or 74LVC1G17, reads its
 inputs at its VT- and VT+.
 
@@ -92,7 +92,7 @@ A circuit used in several places has one set of views and a component of each pe
 [`CViewPath`] is one use: the top circuit, then each instance down to the circuit.  A view keeps the component it
 made, and a port view or wire its ports or traces, for each view path and circuit simulation it is in
 ([`CViewPathPointers`]).  The paths belong to a [`CViewPaths`], made as they're asked for; a subcircuit can't be
-inside itself.  A path is written for places and files as [`LogicimLib/InstancePath.h`] has it, each step an
+inside itself.  A path is written for places and files as [`InstancePath.h`] has it, each step an
 instance's index and name (`#!text 1:U2/1:U3`), so it still finds its instance after other components come and go.
 
 [`CCircuitView::CreateSimulation`] makes each view's component for the path, and those of the subcircuits through
@@ -139,7 +139,7 @@ a [`CGeometryMap`], text as glyph sprites into a [`CSpriteMap`] blitted over it.
 | [`CComponentSpriteCache`] | Components' shapes rasterised once and blitted after. |
 
 A component is drawn facing East (its output to the right) and turned about its position; mirroring is top to bottom
-before turning, so the eight ways a component can lie are a rotation and a mirror ([`LogicimLib/Rotation.h`]); North
+before turning, so the eight ways a component can lie are a rotation and a mirror ([`Rotation.h`]); North
 is up.  Text keeps upright: across when the component faces East or West, down when North or South.  Circuit text is
 KiCad's markup ([`CCircuitTextMarkupParser`]: `#!text ~{...}` overlined, `#!text _{...}` and `#!text ^{...}` sub and
 superscript); overlines are rectangles in the geometry map.  Zoomed text sizes round to whole pixels.
@@ -164,7 +164,7 @@ canvas, grid tiles 256 pixels wide drew within 2% of tiles the canvas' width, th
 Circuits are XML written by BaseLib's [`CXMLWriter`] and read with its parser, a format of LogiCim's own with SaveXML
 and LoadXML on the objects, not Java's reflective `#!text .logic` data objects: a `#!text <Logicim version="2">` root
 holding a `#!text <Circuits>` element (a project) or one `#!text <Circuit>`, and optionally a `#!text <Simulation>`
-([`LogicimLib/CircuitFile.h`]).  A view saves itself as an element named by [`CComponentView::GetXMLName`] with its
+([`CircuitFile.h`]).  A view saves itself as an element named by [`CComponentView::GetXMLName`] with its
 properties as attributes; [`CComponentView::LoadXML`] is called on a view allocated by [`NewComponentView`] but not
 initialised, reads the attributes and initialises itself, and a view that fails is freed without Kill.  A wire is a
 `#!text <Trace>`.  An instance loaded knows only its subcircuit's type name; the circuits are joined up once all are
@@ -172,14 +172,14 @@ read.  The editor adds an `#!text <Editor>` element (see below).  A project's `#
 and `#!text powerUpSeed` attributes when its chips don't power up at Zero ([`CCircuitViews::SetPowerUp`]); the editor
 gives them to each simulation it makes.
 
-A running simulation is saved beside the circuit ([`LogicimLib/SimulationStateXML.h`]): the timeline's times, then for
+A running simulation is saved beside the circuit ([`SimulationStateXML.h`]): the timeline's times, then for
 each component the state of the component its view made, then the same for each instance's path.  The view picks the
 helper ([`CComponentView::GetComponentStateXML`]): [`CIntegratedCircuitStateXML`] saves a chip's pending events and
 each port's output and events; [`CPowerSourceStateXML`] a supply's switch when it isn't simply on; and
 [`CPassiveStateXML`] nothing.  What a chip remembers it saves itself ([`CIntegratedCircuit::SaveXML`], in an element
 [`CIntegratedCircuit::GetStateXMLName`] names), the processors their whole core, as a plain state struct rather than
 through an accessor for each field; the event and component helpers stay in LogicimLib.  Events
-([`LogicimLib/EventXML.h`]) are saved with their time and ID, and loaded in time then ID order so each time's events
+([`EventXML.h`]) are saved with their time and ID, and loaded in time then ID order so each time's events
 run in the order they did.  Wires keep no state: their traces are made again from the views.  A circuit loaded with no
 saved simulation is started afresh.
 
