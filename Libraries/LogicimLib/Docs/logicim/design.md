@@ -313,9 +313,17 @@ pin header down each side is drawn, and they are numbered as a DIP's pins are, a
 where the connectors are drawn on the board's own sheet: down the left column, then up the right.  The HCP65's boards
 are drawn so.  A connector with no pins isn't counted (those boards also draw their pin headers as connectors
 without pins), and the pins are numbered only if exactly one set of connectors adds up to the symbol's pins and their
-pins are in two columns.  A board whose pins can't be numbered is drawn with none of its pins joined, rather than
-joined by a guess; a board with no connector is a placeholder.  [`CKicadSchemBoard::GetPinout`] gives the numbering
-as text, `J2 1-20, J3 1-20`.
+pins are in two columns.
+
+A board that isn't drawn as a DIP has a Pinout field on its symbol, found as the Schematic field is, and its pins are
+numbered by that instead, whatever its connectors.  The field gives the connector pins in the order of the symbol's
+pins, pin 1 first, as runs of a connector's pins counting up or down: `J4 8-1, J2 1, J3 24-1, J1 1, J5 15-1`.  It
+must name connectors the board has and pins they have, none twice, and as many as the symbol has pins; a field that
+doesn't isn't made up for by the connectors.
+
+A board whose pins can't be numbered is drawn with none of its pins joined, rather than joined by a guess; a board
+with no connector is a placeholder.  [`CKicadSchemBoard::GetPinout`] gives the numbering as text, in the field's
+form.
 
 Building every board's circuit is quick and done on the caller's thread; laying each out is nearly all the time and
 touches only its own circuit, so each is a job on a thread pool, and the result is the same file byte for byte
@@ -348,7 +356,7 @@ apart the repeats are and where they end (`LogiCim --decode`, [The LogiCim Appli
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing, and editing with undo |
-| [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector or as a DIP's |
+| [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
 | [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 |
 | [`TestKicadImporterLib/TestKicadSchemDecode.cpp`] | the decode of a small board (a series resistor, a pull up, a GND label) and of the HCP65 MPU Address Decode board |

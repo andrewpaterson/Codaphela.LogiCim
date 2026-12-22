@@ -1372,11 +1372,11 @@ static CKicadSchemBoardConnector* AddKicadSchemTestConnector(CKicadSchemBoard* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static void AssertKicadSchemBoardPinout(const char* szExpected, EKicadSchemBoardNumbering eExpected, CKicadSchemBoard* pcBoard, size uiNumSymbolPins)
+static void AssertKicadSchemBoardPinout(const char* szExpected, EKicadSchemBoardNumbering eExpected, CKicadSchemBoard* pcBoard, size uiNumSymbolPins, const char* szField = NULL)
 {
 	CChars	szPinout;
 
-	AssertBool(eExpected != KSBN_None, pcBoard->NumberPins(uiNumSymbolPins));
+	AssertBool(eExpected != KSBN_None, pcBoard->NumberPins(uiNumSymbolPins, szField));
 	AssertInt(eExpected, pcBoard->GetNumbering());
 	szPinout.Init();
 	pcBoard->GetPinout(&szPinout);
@@ -1501,6 +1501,158 @@ void TestKicadSchemBoardNumbering(void)
 	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 8);
 	AssertKicadSchemBoardPinout("J1", KSBN_Connector, &cBoard, 4);
 	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A board's pins numbered by its symbol's Pinout field, whatever its
+// connectors, and the fields that are refused.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemBoardPinoutField(void)
+{
+	CKicadSchemBoard	cBoard;
+
+	//The W65C816 Debug Instruction board's four headers, drawn in a row, and its symbol's 34 pins.
+	cBoard.Init("Instruction.kicad_sch");
+	AddKicadSchemTestConnector(&cBoard, "J1", 9, 10, 10, 2.54, 0x1000);
+	AddKicadSchemTestConnector(&cBoard, "J2", 9, 30, 10, 2.54, 0x2000);
+	AddKicadSchemTestConnector(&cBoard, "J3", 8, 50, 10, 2.54, 0x3000);
+	AddKicadSchemTestConnector(&cBoard, "J4", 8, 70, 10, 2.54, 0x4000);
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 34);
+	AssertKicadSchemBoardPinout("J2 1-9, J1 1-9, J3 1-8, J4 1-8", KSBN_Field, &cBoard, 34, "J2 1-9, J1 1-9, J3 1-8, J4 1-8");
+	AssertPointer((CPinView*)0x2001, cBoard.GetSymbolPin("1"));
+	AssertPointer((CPinView*)0x2009, cBoard.GetSymbolPin("9"));
+	AssertPointer((CPinView*)0x1001, cBoard.GetSymbolPin("10"));
+	AssertPointer((CPinView*)0x3001, cBoard.GetSymbolPin("19"));
+	AssertPointer((CPinView*)0x4008, cBoard.GetSymbolPin("34"));
+	AssertNull(cBoard.GetSymbolPin("35"));
+	AssertNull(cBoard.GetSymbolPin("0"));
+
+	//Runs counting down, single pins, a connector in two runs, and spaces as they come.
+	AssertKicadSchemBoardPinout("J4 8-1, J2 1, J3 8-1, J1 1, J2 9-2, J1 2-9", KSBN_Field, &cBoard, 34, "  J4 8-1,J2 1 , J3  8 - 1, J1 1, J2 9-2, J1 2-9 ");
+	AssertPointer((CPinView*)0x4008, cBoard.GetSymbolPin("1"));
+	AssertPointer((CPinView*)0x2001, cBoard.GetSymbolPin("9"));
+	AssertPointer((CPinView*)0x3008, cBoard.GetSymbolPin("10"));
+	AssertPointer((CPinView*)0x1001, cBoard.GetSymbolPin("18"));
+	AssertPointer((CPinView*)0x2009, cBoard.GetSymbolPin("19"));
+	AssertPointer((CPinView*)0x1009, cBoard.GetSymbolPin("34"));
+
+	//The field again is the same numbering; without it the connectors can't number them, and with it they can again.
+	AssertKicadSchemBoardPinout("J2 1-9, J1 1-9, J3 1-8, J4 1-8", KSBN_Field, &cBoard, 34, "J2 1-9, J1 1-9, J3 1-8, J4 1-8");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 34, "");
+	AssertNull(cBoard.GetSymbolPin("1"));
+	AssertKicadSchemBoardPinout("J2 1-9, J1 1-9, J3 1-8, J4 1-8", KSBN_Field, &cBoard, 34, "J2 1-9, J1 1-9, J3 1-8, J4 1-8");
+
+	//A field is used whatever the connectors: where one has the symbol's pins, and where they'd number as a DIP's.
+	AssertKicadSchemBoardPinout("J1", KSBN_Connector, &cBoard, 9);
+	AssertKicadSchemBoardPinout("J2 9-1", KSBN_Field, &cBoard, 9, "J2 9-1");
+	AssertKicadSchemBoardPinout("J3 1-8, J4 8-1", KSBN_Dip, &cBoard, 16);
+	AssertKicadSchemBoardPinout("J4 1-8, J3 1-8", KSBN_Field, &cBoard, 16, "J4 1-8, J3 1-8");
+	AssertPointer((CPinView*)0x4001, cBoard.GetSymbolPin("1"));
+
+	//Refused: too few pins, too many, a connector the board hasn't, a pin a connector hasn't, a pin twice.
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 34, "J2 1-9, J1 1-9, J3 1-8, J4 1-7");
+	AssertNull(cBoard.GetSymbolPin("1"));
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 33, "J2 1-9, J1 1-9, J3 1-8, J4 1-8");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 34, "J2 1-9, J1 1-9, J3 1-8, J5 1-8");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 34, "J2 1-9, J1 1-9, J3 1-8, J 1-8");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 34, "J2 1-9, J1 1-9, J3 1-8, J4 2-9");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 34, "J2 1-9, J1 1-9, J3 1-8, J4 0-7");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 34, "J2 1-9, J1 1-9, J3 1-8, J3 1-8");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, "J2 1-5, J2 5-8");
+
+	//Refused: fields that don't read.
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, "J2");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, "J2 ");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, "J2 1-");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, "J2 -9");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, "J2 1-9,");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, ",J2 1-9");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, "J2 1-9 J1");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, "J2 1-4-9");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, "J2 a-9");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, "J2 1-99999999999");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, "1-9");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 9, " ");
+	AssertKicadSchemBoardPinout("", KSBN_None, &cBoard, 0, "J2 1-9");
+	AssertKicadSchemBoardPinout("J2 1-9", KSBN_Field, &cBoard, 9, "J2 1-9");
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Power and Reset board drawn three times on a board, each symbol
+// with a Pinout field.  B1's doesn't add up: none of its pins is joined,
+// though the board's two headers would number as a DIP's.  B2's and B3's
+// put the headers the other way round, J3 before J2 and both from pin 1,
+// and they're joined so.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemLogicimPinoutField(void)
+{
+	Ptr<CCircuitFonts>			pFonts;
+	CKicadPathVariables			cVariables;
+	CCircuitViews				cCircuits;
+	CKicadSchemBoardImporter	cImporter;
+	CCircuitView*				pcTop;
+	CKicadSchemBoard*			pcBoard;
+	CSubcircuitInstanceView*	pcInstance;
+	CPinView*					pcPin;
+	CChars						szPinout;
+	CFileUtil					cFileUtil;
+	SLogConfig					sLogConfig;
+
+	ObjectsInit();
+	pFonts = LoadCircuitFonts(KICAD_SCHEM_LOGICIM_FONTS, CCO_Unknown);
+	ORoot()->Add(pFonts);
+	InitKicadSchemTestVariables(&cVariables);
+	cCircuits.Init();
+	cImporter.Init(&cCircuits, &pFonts, &cVariables);
+	sLogConfig = gcLogger.SetSilent();  //B1's pins can't be numbered: an error.
+	pcTop = cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Pinout/Pinout.kicad_sch");
+	gcLogger.SetConfig(&sLogConfig);
+	AssertNotNull(pcTop);
+	AssertSize(2, cImporter.NumBoards());
+	AssertSize(3, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiBoards);
+	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
+
+	AssertNotNull(FindKicadSchemLogicimComponent(pcTop, "B1"));
+	pcInstance = (CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcTop, "B3");
+	AssertNotNull(pcInstance);
+	pcBoard = cImporter.GetBoardForCircuit(pcInstance->GetInstanceCircuitView());
+	AssertInt(KSBN_Field, pcBoard->GetNumbering());
+	szPinout.Init();
+	pcBoard->GetPinout(&szPinout);
+	AssertString("J3 1-20, J2 1-20", szPinout.Text());
+	szPinout.Kill();
+
+	//The symbol's pin 8 is J3's 8, which the board has on nothing, and its pin 29 is J2's 9.
+	pcPin = pcBoard->GetSymbolPin("8");
+	AssertNotNull(pcPin);
+	AssertString("J3-8", pcPin->GetName());
+	AssertNotNull(pcInstance->GetPin(pcPin));
+	pcPin = pcBoard->GetSymbolPin("29");
+	AssertNotNull(pcPin);
+	AssertString("J2-9", pcPin->GetName());
+	AssertNull(pcBoard->GetSymbolPin("3"));  //J3's 3: 5V.
+	AssertNull(pcBoard->GetSymbolPin("27"));  //J2's 7: GND.
+
+	//In the circuit kept, B2 and B3 are wired to each other on all four nets and B1 on none.
+	cFileUtil.MakeDir("Output");
+	AssertTrue(SaveCircuitsFile(&cCircuits, pcTop, NULL, "Output" _FS_ "Pinout.xml"));
+	AssertKicadSchemLogicimExpected("Pinout");
+
+	cImporter.Kill();
+	cCircuits.Kill();
+	cVariables.Kill();
+	ORoot()->Remove(pFonts);
+	pFonts = NULL;
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill(false);
 }
 
 
@@ -1652,6 +1804,8 @@ void TestKicadSchemLogicim(void)
 	TestKicadSchemLogicimBoardsFromLibrary();
 	TestKicadSchemBoardNumbering();
 	TestKicadSchemLogicimTwoHeaders();
+	TestKicadSchemBoardPinoutField();
+	TestKicadSchemLogicimPinoutField();
 	TestKicadSchemLogicimBoardsJobs();
 	TestKicadSchemLogicimBoardsCancelled();
 

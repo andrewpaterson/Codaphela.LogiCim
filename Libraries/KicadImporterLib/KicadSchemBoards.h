@@ -47,6 +47,11 @@ class CFamilyVoltageConfigurationStore;
 //been given the field since the schematic was drawn (see CKicadSchemLogicimConverter::GetBoardField).
 #define KICAD_SCHEM_BOARD_SCHEMATIC_PROPERTY	"Schematic"
 
+//The field of a board's symbol that says which of the board's connector pins its pins are, where the board isn't
+//drawn so that they can be worked out (see CKicadSchemBoard::NumberPins): the connector pins in the order of the
+//symbol's pins, pin 1 first, as runs of a connector's pins, "J2 1-9, J1 1-9, J3 8-1, J4 1".
+#define KICAD_SCHEM_BOARD_PINOUT_PROPERTY		"Pinout"
+
 
 //One of a board's connectors ("J1") and the circuit's pins its pins became, by the connector's pin numbers (see
 //CKicadSchemLogicimConverter::AddBoardPins).  A pin on a supply's net, or on no net, has no circuit pin.  Two of the
@@ -73,10 +78,10 @@ public:
 
 	const char*		GetReference(void) const;
 	size			NumPins(void) const;
-	size			NumCircuitPins(void);
 	size			NumPlaces(void) const;
 	const char*		GetPlaceNumber(size uiIndex);
 	SFloat64Vec2*	GetPlace(size uiIndex);
+	bool			HasPlace(const char* szNumber);
 };
 
 
@@ -92,6 +97,7 @@ enum EKicadSchemBoardNumbering
 	KSBN_None,  //Not worked out yet, or they can't be numbered.
 	KSBN_Connector,  //One connector has as many pins as the symbol: a symbol's pin is the connector's with its number.
 	KSBN_Dip,  //Several connectors' pins, numbered as a DIP's by where they're drawn.
+	KSBN_Field,  //Several connectors' pins, in the order the symbol's Pinout field gives.
 };
 
 
@@ -112,6 +118,11 @@ struct SKicadSchemBoardConversion;
 //  with no pins isn't counted (the boards draw their pin headers as connectors with none, beside the connectors with
 //  pins), and the pins are numbered only if one set of connectors alone adds up and its pins are in two columns.
 //
+//
+//A symbol with a Pinout field (KICAD_SCHEM_BOARD_PINOUT_PROPERTY) is numbered by it instead, whatever the connectors:
+//for a board that isn't drawn as a DIP.  The field must name the board's connectors and pins they have, none twice,
+//and as many as the symbol has pins.
+//
 //A board whose pins can't be numbered is drawn with none of its pins joined, rather than joined by a guess.
 class CKicadSchemBoard
 {
@@ -125,8 +136,9 @@ protected:
 	SKicadSchemLogicimCounts						msCounts;  //What converting it made.
 	EKicadSchemBoardNumbering						meNumbering;
 	size											muiNumbered;  //How many pins the symbol it's numbered for has.
+	CChars											mszNumbered;  //The Pinout field it's numbered by, or empty.
 	CArrayTemplatePtr<CKicadSchemBoardConnector>	mapcNumbered;  //The symbol's pin i + 1's connector (pin 1's alone, for KSBN_Connector),
-	CArrayChars										maszNumbered;  //and its pin's number on it (KSBN_Dip).
+	CArrayChars										maszNumbered;  //and its pin's number on it (KSBN_Dip, KSBN_Field).
 
 public:
 	void						Init(const char* szSchematic);
@@ -134,12 +146,12 @@ public:
 
 	CKicadSchemBoardConnector*	AddConnector(const char* szReference, size uiNumPins);
 	CKicadSchemBoardConnector*	FindConnector(size uiNumSymbolPins);
-	bool						NumberPins(size uiNumSymbolPins);
+	CKicadSchemBoardConnector*	FindConnector(const char* szReference, size uiLength);
+	bool						NumberPins(size uiNumSymbolPins, const char* szPinout = NULL);
 	CPinView*					GetSymbolPin(const char* szSymbolPinNumber);
 	EKicadSchemBoardNumbering	GetNumbering(void) const;
 	void						GetPinout(CChars* pszPinout);
 	size						NumConnectors(void) const;
-	CKicadSchemBoardConnector*	GetConnector(size uiIndex);
 
 	void						SetCircuit(CCircuitView* pcCircuit);
 	void						SetConversion(SKicadSchemBoardConversion* psConversion);
@@ -156,6 +168,8 @@ public:
 
 protected:
 	bool						NumberDip(size uiNumSymbolPins);
+	bool						NumberField(size uiNumSymbolPins, const char* szPinout);
+	bool						AddNumbered(CKicadSchemBoardConnector* pcConnector, int32 iNumber);
 };
 
 

@@ -429,7 +429,8 @@ const char* CKicadSchemLogicimConverter::GetBoardField(CKicadSchemSymbol* pcSymb
 // GetBoardField): an instance of the board's circuit, made
 // from its own schematic by the board source.  The symbol's pins are
 // joined to the circuit's pins of the board's connector pins they stand
-// for (see CKicadSchemBoard::NumberPins and JoinBoardPins); if the
+// for (see CKicadSchemBoard::NumberPins and JoinBoardPins), by the
+// symbol's Pinout field if it has one, found as Schematic is; if the
 // board's pins can't be numbered for the symbol, none is joined.  False,
 // to make it a placeholder, if there's no board source, the board can't
 // be made or it has no connector.
@@ -468,7 +469,7 @@ bool CKicadSchemLogicimConverter::AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSc
 	apcPins.Init();
 	aszNames.Init();
 	GetPlaceholderPins(pcSymbol, pcLibSymbol, &apcPins, &aszNames);
-	if (pcBoard->NumberPins(pcSymbol->NumUnitPins(pcLibSymbol)))
+	if (pcBoard->NumberPins(pcSymbol->NumUnitPins(pcLibSymbol), GetBoardField(pcSymbol, pcLibSymbol, KICAD_SCHEM_BOARD_PINOUT_PROPERTY)))
 	{
 		if (!pcBoard->IsLaidOut())
 		{

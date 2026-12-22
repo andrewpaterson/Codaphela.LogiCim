@@ -162,10 +162,10 @@ CPinView* CKicadSchemBoardConnector::GetPin(const char* szNumber)
 //////////////////////////////////////////////////////////////////////////
 const char* CKicadSchemBoardConnector::GetReference(void) const { return mszReference.Text(); }
 size CKicadSchemBoardConnector::NumPins(void) const { return muiNumPins; }
-size CKicadSchemBoardConnector::NumCircuitPins(void) { return mcPins.NumElements(); }
 size CKicadSchemBoardConnector::NumPlaces(void) const { return maszPlaceNumbers.NumElements(); }
 const char* CKicadSchemBoardConnector::GetPlaceNumber(size uiIndex) { return maszPlaceNumbers.GetText(uiIndex); }
 SFloat64Vec2* CKicadSchemBoardConnector::GetPlace(size uiIndex) { return masPlaces.Get(uiIndex); }
+bool CKicadSchemBoardConnector::HasPlace(const char* szNumber) { return maszPlaceNumbers.Contains(szNumber); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -183,6 +183,7 @@ void CKicadSchemBoard::Init(const char* szSchematic)
 	msCounts.Init();
 	meNumbering = KSBN_None;
 	muiNumbered = 0;
+	mszNumbered.Init();
 	mapcNumbered.Init();
 	maszNumbered.Init();
 }
@@ -200,6 +201,7 @@ void CKicadSchemBoard::Kill(void)
 
 	maszNumbered.Kill();
 	mapcNumbered.Kill();
+	mszNumbered.Kill();
 	for (i = 0; i < mapcConnectors.NumElements(); i++)
 	{
 		pcConnector = mapcConnectors.GetPtr(i);
@@ -251,21 +253,50 @@ CKicadSchemBoardConnector* CKicadSchemBoard::FindConnector(size uiNumSymbolPins)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Numbers the board's pins for a symbol with uiNumSymbolPins pins (see
-// the class), unless they already are for that many.  False if they
-// can't be numbered.
+// The connector with the reference, which is the first uiLength
+// characters of szReference.  NULL if the board has none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CKicadSchemBoard::NumberPins(size uiNumSymbolPins)
+CKicadSchemBoardConnector* CKicadSchemBoard::FindConnector(const char* szReference, size uiLength)
+{
+	size						i;
+	CKicadSchemBoardConnector*	pcConnector;
+
+	for (i = 0; i < mapcConnectors.NumElements(); i++)
+	{
+		pcConnector = mapcConnectors.GetPtr(i);
+		if ((strlen(pcConnector->GetReference()) == uiLength) && (memcmp(pcConnector->GetReference(), szReference, uiLength) == 0))
+		{
+			return pcConnector;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Numbers the board's pins for a symbol with uiNumSymbolPins pins and the
+// Pinout field szPinout, NULL or empty if it has none (see the class),
+// unless they already are for those.  False if they can't be numbered: a
+// field that doesn't fit the board isn't made up for by the connectors.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemBoard::NumberPins(size uiNumSymbolPins, const char* szPinout)
 {
 	CKicadSchemBoardConnector*	pcConnector;
 
-	if ((meNumbering != KSBN_None) && (muiNumbered == uiNumSymbolPins))
+	if (szPinout == NULL)
+	{
+		szPinout = "";
+	}
+	if ((meNumbering != KSBN_None) && (muiNumbered == uiNumSymbolPins) && mszNumbered.Equals(szPinout))
 	{
 		return true;
 	}
 	meNumbering = KSBN_None;
 	muiNumbered = uiNumSymbolPins;
+	mszNumbered.Set(szPinout);
 	mapcNumbered.ReInit();
 	maszNumbered.ReInit();
 	if (uiNumSymbolPins == 0)
@@ -273,21 +304,155 @@ bool CKicadSchemBoard::NumberPins(size uiNumSymbolPins)
 		return false;
 	}
 
-	pcConnector = FindConnector(uiNumSymbolPins);
-	if (pcConnector != NULL)
+	if (!mszNumbered.Empty())
 	{
-		mapcNumbered.Add(pcConnector);
-		meNumbering = KSBN_Connector;
-		return true;
+		if (NumberField(uiNumSymbolPins, mszNumbered.Text()))
+		{
+			meNumbering = KSBN_Field;
+			return true;
+		}
 	}
-	if (NumberDip(uiNumSymbolPins))
+	else
 	{
-		meNumbering = KSBN_Dip;
-		return true;
+		pcConnector = FindConnector(uiNumSymbolPins);
+		if (pcConnector != NULL)
+		{
+			mapcNumbered.Add(pcConnector);
+			meNumbering = KSBN_Connector;
+			return true;
+		}
+		if (NumberDip(uiNumSymbolPins))
+		{
+			meNumbering = KSBN_Dip;
+			return true;
+		}
 	}
 	mapcNumbered.ReInit();
 	maszNumbered.ReInit();
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The connector's pin iNumber as the symbol's next pin.  False if the
+// connector has no such pin or it's some pin of the symbol's already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemBoard::AddNumbered(CKicadSchemBoardConnector* pcConnector, int32 iNumber)
+{
+	CChars	szNumber;
+	size	i;
+	bool	bResult;
+
+	szNumber.Init();
+	szNumber.Append(iNumber);
+	bResult = pcConnector->HasPlace(szNumber.Text());
+	for (i = 0; bResult && (i < mapcNumbered.NumElements()); i++)
+	{
+		bResult = (mapcNumbered.GetPtr(i) != pcConnector) || (StringCompare(maszNumbered.GetText(i), szNumber.Text()) != 0);
+	}
+	if (bResult)
+	{
+		mapcNumbered.Add(pcConnector);
+		maszNumbered.Add(szNumber.Text());
+	}
+	szNumber.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The connector pins a Pinout field gives, in its order: runs with commas
+// between them, each a connector's reference and its pin, or its first
+// and last pins with a dash between, counting up or down ("J2 1-9, J1 9-1,
+// J4 1").  False unless every run reads, names a connector of the board
+// and pins it has, no pin is given twice and there are uiNumSymbolPins.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemBoard::NumberField(size uiNumSymbolPins, const char* szPinout)
+{
+	const char*					sz;
+	const char*					szReference;
+	CKicadSchemBoardConnector*	pcConnector;
+	int32						aiPins[2];
+	int32						iPin;
+	size						uiPins;
+	size						uiDigits;
+
+	sz = szPinout;
+	for (;;)
+	{
+		while (*sz == ' ')
+		{
+			sz++;
+		}
+		szReference = sz;
+		while ((*sz != '\0') && (*sz != ' ') && (*sz != ',') && (*sz != '-'))
+		{
+			sz++;
+		}
+		pcConnector = FindConnector(szReference, (size)(sz - szReference));
+		if ((pcConnector == NULL) || (*sz != ' '))
+		{
+			return false;
+		}
+
+		for (uiPins = 0; uiPins < 2; uiPins++)
+		{
+			while (*sz == ' ')
+			{
+				sz++;
+			}
+			iPin = 0;
+			for (uiDigits = 0; (*sz >= '0') && (*sz <= '9'); uiDigits++)
+			{
+				iPin = iPin * 10 + (int32)(*sz - '0');
+				sz++;
+			}
+			if ((uiDigits == 0) || (uiDigits > 6))
+			{
+				return false;
+			}
+			aiPins[uiPins] = iPin;
+			while (*sz == ' ')
+			{
+				sz++;
+			}
+			if ((uiPins == 1) || (*sz != '-'))
+			{
+				break;
+			}
+			sz++;
+		}
+		if (uiPins == 0)
+		{
+			aiPins[1] = aiPins[0];
+		}
+
+		for (iPin = aiPins[0]; ; iPin += (aiPins[1] > aiPins[0]) ? 1 : -1)
+		{
+			if ((mapcNumbered.NumElements() == uiNumSymbolPins) || !AddNumbered(pcConnector, iPin))
+			{
+				return false;
+			}
+			if (iPin == aiPins[1])
+			{
+				break;
+			}
+		}
+
+		if (*sz == '\0')
+		{
+			return mapcNumbered.NumElements() == uiNumSymbolPins;
+		}
+		if (*sz != ',')
+		{
+			return false;
+		}
+		sz++;
+	}
 }
 
 
@@ -468,7 +633,7 @@ CPinView* CKicadSchemBoard::GetSymbolPin(const char* szSymbolPinNumber)
 	}
 
 	//The symbol's pins are numbered from 1.
-	if ((meNumbering != KSBN_Dip) || !GetKicadSchemPinNumber(szSymbolPinNumber, &iNumber) || (iNumber < 1) || ((size)iNumber > mapcNumbered.NumElements()))
+	if ((meNumbering == KSBN_None) || !GetKicadSchemPinNumber(szSymbolPinNumber, &iNumber) || (iNumber < 1) || ((size)iNumber > mapcNumbered.NumElements()))
 	{
 		return NULL;
 	}
@@ -501,7 +666,7 @@ void CKicadSchemBoard::GetPinout(CChars* pszPinout)
 		pszPinout->Append(mapcNumbered.GetPtr(0)->GetReference());
 		return;
 	}
-	if (meNumbering != KSBN_Dip)
+	if (meNumbering == KSBN_None)
 	{
 		return;
 	}
@@ -556,7 +721,6 @@ void CKicadSchemBoard::SetCounts(SKicadSchemLogicimCounts* psCounts)
 //
 //////////////////////////////////////////////////////////////////////////
 size CKicadSchemBoard::NumConnectors(void) const { return mapcConnectors.NumElements(); }
-CKicadSchemBoardConnector* CKicadSchemBoard::GetConnector(size uiIndex) { return mapcConnectors.SafeGetPtr(uiIndex); }
 void CKicadSchemBoard::SetCircuit(CCircuitView* pcCircuit) { mpcCircuit = pcCircuit; }
 void CKicadSchemBoard::SetConversion(SKicadSchemBoardConversion* psConversion) { mpsConversion = psConversion; }
 SKicadSchemBoardConversion* CKicadSchemBoard::GetConversion(void) const { return mpsConversion; }
