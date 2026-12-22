@@ -31,6 +31,9 @@
     <Filter Include="Source\Project">
       <UniqueIdentifier>{2be59e1d-2e2b-49ff-aea7-d95e6385b70e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Chooser">
+      <UniqueIdentifier>{f99a24e6-039d-4123-93b2-6f02c7cae4c4}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="LogiCim_Windows.cpp">
@@ -49,7 +52,7 @@
       <Filter>Source\Project</Filter>
     </ClCompile>
     <ClCompile Include="LogicimComponentChooser.cpp">
-      <Filter>Source\Project</Filter>
+      <Filter>Source\Chooser</Filter>
     </ClCompile>
     <ClCompile Include="LogicimSettings.cpp">
       <Filter>Source\App</Filter>
@@ -82,13 +85,13 @@
       <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowData.cpp">
-      <Filter>Source\App</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="LogicimApp.cpp">
       <Filter>Source\App</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowTick.cpp">
-      <Filter>Source\App</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -102,7 +105,7 @@
       <Filter>Source\Project</Filter>
     </ClInclude>
     <ClInclude Include="LogicimComponentChooser.h">
-      <Filter>Source\Project</Filter>
+      <Filter>Source\Chooser</Filter>
     </ClInclude>
     <ClInclude Include="LogicimSettings.h">
       <Filter>Source\App</Filter>
@@ -120,13 +123,13 @@
       <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="LogicimWindowData.h">
-      <Filter>Source\App</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="LogicimApp.h">
       <Filter>Source\App</Filter>
     </ClInclude>
     <ClInclude Include="LogicimWindowTick.h">
-      <Filter>Source\App</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

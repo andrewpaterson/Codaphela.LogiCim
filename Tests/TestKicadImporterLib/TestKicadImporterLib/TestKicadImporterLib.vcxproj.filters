@@ -16,6 +16,15 @@
     <Filter Include="Source\Logicim">
       <UniqueIdentifier>{593a0a53-c820-441c-9fa4-accadbe51efb}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Logicim\Parts">
+      <UniqueIdentifier>{ccceae02-3b56-45c7-a931-61088dbf421f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Logicim\Boards">
+      <UniqueIdentifier>{869a0917-e152-46e1-839b-f04377973e9c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Logicim\Converter">
+      <UniqueIdentifier>{5aed9258-7244-485b-8989-6089c0d3598b}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestKicadImporterLib.cpp">
@@ -34,21 +43,21 @@
       <Filter>Source\Netlist</Filter>
     </ClCompile>
     <ClCompile Include="TestKicadSchemLogicim.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
     <ClCompile Include="TestKicadSchemDecode.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Boards</Filter>
     </ClCompile>
     <ClCompile Include="TestKicadSchemPower.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
     <ClCompile Include="TestKicadSchemPassives.cpp">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="TestKicadSchemBoard.h">
-      <Filter>Source\Logicim</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

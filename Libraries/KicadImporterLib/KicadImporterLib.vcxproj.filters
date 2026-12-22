@@ -61,7 +61,7 @@
       <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimCounts.cpp">
-      <Filter>Source\Logicim\Boards</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicimDecode.cpp">
       <Filter>Source\Logicim\Boards</Filter>
@@ -96,7 +96,7 @@
       <Filter>Source\Logicim\Converter</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicimCounts.h">
-      <Filter>Source\Logicim\Boards</Filter>
+      <Filter>Source\Logicim\Converter</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicimDecode.h">
       <Filter>Source\Logicim\Boards</Filter>
