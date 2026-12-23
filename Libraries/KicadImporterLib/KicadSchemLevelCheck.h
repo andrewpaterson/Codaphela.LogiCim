@@ -95,6 +95,7 @@ protected:
 	bool	FollowLevels(void);
 	bool	FollowSwitch(SKicadSchemLevelChip* psChip);
 	float32	GetSupply(SKicadSchemLevelChip* psChip, SKicadSchemDesignPin* psPin);
+	SKicadSchemDrivePin*	GetPin(SKicadSchemLevelChip* psChip, size uiIndex, float32* pfSupply);
 	bool	IsOtherSide(SKicadSchemLevelChip* psChip, SKicadSchemDesignPin* psPin, char* pcSide);
 	bool	IsOutput(SKicadSchemLevelChip* psChip, SKicadSchemDrivePin* psDrive);
 	bool	IsInput(SKicadSchemLevelChip* psChip, SKicadSchemDrivePin* psDrive);

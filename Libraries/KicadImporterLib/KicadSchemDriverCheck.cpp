@@ -21,6 +21,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/UnionFind.h"
 #include "KicadSchemBoardFiles.h"
+#include "KicadSchemLogicPins.h"
 #include "KicadSchemSupplyNames.h"
 #include "KicadSchemDriverCheck.h"
 
@@ -394,7 +395,7 @@ EKicadSchemDrive CKicadSchemDriverCheck::GetControlled(size uiPin, size uiFirst,
 
 	eDrive = masPins.Get(uiPin)->eDrive;
 	eType = masPins.Get(uiPin)->psPin->pcPin->GetType();
-	if ((eDrive < KSDR_Sometimes) || ((eType != KSPT_TriState) && (eType != KSPT_Bidirectional) && (eType != KSPT_Output)))
+	if ((eDrive < KSDR_Sometimes) || !IsKicadSchemDrivingPinType(eType))
 	{
 		return eDrive;
 	}

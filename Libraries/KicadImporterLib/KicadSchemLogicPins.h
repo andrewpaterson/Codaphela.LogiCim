@@ -60,6 +60,7 @@ struct SKicadSchemLogicPins
 //74 series parts' ports.
 void		SplitKicadSchemLogicPinName(const char* szName, CChars* pszIndex, CChars* pszLetters, bool* pbNegated);
 bool		IsKicadSchemOutputPinType(EKicadSchemPinType eType);
+bool		IsKicadSchemDrivingPinType(EKicadSchemPinType eType);
 const char*	GetKicadSchemFlipFlopPortName(CChars* pszLetters, bool bNegated);
 bool		IsKicadSchemLogicOutput(SKicadSchemLogicPin* psPin, EKicadSchemLogicFunction eFunction);
 void		NameUnnamedKicadSchemLogicPins(SKicadSchemLogicPins* psPins);

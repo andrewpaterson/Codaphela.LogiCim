@@ -25,6 +25,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "LogicimLib/Logic74Parts.h"
 #include "KicadSchemLogicFunction.h"
 #include "KicadSchemSupplyNames.h"
+#include "KicadSchemLogicPins.h"
 #include "KicadSchemLevelCheck.h"
 
 
@@ -46,34 +47,18 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Makes psHigh the other if it's lower, or higher.  True if it changed.
+// Makes psHigh the other, or fMost if that's less, if it's lower, or with
+// bHigher if it's higher.  True if it changed.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TakeKicadSchemLower(SKicadSchemHigh* psHigh, SKicadSchemHigh* psOther, float32 fMost)
+static bool TakeKicadSchemHigh(SKicadSchemHigh* psHigh, SKicadSchemHigh* psOther, float32 fMost, bool bHigher)
 {
 	float32	fVoltage;
+	float32	fMore;
 
 	fVoltage = (psOther->fVoltage > fMost) ? fMost : psOther->fVoltage;
-	if (!IsVoltage(fVoltage) || (IsVoltage(psHigh->fVoltage) && (psHigh->fVoltage <= fVoltage + KICAD_SCHEM_SAME_LEVEL)))
-	{
-		return false;
-	}
-	*psHigh = *psOther;
-	psHigh->fVoltage = fVoltage;
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TakeKicadSchemHigher(SKicadSchemHigh* psHigh, SKicadSchemHigh* psOther, float32 fMost)
-{
-	float32	fVoltage;
-
-	fVoltage = (psOther->fVoltage > fMost) ? fMost : psOther->fVoltage;
-	if (!IsVoltage(fVoltage) || (IsVoltage(psHigh->fVoltage) && (psHigh->fVoltage >= fVoltage - KICAD_SCHEM_SAME_LEVEL)))
+	fMore = bHigher ? fVoltage - psHigh->fVoltage : psHigh->fVoltage - fVoltage;
+	if (!IsVoltage(fVoltage) || (IsVoltage(psHigh->fVoltage) && (fMore <= KICAD_SCHEM_SAME_LEVEL)))
 	{
 		return false;
 	}
@@ -274,6 +259,21 @@ float32 CKicadSchemLevelCheck::GetSupply(SKicadSchemLevelChip* psChip, SKicadSch
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The chip's pin and the supply that its levels are of, NaN if that's not known.
+//
+//////////////////////////////////////////////////////////////////////////
+SKicadSchemDrivePin* CKicadSchemLevelCheck::GetPin(SKicadSchemLevelChip* psChip, size uiIndex, float32* pfSupply)
+{
+	SKicadSchemDrivePin*	psDrive;
+
+	psDrive = mpcDrivers->GetPin(psChip->uiFirst + uiIndex);
+	*pfSupply = GetSupply(psChip, psDrive->psPin);
+	return psDrive;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The highs that supplies give the nets they are.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -335,8 +335,8 @@ void CKicadSchemLevelCheck::FindPullUps(void)
 				psLevels = masLevels.Get(psResistor->auiNets[j]);
 				if (sHigh.fVoltage > 0)
 				{
-					TakeKicadSchemLower(&psLevels->sPull, &sHigh, sHigh.fVoltage);
-					TakeKicadSchemHigher(&psLevels->sMost, &sHigh, sHigh.fVoltage);
+					TakeKicadSchemHigh(&psLevels->sPull, &sHigh, sHigh.fVoltage, false);
+					TakeKicadSchemHigh(&psLevels->sMost, &sHigh, sHigh.fVoltage, true);
 				}
 			}
 		}
@@ -371,7 +371,7 @@ bool CKicadSchemLevelCheck::IsOutput(SKicadSchemLevelChip* psChip, SKicadSchemDr
 
 	eType = psDrive->psPin->pcPin->GetType();
 	bPassive = (eType == KSPT_Passive) && psChip->bTransceiver && (GetKicadSchemTransceiverSide(psDrive->psPin->pcPin->GetName()) != '\0');
-	return (psDrive->eDrive == KSDR_Always) || ((psDrive->eDrive == KSDR_Sometimes) && ((eType == KSPT_Output) || (eType == KSPT_TriState) || (eType == KSPT_Bidirectional) || bPassive));
+	return (psDrive->eDrive == KSDR_Always) || ((psDrive->eDrive == KSDR_Sometimes) && (IsKicadSchemDrivingPinType(eType) || bPassive));
 }
 
 
@@ -412,8 +412,7 @@ void CKicadSchemLevelCheck::FindOutputLevels(SKicadSchemLevelChip* psChip)
 
 	for (i = 0; (i < psChip->uiNumPins) && !psChip->bSwitch; i++)
 	{
-		psDrive = mpcDrivers->GetPin(psChip->uiFirst + i);
-		fSupply = GetSupply(psChip, psDrive->psPin);
+		psDrive = GetPin(psChip, i, &fSupply);
 		if (!IsOutput(psChip, psDrive) || !IsVoltage(fSupply) || mpcSupplies->IsSupply(psDrive->psPin->uiNet) || mpcSupplies->IsGround(psDrive->psPin->uiNet))
 		{
 			continue;
@@ -428,10 +427,10 @@ void CKicadSchemLevelCheck::FindOutputLevels(SKicadSchemLevelChip* psChip)
 		if (sHigh.fVoltage > 0)
 		{
 			psLevels = masLevels.Get(psDrive->psPin->uiNet);
-			TakeKicadSchemLower(&psLevels->sLeast, &sHigh, fSupply);
+			TakeKicadSchemHigh(&psLevels->sLeast, &sHigh, fSupply, false);
 			bTTL = (psChip->pcFamily != NULL) && (sHigh.fVoltage < fSupply - KICAD_SCHEM_TTL_HIGH_DROP);
 			sHigh.fVoltage = bTTL ? fSupply - KICAD_SCHEM_TTL_HIGH_DROP : fSupply;
-			TakeKicadSchemHigher(&psLevels->sMost, &sHigh, fSupply);
+			TakeKicadSchemHigh(&psLevels->sMost, &sHigh, fSupply, true);
 		}
 	}
 }
@@ -466,8 +465,8 @@ bool CKicadSchemLevelCheck::FollowLevels(void)
 			psLevels2 = masLevels.Get(psResistor->auiNets[1 - j]);
 			if (!mpcSupplies->IsSupply(psResistor->auiNets[0]) && !mpcSupplies->IsSupply(psResistor->auiNets[1]) && !mpcSupplies->IsGround(psResistor->auiNets[0]) && !mpcSupplies->IsGround(psResistor->auiNets[1]))
 			{
-				bChanged |= TakeKicadSchemLower(&psLevels2->sLeast, &psLevels1->sLeast, FLT_MAX);
-				bChanged |= TakeKicadSchemHigher(&psLevels2->sMost, &psLevels1->sMost, FLT_MAX);
+				bChanged |= TakeKicadSchemHigh(&psLevels2->sLeast, &psLevels1->sLeast, FLT_MAX, false);
+				bChanged |= TakeKicadSchemHigh(&psLevels2->sMost, &psLevels1->sMost, FLT_MAX, true);
 			}
 		}
 	}
@@ -511,13 +510,13 @@ bool CKicadSchemLevelCheck::FollowSwitch(SKicadSchemLevelChip* psChip)
 			psLevels = masLevels.Get(psDrive->psPin->uiNet);
 			if (iPass == 0)
 			{
-				TakeKicadSchemLower(&sAll.sLeast, &psLevels->sLeast, fMost);
-				TakeKicadSchemHigher(&sAll.sMost, &psLevels->sMost, fMost);
+				TakeKicadSchemHigh(&sAll.sLeast, &psLevels->sLeast, fMost, false);
+				TakeKicadSchemHigh(&sAll.sMost, &psLevels->sMost, fMost, true);
 			}
 			else
 			{
-				bChanged |= TakeKicadSchemLower(&psLevels->sLeast, &sAll.sLeast, fMost);
-				bChanged |= TakeKicadSchemHigher(&psLevels->sMost, &sAll.sMost, fMost);
+				bChanged |= TakeKicadSchemHigh(&psLevels->sLeast, &sAll.sLeast, fMost, false);
+				bChanged |= TakeKicadSchemHigh(&psLevels->sMost, &sAll.sMost, fMost, true);
 			}
 		}
 	}
@@ -585,8 +584,7 @@ void CKicadSchemLevelCheck::CheckLows(SKicadSchemLevelChip* psChip)
 	uiNumPins = 0;
 	for (i = 0; i < psChip->uiNumPins; i++)
 	{
-		psDrive = mpcDrivers->GetPin(psChip->uiFirst + i);
-		fSupply = GetSupply(psChip, psDrive->psPin);
+		psDrive = GetPin(psChip, i, &fSupply);
 		if (!IsInput(psChip, psDrive) || !IsVoltage(fSupply) || ((psDrive->psPin->pcPin->GetType() == KSPT_Passive) && mpcSupplies->IsSupply(psDrive->psPin->uiNet)))
 		{
 			continue;
@@ -638,8 +636,7 @@ void CKicadSchemLevelCheck::CheckHighs(SKicadSchemLevelChip* psChip)
 	uiNumPins = 0;
 	for (i = 0; (i < psChip->uiNumPins) && (psChip->psDatasheet != NULL); i++)
 	{
-		psDrive = mpcDrivers->GetPin(psChip->uiFirst + i);
-		fSupply = GetSupply(psChip, psDrive->psPin);
+		psDrive = GetPin(psChip, i, &fSupply);
 		if (!IsInput(psChip, psDrive) || !IsVoltage(fSupply))
 		{
 			continue;
