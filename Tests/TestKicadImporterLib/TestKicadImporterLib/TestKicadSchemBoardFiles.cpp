@@ -12,6 +12,7 @@
 #include "BaseLib/TextFile.h"
 #include "LogicimLib/CircuitFile.h"
 #include "LogicimLib/CircuitEditor.h"
+#include "LogicimLib/CircuitTestRun.h"
 #include "LogicimLib/InstancePath.h"
 #include "LogicimLib/SubcircuitInstanceView.h"
 #include "KicadLib/KicadPathVariables.h"
@@ -542,6 +543,7 @@ static void TestBoardFilesMarks(void)
 	CCircuitViews*			pcCircuits;
 	SProjectFile*			psFile;
 	SFaultMark				sMark;
+	SCircuitTest			sTable;
 	CArrayChars				aszSchematics;
 	CArrayChars				aszFiles;
 	CArrayChars				aszNone;
@@ -580,10 +582,18 @@ static void TestBoardFilesMarks(void)
 	sMark.szPart.Set("IC99");
 	pEditor->SetFaultMark(pEditor->GetCircuits()->GetFile(1), &sMark);
 	sMark.Kill();
+	sTable.Init("Powers up", "Power and Reset");
+	sTable.AddColumn("18V Source");
+	sTable.AddColumn("Nothing");
+	sTable.AddRow("H .");
+	pEditor->SetTest(pEditor->GetCircuits()->GetFile(1), &sTable);
+	sTable.Kill();
+	AssertFalse(pEditor->GetCircuits()->IsEdited(pEditor->GetCircuits()->GetFile(1)));
 
 	//Converted again in the project.
 	AssertTrue(ConvertTestBoardAgain(&sTest, &pEditor, BOARD_FILES_KICAD _FS_ "Reset" _FS_ "Power and Reset.kicad_sch", BOARD_FILES_LOGICIM _FS_ "Reset" _FS_ "Power and Reset.xml", BOARD_FILES_LOGICIM _FS_ "Main" _FS_ "Main.xml"));
 	AssertSize(4, pEditor->GetCircuits()->GetFile(1)->cMarks.NumMarks());
+	AssertSize(1, pEditor->GetCircuits()->GetFile(1)->cTests.NumTests());
 	AssertTrue(pEditor->Save(BOARD_FILES_LOGICIM _FS_ "Main" _FS_ "Main.xml"));
 	ORoot()->Remove(pEditor);
 	pEditor = NULL;
@@ -605,6 +615,9 @@ static void TestBoardFilesMarks(void)
 	AssertSize(2, aszGone.NumElements());
 	AssertString("Power and Reset, Not driven, J2 pin 21 (Not a fault: 4 & 5)", aszGone.GetText(0));
 	AssertString("Power and Reset, Not driven, IC99 pin 21 (Not a fault: 4 & 5)", aszGone.GetText(1));
+	GetTestsGone(&sTest.cCircuits, apsConverted.GetPtr(0), &aszGone);
+	AssertSize(3, aszGone.NumElements());
+	AssertString("Test Powers up: Nothing isn't a pin of the circuit.", aszGone.GetText(2));
 	apsConverted.Kill();
 	aszSchematics.Kill();
 	aszSchematics.Init();

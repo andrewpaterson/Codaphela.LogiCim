@@ -183,6 +183,12 @@
     <ClCompile Include="CircuitSource.cpp">
       <Filter>Source\Circuit</Filter>
     </ClCompile>
+    <ClCompile Include="CircuitTest.cpp">
+      <Filter>Source\Circuit</Filter>
+    </ClCompile>
+    <ClCompile Include="CircuitTestRun.cpp">
+      <Filter>Source\Circuit</Filter>
+    </ClCompile>
     <ClCompile Include="FaultMarks.cpp">
       <Filter>Source\Circuit</Filter>
     </ClCompile>
@@ -411,6 +417,12 @@
       <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="CircuitSource.h">
+      <Filter>Source\Circuit</Filter>
+    </ClInclude>
+    <ClInclude Include="CircuitTest.h">
+      <Filter>Source\Circuit</Filter>
+    </ClInclude>
+    <ClInclude Include="CircuitTestRun.h">
       <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="FaultMarks.h">

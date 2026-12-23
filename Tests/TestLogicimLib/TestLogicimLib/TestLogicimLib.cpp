@@ -23,6 +23,7 @@ void TestViewPaths(void);
 void TestSubcircuits(void);
 void TestCircuitEditor(void);
 void TestIncludedFiles(void);
+void TestCircuitTests(void);
 void TestPlugs(void);
 
 
@@ -52,6 +53,7 @@ int __cdecl main(void)
 	TestSubcircuits();
 	TestCircuitEditor();
 	TestIncludedFiles();
+	TestCircuitTests();
 	TestPlugs();
 
 	MemoryKill();

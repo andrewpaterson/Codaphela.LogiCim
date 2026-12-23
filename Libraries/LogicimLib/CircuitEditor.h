@@ -273,6 +273,8 @@ public:
 	CCircuitView*		MoveCircuitToFile(const char* szKey, const char* szFilename);
 	bool				RemoveInclude(const char* szKey);
 	void				SetFaultMark(SProjectFile* psFile, SFaultMark* psMark);
+	void				SetTest(SProjectFile* psFile, SCircuitTest* psTest);
+	void				RemoveTest(SProjectFile* psFile, const char* szName);
 	bool				ReplaceFiles(CCircuitViews* pcConverted, CArrayProjectFilePtr* papsConverted, const char* szProjectFilename);
 	void				SaveXML(CXMLWriter* pcWriter, const char* szFilename = NULL);
 	bool				LoadXML(CMarkupTag* pcRoot, const char* szFilename);

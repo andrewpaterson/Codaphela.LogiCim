@@ -1,0 +1,848 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela LogicimLib
+
+Codaphela LogicimLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela LogicimLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayRecords.h"
+#include "BaseLib/ConstructorCall.h"
+#include "BaseLib/StringHelper.h"
+#include "StandardLib/Objects.h"
+#include "MicroprocessorLib/LongTime.h"
+#include "MicroprocessorLib/Pin.h"
+#include "CircuitViews.h"
+#include "IntegratedCircuitView.h"
+#include "Radix.h"
+#include "SubcircuitInstanceView.h"
+#include "CircuitTestRun.h"
+
+
+#define CIRCUIT_TEST_LOW_IN		0.8f
+#define CIRCUIT_TEST_HIGH_IN	2.0f
+
+//How many events run between looks at whether the circuit has powered up.
+#define CIRCUIT_TEST_POWER_UP_EVENTS	100
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The circuit's pins that a column's szPins names, the least significant
+// first, one that is a bus as many times as its bits, with a line in
+// paszErrors for each that isn't there.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetTestPinViews(CCircuitView* pcCircuit, const char* szPins, CArrayTemplatePtr<CPinView>* papcPins, CArrayChars* paszErrors)
+{
+	CArrayTemplatePtr<CPinView>	apcCircuit;
+	CArrayChars					aszNames;
+	CPinView*					pcPin;
+	size						i;
+	size						j;
+
+	apcCircuit.Init();
+	GetCircuitPinViews(pcCircuit, &apcCircuit);
+	aszNames.Init();
+	GetCircuitTestPins(szPins, &aszNames);
+	for (i = 0; i < aszNames.NumElements(); i++)
+	{
+		pcPin = NULL;
+		for (j = 0; (j < apcCircuit.NumElements()) && (pcPin == NULL); j++)
+		{
+			pcPin = (StringCompare(apcCircuit.GetPtr(j)->GetName(), aszNames.GetText(i)) == 0) ? apcCircuit.GetPtr(j) : NULL;
+		}
+		for (j = 0; (pcPin != NULL) && (j < (size)pcPin->GetBitWidth()); j++)
+		{
+			papcPins->Add(pcPin);
+		}
+		if (pcPin == NULL)
+		{
+			paszErrors->Add("")->AppendList(aszNames.GetText(i), " isn't a pin of the circuit.", NULL);
+		}
+	}
+	aszNames.Kill();
+	apcCircuit.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line for each pin that a test of the file's names and its circuit
+// hasn't, as when a board is converted again.
+//
+//////////////////////////////////////////////////////////////////////////
+void GetTestsGone(CCircuitViews* pcCircuits, SProjectFile* psFile, CArrayChars* paszGone)
+{
+	CArrayTemplatePtr<CPinView>	apcPins;
+	CArrayChars					aszErrors;
+	SCircuitTest*				psTest;
+	CCircuitView*				pcCircuit;
+	size						i;
+	size						j;
+
+	for (i = 0; i < psFile->cTests.NumTests(); i++)
+	{
+		psTest = psFile->cTests.GetTest(i);
+		aszErrors.Init();
+		pcCircuit = pcCircuits->Get(psFile, psTest->szCircuit.Text());
+		if (pcCircuit == NULL)
+		{
+			aszErrors.Add("")->AppendList("there is no circuit ", psTest->szCircuit.Text(), ".", NULL);
+		}
+		for (j = 0; (pcCircuit != NULL) && (j < psTest->asColumns.NumElements()); j++)
+		{
+			apcPins.Init();
+			GetTestPinViews(pcCircuit, psTest->asColumns.Get(j)->szPins.Text(), &apcPins, &aszErrors);
+			apcPins.Kill();
+		}
+		for (j = 0; j < aszErrors.NumElements(); j++)
+		{
+			paszGone->Add("")->AppendList("Test ", psTest->szName.Text(), ": ", aszErrors.GetText(j), NULL);
+		}
+		aszErrors.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its pins are added after.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCircuitTestDriver::Init(SCircuitTestColumn* psColumn, CCircuitSimulation* pcSimulation)
+{
+	apcPins.Init();
+	cLevels.Init(psColumn->fVolts, CIRCUIT_TEST_LOW_IN, CIRCUIT_TEST_HIGH_IN, 0.0f, psColumn->fVolts, NanosecondsToTime((int64)CIRCUIT_TEST_DRIVE_TIME), NanosecondsToTime((int64)CIRCUIT_TEST_DRIVE_TIME));
+	pcConstant = NULL;
+	apcSupplies.Init();
+	uiValue = 0;
+	bDriving = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SCircuitTestDriver::Kill(CCircuitSimulation* pcSimulation)
+{
+	CArrayTemplatePtr<CTrace>	apcTraces;
+	size						i;
+
+	if (pcConstant != NULL)
+	{
+		apcTraces.Init();
+		apcTraces.Add(pcConstant->GetPins()->GetVoltageCommon()->GetTrace());
+		apcTraces.Add(pcConstant->GetPins()->GetVoltageGround()->GetTrace());
+		DestroySimulatedComponent(pcConstant, pcSimulation);
+		for (i = 0; i < apcSupplies.NumElements(); i++)
+		{
+			DestroySimulatedComponent(apcSupplies.GetPtr(i), pcSimulation);
+		}
+		for (i = 0; i < apcTraces.NumElements(); i++)
+		{
+			pcSimulation->GetCircuit()->RemoveTrace(apcTraces.GetPtr(i));
+		}
+		apcTraces.Kill();
+	}
+	apcSupplies.Kill();
+	cLevels.Kill();
+	apcPins.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pins at the value from here on.  Those that are there already are
+// left.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCircuitTestDriver::Drive(CTimeline* pcTimeline, uint64 uiNewValue)
+{
+	size	i;
+
+	for (i = 0; i < apcPins.NumElements(); i++)
+	{
+		if (!bDriving || ((((uiNewValue ^ uiValue) >> i) & 1) != 0))
+		{
+			pcConstant->GetConstantPins()->GetOutput(i)->WriteBool(pcTimeline, ((uiNewValue >> i) & 1) != 0);
+		}
+	}
+	uiValue = uiNewValue;
+	bDriving = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SCircuitTestDriver::LetGo(CTimeline* pcTimeline)
+{
+	size	i;
+
+	for (i = 0; (i < apcPins.NumElements()) && bDriving; i++)
+	{
+		pcConstant->GetConstantPins()->GetOutput(i)->WriteImpedance(pcTimeline);
+	}
+	bDriving = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pin's first port's: each pin of a bus is a view of its own, or a bit of
+// one that is a bus.
+//
+//////////////////////////////////////////////////////////////////////////
+CTrace* SCircuitTestDriver::GetTrace(size uiPin, CViewPath* pcViewPath, CCircuitSimulation* pcSimulation)
+{
+	CPin*	pcPin;
+	size	uiBit;
+
+	pcPin = (CPin*)apcPins.GetPtr(uiPin)->GetComponent(pcViewPath, pcSimulation);
+	uiBit = uiPin - apcPins.Find(apcPins.GetPtr(uiPin));
+	return (pcPin != NULL) ? pcPin->GetTracePort(uiBit)->GetTrace() : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A value for each pin.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCircuitTestDriver::Read(CViewPath* pcViewPath, CCircuitSimulation* pcSimulation, STraceValue* asValues)
+{
+	CPin*	pcPin;
+	size	i;
+
+	for (i = 0; i < apcPins.NumElements(); i++)
+	{
+		pcPin = (CPin*)apcPins.GetPtr(i)->GetComponent(pcViewPath, pcSimulation);
+		asValues[i] = apcPins.GetPtr(i)->ReadPortValue(pcPin, pcPin->GetTracePort(i - apcPins.Find(apcPins.GetPtr(i))), pcSimulation->GetTime());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether nothing drives any of the pins, though a pull may hold them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCircuitTestDriver::IsFloating(CViewPath* pcViewPath, CCircuitSimulation* pcSimulation)
+{
+	size	i;
+
+	for (i = 0; i < apcPins.NumElements(); i++)
+	{
+		if (GetTrace(i, pcViewPath, pcSimulation)->HasStrongDriver(pcSimulation->GetTime()))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SCircuitTestRead::Kill(void) { szRead.Kill(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SCircuitTestRowResult::Init(size uiColumns)
+{
+	SCircuitTestRead*	psRead;
+	size				i;
+
+	eResult = CTRS_NotRun;
+	bUnsettled = false;
+	asReads.Init();
+	for (i = 0; i < uiColumns; i++)
+	{
+		psRead = asReads.Add();
+		psRead->szRead.Init();
+		psRead->bWrong = false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SCircuitTestRowResult::Kill(void)
+{
+	KillRecords(&asReads);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Puts a driver on each column's pins, driving nothing yet.  If a pin isn't
+// there, or a cell can't be read, none are and the test can't run (see
+// GetError).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::Init(SCircuitTest* psTest, CCircuitView* pcCircuit, CViewPath* pcViewPath, CCircuitSimulation* pcSimulation)
+{
+	SCircuitTestDriver*	psDriver;
+	size				i;
+	size				j;
+
+	msTest.Init(psTest);
+	mpcSimulation = pcSimulation;
+	mpcViewPath = pcViewPath;
+	mapsDrivers.Init();
+	masResults.Init();
+	mszError.Init();
+	mePhase = CTP_PoweringUp;
+	miPhaseStart = pcSimulation->GetTime();
+	muiRow = 0;
+	muiRowsWanted = 0;
+
+	for (i = 0; i < msTest.asRows.NumElements(); i++)
+	{
+		masResults.Add()->Init(msTest.asColumns.NumElements());
+	}
+	for (i = 0; i < msTest.asColumns.NumElements(); i++)
+	{
+		psDriver = NewMalloc<SCircuitTestDriver>();
+		psDriver->Init(msTest.asColumns.Get(i), pcSimulation);
+		mapsDrivers.Add(psDriver);
+	}
+	CheckTest(pcCircuit);
+	for (i = 0; (i < mapsDrivers.NumElements()) && CanRun(); i++)
+	{
+		psDriver = mapsDrivers.GetPtr(i);
+		psDriver->pcConstant = &OTMalloc<CConstant>(pcSimulation->GetSubcircuitTopSimulation(), "", OTMalloc<CConstantPins>(&psDriver->cLevels, psDriver->apcPins.NumElements()), 0);
+		AddImplicitSupply(pcSimulation->GetSubcircuitTopSimulation(), psDriver->pcConstant->GetPins()->GetVoltageCommon(), msTest.asColumns.Get(i)->fVolts, &psDriver->apcSupplies);
+		AddImplicitSupply(pcSimulation->GetSubcircuitTopSimulation(), psDriver->pcConstant->GetPins()->GetVoltageGround(), 0.0f, &psDriver->apcSupplies);
+		for (j = 0; j < psDriver->apcPins.NumElements(); j++)
+		{
+			psDriver->pcConstant->GetConstantPins()->GetOutput(j)->ConnectLive(psDriver->GetTrace(j, pcViewPath, pcSimulation), pcSimulation->GetTimeline());
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::Kill(void)
+{
+	SCircuitTestDriver*	psDriver;
+	size				i;
+
+	for (i = 0; i < mapsDrivers.NumElements(); i++)
+	{
+		psDriver = mapsDrivers.GetPtr(i);
+		psDriver->Kill(mpcSimulation);
+		SafeFree(psDriver);
+	}
+	mapsDrivers.Kill();
+	KillRecords(&masResults);
+	mszError.Kill();
+	msTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Finds each column's pins, and reads each cell once, for the errors.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::CheckTest(CCircuitView* pcCircuit)
+{
+	SCircuitTestDriver*	psDriver;
+	CArrayChars			aszErrors;
+	size				i;
+	size				j;
+
+	aszErrors.Init();
+	for (i = 0; i < mapsDrivers.NumElements(); i++)
+	{
+		psDriver = mapsDrivers.GetPtr(i);
+		GetTestPinViews(pcCircuit, msTest.asColumns.Get(i)->szPins.Text(), &psDriver->apcPins, &aszErrors);
+		for (j = 0; j < psDriver->apcPins.NumElements(); j++)
+		{
+			if (psDriver->GetTrace(j, mpcViewPath, mpcSimulation) == NULL)
+			{
+				aszErrors.Add("")->AppendList(psDriver->apcPins.GetPtr(j)->GetName(), " isn't joined to anything.", NULL);
+			}
+		}
+		if (psDriver->apcPins.NumElements() > RADIX_MAX_BIT_WIDTH)
+		{
+			aszErrors.Add("")->AppendList(msTest.asColumns.Get(i)->szPins.Text(), " is too many pins for a column.", NULL);
+		}
+	}
+	if (aszErrors.NumElements() == 0)
+	{
+		CheckCells(&aszErrors);
+	}
+	aszErrors.Join(&mszError, "\n");
+	aszErrors.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::CheckCells(CArrayChars* paszErrors)
+{
+	SCircuitTestCell	sCell;
+	CChars*				pszError;
+	CChars				szFault;
+	size				i;
+	size				j;
+
+	for (i = 0; i < msTest.asRows.NumElements(); i++)
+	{
+		for (j = 0; j < mapsDrivers.NumElements(); j++)
+		{
+			szFault.Init();
+			if (!sCell.Parse(msTest.asRows.Get(i)->aszCells.GetText(j), mapsDrivers.GetPtr(j)->apcPins.NumElements(), &szFault))
+			{
+				pszError = paszErrors->Add("Row ");
+				pszError->Append(i + 1);
+				pszError->AppendList(", ", msTest.asColumns.Get(j)->szPins.Text(), ": ", szFault.Text(), ".", NULL);
+			}
+			szFault.Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitTestRun::CanRun(void) const { return mszError.Empty(); }
+const char* CCircuitTestRun::GetError(void) const { return mszError.Text(); }
+SCircuitTest* CCircuitTestRun::GetTest(void) { return &msTest; }
+size CCircuitTestRun::NumRowsRun(void) const { return muiRow; }
+SCircuitTestRowResult* CCircuitTestRun::GetResult(size uiRow) { return masResults.SafeGet(uiRow); }
+bool CCircuitTestRun::IsRunning(void) const { return CanRun() && (muiRow < muiRowsWanted); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Failed if it can't run or any row that has run failed, and passed once
+// every row has.
+//
+//////////////////////////////////////////////////////////////////////////
+ECircuitTestResult CCircuitTestRun::GetResult(void)
+{
+	size	i;
+
+	for (i = 0; i < muiRow; i++)
+	{
+		if (masResults.Get(i)->eResult == CTRS_Failed)
+		{
+			return CTRS_Failed;
+		}
+	}
+	if (!CanRun())
+	{
+		return CTRS_Failed;
+	}
+	return (muiRow == masResults.NumElements()) ? CTRS_Passed : CTRS_NotRun;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Step then runs until uiRows of the table have been.  Those that have
+// already aren't run again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::RunTo(size uiRows)
+{
+	muiRowsWanted = (uiRows < masResults.NumElements()) ? uiRows : masResults.NumElements();
+	if (IsRunning() && (mePhase == CTP_Driven) && (miPhaseStart < 0))
+	{
+		BeginRow();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::RunAll(void)
+{
+	RunTo(masResults.NumElements());
+	while (Step(MAX_SIZE))
+	{
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Runs up to so many of the simulation's times.  True if there's more to do
+// to get to the row that is wanted.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitTestRun::Step(size uiEvents)
+{
+	while (IsRunning() && (uiEvents > 0))
+	{
+		if (RunPhase(&uiEvents))
+		{
+			EndPhase();
+		}
+	}
+	return IsRunning();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How long the phase has, 0 if it's until the circuit settles.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CCircuitTestRun::GetPhaseTime(void)
+{
+	int64	iTime;
+
+	if ((mePhase == CTP_PoweringUp) || (mePhase == CTP_Settling))
+	{
+		return 0;
+	}
+	iTime = msTest.asRows.Get(muiRow)->iTime;
+	return ((iTime > 0) && HasClocks()) ? (iTime + 2) / 3 : iTime;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// When the last pin that a pull is taking to its level gets there, but no
+// later than iLatest.  No event says so.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CCircuitTestRun::GetCurvesEnd(int64 iLatest)
+{
+	CPortOutput*	pcCurve;
+	int64			iEnd;
+	size			i;
+	size			j;
+
+	iEnd = mpcSimulation->GetTime();
+	for (i = 0; i < mapsDrivers.NumElements(); i++)
+	{
+		for (j = 0; j < mapsDrivers.GetPtr(i)->apcPins.NumElements(); j++)
+		{
+			pcCurve = mapsDrivers.GetPtr(i)->GetTrace(j, mpcViewPath, mpcSimulation)->GetWeakCurve();
+			if (pcCurve->IsSlew() && (pcCurve->GetEndTime() > iEnd))
+			{
+				iEnd = pcCurve->GetEndTime();
+			}
+		}
+	}
+	return (iEnd < iLatest) ? iEnd : iLatest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Runs the phase on, taking what it runs from puiEvents.  True once it's
+// over.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitTestRun::RunPhase(size* puiEvents)
+{
+	CTimeline*	pcTimeline;
+	int64		iTime;
+	int64		iEnd;
+	bool		bAny;
+	bool		bPast;
+	size		i;
+
+	if (mePhase == CTP_PoweringUp)
+	{
+		bAny = mpcSimulation->IsPoweringUp();
+		for (i = 0; (i < CIRCUIT_TEST_POWER_UP_EVENTS) && (*puiEvents > 0) && bAny; i++)
+		{
+			bAny = mpcSimulation->RunSimultaneous();
+			(*puiEvents)--;
+		}
+		return !bAny;
+	}
+
+	pcTimeline = mpcSimulation->GetTimeline();
+	iTime = GetPhaseTime();
+	iEnd = miPhaseStart + ((iTime > 0) ? iTime : NanosecondsToTime((int64)CIRCUIT_TEST_SETTLE_TIME));
+	while (*puiEvents > 0)
+	{
+		bAny = pcTimeline->GetFirstSimultaneousEvents() != NULL;
+		bPast = bAny && (pcTimeline->GetFirstSimultaneousEvents()->GetTime() > iEnd);
+		if (!bAny || bPast)
+		{
+			iEnd = ((iTime > 0) || bPast) ? iEnd : GetCurvesEnd(iEnd);
+			if (iEnd > pcTimeline->GetTime())
+			{
+				pcTimeline->RunToTime(iEnd - pcTimeline->GetTime());
+			}
+			masResults.Get(muiRow)->bUnsettled |= bPast && (iTime == 0) && (mePhase != CTP_Settling);
+			return true;
+		}
+		pcTimeline->RunSimultaneous();
+		(*puiEvents)--;
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On to the next: a row's pins, its clocks, the clocks back, and the look at
+// the pins that ends it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::EndPhase(void)
+{
+	switch (mePhase)
+	{
+	case CTP_PoweringUp:
+		mePhase = CTP_Settling;
+		miPhaseStart = mpcSimulation->GetTime();
+		break;
+	case CTP_Settling:
+		BeginRow();
+		break;
+	case CTP_Driven:
+	case CTP_ClockChanged:
+		if (HasClocks())
+		{
+			ChangeClocks();
+			mePhase = (mePhase == CTP_Driven) ? CTP_ClockChanged : CTP_ClockBack;
+			miPhaseStart = mpcSimulation->GetTime();
+			break;
+		}
+		CheckRow();
+		break;
+	case CTP_ClockBack:
+		CheckRow();
+		break;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Lets go of what the row lets go of, and drives the rest.  A clock that
+// hasn't been driven yet starts low.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::BeginRow(void)
+{
+	SCircuitTestCell	sCell;
+	SCircuitTestDriver*	psDriver;
+	size				i;
+
+	for (i = 0; i < mapsDrivers.NumElements(); i++)
+	{
+		psDriver = mapsDrivers.GetPtr(i);
+		ParseCell(muiRow, i, &sCell);
+		if (sCell.eCell == CTC_Drive)
+		{
+			psDriver->Drive(mpcSimulation->GetTimeline(), sCell.uiValue);
+		}
+		else if (sCell.eCell == CTC_Clock)
+		{
+			psDriver->Drive(mpcSimulation->GetTimeline(), psDriver->bDriving ? psDriver->uiValue : 0);
+		}
+		else if (sCell.eCell != CTC_Same)
+		{
+			psDriver->LetGo(mpcSimulation->GetTimeline());
+		}
+	}
+	mePhase = CTP_Driven;
+	miPhaseStart = mpcSimulation->GetTime();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::ChangeClocks(void)
+{
+	SCircuitTestCell	sCell;
+	SCircuitTestDriver*	psDriver;
+	size				i;
+
+	for (i = 0; i < mapsDrivers.NumElements(); i++)
+	{
+		psDriver = mapsDrivers.GetPtr(i);
+		ParseCell(muiRow, i, &sCell);
+		if (sCell.eCell == CTC_Clock)
+		{
+			psDriver->Drive(mpcSimulation->GetTimeline(), psDriver->uiValue ^ 1);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitTestRun::HasClocks(void)
+{
+	SCircuitTestCell	sCell;
+	size				i;
+
+	for (i = 0; i < mapsDrivers.NumElements(); i++)
+	{
+		ParseCell(muiRow, i, &sCell);
+		if (sCell.eCell == CTC_Clock)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Looks at the pins, and begins the next row if it's wanted; otherwise the
+// circuit is left as it is, and RunTo begins it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::CheckRow(void)
+{
+	SCircuitTestRowResult*	psResult;
+	size					i;
+
+	psResult = masResults.Get(muiRow);
+	psResult->eResult = psResult->bUnsettled ? CTRS_Failed : CTRS_Passed;
+	for (i = 0; i < mapsDrivers.NumElements(); i++)
+	{
+		CheckColumn(i);
+		if (psResult->asReads.Get(i)->bWrong)
+		{
+			psResult->eResult = CTRS_Failed;
+		}
+	}
+	muiRow++;
+	mePhase = CTP_Driven;
+	miPhaseStart = -1;
+	if (IsRunning())
+	{
+		BeginRow();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::CheckColumn(size uiColumn)
+{
+	SCircuitTestCell	sCell;
+	SCircuitTestDriver*	psDriver;
+	SCircuitTestRead*	psRead;
+	STraceValue			asValues[RADIX_MAX_BIT_WIDTH];
+	size				uiPins;
+	size				i;
+
+	ParseCell(muiRow, uiColumn, &sCell);
+	if ((sCell.eCell != CTC_Expect) && (sCell.eCell != CTC_Floating))
+	{
+		return;
+	}
+
+	psDriver = mapsDrivers.GetPtr(uiColumn);
+	psRead = masResults.Get(muiRow)->asReads.Get(uiColumn);
+	uiPins = psDriver->apcPins.NumElements();
+	psDriver->Read(mpcViewPath, mpcSimulation, asValues);
+	if ((sCell.eCell == CTC_Floating) && psDriver->IsFloating(mpcViewPath, mpcSimulation))
+	{
+		psRead->szRead.Set("Z");
+		return;
+	}
+	AppendTraceValues(&psRead->szRead, asValues, (int)uiPins, (uiPins == 1) ? RADIX_Binary : RADIX_Hexadecimal, 0);
+	psRead->szRead.Replace('X', '?');
+	psRead->szRead.Replace('.', 'Z');
+	psRead->bWrong = sCell.eCell == CTC_Floating;
+	for (i = 0; i < uiPins; i++)
+	{
+		if ((((sCell.uiCare >> i) & 1) != 0) && (asValues[i].eValue != ((((sCell.uiValue >> i) & 1) != 0) ? TV_High : TV_Low)))
+		{
+			psRead->bWrong = true;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cells have all been read once, so none is wrong.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::ParseCell(size uiRow, size uiColumn, SCircuitTestCell* psCell)
+{
+	CChars	szError;
+
+	szError.Init();
+	psCell->Parse(msTest.asRows.Get(uiRow)->aszCells.GetText(uiColumn), mapsDrivers.GetPtr(uiColumn)->apcPins.NumElements(), &szError);
+	szError.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What is wrong with a row that failed: "D0..D7 is 3F and should be 3E,
+// ~{INT} is 1 and should be L".
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::AppendWrong(CChars* pszDest, size uiRow)
+{
+	SCircuitTestRowResult*	psResult;
+	const char*				szCell;
+	const char*				szBetween;
+	size					i;
+
+	psResult = masResults.Get(uiRow);
+	szBetween = "";
+	if (psResult->bUnsettled)
+	{
+		pszDest->Append("it hadn't settled, and has no time of its own");
+		szBetween = ", ";
+	}
+	for (i = 0; i < psResult->asReads.NumElements(); i++)
+	{
+		if (psResult->asReads.Get(i)->bWrong)
+		{
+			szCell = msTest.asRows.Get(uiRow)->aszCells.GetText(i);
+			pszDest->AppendList(szBetween, msTest.asColumns.Get(i)->szPins.Text(), " is ", psResult->asReads.Get(i)->szRead.Text(), " and should be ", (szCell[0] == '=') ? &szCell[1] : szCell, NULL);
+			szBetween = ", ";
+		}
+	}
+}
+

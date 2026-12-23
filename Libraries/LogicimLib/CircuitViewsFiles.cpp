@@ -575,11 +575,12 @@ void CCircuitViews::GetMovedCircuits(CCircuitView* pcCircuit, CArrayCircuitViewP
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Puts the circuit in the file, after its others.
+// Puts the circuit in the file, after its others, and its tests with it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitViews::ChangeFile(CCircuitView* pcCircuit, SProjectFile* psFile)
 {
+	pcCircuit->GetFile()->cTests.MoveCircuit(pcCircuit->GetTypeName(), &psFile->cTests);
 	mapcCircuits.RemoveAt(mapcCircuits.Find(pcCircuit));
 	pcCircuit->SetFile(psFile);
 	mapcCircuits.Add(pcCircuit);
@@ -967,7 +968,7 @@ void CCircuitViews::SaveReplacedXML(CXMLWriter* pcWriter, CCircuitViews* pcConve
 //////////////////////////////////////////////////////////////////////////
 //
 // The <Circuits> element of an included file, as the file has it, with what
-// it was converted from unless bSource is false.
+// it was converted from and its tests unless bSource is false.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitViews::SaveFileXML(SProjectFile* psFile, CXMLWriter* pcWriter, bool bSource)
@@ -980,10 +981,11 @@ void CCircuitViews::SaveFileXML(SProjectFile* psFile, CXMLWriter* pcWriter, bool
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file's attributes, includes, what it was converted from and the marks
-// on its faults (with bSource) and circuits into the element begun, with paths relative to
-// szFilename's folder, or in full if it's NULL.  A file's includes are in
-// order of their paths, however they came to be there.
+// The file's attributes, includes, what it was converted from, the marks on
+// its faults and its tests (with bSource) and circuits into the element
+// begun, with paths relative to szFilename's folder, or in full if it's
+// NULL.  A file's includes are in order of their paths, however they came to
+// be there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitViews::SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename, bool bSource)
@@ -1025,6 +1027,10 @@ void CCircuitViews::SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, 
 	{
 		psFile->sSource.SaveXML(pcWriter, szFilename);
 		psFile->cMarks.SaveXML(pcWriter);
+	}
+	if (bSource)
+	{
+		psFile->cTests.SaveXML(pcWriter);
 	}
 	SaveFileCircuits(psFile, pcWriter, szFilename);
 }
@@ -1225,9 +1231,16 @@ bool CCircuitViews::LoadFileXML(SProjectFile* psFile, CMarkupTag* pcCircuitsTag,
 				return false;
 			}
 		}
+		else if (pcTag->Is("Test"))
+		{
+			if (!psFile->cTests.LoadXML(pcTag))
+			{
+				return false;
+			}
+		}
 		else if (!pcTag->Is("File") || !psFile->IsOwn())
 		{
-			return gcLogger.Error2(__METHOD__, " Expected a [Circuit] element, an [Include] with a file, one [Schematic] or a [FaultMark], not [", pcTag->GetName(), "].", NULL);
+			return gcLogger.Error2(__METHOD__, " Expected a [Circuit] element, an [Include] with a file, one [Schematic], a [FaultMark] or a [Test], not [", pcTag->GetName(), "].", NULL);
 		}
 		pcTag = pcCircuitsTag->GetNextTag(&sIter);
 	}
@@ -1350,6 +1363,7 @@ void CCircuitViews::KeepReplaced(SProjectFile* psFile, SProjectFile* psReplaced,
 	psFile->ePowerUpState = psReplaced->ePowerUpState;
 	psFile->uiPowerUpSeed = psReplaced->uiPowerUpSeed;
 	psFile->cMarks.Copy(&psReplaced->cMarks);
+	psFile->cTests.Copy(&psReplaced->cTests);
 	if (psFile->sSource.bPinsPlaced || !psReplaced->sSource.bPinsPlaced)
 	{
 		SetConverted(psFile);

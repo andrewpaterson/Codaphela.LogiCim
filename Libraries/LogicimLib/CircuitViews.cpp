@@ -230,6 +230,7 @@ CCircuitView* CCircuitViews::Rename(const char* szKey, const char* szNewTypeName
 	szReason.Kill();
 
 	pcCircuit = Get(szKey);
+	pcCircuit->GetFile()->cTests.RenameCircuit(pcCircuit->GetTypeName(), szNewTypeName);
 	pcCircuit->SetTypeName(szNewTypeName);
 	for (i = 0; i < mapcCircuits.NumElements(); i++)
 	{

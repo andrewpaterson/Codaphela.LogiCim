@@ -25,6 +25,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
 #include "LogicimLib/CircuitFile.h"
+#include "LogicimLib/CircuitTestRun.h"
 #include "BaseLib/ConstructorCall.h"
 #include "KicadLib/KicadPathVariables.h"
 #include "KicadLib/KicadSymbolLibraries.h"
@@ -47,7 +48,7 @@ struct SLogicimKicadImport
 
 
 #define LOGICIM_MAIN_CIRCUIT		"Main"
-#define LOGICIM_MARKS_GONE			"Marks on faults of parts or pins that aren't there any more"
+#define LOGICIM_MARKS_GONE			"Marks and tests of parts or pins that aren't there any more"
 #define LOGICIM_POWER_UP_BATCHES	20  //A tick's batches of events while powering up, between looking whether it still is.
 #define LOGICIM_POWER_UP_EVENTS		1000
 
@@ -520,8 +521,8 @@ bool CLogicimCircuit::BeginConvertAgain(CKicadSchemImportProgress* pcProgress)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The marks on faults that the files converted no longer have the part or pin
-// for (see GetMarksGone).
+// The marks on faults, and the tests, that the files converted no longer have
+// the part or pin for (see GetMarksGone and GetTestsGone).
 //
 //////////////////////////////////////////////////////////////////////////
 static void GetConvertedMarksGone(CCircuitViews* pcConverted, CArrayProjectFilePtr* papsConverted, CArrayChars* paszGone)
@@ -531,6 +532,7 @@ static void GetConvertedMarksGone(CCircuitViews* pcConverted, CArrayProjectFileP
 	for (i = 0; i < papsConverted->NumElements(); i++)
 	{
 		GetMarksGone(pcConverted, papsConverted->GetPtr(i), paszGone);
+		GetTestsGone(pcConverted, papsConverted->GetPtr(i), paszGone);
 	}
 }
 

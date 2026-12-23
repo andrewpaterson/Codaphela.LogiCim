@@ -25,6 +25,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/CircuitSimulation.h"
 #include "CircuitSource.h"
 #include "FaultMarks.h"
+#include "CircuitTest.h"
 
 
 class CCircuitView;
@@ -43,7 +44,7 @@ class CCircuitView;
 //
 //uiContents and uiCircuits are hashes of the file's bytes and of its circuits as they were when it was read or last
 //written, 0 for the project's own and for a missing one.  sSource is what the file was converted from, if it was, and
-//cMarks are on the faults that checks find in that.
+//cMarks are on the faults that checks find in that.  cTests are what its circuits are meant to do.
 struct SProjectFile
 {
 	CChars			szPath;
@@ -56,6 +57,7 @@ struct SProjectFile
 	uint64			uiCircuits;
 	SCircuitSource	sSource;
 	CFaultMarks		cMarks;
+	CCircuitTests	cTests;
 
 	void	Init(const char* szFullPath);
 	void	Kill(void);

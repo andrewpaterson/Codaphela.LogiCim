@@ -50,6 +50,8 @@
     <ClCompile Include="CircuitViewsFiles.cpp" />
     <ClCompile Include="ProjectFile.cpp" />
     <ClCompile Include="CircuitSource.cpp" />
+    <ClCompile Include="CircuitTest.cpp" />
+    <ClCompile Include="CircuitTestRun.cpp" />
     <ClCompile Include="FaultMarks.cpp" />
     <ClCompile Include="SubcircuitInstanceView.cpp" />
     <ClCompile Include="CircuitWiring.cpp" />
@@ -127,6 +129,8 @@
     <ClInclude Include="CircuitViews.h" />
     <ClInclude Include="ProjectFile.h" />
     <ClInclude Include="CircuitSource.h" />
+    <ClInclude Include="CircuitTest.h" />
+    <ClInclude Include="CircuitTestRun.h" />
     <ClInclude Include="FaultMarks.h" />
     <ClInclude Include="SubcircuitInstanceView.h" />
     <ClInclude Include="CircuitWiring.h" />
