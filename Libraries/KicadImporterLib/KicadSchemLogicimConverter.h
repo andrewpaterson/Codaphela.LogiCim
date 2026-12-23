@@ -150,9 +150,9 @@ struct SKicadSchemLogicimRC
 typedef CArrayTemplate<SKicadSchemLogicimRC>	CArrayKicadSchemLogicimRC;
 
 
-//Where a series resistor stops being a wire: R x C of 1ns (ResistorsPlan.txt, question 1).  Where no capacitor is drawn
-//its load is estimated: each input at its family's capacitance (KICAD_SCHEM_LOGICIM_INPUT_CAPACITANCE when not known),
-//the net's wiring and each connector pin on it, standing for the backplane and the boards beyond (question 6).
+//Where a series resistor stops being a wire: R x C of 1ns.  Where no capacitor is drawn its load is estimated: each input
+//at its family's capacitance (KICAD_SCHEM_LOGICIM_INPUT_CAPACITANCE when not known), the net's wiring and each connector
+//pin on it, standing for the backplane and the boards beyond.
 #define KICAD_SCHEM_LOGICIM_SLOW_RC						1e-9
 #define KICAD_SCHEM_LOGICIM_INPUT_CAPACITANCE			5e-12
 #define KICAD_SCHEM_LOGICIM_WIRING_CAPACITANCE			3e-12
