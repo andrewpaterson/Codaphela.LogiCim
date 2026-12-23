@@ -260,7 +260,8 @@ bool CLogicimApp::Check(const char* szSteps)
 //
 // rename:<subcircuit>:<name> renames a subcircuit as Rename Subcircuit's
 // OK does, or says why it can't.  newsubcircuit:<name> makes one as New
-// Subcircuit's OK does.  renametarget:focus says which
+// Subcircuit's OK does.  removefile:<file> takes one the project includes
+// out of it as Remove Included File does.  renametarget:focus says which
 // subcircuit Rename Subcircuit (Shift+F6) renames now,
 // renametarget:subcircuits:<n> which the Subcircuits tree's menu opened
 // on its nth node renames, and renametarget:tab:<n> which tab n's menu's
@@ -388,6 +389,10 @@ bool CLogicimApp::CheckStep(const char* szStep)
 	else if (strncmp(szStep, "movetofile:", 11) == 0)
 	{
 		MoveToFileStep(&szStep[11]);
+	}
+	else if (strncmp(szStep, "removefile:", 11) == 0)
+	{
+		RemoveFileStep(&szStep[11]);
 	}
 	else if (strncmp(szStep, "newsubcircuit:", 14) == 0)
 	{
@@ -645,6 +650,26 @@ void CLogicimApp::MoveToFileStep(const char* szStep)
 	printf("Move %s to %s: %s\n", szKey.Text(), &szColon[1], bMoved ? "moved" : szReason.Text());
 	szReason.Kill();
 	szKey.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szStep is the file, taken out of the project as Remove Included File does
+// from its main circuit.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::RemoveFileStep(const char* szStep)
+{
+	CCircuitViews*	pcCircuits;
+	SProjectFile*	psFile;
+	CChars			szPath;
+
+	GetFullPath(&szPath, szStep);
+	pcCircuits = mpContent->GetLogicimCircuit()->GetEditor()->GetCircuits();
+	psFile = pcCircuits->FindFile(szPath.Text());
+	printf("Remove file %s: %s\n", szStep, ((psFile != NULL) && mpContent->RemoveInclude(pcCircuits->GetMain(psFile)->GetKey())) ? "removed" : "not removed");
+	szPath.Kill();
 }
 
 

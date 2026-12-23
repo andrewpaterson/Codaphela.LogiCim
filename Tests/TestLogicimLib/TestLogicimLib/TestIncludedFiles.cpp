@@ -184,6 +184,29 @@ static void SaveMachineFile(SEditorTest* psTest)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Output/Boards/Double/Double.xml: a "Double" of two included inverters.
+//
+//////////////////////////////////////////////////////////////////////////
+static void SaveDoubleFile(SEditorTest* psTest)
+{
+	Ptr<CCircuitEditor>	pEditor;
+	CFileUtil			cFileUtil;
+	CCircuitView*		pcInverter;
+
+	cFileUtil.MakeDir("Output" _FS_ "Boards" _FS_ "Double");
+	pEditor = NewTestEditor(psTest);
+	pEditor->AddCircuit("Double");
+	AssertTrue(pEditor->Simulate("Double"));
+	pcInverter = pEditor->IncludeFile(INVERTER_FILE, "");
+	PlaceTestInstance(&pEditor, pcInverter->GetKey(), 0, 0);
+	PlaceTestInstance(&pEditor, pcInverter->GetKey(), 40, 0);
+	AssertTrue(pEditor->Save(DOUBLE_FILE));
+	KillTestEditor(pEditor);
+}
+
+
 static void KillTestFiles(void)
 {
 	CFileUtil	cFileUtil;
@@ -341,27 +364,18 @@ void TestIncludedFileRoutes(void)
 {
 	SEditorTest				sTest;
 	Ptr<CCircuitEditor>		pEditor;
-	CFileUtil				cFileUtil;
 	CChars					szText;
+	CTextFile				cFile;
 	CCircuitView*			pcDouble;
 	CCircuitView*			pcInverter;
 	SLogConfig				sLogConfig;
 
 	sTest.Init(true);
 	SaveInverterFile(&sTest);
-	cFileUtil.MakeDir("Output" _FS_ "Boards" _FS_ "Double");
-
-	pEditor = NewTestEditor(&sTest);
-	pEditor->AddCircuit("Double");
-	AssertTrue(pEditor->Simulate("Double"));
-	pcInverter = pEditor->IncludeFile(INVERTER_FILE, "");
-	PlaceTestInstance(&pEditor, pcInverter->GetKey(), 0, 0);
-	PlaceTestInstance(&pEditor, pcInverter->GetKey(), 40, 0);
-	AssertTrue(pEditor->Save(DOUBLE_FILE));
+	SaveDoubleFile(&sTest);
 	ReadTestFile(DOUBLE_FILE, &szText);
 	AssertTrue(szText.Contains("<Include file=\"../Inverter.xml\"/>"));
 	szText.Kill();
-	KillTestEditor(pEditor);
 
 	SaveMachineFile(&sTest);
 	pEditor = NewTestEditor(&sTest);
@@ -394,11 +408,13 @@ void TestIncludedFileRoutes(void)
 	AssertSize(1, pEditor->GetUndoStack()->NumSnapshots());
 
 	//Made to all the same, it's refused as it's loaded.
-	GetFullPath(&szText, DOUBLE_FILE);
-	pEditor->GetCircuits()->GetOwnFile()->aszIncludes.Add(szText);
-	szText.Kill();
-	AssertTrue(pEditor->Save(INVERTER_FILE));
 	KillTestEditor(pEditor);
+	ReadTestFile(INVERTER_FILE, &szText);
+	szText.Replace("<Circuit type=\"Cell\">", "<Include file=\"Double/Double.xml\"/><Circuit type=\"Cell\">");
+	cFile.Init(szText.Text());
+	AssertTrue(cFile.Write(INVERTER_FILE));
+	cFile.Kill();
+	szText.Kill();
 	gcLogger.GetConfig(&sLogConfig);
 	gcLogger.SetSilent();
 	AssertFalse(sTest.pEditor->Load(MACHINE_FILE));
@@ -889,6 +905,92 @@ void TestIncludedFileFollowKey(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file the project no longer includes takes its instances with it, wherever
+// they are in the project's circuits, and the files only it included; one
+// that another file includes too stays.  Undo brings them back.  What was
+// edited in it, the project's main circuit is instead.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIncludedFileRemoved(void)
+{
+	SEditorTest				sTest;
+	CCircuitEditor*			pcEditor;
+	CCircuitViews*			pcCircuits;
+	CChars					szInverter;
+	CChars					szDouble;
+	CChars					szText;
+
+	sTest.Init(true);
+	SaveInverterFile(&sTest);
+	SaveDoubleFile(&sTest);
+	SaveMachineFile(&sTest);
+	szInverter.Init();
+	MakeTestKey(&szInverter, INVERTER_FILE, "Inverter");
+	szDouble.Init();
+	MakeTestKey(&szDouble, DOUBLE_FILE, "Double");
+	pcEditor = &sTest.pEditor;
+	AssertTrue(pcEditor->Load(MACHINE_FILE));
+	AssertNotNull(pcEditor->IncludeFile(DOUBLE_FILE, MACHINE_FILE));
+	AssertTrue(pcEditor->Simulate("Main"));
+	PlaceTestInstance(pcEditor, szDouble.Text(), 0, 40);
+	pcEditor->AddCircuit("Other");
+	AssertTrue(pcEditor->Simulate("Other"));
+	PlaceTestInstance(pcEditor, szInverter.Text(), 0, 0);
+	AssertTrue(pcEditor->Simulate("Main"));
+	pcEditor->PushUndo(false);
+	sTest.Run();
+
+	AssertFalse(pcEditor->RemoveInclude("Main"));
+	AssertFalse(pcEditor->RemoveInclude("Toaster"));
+	AssertTrue(pcEditor->EnterInstance(GetTestInstance(pcEditor->GetCircuit(), 0)));
+	AssertTrue(pcEditor->RemoveInclude(szInverter.Text()));
+	pcCircuits = pcEditor->GetCircuits();
+	AssertString("Main", pcEditor->GetCircuit()->GetTypeName());
+	AssertFalse(pcEditor->IsInInstance());
+	AssertPointer(pcCircuits->Get(szDouble.Text()), GetTestInstance(pcEditor->GetCircuit(), 0)->GetInstanceCircuitView());
+	AssertNull(GetTestInstance(pcEditor->GetCircuit(), 1));
+	AssertNull(GetTestInstance(pcCircuits->Get("Other"), 0));
+	AssertSize(3, pcCircuits->NumFiles());
+	AssertNotNull(GetTestInstance(pcCircuits->Get(szDouble.Text()), 1));
+	AssertFalse(pcCircuits->CanRemoveInclude(pcCircuits->Get(szInverter.Text())->GetFile()));
+	AssertTrue(pcCircuits->CanRemoveInclude(pcCircuits->Get(szDouble.Text())->GetFile()));
+	sTest.Run();
+
+	AssertTrue(pcEditor->Undo());
+	pcCircuits = pcEditor->GetCircuits();
+	AssertNotNull(GetTestInstance(pcCircuits->Get("Main"), 1));
+	AssertNotNull(GetTestInstance(pcCircuits->Get("Other"), 0));
+	AssertTrue(pcEditor->Redo());
+
+	AssertTrue(pcEditor->Simulate(szInverter.Text()));
+	AssertTrue(pcEditor->RemoveInclude(szDouble.Text()));
+	pcCircuits = pcEditor->GetCircuits();
+	AssertString("Main", pcEditor->GetCircuit()->GetTypeName());
+	AssertSize(1, pcCircuits->NumFiles());
+	AssertSize(2, pcCircuits->NumCircuits());
+	AssertNull(GetTestInstance(pcEditor->GetCircuit(), 0));
+	sTest.Run();
+
+	//One nothing is an instance of stays until the project is loaded again.
+	AssertNotNull(pcEditor->IncludeFile(DOUBLE_FILE, MACHINE_FILE));
+	AssertSize(3, pcEditor->GetCircuits()->NumFiles());
+	AssertTrue(pcEditor->Save(MACHINE_FILE));
+	ReadTestFile(MACHINE_FILE, &szText);
+	AssertFalse(szText.Contains("<Include"));
+	szText.Kill();
+	AssertTrue(pcEditor->Load(MACHINE_FILE));
+	AssertTrue(pcEditor->GetCircuits()->AreFilesAsSaved());
+	AssertSize(1, pcEditor->GetCircuits()->NumFiles());
+
+	szDouble.Kill();
+	szInverter.Kill();
+	KillTestFiles();
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIncludedFiles(void)
@@ -906,6 +1008,7 @@ void TestIncludedFiles(void)
 	TestIncludedFilePaths();
 	TestIncludedFileMoved();
 	TestIncludedFileFollowKey();
+	TestIncludedFileRemoved();
 
 	DataMemoryKill();
 	DataIOKill();

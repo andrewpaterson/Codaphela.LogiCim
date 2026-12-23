@@ -175,6 +175,10 @@ whose circuits aren't as the files have them, and then the project's own.  A fil
 it was read is only written if the caller says so ([`CCircuitEditor::GetChangedFiles`]).  Undo's snapshots hold the
 circuits of every file, so undo works across them, and undoing past a save makes the file one to write again.
 
+A file that nothing in the project is an instance of any more isn't written with it, so it is gone when the project is
+next loaded.  [`CCircuitEditor::RemoveInclude`] takes one out at once, with every instance of it in the project's own
+circuits.  A file that another included file uses too stays for that one.
+
 A subcircuit is moved to a file of its own by [`CCircuitEditor::MoveCircuitToFile`].  Which circuits a file has decides
 which views are simulated where, so the project is loaded again with it moved, as an undo is, and simulates on.
 
@@ -186,7 +190,7 @@ that project's simulation.
 A machine is a project that includes boards and plugs them together.  A plug ([`CPlugView`]) names two boards beside it
 and a connector on each, and joins each pin of the one to the pin of the same number of the other, so two boards take a
 plug for each connector rather than a wire for each of its 98 pins.  It is drawn as a box with its two ends, "Memory
-Board: J1" over "Mainboard Small: DEV17", and a thick line to each board.
+Board: J1" over "Mainboard Small: DEV18", and a thick line to each board.
 
 What a plug can go to on a board ([`GetBoardConnectors`]) is either of:
 

@@ -674,8 +674,11 @@ void CLogicimWindowContent::AddCommands(void)
 	mpCommands->Add("Subcircuits.RenameSubcircuit", "Rename Subcircuit...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RenameMenuSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanRenameMenuSubcircuit);
 	mpCommands->Add("Document.RenameSubcircuit", "Rename Subcircuit...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RenameTabSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanRenameTabSubcircuit);
 	mpCommands->Add("Edit.MoveSubcircuitToFile", "Move Subcircuit to its Own File...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::MoveFocussedSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanMoveFocussedSubcircuit);
+	mpCommands->Add("Edit.RemoveIncludedFile", "Remove Included File", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RemoveFocussedInclude)->SetEnabledCheck(this, &CLogicimWindowContent::CanRemoveFocussedInclude);
 	mpCommands->Add("Subcircuits.MoveSubcircuitToFile", "Move Subcircuit to its Own File...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::MoveMenuSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanMoveMenuSubcircuit);
+	mpCommands->Add("Subcircuits.RemoveIncludedFile", "Remove Included File", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RemoveMenuInclude)->SetEnabledCheck(this, &CLogicimWindowContent::CanRemoveMenuInclude);
 	mpCommands->Add("Document.MoveSubcircuitToFile", "Move Subcircuit to its Own File...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::MoveTabSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanMoveTabSubcircuit);
+	mpCommands->Add("Document.RemoveIncludedFile", "Remove Included File", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RemoveTabInclude)->SetEnabledCheck(this, &CLogicimWindowContent::CanRemoveTabInclude);
 	AddPlaceCommands();
 	AddCircuitKeys();
 }

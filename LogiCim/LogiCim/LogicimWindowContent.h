@@ -343,6 +343,7 @@ public:
 	bool				NewSubcircuit(const char* szName, CChars* pszReason);
 	bool				AddSubcircuitFromFile(const char* szFilename, CChars* pszReason);
 	bool				MoveSubcircuitToFile(const char* szKey, const char* szFilename, CChars* pszReason);
+	bool				RemoveInclude(const char* szKey);
 	void				DocumentMenuCreated(Ptr<CMenuContainer> pMenu) override;
 
 protected:
@@ -428,6 +429,14 @@ protected:
 	void					QueueRenameSubcircuit(ELogicimRenameFrom eFrom);
 	void					ShowRenameSubcircuitDialog(void);
 	bool					ApproveRenameSubcircuit(void);
+	void					RemoveFocussedInclude(void);
+	void					RemoveMenuInclude(void);
+	void					RemoveTabInclude(void);
+	void					RemoveTargetInclude(ELogicimRenameFrom eFrom);
+	bool					CanRemoveFocussedInclude(void);
+	bool					CanRemoveMenuInclude(void);
+	bool					CanRemoveTabInclude(void);
+	bool					CanRemoveInclude(ELogicimRenameFrom eFrom);
 	void					MoveFocussedSubcircuit(void);
 	void					MoveMenuSubcircuit(void);
 	void					MoveTabSubcircuit(void);

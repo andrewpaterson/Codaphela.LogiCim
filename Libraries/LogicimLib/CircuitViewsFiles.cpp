@@ -157,17 +157,18 @@ void CCircuitViews::SetMain(CCircuitView* pcCircuit)
 //////////////////////////////////////////////////////////////////////////
 //
 // The files the file includes itself: those it says it does, and then the
-// others its circuits' instances are of.  Added to paszPaths.
+// others its circuits' instances are of.  Added to paszPaths.  With
+// bUsedOnly, only those of its circuits' instances.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCircuitViews::GetIncludes(SProjectFile* psFile, CArrayChars* paszPaths)
+void CCircuitViews::GetIncludes(SProjectFile* psFile, CArrayChars* paszPaths, bool bUsedOnly)
 {
 	size			i;
 	size			j;
 	CCircuitView*	pcCircuit;
 	const char*		szPath;
 
-	for (i = 0; i < psFile->aszIncludes.NumElements(); i++)
+	for (i = 0; !bUsedOnly && (i < psFile->aszIncludes.NumElements()); i++)
 	{
 		paszPaths->AddIfUnique(psFile->aszIncludes.GetText(i));
 	}
@@ -369,6 +370,51 @@ void CCircuitViews::RemoveFile(SProjectFile* psFile)
 	KillCircuits(psFile);
 	mapsFiles.RemoveAt(mapsFiles.Find(psFile));
 	SafeKill(psFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the project includes the file itself, not only through others.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitViews::CanRemoveInclude(SProjectFile* psFile)
+{
+	CArrayChars	aszIncludes;
+	bool		bIncludes;
+
+	if (psFile->IsOwn())
+	{
+		return false;
+	}
+	aszIncludes.Init();
+	GetIncludes(GetOwnFile(), &aszIncludes);
+	bIncludes = aszIncludes.Contains(psFile->szPath.Text());
+	aszIncludes.Kill();
+	return bIncludes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The project no longer includes the file, whose instances have been taken
+// out of its circuits.  papsUnused is given the files that nothing includes
+// then, for RemoveFile: the file itself unless another one includes it, and
+// those only it included.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::RemoveInclude(SProjectFile* psFile, CArrayProjectFilePtr* papsUnused)
+{
+	size	i;
+
+	GetOwnFile()->aszIncludes.Remove(psFile->szPath.Text());
+	for (i = 1; i < mapsFiles.NumElements(); i++)
+	{
+		if (!FileIncludes(GetOwnFile(), mapsFiles.GetPtr(i)->szPath.Text()))
+		{
+			papsUnused->Add(mapsFiles.GetPtr(i));
+		}
+	}
 }
 
 
@@ -957,7 +1003,7 @@ void CCircuitViews::SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, 
 	}
 
 	aszIncludes.Init();
-	GetIncludes(psFile, &aszIncludes);
+	GetIncludes(psFile, &aszIncludes, szFilename != NULL);
 	if (szFilename != NULL)
 	{
 		GetFileDirectory(&szDirectory, szFilename);
@@ -1365,17 +1411,52 @@ uint64 CCircuitViews::HashConvertedCircuits(SProjectFile* psFile)
 //////////////////////////////////////////////////////////////////////////
 uint64 CCircuitViews::HashIncludedCircuits(void)
 {
-	size		i;
-	CXMLWriter	cWriter;
-	uint64		uiHash;
+	size					i;
+	CXMLWriter				cWriter;
+	uint64					uiHash;
+	CArrayProjectFilePtr	apsFiles;
 
 	uiHash = 0;
-	for (i = 1; i < mapsFiles.NumElements(); i++)
+	apsFiles.Init();
+	GetUsedFiles(&apsFiles);
+	for (i = 1; i < apsFiles.NumElements(); i++)
 	{
 		cWriter.Init();
-		SaveFileXML(mapsFiles.GetPtr(i), &cWriter, false);
-		uiHash += mapsFiles.GetPtr(i)->bMissing ? 0 : FNVHash64(cWriter.GetText(), strlen(cWriter.GetText()));
+		SaveFileXML(apsFiles.GetPtr(i), &cWriter, false);
+		uiHash += apsFiles.GetPtr(i)->bMissing ? 0 : FNVHash64(cWriter.GetText(), strlen(cWriter.GetText()));
 		cWriter.Kill();
 	}
+	apsFiles.Kill();
 	return uiHash;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The project's own file, and then every file that has an instance in those
+// before it: those a saved project includes, itself or through others.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::GetUsedFiles(CArrayProjectFilePtr* papsFiles)
+{
+	CArrayChars		aszIncludes;
+	SProjectFile*	psFile;
+	size			i;
+	size			j;
+
+	papsFiles->Add(GetOwnFile());
+	for (i = 0; i < papsFiles->NumElements(); i++)
+	{
+		aszIncludes.Init();
+		GetIncludes(papsFiles->GetPtr(i), &aszIncludes, true);
+		for (j = 0; j < aszIncludes.NumElements(); j++)
+		{
+			psFile = FindFile(aszIncludes.GetText(j));
+			if ((psFile != NULL) && (papsFiles->Find(psFile) == ARRAY_ELEMENT_NOT_FOUND))
+			{
+				papsFiles->Add(psFile);
+			}
+		}
+		aszIncludes.Kill();
+	}
 }

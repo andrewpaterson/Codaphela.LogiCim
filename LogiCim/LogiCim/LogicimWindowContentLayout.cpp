@@ -207,6 +207,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateMenuBar(void)
 	pEditMenu = CreateMenu("Edit", aeEdit, sizeof(aeEdit) / sizeof(ELogicimAction));
 	pEditMenu->AddItem(mpCommands->Find("Edit.RenameSubcircuit"));
 	pEditMenu->AddItem(mpCommands->Find("Edit.MoveSubcircuitToFile"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.RemoveIncludedFile"));
 	CreateViewMenu("View");
 	pSimulationMenu = CreateMenu("Simulation", aeSimulation, sizeof(aeSimulation) / sizeof(ELogicimAction));
 	pSimulationMenu->AddSeparator();
@@ -366,6 +367,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	mpSubcircuitMenu->AddSeparator();
 	mpSubcircuitMenu->AddItem(mpCommands->Find("Subcircuits.RenameSubcircuit"));
 	mpSubcircuitMenu->AddItem(mpCommands->Find("Subcircuits.MoveSubcircuitToFile"));
+	mpSubcircuitMenu->AddItem(mpCommands->Find("Subcircuits.RemoveIncludedFile"));
 	mpSubcircuitTree->AddInputAction(CIC_ContextMenu, this, &CLogicimWindowContent::SubcircuitTreeMenuAction);
 	mpSubcircuitTree->SetContextMenu(mpSubcircuitMenu);
 

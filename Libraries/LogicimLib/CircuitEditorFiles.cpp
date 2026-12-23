@@ -188,6 +188,75 @@ CCircuitView* CCircuitEditor::IncludeFile(const char* szFilename, const char* sz
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Takes the included file of the key's circuit out of the project, with
+// every instance of it in the project's own circuits: a change undo takes
+// back.  Wires that went to them stay.  It stays as a file that others in
+// the project include, if one does.  If what's edited is in it, the circuit
+// simulated, or then the project's main one, is edited instead.  The file
+// itself isn't touched.  False if the project doesn't include it itself
+// (CCircuitViews::CanRemoveInclude).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitEditor::RemoveInclude(const char* szKey)
+{
+	CCircuitView*			pcCircuit;
+	CCircuitView*			pcEdited;
+	SProjectFile*			psFile;
+	CArrayProjectFilePtr	apsUnused;
+	CArrayComponentViewPtr	apcInstances;
+	CArrayTraceViewPtr		apcNoTraces;
+	size					i;
+	size					j;
+
+	pcCircuit = mpcCircuits->Get(szKey);
+	if ((pcCircuit == NULL) || !mpcCircuits->CanRemoveInclude(pcCircuit->GetFile()))
+	{
+		return false;
+	}
+	DiscardEdit();
+	LeaveInstances();
+	psFile = pcCircuit->GetFile();
+	pcEdited = mpcCircuit;
+	apcNoTraces.Init();
+	for (i = 0; i < mpcCircuits->NumCircuits(); i++)
+	{
+		mpcCircuit = mpcCircuits->Get(i);
+		apcInstances.Init();
+		for (j = 0; mpcCircuit->GetFile()->IsOwn() && (j < mpcCircuit->NumComponents()); j++)
+		{
+			if ((mpcCircuit->GetComponent(j)->GetCircuitInstanceView() != NULL) && (mpcCircuit->GetComponent(j)->GetCircuitInstanceView()->GetInstanceCircuitView()->GetFile() == psFile))
+			{
+				apcInstances.Add(mpcCircuit->GetComponent(j));
+			}
+		}
+		if (apcInstances.NumElements() > 0)
+		{
+			DeleteViews(&apcInstances, &apcNoTraces);
+		}
+		apcInstances.Kill();
+	}
+	apcNoTraces.Kill();
+	mpcCircuit = pcEdited;
+
+	apsUnused.Init();
+	mpcCircuits->RemoveInclude(psFile, &apsUnused);
+	if (apsUnused.Find(GetTopCircuit()->GetFile()) != ARRAY_ELEMENT_NOT_FOUND)
+	{
+		Simulate(mpcCircuits->GetMain(mpcCircuits->GetOwnFile())->GetTypeName());
+	}
+	for (i = 0; i < apsUnused.NumElements(); i++)
+	{
+		mpcCircuits->RemoveFile(apsUnused.GetPtr(i));
+	}
+	apsUnused.Kill();
+	UpdateHover();
+	PushUndo(false);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Moves the circuit to a file of its own with those it uses (see
 // CCircuitViews::MoveToFile), which Save will write: a change undo takes
 // back.  The project is loaded again with it moved, as an undo is, its

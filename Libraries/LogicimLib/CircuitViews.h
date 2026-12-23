@@ -44,7 +44,7 @@ typedef CArrayTemplatePtr<CCircuitView>	CArrayCircuitViewPtr;
 //
 //SaveXML writes a <Circuits> element as a file of the project has it: its main circuit (if it isn't the first), an
 //<Include file="..."> for each file it includes and each of its own circuits' <Circuit type="...">, in the order they
-//were added.  Paths are relative to the file's folder.  The hash of the included files' circuits is saved with them, so
+//were added.  A file nothing in it is an instance of any more is left out.  Paths are relative to the file's folder.  The hash of the included files' circuits is saved with them, so
 //a simulation saved with the file is known to be of these circuits (AreFilesAsSaved).  Without a filename, for undo, the
 //included files' circuits are written too, each file's in a <File>, and paths are in full.
 //
@@ -98,7 +98,9 @@ public:
 	void			RemoveFile(SProjectFile* psFile);
 	SProjectFile*	Include(const char* szFilename, SProjectFile* psInto, const char* szProjectFilename);
 	bool			FileIncludes(SProjectFile* psFile, const char* szFullPath);
-	void			GetIncludes(SProjectFile* psFile, CArrayChars* paszPaths);
+	void			GetIncludes(SProjectFile* psFile, CArrayChars* paszPaths, bool bUsedOnly = false);
+	bool			CanRemoveInclude(SProjectFile* psFile);
+	void			RemoveInclude(SProjectFile* psFile, CArrayProjectFilePtr* papsUnused);
 	bool			CanPlace(CCircuitView* pcSubcircuit, CCircuitView* pcCircuit);
 	bool			CanMoveToFile(const char* szKey, const char* szFilename, const char* szProjectFilename, CChars* pszReason);
 	SProjectFile*	MoveToFile(CCircuitView* pcCircuit, const char* szFilename);
@@ -149,6 +151,7 @@ protected:
 	void			GetMovedCircuits(CCircuitView* pcCircuit, CArrayCircuitViewPtr* papcMoved, CArrayCircuitViewPtr* papcCopied);
 	void			ChangeFile(CCircuitView* pcCircuit, SProjectFile* psFile);
 	CCircuitView*	CopyToFile(CCircuitView* pcCircuit, SProjectFile* psFile);
+	void			GetUsedFiles(CArrayProjectFilePtr* papsFiles);
 	uint64			HashIncludedCircuits(void);
 	bool			FileIncludes(SProjectFile* psFile, const char* szFullPath, CArrayChars* paszVisited);
 };

@@ -585,8 +585,67 @@ bool CLogicimWindowContent::CanMoveSubcircuit(ELogicimRenameFrom eFrom)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The documents' tab menu gets Rename Subcircuit, and Move Subcircuit to
-// its Own File, for the tab it's opened on (see CDockManager::GetMenuPane).
+// Remove Included File, of the file of the subcircuit Rename Subcircuit
+// would rename from the same place: the project no longer includes it, and
+// its instances go (CCircuitEditor::RemoveInclude).  Undo brings them back,
+// so it doesn't ask.  Only a file the project includes itself can be.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::RemoveFocussedInclude(void) { RemoveTargetInclude(LRF_Focus); }
+void CLogicimWindowContent::RemoveMenuInclude(void) { RemoveTargetInclude(LRF_SubcircuitMenu); }
+void CLogicimWindowContent::RemoveTabInclude(void) { RemoveTargetInclude(LRF_TabMenu); }
+bool CLogicimWindowContent::CanRemoveFocussedInclude(void) { return CanRemoveInclude(LRF_Focus); }
+bool CLogicimWindowContent::CanRemoveMenuInclude(void) { return CanRemoveInclude(LRF_SubcircuitMenu); }
+bool CLogicimWindowContent::CanRemoveTabInclude(void) { return CanRemoveInclude(LRF_TabMenu); }
+
+
+void CLogicimWindowContent::RemoveTargetInclude(ELogicimRenameFrom eFrom)
+{
+	CChars	szKey;
+
+	szKey.Init();
+	if (GetRenameTarget(eFrom, &szKey))
+	{
+		RemoveInclude(szKey.Text());
+	}
+	szKey.Kill();
+}
+
+
+bool CLogicimWindowContent::RemoveInclude(const char* szKey)
+{
+	RecordCircuitNames();
+	if (!mpLogicimCircuit->GetEditor()->RemoveInclude(szKey))
+	{
+		return false;
+	}
+	UpdateInfo();
+	return true;
+}
+
+
+bool CLogicimWindowContent::CanRemoveInclude(ELogicimRenameFrom eFrom)
+{
+	CCircuitViews*	pcCircuits;
+	CChars			szKey;
+	bool			bCan;
+
+	szKey.Init();
+	bCan = GetRenameTarget(eFrom, &szKey);
+	if (bCan)
+	{
+		pcCircuits = mpLogicimCircuit->GetEditor()->GetCircuits();
+		bCan = pcCircuits->CanRemoveInclude(pcCircuits->Get(szKey.Text())->GetFile());
+	}
+	szKey.Kill();
+	return bCan;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The documents' tab menu gets Rename Subcircuit, Move Subcircuit to its
+// Own File and Remove Included File, for the tab it's opened on (see CDockManager::GetMenuPane).
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::DocumentMenuCreated(Ptr<CMenuContainer> pMenu)
@@ -594,6 +653,7 @@ void CLogicimWindowContent::DocumentMenuCreated(Ptr<CMenuContainer> pMenu)
 	pMenu->AddSeparator();
 	pMenu->AddItem(mpCommands->Find("Document.RenameSubcircuit"));
 	pMenu->AddItem(mpCommands->Find("Document.MoveSubcircuitToFile"));
+	pMenu->AddItem(mpCommands->Find("Document.RemoveIncludedFile"));
 }
 
 

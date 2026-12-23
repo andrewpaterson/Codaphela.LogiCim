@@ -143,6 +143,10 @@ Edit, Move Subcircuit to its Own File, also in the Subcircuits tree's menu and a
 that something else in the project uses as well.  The file is written when the project is saved.  A file's main circuit
 can't be moved out of it.
 
+Remove Included File, in the same three menus, takes the subcircuit's file out of the project with all its instances
+([`CLogicimWindowContent::RemoveInclude`]).  It doesn't ask, as undo brings them back, and the file itself isn't touched.
+It is for a file the project includes itself, not one that only an included file includes.
+
 The tabs, Back and Forward's places and the subcircuit's Place command are outside the project, so the window
 follows a circuit renamed or moved itself.  The Place command keeps the project's keys, so the subcircuit's shortcuts
 follow it.  Undo can't put back names outside the project either.  So before any of these the window keeps the

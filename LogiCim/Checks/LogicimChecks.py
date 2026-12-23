@@ -746,6 +746,11 @@ def CheckIncludedFiles(szExecutable):
 		if bPassed and not (('type="Gate"' in open(szMoved).read()) and ('<Circuit type="Gate"' not in open(szSaved).read()) and ('<Include file="Moved/Board.xml"/>' in open(szSaved).read())):
 			print('FAIL move-to-file\n    the subcircuit isn\'t in its own file')
 			bPassed = False
+		#Taken out of the project with its instance: its tab closes, and undo brings both back.
+		bPassed = Check(szExecutable, 'remove-included-file', ','.join(['load:../Checks/Nested.xml', 'movetofile:Board:' + szMoved, 'newtab:' + szMoved + '|Board:', 'removefile:' + szMoved, 'tabs', 'subcircuits',
+																		 'removefile:' + szMoved, 'command:Edit.Undo', 'subcircuits']),
+			[r'^Move Board to .*: moved$', r'^Remove file .*Board\.xml: removed$', r'^Subcircuits node: Main \*$', r'^Remove file .*Board\.xml: not removed$', r'^Subcircuits node:   Board$'],
+			[r'Unknown check step', r'ERROR'], asEnv) and bPassed
 		os.remove(szBoard)
 		return Check(szExecutable, 'included-file-missing', ','.join(['load:' + szProject, 'simtree', 'save:' + szSaved, 'modified']),
 			[r'^Load messages:$', r"^.*Clock\.xml wasn't found: what is placed from it is empty until it is\.$", r'^Load .*: loaded$', r'^Simulation tree: 2$',
