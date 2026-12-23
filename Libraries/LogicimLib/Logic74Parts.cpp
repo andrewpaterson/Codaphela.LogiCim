@@ -129,7 +129,7 @@ bool FindLogic74Part(SLogic74PartType* psType, const char* szPartType)
 
 	for (i = 0; i < NumLogic74Parts(); i++)
 	{
-		if (strcmp(gasLogic74Parts[i].szPartType, szPartType) == 0)
+		if (StringCompare(gasLogic74Parts[i].szPartType, szPartType) == 0)
 		{
 			psType->psPart = &gasLogic74Parts[i];
 			psType->iUnitCount = gasLogic74Parts[i].iUnitCount;
@@ -144,7 +144,7 @@ bool FindLogic74Part(SLogic74PartType* psType, const char* szPartType)
 	for (i = 0; i < NumLogic74Parts(); i++)
 	{
 		psPart = &gasLogic74Parts[i];
-		if ((strcmp(psPart->szPartType, &szPartType[2]) == 0) && ((psPart->eKind == L74K_Gates) || (psPart->eBlock == LBK_FlipFlops)))
+		if ((StringCompare(psPart->szPartType, &szPartType[2]) == 0) && ((psPart->eKind == L74K_Gates) || (psPart->eBlock == LBK_FlipFlops)))
 		{
 			psType->psPart = psPart;
 			psType->iUnitCount = szPartType[0] - '0';

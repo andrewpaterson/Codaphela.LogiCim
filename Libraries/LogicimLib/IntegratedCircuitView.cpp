@@ -126,6 +126,7 @@ bool CIntegratedCircuitView::LoadXMLAfterInit(CMarkupTag* pcTag)
 // 0 if the tag has no attribute szName.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: an attribute that may be missing, as LoadXMLMirrored's, but of another type and range.
 bool CIntegratedCircuitView::LoadImpliedVcc(CMarkupTag* pcTag, const char* szName, float32* pfImpliedVcc)
 {
 	*pfImpliedVcc = 0;

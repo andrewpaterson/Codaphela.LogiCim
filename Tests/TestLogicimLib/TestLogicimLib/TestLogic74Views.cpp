@@ -667,6 +667,7 @@ void TestLogic74BusParts(void)
 		pcPins = NewLogic74SpacedPackage(0, asParts[i].szPartType, NULL, true);
 		AssertTrue(pcPins->HasSinglePins());
 		AssertSize(asParts[i].uiSinglePorts, pcPins->NumPortViews());
+		//noinspection DuplicatedCode: loops over ports and their names, each with asserts of its own.
 		for (j = 0; j < pcBuses->NumPortViews(); j++)
 		{
 			for (k = 0; k < pcBuses->GetPortView(j)->NumPortNames(); k++)

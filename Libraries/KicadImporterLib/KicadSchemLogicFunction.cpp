@@ -99,6 +99,7 @@ static bool IsKicadSchemUpper(char c)
 // ends, uiStart if there isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DataClump: a part number and the two names it is taken apart into, which the callers use one at a time.
 static void SplitKicadSchemPartNumber(const char* szPartNumber, size uiStart, CChars* pszFamily, CChars* pszPartType)
 {
 	size	uiEnd;

@@ -70,6 +70,7 @@ protected:
 	CChars				mszPinLayout;
 
 public:
+	//noinspection LongParameterList: every IC view's Init has the first six; the rest that could be grouped are in psLayout.
 			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, SLogic74PackageLayout* psLayout = NULL);
 	virtual void					Kill(void);
 
