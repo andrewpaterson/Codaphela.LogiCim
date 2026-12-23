@@ -510,9 +510,8 @@ protected:
 	void					RequestRunFolderTests(void);
 	void					ShowTestNameDialog(bool bNew);
 	void					AddTestReason(void);
-	bool					ApproveTestName(void);
+	bool					ApproveTest(void);
 	void					ShowTestColumnDialog(bool bNew);
-	bool					ApproveTestColumn(void);
 	void					ShowRunFolderTestsDialog(void);
 	void					FolderTestsTick(void);
 	void					ShowMessage(const char* szTitle, const char* szMessage, const char* szItems = NULL);

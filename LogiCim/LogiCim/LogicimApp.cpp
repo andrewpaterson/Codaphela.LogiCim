@@ -565,6 +565,7 @@ bool CLogicimApp::TestStep(const char* szStep)
 
 	pPane = mpContent->GetTestPane();
 	szReason.Init();
+	//noinspection HelperBypassed: compares check steps, not paths, which IsSamePath compares as the system does.
 	if (StringCompare(szStep, "tests") == 0)
 	{
 		PrintTests();
@@ -679,7 +680,7 @@ void CLogicimApp::TestFolderStep(const char* szStep)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The test shown: its name, its table as it's seen, the captions first, the
+// The test shown: its name, its columns' pins, its table as it's seen, the
 // selected cell and the message under it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -692,10 +693,16 @@ void CLogicimApp::PrintTests(void)
 
 	pPane = mpContent->GetTestPane();
 	pTable = pPane->GetTable();
-	printf("Test shown: %s\n", (pPane->GetTest() != NULL) ? pPane->GetTest()->szName.Text() : "none");
+	printf("Test shown: %s\n", pPane->HasTest() ? pPane->GetTest()->szName.Text() : "none");
 	if (pTable.IsNotNull())
 	{
 		printf("Test columns: %d, rows: %d, selected: %d %d\n", (int)pTable->NumColumns(), (int)pTable->NumRows(), (int)pTable->GetSelectedRow(), (int)pTable->GetSelectedColumn());
+		printf("Test pins:");
+		for (i = 0; i < (int32)pPane->GetTest()->asColumns.NumElements(); i++)
+		{
+			printf(" [%s]", pPane->GetTest()->asColumns.Get((size)i)->szPins.Text());
+		}
+		printf("\n");
 		for (i = 0; i < pTable->NumRows(); i++)
 		{
 			printf("Test row:");

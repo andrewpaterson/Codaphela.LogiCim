@@ -94,7 +94,7 @@ public:
 	bool					SetColumn(bool bNew, const char* szPins, const char* szVolts, CChars* pszReason);
 	SCircuitTestColumn*		GetSelectedColumn(void);
 	bool					SetCell(int32 iRow, int32 iColumn, const char* szText);
-	bool					ClearSelectedCell(void);
+	void					ClearSelectedCell(void);
 
 	void					RemoveTest(void);
 	void					RemoveColumn(void);

@@ -494,7 +494,7 @@ def CheckTests(szExecutable):
 
 		#The whole table, with the first row that failed selected and what was wrong with it; the marks go with Stop Test.
 		bPassed = Check(szExecutable, 'tests-run', szLoad + ',tests,command:Test.Run,finishtest,test:Elsewhere,test:Mistaken,command:Test.Run,finishtest,tests,command:Test.Stop,tests',
-			[r'^Test shown: Works$', r'^Test columns: 6, rows: 3, selected: -1 -1$', r'^Test row: \[1\] \[0\] \[0\] \[L\] \[\] \[Neither\]$', r'^Test message: $',
+			[r'^Test shown: Works$', r'^Test columns: 6, rows: 3, selected: -1 -1$', r'^Test pins: \[A\] \[B\] \[Y\]$', r'^Test row: \[1\] \[0\] \[0\] \[L\] \[\] \[Neither\]$', r'^Test message: $',
 			 r'^Test: Passed$', r'^Test Elsewhere: none$', r'^Test Mistaken: selected$', r'^Test: Row 2: Y is 0 and should be H$',
 			 r'^Test columns: 6, rows: 3, selected: 1 1$', r'^Test row: \[1\] \[1\] \[1\] \[H\] ', r'^Test row: \[2\] \[\] \[0\] \[0, not H\] ', r'^Test row: \[3\] \[0\] \[\] \[0, not H\] ',
 			 r'^Test row: \[2\] \[\] \[0\] \[H\] ', r'^Test message: $'],

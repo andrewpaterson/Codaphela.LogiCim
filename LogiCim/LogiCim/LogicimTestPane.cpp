@@ -214,7 +214,7 @@ SProjectFile* CLogicimTestPane::GetFile(void) { return GetCircuit()->GetFile(); 
 CCircuitTestRun* CLogicimTestPane::GetRun(void) { return mpcLogicimCircuit->GetEditor()->GetTestRun(); }
 Ptr<CTable> CLogicimTestPane::GetTable(void) const { return mpTable; }
 const char* CLogicimTestPane::GetMessage(void) { return mpMessage->GetText(); }
-bool CLogicimTestPane::IsRunning(void) { return (GetRun() != NULL) && GetRun()->IsRunning(); }
+bool CLogicimTestPane::IsRunning(void) { return HasRun() && GetRun()->IsRunning(); }
 bool CLogicimTestPane::CanHaveTest(void) { return GetCircuit() != NULL; }
 bool CLogicimTestPane::HasTest(void) { return GetTest() != NULL; }
 bool CLogicimTestPane::HasRows(void) { return HasTest() && (GetTest()->asRows.NumElements() > 0); }
@@ -346,7 +346,7 @@ void CLogicimTestPane::ListTests(void)
 
 	mbListing = true;
 	mpTests->RemoveAllItems();
-	for (i = 0; (GetCircuit() != NULL) && (i < GetFile()->cTests.NumTests()); i++)
+	for (i = 0; CanHaveTest() && (i < GetFile()->cTests.NumTests()); i++)
 	{
 		pcTests = &GetFile()->cTests;
 		if (pcTests->GetTest(i)->szCircuit.Equals(GetCircuit()->GetTypeName()))
@@ -917,9 +917,12 @@ void CLogicimTestPane::DeletePressed(void) { ClearSelectedCell(); }
 // The Delete key over the table, and Edit's Delete while it has the focus.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimTestPane::ClearSelectedCell(void)
+void CLogicimTestPane::ClearSelectedCell(void)
 {
-	return HasSelectedRow() && SetCell(mpTable->GetSelectedRow(), mpTable->GetSelectedColumn(), "");
+	if (HasSelectedRow())
+	{
+		SetCell(mpTable->GetSelectedRow(), mpTable->GetSelectedColumn(), "");
+	}
 }
 
 

@@ -135,7 +135,7 @@ void CLogicimWindowContent::ShowTestNameDialog(bool bNew)
 	OTMallocHeld<CDialog>(mpDialog, mpWindow, &msDialogLook, bNew ? LOGICIM_NEW_TEST_TITLE : LOGICIM_RENAME_TEST_TITLE);
 	mpTestName = mpDialog->AddTextField("Name", bNew ? "" : mpTestPane->GetTest()->szName.Text());
 	AddTestReason();
-	mpDialog->SetApprover(this, &CLogicimWindowContent::ApproveTestName);
+	mpDialog->SetApprover(this, &CLogicimWindowContent::ApproveTest);
 	if (mpDialog->Show(LOGICIM_DIALOG_WIDTH))
 	{
 		szReason.Init();
@@ -170,16 +170,24 @@ void CLogicimWindowContent::AddTestReason(void)
 
 
 //////////////////////////////////////////////////////////////////////////
-//
+// Whether what was typed will do: a column's pins and volts, or a test's
+// name in a dialog that asks for no volts.  If not, why is shown.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimWindowContent::ApproveTestName(void)
+bool CLogicimWindowContent::ApproveTest(void)
 {
 	CChars	szReason;
 	bool	bResult;
 
 	szReason.Init();
-	bResult = mpTestPane->CheckNewName(mpTestName->GetText(), &szReason);
+	if (mpTestVolts.IsNotNull())
+	{
+		bResult = mpTestPane->CheckColumn(mpTestName->GetText(), mpTestVolts->GetText(), &szReason);
+	}
+	else
+	{
+		bResult = mpTestPane->CheckNewName(mpTestName->GetText(), &szReason);
+	}
 	mpTestReason->SetText(szReason.Text());
 	szReason.Kill();
 	return bResult;
@@ -210,7 +218,7 @@ void CLogicimWindowContent::ShowTestColumnDialog(bool bNew)
 	mpTestVolts = mpDialog->AddTextField("Driven high at (V)", szVolts.Text());
 	szVolts.Kill();
 	AddTestReason();
-	mpDialog->SetApprover(this, &CLogicimWindowContent::ApproveTestColumn);
+	mpDialog->SetApprover(this, &CLogicimWindowContent::ApproveTest);
 	if (mpDialog->Show(LOGICIM_DIALOG_WIDTH))
 	{
 		szReason.Init();
@@ -221,23 +229,6 @@ void CLogicimWindowContent::ShowTestColumnDialog(bool bNew)
 	mpTestVolts = NULL;
 	mpTestName = NULL;
 	mpDialog = NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CLogicimWindowContent::ApproveTestColumn(void)
-{
-	CChars	szReason;
-	bool	bResult;
-
-	szReason.Init();
-	bResult = mpTestPane->CheckColumn(mpTestName->GetText(), mpTestVolts->GetText(), &szReason);
-	mpTestReason->SetText(szReason.Text());
-	szReason.Kill();
-	return bResult;
 }
 
 
