@@ -181,7 +181,7 @@ through an accessor for each field; the event and component helpers stay in Logi
 run in the order they did.  Wires keep no state: their traces are made again from the views.  A circuit loaded with no
 saved simulation is started afresh.
 
-## The editor
+## Editor
 
 [`CCircuitEditor`] edits a project's circuits while one of them is simulated, Logicim's `#!text CircuitEditor`: it
 owns the circuits and the simulation, and the pointer is given to it in grid space.  An edit in progress is a
