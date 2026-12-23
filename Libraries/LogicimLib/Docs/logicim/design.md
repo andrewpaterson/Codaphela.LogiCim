@@ -215,6 +215,9 @@ still can't is left unconnected.  Where other wires are in its way the router gi
 ([`CTraceAutoConnector::GetBlockedPlace`]): there are more wires than room there, which no routing cures, and whoever
 placed the components can make room and connect again.
 
+A search ends at any wire already joined to its target.  Each cell holds which neighbours its wire goes on into, as two
+wires of a net can end in cells beside each other and not be joined.
+
 A search that has no way to its goal would go over nearly the whole grid before it knew.  A connection is nearly
 always shut out close to its goal, so a search that has gone on for a while looks back from the goal
 ([`CTraceAutoConnector::IsShutOut`]) and gives up if that soon runs out.  This changes no route, and took the

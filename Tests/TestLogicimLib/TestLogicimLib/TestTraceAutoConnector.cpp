@@ -758,6 +758,42 @@ void TestTraceAutoConnectorPortOnPort(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A net's wires that end in cells beside each other, one from each port,
+// aren't joined, so they're wired together.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTraceAutoConnectorGap(void)
+{
+	CCircuitView			cCircuit;
+	CTraceAutoConnector		cConnector;
+	CBufferView*			pcFrom;
+	CBufferView*			pcTo;
+	SInt32Vec2				sOut;
+	SInt32Vec2				sIn;
+
+	cCircuit.Init();
+	pcFrom = AddAutoConnectBuffer(&cCircuit, 0, 0, 1);
+	pcTo = AddAutoConnectBuffer(&cCircuit, 20, 0, 1);
+	sOut = pcFrom->GetPortView((size)1)->GetGridPosition();
+	sIn = pcTo->GetPortView((size)0)->GetGridPosition();
+	AssertInt(sOut.y, sIn.y);
+	cCircuit.AddTrace(sOut.x, sOut.y, sOut.x + 5, sOut.y);
+	cCircuit.AddTrace(sOut.x + 6, sOut.y, sIn.x, sIn.y);
+	AssertFalse(AreAutoConnected(&cCircuit, pcFrom->GetPortView((size)1), pcTo->GetPortView((size)0)));
+
+	cConnector.Init(&cCircuit);
+	AssertSize(0, cConnector.AddConnection(cConnector.AddNet(), pcFrom->GetPortView((size)1), pcTo->GetPortView((size)0), 0.5));
+	AssertTrue(cConnector.Connect());
+	cConnector.Kill();
+
+	AssertTrue(AreAutoConnected(&cCircuit, pcFrom->GetPortView((size)1), pcTo->GetPortView((size)0)));
+
+	cCircuit.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTraceAutoConnector(void)
@@ -775,6 +811,7 @@ void TestTraceAutoConnector(void)
 	TestTraceAutoConnectorBlocked();
 	TestTraceAutoConnectorShutIn();
 	TestTraceAutoConnectorPortOnPort();
+	TestTraceAutoConnectorGap();
 
 	TestStatistics();
 }

@@ -134,6 +134,7 @@ void CTraceAutoConnector::Init(CCircuitView* pcCircuit)
 	maiOwners.Init();
 	maiHorizontal.Init();
 	maiVertical.Init();
+	maiLinks.Init();
 	maiNodes.Init();
 	maiNear.Init();
 
@@ -188,6 +189,7 @@ void CTraceAutoConnector::Kill(void)
 
 	maiNear.Kill();
 	maiNodes.Kill();
+	maiLinks.Kill();
 	maiVertical.Kill();
 	maiHorizontal.Kill();
 	maiOwners.Kill();
@@ -724,17 +726,20 @@ void CTraceAutoConnector::CreateGrid(void)
 
 	maiOwners.Kill();
 	maiHorizontal.Kill();
+	maiLinks.Kill();
 	maiVertical.Kill();
 	maiNodes.Kill();
 	maiNear.Kill();
 	maiOwners.Init();
 	maiHorizontal.Init();
 	maiVertical.Init();
+	maiLinks.Init();
 	maiNodes.Init();
 	maiNear.Init();
 	maiOwners.GrowToAtLeastNumElements(uiCells, true, 0xff);
 	maiHorizontal.GrowToAtLeastNumElements(uiCells, true, 0xff);
 	maiVertical.GrowToAtLeastNumElements(uiCells, true, 0xff);
+	maiLinks.GrowToAtLeastNumElements(uiCells, true, 0);
 	maiNodes.GrowToAtLeastNumElements(uiCells, true, 0xff);
 	maiNear.GrowToAtLeastNumElements(uiCells, true, 0);
 }
@@ -1025,6 +1030,10 @@ void CTraceAutoConnector::MarkTrace(int32 iX0, int32 iY0, int32 iX1, int32 iY1, 
 		for (i = iMinimum; i <= iMaximum; i++)
 		{
 			maiHorizontal.SetValue(GetCell(i, iY0), iNet);
+			if (i < iMaximum)
+			{
+				maiLinks.SetValue(GetCell(i, iY0), maiLinks.GetValue(GetCell(i, iY0)) | TRACE_AUTO_CONNECT_LINK_RIGHT);
+			}
 		}
 	}
 	else if (iX0 == iX1)
@@ -1034,6 +1043,10 @@ void CTraceAutoConnector::MarkTrace(int32 iX0, int32 iY0, int32 iX1, int32 iY1, 
 		for (i = iMinimum; i <= iMaximum; i++)
 		{
 			maiVertical.SetValue(GetCell(iX0, i), iNet);
+			if (i < iMaximum)
+			{
+				maiLinks.SetValue(GetCell(iX0, i), maiLinks.GetValue(GetCell(iX0, i)) | TRACE_AUTO_CONNECT_LINK_DOWN);
+			}
 		}
 	}
 	maiNodes.SetValue(GetCell(iX0, iY0), iNet);
@@ -1732,10 +1745,12 @@ void CTraceAutoConnector::RipNet(int iNet)
 		if (maiHorizontal.GetValue(iCell) == iNet)
 		{
 			maiHorizontal.SetValue(iCell, -1);
+			maiLinks.SetValue(iCell, maiLinks.GetValue(iCell) & ~TRACE_AUTO_CONNECT_LINK_RIGHT);
 		}
 		if (maiVertical.GetValue(iCell) == iNet)
 		{
 			maiVertical.SetValue(iCell, -1);
+			maiLinks.SetValue(iCell, maiLinks.GetValue(iCell) & ~TRACE_AUTO_CONNECT_LINK_DOWN);
 		}
 		if (maiNodes.GetValue(iCell) == iNet)
 		{
@@ -1888,9 +1903,29 @@ bool CTraceAutoConnector::CanNode(int iCell, int iNet)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether one of the net's wires goes from the cell into its neighbour along
+// the axis (0 across, 1 down).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTraceAutoConnector::IsLinked(int iCell, int iNewCell, int iAxis, int iNet)
+{
+	int		iFirst;
+
+	iFirst = (iCell < iNewCell) ? iCell : iNewCell;
+	if (iAxis == 0)
+	{
+		return (maiHorizontal.GetValue(iFirst) == iNet) && ((maiLinks.GetValue(iFirst) & TRACE_AUTO_CONNECT_LINK_RIGHT) != 0);
+	}
+	return (maiVertical.GetValue(iFirst) == iNet) && ((maiLinks.GetValue(iFirst) & TRACE_AUTO_CONNECT_LINK_DOWN) != 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The cells of the net's wires that are joined to the target port, for
 // this search: along a wire, and from one way to the other only where a
-// wire ends or turns (wires of a net that cross aren't joined).
+// wire ends or turns (wires of a net that cross aren't joined, and nor are
+// two that end in cells beside each other).
 //
 //////////////////////////////////////////////////////////////////////////
 void CTraceAutoConnector::MarkGoal(int iTarget, int iNet)
@@ -1923,7 +1958,7 @@ void CTraceAutoConnector::MarkGoal(int iTarget, int iNet)
 				continue;
 			}
 			iNewCell = iCell + gaiDirectionX[iDirection] + gaiDirectionY[iDirection] * miGridWidth;
-			if ((iAxis == 0) ? ((maiHorizontal.GetValue(iCell) != iNet) || (maiHorizontal.GetValue(iNewCell) != iNet)) : ((maiVertical.GetValue(iCell) != iNet) || (maiVertical.GetValue(iNewCell) != iNet)))
+			if (!IsLinked(iCell, iNewCell, iAxis, iNet))
 			{
 				continue;
 			}

@@ -56,6 +56,10 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 //The grid margin around everything in the circuit that routes can use.
 #define TRACE_AUTO_CONNECT_MARGIN		8
 
+//Which neighbours a cell's wires go on into: the one on its right and the one below it.
+#define TRACE_AUTO_CONNECT_LINK_RIGHT	1
+#define TRACE_AUTO_CONNECT_LINK_DOWN	2
+
 
 //A port to be wired to another on the same net.  A connection leaves its from port in the direction the port faces
 //out of its component (across the nearest edge of its box) and its first change of direction is at its bend: that
@@ -164,6 +168,7 @@ protected:
 	CArrayInt						maiOwners;
 	CArrayInt						maiHorizontal;
 	CArrayInt						maiVertical;
+	CArrayInt						maiLinks;  //TRACE_AUTO_CONNECT_LINK_ flags: the neighbours the cell's wires go on into.
 	CArrayInt						maiNodes;
 	CArrayInt						maiNear;
 
@@ -258,6 +263,7 @@ protected:
 	int				GetCell(SInt32Vec2 sPosition);
 	bool			CanPass(int iCell, int iNet, bool bHorizontal);
 	bool			CanNode(int iCell, int iNet);
+	bool			IsLinked(int iCell, int iNewCell, int iAxis, int iNet);
 	void			MarkGoal(int iTarget, int iNet);
 	bool			IsGoal(int iCell);
 	int				GetStepCost(STraceAutoConnection* psConnection, int iCell, int iDirection);
