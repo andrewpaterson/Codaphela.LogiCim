@@ -24,6 +24,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="KicadSchemBoardFiles.cpp">
+      <Filter>Source\Logicim\Boards</Filter>
+    </ClCompile>
     <ClCompile Include="KicadSchemBoards.cpp">
       <Filter>Source\Logicim\Boards</Filter>
     </ClCompile>
@@ -80,6 +83,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="KicadSchemBoardFiles.h">
+      <Filter>Source\Logicim\Boards</Filter>
+    </ClInclude>
     <ClInclude Include="KicadSchemBoards.h">
       <Filter>Source\Logicim\Boards</Filter>
     </ClInclude>

@@ -123,6 +123,7 @@ CCircuitView* CCircuitViews::Add(const char* szTypeName, SProjectFile* psFile)
 // none.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: one looks by the whole key, the other by the file and the name in it.
 CCircuitView* CCircuitViews::Get(const char* szKey)
 {
 	size			i;
@@ -131,6 +132,7 @@ CCircuitView* CCircuitViews::Get(const char* szKey)
 	for (i = 0; i < mapcCircuits.NumElements(); i++)
 	{
 		pcCircuit = mapcCircuits.GetPtr(i);
+		//noinspection HelperBypassed: compares names, not paths, which IsSamePath compares as the system does.
 		if (StringCompare(pcCircuit->GetKey(), szKey) == 0)
 		{
 			return pcCircuit;
@@ -145,6 +147,7 @@ CCircuitView* CCircuitViews::Get(const char* szKey)
 // The file's circuit of the type name, NULL if it has none.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: one looks by the whole key, the other by the file and the name in it.
 CCircuitView* CCircuitViews::Get(SProjectFile* psFile, const char* szTypeName)
 {
 	size			i;
@@ -153,6 +156,7 @@ CCircuitView* CCircuitViews::Get(SProjectFile* psFile, const char* szTypeName)
 	for (i = 0; i < mapcCircuits.NumElements(); i++)
 	{
 		pcCircuit = mapcCircuits.GetPtr(i);
+		//noinspection HelperBypassed: compares names, not paths, which IsSamePath compares as the system does.
 		if ((pcCircuit->GetFile() == psFile) && (StringCompare(pcCircuit->GetTypeName(), szTypeName) == 0))
 		{
 			return pcCircuit;
@@ -444,4 +448,3 @@ bool CircuitUsesDirectly(CCircuitView* pcCircuit, CCircuitView* pcSubcircuit)
 	}
 	return false;
 }
-

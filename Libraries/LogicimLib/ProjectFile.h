@@ -21,9 +21,9 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __PROJECT_FILE_H__
 #define __PROJECT_FILE_H__
 #include "BaseLib/ArrayChars.h"
-#include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "MicroprocessorLib/CircuitSimulation.h"
+#include "CircuitSource.h"
 
 
 class CCircuitView;
@@ -41,7 +41,7 @@ class CCircuitView;
 //with.  Such a file is never written.
 //
 //uiContents and uiCircuits are hashes of the file's bytes and of its circuits as they were when it was read or last
-//written, 0 for the project's own and for a missing one.
+//written, 0 for the project's own and for a missing one.  sSource is what the file was converted from, if it was.
 struct SProjectFile
 {
 	CChars			szPath;
@@ -52,6 +52,7 @@ struct SProjectFile
 	bool			bMissing;
 	uint64			uiContents;
 	uint64			uiCircuits;
+	SCircuitSource	sSource;
 
 	void	Init(const char* szFullPath);
 	void	Kill(void);

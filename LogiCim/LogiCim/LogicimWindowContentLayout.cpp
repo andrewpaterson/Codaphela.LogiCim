@@ -165,13 +165,14 @@ void CLogicimWindowContent::AddMenuActions(Ptr<CMenuContainer> pMenu, ELogicimAc
 //////////////////////////////////////////////////////////////////////////
 //
 // New, Load and Save Project, Recent Projects (see ShowRecentMenu) and Clear
-// Recent Projects, then Import KiCad Schematic, Settings and Exit.
+// Recent Projects, then Import KiCad Schematic and the two that convert
+// boards again, Settings and Exit.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMenuContainer> CLogicimWindowContent::CreateFileMenu(const char* szText)
 {
 	ELogicimAction			aeProject[] = { LA_NewProject, LA_LoadProject, LA_SaveProject };
-	ELogicimAction			aeImport[] = { LA_Separator, LA_ImportKicadSchematic, LA_Separator };
+	ELogicimAction			aeImport[] = { LA_Separator, LA_ImportKicadSchematic, LA_ConvertAgain, LA_ConvertFolderAgain, LA_Separator };
 	ELogicimAction			aeExit[] = { LA_Separator, LA_Exit };
 	Ptr<CMenuContainer>		pMenu;
 

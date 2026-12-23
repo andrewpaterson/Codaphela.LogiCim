@@ -96,6 +96,8 @@ enum ELogicimAction
 	LA_Duplicate,
 	LA_Delete,
 	LA_ImportKicadSchematic,
+	LA_ConvertAgain,
+	LA_ConvertFolderAgain,
 	LA_Exit,
 
 	NUM_LOGICIM_ACTIONS
@@ -262,6 +264,9 @@ public:
 	void				ImportAtStartup(void);
 	void				Tick(int64 iUpdateTimeInMilliseconds);
 	bool				ImportKicadSchematic(const char* szFilename, bool bCancel = false);
+	bool				CanConvertAgain(void);
+	bool				ConvertAgain(void);
+	bool				ConvertFolder(const char* szFolder);
 	bool				SaveLayout(void);
 	void				AddKeyContexts(CComponentInput* pcInput);
 	void				ReadKeymap(void);
@@ -451,7 +456,11 @@ protected:
 	bool					RequestExit(void);
 	void					AskToSaveAndExit(void);
 	void					ShowImportKicadDialog(void);
-	bool					ShowImportProgressDialog(void);
+	void					ShowConvertFolderDialog(void);
+	bool					WaitForImport(const char* szTitle, bool bBegun, bool bCancel = false);
+	bool					ShowImportProgressDialog(const char* szTitle);
+	void					ShowImportFaults(const char* szTitle);
+	void					ShowKicadChanges(void);
 	void					ShowImportProgress(void);
 	void					ImportTick(void);
 	void					ShowComponentChooser(void);

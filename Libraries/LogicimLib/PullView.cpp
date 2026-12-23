@@ -83,7 +83,7 @@ void CPullView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, 
 	mfResistance = fResistance;
 	meDirection = eDirection;
 	mfVoltage = (eDirection == PD_Down) ? 0.0f : fVoltage;
-	mfCapacitance = 0.0f;
+	mfPicofarads = 0.0f;
 	mszRail.Init();
 
 	mcShapes.AddLine(1.4, 0, 2, 0);
@@ -179,9 +179,9 @@ void CPullView::SaveXMLAttributes(CXMLWriter* pcWriter)
 	{
 		pcWriter->Attribute("voltage", mfVoltage);
 	}
-	if (mfCapacitance > 0.0f)
+	if (mfPicofarads > 0.0f)
 	{
-		pcWriter->Attribute("capacitance", mfCapacitance * 1e12f);
+		pcWriter->Attribute("capacitance", mfPicofarads);
 	}
 }
 
@@ -199,7 +199,7 @@ bool CPullView::LoadXML(CMarkupTag* pcTag)
 	float32		fResistance;
 	char*		szDirection;
 	float32		fVoltage;
-	float32		fCapacitance;
+	float32		fPicofarads;
 	int			iDirection;
 
 	if (!LoadXMLPlacement(pcTag, &x, &y, &eRotation, &szName))
@@ -229,14 +229,14 @@ bool CPullView::LoadXML(CMarkupTag* pcTag)
 	{
 		return gcLogger.Error2(__METHOD__, " [", pcTag->GetName(), "]'s voltage must be a number.", NULL);
 	}
-	fCapacitance = 0.0f;
-	if ((pcTag->GetStringAttribute("capacitance") != NULL) && (!pcTag->GetFloat32Attribute("capacitance", &fCapacitance) || !(fCapacitance > 0)))
+	fPicofarads = 0.0f;
+	if ((pcTag->GetStringAttribute("capacitance") != NULL) && (!pcTag->GetFloat32Attribute("capacitance", &fPicofarads) || !(fPicofarads > 0)))
 	{
 		return gcLogger.Error2(__METHOD__, " [", pcTag->GetName(), "]'s capacitance must be picofarads above 0.", NULL);
 	}
 	Init(x, y, eRotation, szName, fResistance, (EPullDirection)iDirection, fVoltage);
 	SetRail(pcTag->GetStringAttribute("rail"));
-	SetCapacitance(fCapacitance * 1e-12f);
+	mfPicofarads = fPicofarads;
 	return true;
 }
 
@@ -259,7 +259,7 @@ CCircuitComponent* CPullView::CreateComponent(CViewPath* pcViewPath, CCircuitSim
 		return NULL;
 	}
 	pcPull = &OTMalloc<CPull>(pcSimulation, mszName.Text(), mfResistance);
-	pcPull->SetCapacitance(mfCapacitance);
+	pcPull->SetCapacitance(GetCapacitance());
 	apcSupplies.Init();
 	if (mszRail.Empty())
 	{
@@ -282,7 +282,7 @@ void CPullView::GetProperties(CComponentProperties* pcProperties, SComponentProp
 	pcProperties->AddChoice("direction", gaszPullDirectionNames, PD_Down + 1, meDirection);
 	pcProperties->AddFloat("voltage", "V", mfVoltage, 0.0, 100.0);
 	pcProperties->AddText("rail", mszRail.Text());
-	pcProperties->AddFloat("capacitance", "pF", mfCapacitance * 1e12, 0.0, 1e12);
+	pcProperties->AddFloat("capacitance", "pF", mfPicofarads, 0.0, 1e12);
 }
 
 
@@ -311,7 +311,7 @@ bool CPullView::InitFromProperties(int32 x, int32 y, ERotation eRotation, CCompo
 {
 	Init(x, y, eRotation, pcProperties->GetText("name", ""), (float32)pcProperties->GetFloat("resistance", mfResistance), (EPullDirection)pcProperties->GetChoice("direction", meDirection), (float32)pcProperties->GetFloat("voltage", mfVoltage));
 	SetRail(pcProperties->GetText("rail", ""));
-	SetCapacitance((float32)(pcProperties->GetFloat("capacitance", mfCapacitance * 1e12) * 1e-12));
+	mfPicofarads = (float32)pcProperties->GetFloat("capacitance", mfPicofarads);
 	return true;
 }
 
@@ -320,8 +320,8 @@ bool CPullView::InitFromProperties(int32 x, int32 y, ERotation eRotation, CCompo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CPullView::SetCapacitance(float32 fCapacitance) { mfCapacitance = fCapacitance; }
-float32 CPullView::GetCapacitance(void) const { return mfCapacitance; }
+void CPullView::SetCapacitance(float32 fCapacitance) { mfPicofarads = (float32)((float64)fCapacitance * 1e12); }
+float32 CPullView::GetCapacitance(void) const { return (float32)((float64)mfPicofarads * 1e-12); }
 const char* CPullView::GetRail(void) { return mszRail.Text(); }
 float32 CPullView::GetResistance(void) const { return mfResistance; }
 EPullDirection CPullView::GetDirection(void) const { return meDirection; }

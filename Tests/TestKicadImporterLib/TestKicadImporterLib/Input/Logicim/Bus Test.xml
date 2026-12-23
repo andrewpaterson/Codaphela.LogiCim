@@ -2,8 +2,8 @@
 <Logicim version="2">
   <Circuits>
     <Circuit type="Bus Test">
-      <Subcircuit name="U1" x="40" y="40" rotation="East" type="Four" comment="Four" left="-3" top="-5" right="5" bottom="5" typeY="-1.2999999999999998" commentY="0.20000000000000018" nameY="1.5000000000000002" pinSpacing="2"/>
-      <Subcircuit name="U2" x="80" y="40" rotation="East" type="FourLeft" comment="FourLeft" left="-6" top="-5" right="4" bottom="5" typeY="-1.2999999999999998" commentY="0.20000000000000018" nameY="1.5000000000000002" pinSpacing="2"/>
+      <Subcircuit name="U1" x="40" y="40" rotation="East" schematicSymbol="u1" type="Four" comment="Four" left="-3" top="-5" right="5" bottom="5" typeY="-1.2999999999999998" commentY="0.20000000000000018" nameY="1.5000000000000002" pinSpacing="2"/>
+      <Subcircuit name="U2" x="80" y="40" rotation="East" schematicSymbol="u2" type="FourLeft" comment="FourLeft" left="-6" top="-5" right="4" bottom="5" typeY="-1.2999999999999998" commentY="0.20000000000000018" nameY="1.5000000000000002" pinSpacing="2"/>
       <Splitter name="" x="68" y="37" rotation="West" bitWidth="4" fanOut="4" gridSpacing="2" appearance="left_handed" endOffset="0" splitIndices="3 2 1 0"/>
       <Splitter name="" x="51" y="43" rotation="East" bitWidth="4" fanOut="4" gridSpacing="2" appearance="left_handed" endOffset="0" splitIndices="3 2 1 0"/>
       <Splitter name="" x="94" y="35" rotation="West" bitWidth="1" fanOut="1" gridSpacing="2" appearance="left_handed" endOffset="0" splitIndices="0"/>

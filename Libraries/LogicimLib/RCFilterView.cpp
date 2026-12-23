@@ -43,7 +43,7 @@ void CRCFilterView::Init(int32 x, int32 y, ERotation eRotation, const char* szNa
 {
 	CIntegratedCircuitView::Init(x, y, eRotation, szName, PLACED_FAMILY, false);
 	mfResistance = fResistance;
-	mfCapacitance = fCapacitance;
+	mfPicofarads = (float32)((float64)fCapacitance * 1e12);
 	meDiode = eDiode;
 	CreateShapes();
 	AddPortView(RC_FILTER_PIN_IN, -3, 0);
@@ -131,7 +131,7 @@ void CRCFilterView::CreateShapes(void)
 	}
 
 	szTime.Init();
-	AppendRCFilterTime(&szTime, (float64)mfResistance * mfCapacitance);
+	AppendRCFilterTime(&szTime, (float64)mfResistance * GetCapacitance());
 	mcShapes.AddText(-1, 1.2, szTime.Text(), CF_SansSerif, RC_FILTER_VIEW_FONT_SIZE, TA_Centre);
 	szTime.Kill();
 }
@@ -167,7 +167,7 @@ void CRCFilterView::SaveXMLAttributes(CXMLWriter* pcWriter)
 {
 	CComponentView::SaveXMLAttributes(pcWriter);
 	pcWriter->Attribute("resistance", mfResistance);
-	pcWriter->Attribute("capacitance", mfCapacitance * 1e12f);
+	pcWriter->Attribute("capacitance", mfPicofarads);
 	if (meDiode != RCFD_None)
 	{
 		pcWriter->Attribute("diode", gaszRCFilterDiodeNames[meDiode]);
@@ -210,7 +210,8 @@ bool CRCFilterView::LoadXML(CMarkupTag* pcTag)
 		}
 		iDiode = (int)uiDiode;
 	}
-	Init(x, y, eRotation, szName, fResistance, fCapacitance * 1e-12f, (ERCFilterDiode)iDiode);
+	Init(x, y, eRotation, szName, fResistance, (float32)((float64)fCapacitance * 1e-12), (ERCFilterDiode)iDiode);
+	mfPicofarads = fCapacitance;
 	return true;
 }
 
@@ -258,7 +259,7 @@ void CRCFilterView::GetProperties(CComponentProperties* pcProperties, SComponent
 {
 	CComponentView::GetProperties(pcProperties, psContext);
 	pcProperties->AddFloat("resistance", "ohm", mfResistance, 0.001, 1e9);
-	pcProperties->AddFloat("capacitance", "pF", mfCapacitance * 1e12, 0.001, 1e12);
+	pcProperties->AddFloat("capacitance", "pF", mfPicofarads, 0.001, 1e12);
 	pcProperties->AddChoice("diode", gaszRCFilterDiodeNames, RCFD_Falling + 1, meDiode);
 }
 
@@ -286,7 +287,7 @@ bool CRCFilterView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitVi
 //////////////////////////////////////////////////////////////////////////
 bool CRCFilterView::InitFromProperties(int32 x, int32 y, ERotation eRotation, CComponentProperties* pcProperties, SComponentPropertiesContext* psContext)
 {
-	Init(x, y, eRotation, pcProperties->GetText("name", ""), (float32)pcProperties->GetFloat("resistance", mfResistance), (float32)(pcProperties->GetFloat("capacitance", mfCapacitance * 1e12) * 1e-12), (ERCFilterDiode)pcProperties->GetChoice("diode", meDiode));
+	Init(x, y, eRotation, pcProperties->GetText("name", ""), (float32)pcProperties->GetFloat("resistance", mfResistance), (float32)(pcProperties->GetFloat("capacitance", mfPicofarads) * 1e-12), (ERCFilterDiode)pcProperties->GetChoice("diode", meDiode));
 	return true;
 }
 
@@ -298,7 +299,7 @@ bool CRCFilterView::InitFromProperties(int32 x, int32 y, ERotation eRotation, CC
 //////////////////////////////////////////////////////////////////////////
 int64 CRCFilterView::GetRiseTimeConstant(void) const
 {
-	return NanosecondsToTime((float64)((meDiode == RCFD_Rising) ? RC_FILTER_DIODE_RESISTANCE : mfResistance) * mfCapacitance * 1e9);
+	return NanosecondsToTime((float64)((meDiode == RCFD_Rising) ? RC_FILTER_DIODE_RESISTANCE : mfResistance) * GetCapacitance() * 1e9);
 }
 
 
@@ -308,7 +309,7 @@ int64 CRCFilterView::GetRiseTimeConstant(void) const
 //////////////////////////////////////////////////////////////////////////
 int64 CRCFilterView::GetFallTimeConstant(void) const
 {
-	return NanosecondsToTime((float64)((meDiode == RCFD_Falling) ? RC_FILTER_DIODE_RESISTANCE : mfResistance) * mfCapacitance * 1e9);
+	return NanosecondsToTime((float64)((meDiode == RCFD_Falling) ? RC_FILTER_DIODE_RESISTANCE : mfResistance) * GetCapacitance() * 1e9);
 }
 
 
@@ -317,6 +318,6 @@ int64 CRCFilterView::GetFallTimeConstant(void) const
 //
 //////////////////////////////////////////////////////////////////////////
 float32 CRCFilterView::GetResistance(void) const { return mfResistance; }
-float32 CRCFilterView::GetCapacitance(void) const { return mfCapacitance; }
+float32 CRCFilterView::GetCapacitance(void) const { return (float32)((float64)mfPicofarads * 1e-12); }
 ERCFilterDiode CRCFilterView::GetDiode(void) const { return meDiode; }
 

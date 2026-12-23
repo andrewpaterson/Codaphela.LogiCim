@@ -41,6 +41,7 @@ bool CCircuitEditor::Save(const char* szFilename, bool bOverwrite)
 	CArrayProjectFilePtr	apsOnDisk;
 	SProjectFile*			psFile;
 	SWrittenFile*			psWritten;
+	CFileUtil				cFileUtil;
 	size					i;
 	bool					bResult;
 
@@ -80,6 +81,7 @@ bool CCircuitEditor::Save(const char* szFilename, bool bOverwrite)
 
 	cWriter.Init();
 	SaveXML(&cWriter, szFilename);
+	cFileUtil.TouchDir(szFilename, true);
 	bResult = cWriter.Write(szFilename);
 	cWriter.Kill();
 	if (!bResult)
@@ -242,6 +244,42 @@ CCircuitView* CCircuitEditor::MoveCircuitToFile(const char* szKey, const char* s
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Puts the files of papsConverted, whose circuits are pcConverted's, in
+// place of the project's of the same paths, and in it if it hasn't them
+// (see CCircuitViews::SaveReplacedXML): a change undo takes back, which
+// Save will write.  The simulation starts afresh and nothing is selected.
+// False if they can't be, with the project as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitEditor::ReplaceFiles(CCircuitViews* pcConverted, CArrayProjectFilePtr* papsConverted, const char* szProjectFilename)
+{
+	CXMLWriter	cWriter;
+	CMarkup		cMarkup;
+	CMarkupTag*	pcRoot;
+	bool		bResult;
+
+	DiscardEdit();
+	cWriter.Init();
+	cWriter.Begin("Logicim");
+	cWriter.Attribute("version", (int32)CIRCUIT_FILE_VERSION);
+	SaveEditorXML(&cWriter, NULL);
+	mpcCircuits->SaveReplacedXML(&cWriter, pcConverted, papsConverted, szProjectFilename);
+	cWriter.End();
+	cMarkup.Init();
+	pcRoot = ReadCircuitTextRoot(&cMarkup, cWriter.GetText(), "the files converted", "Circuits");
+	bResult = (pcRoot != NULL) && LoadProjectXML(pcRoot, NULL, NULL, NULL);
+	cMarkup.Kill();
+	cWriter.Kill();
+	if (bResult)
+	{
+		PushUndo(false);
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The circuit of the key as attributes: its type name, circuit, and if it's
 // an included file's, file, relative to szFilename's folder or in full if
 // that's NULL.  A circuit the project hasn't any more is written by its
@@ -276,8 +314,9 @@ void CCircuitEditor::SaveCircuitKeyXML(CXMLWriter* pcWriter, const char* szKey, 
 // The instances in pcCircuits, just loaded, whose subcircuits have changed
 // since they were laid out (CCircuitViews::GetInstancesOutOfDate), laid out
 // again with their wires routed to where their pins are now, circuit by
-// circuit (LayOutInstancesIn).  Without fonts they keep their boxes.
-// False if there are none.
+// circuit (LayOutInstancesIn).  Without fonts they keep their boxes.  A
+// file converted from a schematic that hasn't been edited still hasn't
+// (CCircuitViews::IsEdited).  False if there are none.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCircuitEditor::LayOutChangedInstances(CCircuitViews* pcCircuits)
@@ -285,9 +324,23 @@ bool CCircuitEditor::LayOutChangedInstances(CCircuitViews* pcCircuits)
 	size					i;
 	CArrayComponentViewPtr	apcInstances;
 	CCircuitViews*			pcProject;
+	CArrayProjectFilePtr	apsUnedited;
+	SProjectFile*			psFile;
 	bool					bAny;
 
 	bAny = false;
+	apsUnedited.Init();
+	for (i = 0; i < pcCircuits->NumCircuits(); i++)
+	{
+		psFile = pcCircuits->Get(i)->GetFile();
+		apcInstances.Init();
+		pcCircuits->GetInstancesOutOfDate(pcCircuits->Get(i), &apcInstances);
+		if (!apcInstances.IsEmpty() && (apsUnedited.Find(psFile) == ARRAY_ELEMENT_NOT_FOUND) && !pcCircuits->IsEdited(psFile))
+		{
+			apsUnedited.Add(psFile);
+		}
+		apcInstances.Kill();
+	}
 	for (i = 0; i < pcCircuits->NumCircuits(); i++)
 	{
 		apcInstances.Init();
@@ -306,5 +359,10 @@ bool CCircuitEditor::LayOutChangedInstances(CCircuitViews* pcCircuits)
 		}
 		apcInstances.Kill();
 	}
+	for (i = 0; i < apsUnedited.NumElements(); i++)
+	{
+		pcCircuits->SetConverted(apsUnedited.GetPtr(i));
+	}
+	apsUnedited.Kill();
 	return bAny;
 }

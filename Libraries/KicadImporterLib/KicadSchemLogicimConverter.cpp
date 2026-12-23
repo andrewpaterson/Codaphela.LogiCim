@@ -142,7 +142,7 @@ bool CKicadSchemLogicimConverter::Build(const char* szTypeName)
 	size			i;
 	CCircuitView*	pcCircuit;
 
-	pcCircuit = mpcCircuits->Add(szTypeName);
+	pcCircuit = mpcCircuits->Add(szTypeName, ((mpcBoard != NULL) && (mpcBoard->GetFile() != NULL)) ? mpcBoard->GetFile() : mpcCircuits->GetOwnFile());
 	if (pcCircuit == NULL)
 	{
 		return false;

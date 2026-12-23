@@ -177,6 +177,9 @@
     <ClCompile Include="ProjectFile.cpp">
       <Filter>Source\Circuit</Filter>
     </ClCompile>
+    <ClCompile Include="CircuitSource.cpp">
+      <Filter>Source\Circuit</Filter>
+    </ClCompile>
     <ClCompile Include="SubcircuitInstanceView.cpp">
       <Filter>Source\Subcircuits</Filter>
     </ClCompile>
@@ -393,6 +396,9 @@
       <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="ProjectFile.h">
+      <Filter>Source\Circuit</Filter>
+    </ClInclude>
+    <ClInclude Include="CircuitSource.h">
       <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="SubcircuitInstanceView.h">

@@ -97,6 +97,8 @@ SLogicimActionDesc gasLogicimActions[NUM_LOGICIM_ACTIONS] =
 	{ "Edit.Duplicate", "Duplicate", NULL, CIC_Duplicate, "duplicate", LDG_None, NULL },
 	{ "Edit.Delete", "Delete", NULL, CIC_Delete, "trash", LDG_None, NULL },
 	{ "File.ImportKicadSchematic", "Import KiCad Schematic...", NULL, CIC_Ignored, "import", LDG_ImportKicadSchematic, NULL },
+	{ "File.ConvertAgain", "Convert Again from KiCad", NULL, CIC_Ignored, NULL, LDG_ConvertAgain, NULL },
+	{ "File.ConvertFolderAgain", "Convert Folder Again from KiCad...", NULL, CIC_Ignored, NULL, LDG_ConvertFolder, NULL },
 	{ "File.Exit", "Exit", NULL, CIC_Ignored, "exit", LDG_None, NULL },
 };
 
@@ -649,6 +651,7 @@ void CLogicimWindowContent::AddCommands(void)
 	}
 	mpCommands->Find("Edit.Undo")->SetEnabledCheck(this, &CLogicimWindowContent::CanUndo);
 	mpCommands->Find("Edit.Redo")->SetEnabledCheck(this, &CLogicimWindowContent::CanRedo);
+	mpCommands->Find("File.ConvertAgain")->SetEnabledCheck(this, &CLogicimWindowContent::CanConvertAgain);
 
 	mpCommands->Add("Edit.StepUndo", "Undo Step", "Control+Alt+Z", Ptr<CImageCel>(), this, &CLogicimWindowContent::StepUndo);
 	mpCommands->Add("Edit.StepRedo", "Redo Step", "Control+Alt+Shift+Z", Ptr<CImageCel>(), this, &CLogicimWindowContent::StepRedo);

@@ -57,11 +57,28 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CCircuitEditor::SaveXML(CXMLWriter* pcWriter, const char* szFilename)
 {
+	pcWriter->Begin("Logicim");
+	pcWriter->Attribute("version", (int32)CIRCUIT_FILE_VERSION);
+	SaveEditorXML(pcWriter, szFilename);
+	mpcCircuits->SaveXML(pcWriter, szFilename);
+	if (mpSimulation.IsNotNull())
+	{
+		SaveSimulationXML(pcWriter, GetTopCircuit(), mpcCircuits->GetTopPath(GetTopCircuit()), &mpSimulation);
+	}
+	pcWriter->End();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What is being edited, the selection and the tabs, as SaveXML writes them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitEditor::SaveEditorXML(CXMLWriter* pcWriter, const char* szFilename)
+{
 	size	i;
 	CChars	szPath;
 
-	pcWriter->Begin("Logicim");
-	pcWriter->Attribute("version", (int32)CIRCUIT_FILE_VERSION);
 	pcWriter->Begin("Editor");
 	if (mpcCircuit != NULL)
 	{
@@ -95,12 +112,6 @@ void CCircuitEditor::SaveXML(CXMLWriter* pcWriter, const char* szFilename)
 		}
 	}
 	SaveTabsXML(pcWriter, szFilename);
-	pcWriter->End();
-	mpcCircuits->SaveXML(pcWriter, szFilename);
-	if (mpSimulation.IsNotNull())
-	{
-		SaveSimulationXML(pcWriter, GetTopCircuit(), mpcCircuits->GetTopPath(GetTopCircuit()), &mpSimulation);
-	}
 	pcWriter->End();
 }
 

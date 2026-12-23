@@ -58,6 +58,11 @@ typedef CArrayTemplatePtr<CCircuitView>	CArrayCircuitViewPtr;
 //it was; <Circuits> has powerUp and powerUpSeed attributes when it isn't.  An included file's own are kept, to be saved
 //with it, but aren't used here.
 //
+//A file converted from a schematic says so (SProjectFile::sSource), saved in it as a <Schematic>.  SetConverted keeps a
+//hash of its circuits as they were converted, and IsEdited says whether they've been changed since.  SaveReplacedXML
+//writes the project as SaveXML does for undo (each keeping what KeepReplaced says of the one it replaces), but with the files converted again in another CCircuitViews in place of its
+//own, to be loaded as an undo is.
+//
 //A circuit is renamed with Rename, which gives every instance of it the new name too; CanRename says why a name won't
 //do (empty, or another circuit's of its file).
 class CCircuitViews
@@ -89,6 +94,8 @@ public:
 	CCircuitView*	GetFirst(SProjectFile* psFile);
 	CCircuitView*	GetMain(SProjectFile* psFile);
 	void			SetMain(CCircuitView* pcCircuit);
+	SProjectFile*	AddNewFile(const char* szFilename);
+	void			RemoveFile(SProjectFile* psFile);
 	SProjectFile*	Include(const char* szFilename, SProjectFile* psInto, const char* szProjectFilename);
 	bool			FileIncludes(SProjectFile* psFile, const char* szFullPath);
 	void			GetIncludes(SProjectFile* psFile, CArrayChars* paszPaths);
@@ -101,7 +108,11 @@ public:
 	CArrayChars*	GetMessages(void);
 	bool			AreFilesAsSaved(void) const;
 	uint64			HashFileCircuits(SProjectFile* psFile);
-	void			SaveFileXML(SProjectFile* psFile, CXMLWriter* pcWriter);
+	void			SaveFileXML(SProjectFile* psFile, CXMLWriter* pcWriter, bool bSource = true);
+	void			SetConverted(SProjectFile* psFile);
+	bool			IsEdited(SProjectFile* psFile);
+	void			KeepReplaced(SProjectFile* psFile, SProjectFile* psReplaced, CCircuitView* pcReplaced);
+	void			SaveReplacedXML(CXMLWriter* pcWriter, CCircuitViews* pcConverted, CArrayProjectFilePtr* papsConverted, const char* szProjectFilename);
 
 	CViewPaths*		GetViewPaths(void);
 	CViewPath*		GetTopPath(CCircuitView* pcCircuit);
@@ -121,7 +132,10 @@ public:
 protected:
 	SProjectFile*	AddFile(const char* szFullPath);
 	void			RemoveFilesFrom(size uiFile);
-	void			SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename);
+	void			SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename, bool bSource = true);
+	void			SaveFileCircuits(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename);
+	void			SaveIncludedXML(SProjectFile* psFile, CXMLWriter* pcWriter, uint64 uiContents, uint64 uiCircuits);
+	uint64			HashConvertedCircuits(SProjectFile* psFile);
 	void			ChangeFilePaths(SProjectFile* psFile, const char* szFilename, bool bRelative);
 	bool			LoadFileXML(SProjectFile* psFile, CMarkupTag* pcCircuitsTag, const char* szFilename);
 	bool			LoadSavedFilesXML(CMarkupTag* pcCircuitsTag);

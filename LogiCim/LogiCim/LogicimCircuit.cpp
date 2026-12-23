@@ -29,6 +29,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "KicadLib/KicadPathVariables.h"
 #include "KicadLib/KicadSymbolLibraries.h"
 #include "KicadImporterLib/KicadSchemBoards.h"
+#include "KicadImporterLib/KicadSchemBoardFiles.h"
 #include "LogicimCircuit.h"
 
 
@@ -38,7 +39,9 @@ struct SLogicimKicadImport
 	CKicadSymbolLibraries		cLibraries;  //KiCad's, for the fields a schematic's copy of a symbol hasn't.
 	CCircuitViews				cCircuits;
 	CKicadSchemBoardImporter	cImporter;
-	CChars						szFilename;  //The schematic's.
+	CChars						szFilename;  //The schematic's, or the file being converted again.
+	CArrayChars					aszEdited;  //The files of the folder being converted again that won't be, and those whose schematic has gone.
+	CArrayChars					aszGone;
 };
 
 
@@ -292,10 +295,12 @@ void CLogicimCircuit::SetJobs(CJobs* pcJobs)
 // Schematic property, found through KiCad's path variables), and the
 // boards drawn on those, and the placeholder subcircuits made for its
 // parts, and loads them as a project is loaded so the import can be
-// undone.  pcProgress (NULL for none) is told each board's steps.  The
-// project's file is the schematic's name as an .xml file
-// beside it ("Audio Board.xml"), not yet written.  If it can't be
-// imported the project is left as it was.
+// undone.  pcProgress (NULL for none) is told each board's steps.  Each
+// board is in a file of its own by where its schematic is, and one whose
+// file is there already is used as it is (see GetKicadSchemBoardFile).  The
+// project's file is the schematic's own, not yet written, or none if the
+// schematic isn't under a Kicad folder.  If it can't be imported the
+// project is left as it was.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLogicimCircuit::ImportKicadSchematic(const char* szFilename, CKicadSchemImportProgress* pcProgress)
@@ -319,31 +324,61 @@ bool CLogicimCircuit::ImportKicadSchematic(const char* szFilename, CKicadSchemIm
 //////////////////////////////////////////////////////////////////////////
 bool CLogicimCircuit::BeginImportKicadSchematic(const char* szFilename, CKicadSchemImportProgress* pcProgress)
 {
-	bool	bResult;
+	if (!MakeImport(pcProgress))
+	{
+		return false;
+	}
+	mpsImport->szFilename.Append(szFilename);
+	return CancelUnbegun(mpsImport->cImporter.Begin(szFilename));
+}
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An importer of boards to files of their own, for a Begin to give what it
+// imports.  False if there's one already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimCircuit::MakeImport(CKicadSchemImportProgress* pcProgress)
+{
 	if (mpsImport != NULL)
 	{
 		return gcLogger.Error2(__METHOD__, " A KiCad schematic is being imported already.", NULL);
 	}
 
 	mpsImport = NewMalloc<SLogicimKicadImport>();
-	mpsImport->szFilename.Init(szFilename);
+	mpsImport->szFilename.Init();
+	mpsImport->aszEdited.Init();
+	mpsImport->aszGone.Init();
 	mpsImport->cVariables.Init();
 	mpsImport->cVariables.LoadKicadCommon();
 	mpsImport->cLibraries.Init(&mpsImport->cVariables);
 	mpsImport->cLibraries.LoadGlobalTable();
 	mpsImport->cCircuits.Init();
+	mpsImport->cCircuits.SetPowerUp(PUS_Random, 1);
 	mpsImport->cImporter.Init(&mpsImport->cCircuits, mpEditor->GetFonts(), &mpsImport->cVariables);
 	mpsImport->cImporter.SetProgress(pcProgress);
 	mpsImport->cImporter.SetJobs(mpcJobs);
 	mpsImport->cImporter.SetFamilies(&mcFamilies);
 	mpsImport->cImporter.SetLibraries(&mpsImport->cLibraries);
-	bResult = mpsImport->cImporter.Begin(szFilename);
-	if (!bResult)
+	mpsImport->cImporter.SetFiles();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The import, if it couldn't be begun, is laid out no further: nothing will
+// come of it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimCircuit::CancelUnbegun(bool bBegun)
+{
+	if (!bBegun)
 	{
 		mpsImport->cImporter.Cancel();
 	}
-	return bResult;
+	return bBegun;
 }
 
 
@@ -389,6 +424,7 @@ bool CLogicimCircuit::EndImportKicadSchematic(void)
 {
 	CCircuitView*	pcTop;
 	bool			bResult;
+	CChars			szSchematic;
 	CChars			szProject;
 
 	mszImportFaults.Clear();
@@ -398,19 +434,16 @@ bool CLogicimCircuit::EndImportKicadSchematic(void)
 	}
 
 	pcTop = mpsImport->cImporter.End();
-	mpsImport->cCircuits.SetPowerUp(PUS_Random, 1);
 	bResult = (pcTop != NULL) && LoadCircuits(&mpsImport->cCircuits, pcTop, mpsImport->szFilename.Text());
 	if (bResult)
 	{
 		//As imported it has no changes: it can be imported again.
-		szProject.Init(mpsImport->szFilename.Text());
-		if (szProject.EndsWith(".kicad_sch"))
-		{
-			szProject.RemoveFromEnd(10);
-		}
-		szProject.Append(".xml");
+		GetFullPath(&szSchematic, mpsImport->szFilename.Text());
+		szProject.Init();
+		GetKicadSchemBoardFile(szSchematic.Text(), &szProject);
 		StartProject(szProject.Text());
 		szProject.Kill();
+		szSchematic.Kill();
 	}
 	mpsImport->cImporter.GetFaultsText(&mszImportFaults, LOGICIM_IMPORT_FAULTS_SHOWN);
 	KillImport();
@@ -436,6 +469,175 @@ const char* CLogicimCircuit::GetImportFaults(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The file of the circuit edited was converted from a KiCad schematic, so it
+// can be again.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimCircuit::CanConvertAgain(void)
+{
+	CCircuitView*	pcCircuit;
+
+	pcCircuit = (mpEditor.IsNotNull() && (mpEditor->GetCircuits() != NULL)) ? mpEditor->GetCircuit() : NULL;
+	return (pcCircuit != NULL) && !pcCircuit->GetFile()->sSource.IsEmpty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Begins converting the file of the circuit edited again from its KiCad
+// schematic, as BeginImportKicadSchematic does; EndConvertAgain must follow.
+// False if it wasn't converted from one, or that can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimCircuit::BeginConvertAgain(CKicadSchemImportProgress* pcProgress)
+{
+	SProjectFile*	psFile;
+	CChars			szFile;
+	CArrayChars		aszSchematics;
+	CArrayChars		aszFiles;
+	bool			bResult;
+
+	if (!CanConvertAgain() || !MakeImport(pcProgress))
+	{
+		return false;
+	}
+	psFile = mpEditor->GetCircuit()->GetFile();
+	GetFullPath(&szFile, psFile->IsOwn() ? GetFilename() : psFile->szPath.Text());
+	mpsImport->szFilename.Append(szFile);
+	aszSchematics.Init();
+	aszFiles.Init();
+	aszSchematics.Add(psFile->sSource.szSchematic.Text());
+	aszFiles.Add(szFile.Text());
+	bResult = mpsImport->cImporter.Begin(&aszSchematics, &aszFiles);
+	aszFiles.Kill();
+	aszSchematics.Kill();
+	szFile.Kill();
+	return CancelUnbegun(bResult);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Waits for the file to be converted and puts it in place of the project's,
+// with any board it now draws that the project hasn't: a change undo takes
+// back.  The other files stay as they are here.  False, with the project as
+// it was, as EndImportKicadSchematic.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimCircuit::EndConvertAgain(void)
+{
+	CArrayProjectFilePtr	apsConverted;
+	SProjectFile*			psFile;
+	bool					bResult;
+	size					i;
+
+	mszImportFaults.Clear();
+	if (mpsImport == NULL)
+	{
+		return false;
+	}
+	bResult = false;
+	if (mpsImport->cImporter.End() != NULL)
+	{
+		apsConverted.Init();
+		mpsImport->cImporter.GetConvertedFiles(&apsConverted);
+		for (i = apsConverted.NumElements(); i > 0; i--)
+		{
+			psFile = apsConverted.GetPtr(i - 1);
+			if (!IsSamePath(psFile->szPath.Text(), mpsImport->szFilename.Text()) && (mpEditor->GetCircuits()->FindFile(psFile->szPath.Text()) != NULL))
+			{
+				apsConverted.RemoveAt(i - 1);
+			}
+		}
+		bResult = mpEditor->ReplaceFiles(&mpsImport->cCircuits, &apsConverted, GetFilename());
+		apsConverted.Kill();
+	}
+	mpsImport->cImporter.GetFaultsText(&mszImportFaults, LOGICIM_IMPORT_FAULTS_SHOWN);
+	KillImport();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Begins converting again every LogiCim file under the folder that was
+// converted from KiCad (see FindBoardsToConvert); EndConvertFolder must
+// follow.  False if there's none, or none can be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimCircuit::BeginConvertFolder(const char* szFolder, CKicadSchemImportProgress* pcProgress)
+{
+	CArrayChars	aszSchematics;
+	CArrayChars	aszFiles;
+	bool		bResult;
+
+	if (!MakeImport(pcProgress))
+	{
+		return false;
+	}
+	aszSchematics.Init();
+	aszFiles.Init();
+	FindBoardsToConvert(szFolder, &aszSchematics, &aszFiles, &mpsImport->aszEdited, &mpsImport->aszGone);
+	bResult = mpsImport->cImporter.Begin(&aszSchematics, &aszFiles);
+	aszFiles.Kill();
+	aszSchematics.Kill();
+	return CancelUnbegun(bResult);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Waits for the folder's boards to be converted and writes their files.
+// What was done is appended to pszText (initialised): how many, then each of
+// those that weren't, by why.  *pbProject is whether one of the files written
+// is the project's or one it includes.  False if none was written, as when
+// it was cancelled.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimCircuit::EndConvertFolder(CChars* pszText, bool* pbProject)
+{
+	CArrayProjectFilePtr	apsConverted;
+	CArrayChars				aszNotWritten;
+	CChars					szProject;
+	size					uiWritten;
+	size					i;
+
+	*pbProject = false;
+	mszImportFaults.Clear();
+	if (mpsImport == NULL)
+	{
+		return false;
+	}
+	uiWritten = 0;
+	aszNotWritten.Init();
+	if (mpsImport->cImporter.End() != NULL)
+	{
+		apsConverted.Init();
+		mpsImport->cImporter.GetConvertedFiles(&apsConverted);
+		uiWritten = SaveConvertedBoards(&mpsImport->cCircuits, &apsConverted, &aszNotWritten);
+		GetFullPath(&szProject, GetFilename());
+		for (i = 0; i < apsConverted.NumElements(); i++)
+		{
+			*pbProject |= IsSamePath(apsConverted.GetPtr(i)->szPath.Text(), szProject.Text()) || (mpEditor->GetCircuits()->FindFile(apsConverted.GetPtr(i)->szPath.Text()) != NULL);
+		}
+		szProject.Kill();
+		apsConverted.Kill();
+	}
+	pszText->Append("Boards converted again: ");
+	pszText->Append(uiWritten);
+	pszText->AppendNewLine();
+	AppendKicadSchemList(pszText, "Boards changed in LogiCim, left as they are", &mpsImport->aszEdited, MAX_SIZE);
+	AppendKicadSchemList(pszText, "Boards whose KiCad schematic isn't there any more, left as they are", &mpsImport->aszGone, MAX_SIZE);
+	AppendKicadSchemList(pszText, "Boards whose file couldn't be written", &aszNotWritten, MAX_SIZE);
+	aszNotWritten.Kill();
+	mpsImport->cImporter.GetFaultsText(&mszImportFaults, LOGICIM_IMPORT_FAULTS_SHOWN);
+	KillImport();
+	return uiWritten > 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimCircuit::KillImport(void)
@@ -444,6 +646,8 @@ void CLogicimCircuit::KillImport(void)
 	mpsImport->cCircuits.Kill();
 	mpsImport->cLibraries.Kill();
 	mpsImport->cVariables.Kill();
+	mpsImport->aszGone.Kill();
+	mpsImport->aszEdited.Kill();
 	mpsImport->szFilename.Kill();
 	free(mpsImport);
 	mpsImport = NULL;

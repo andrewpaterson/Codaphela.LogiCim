@@ -107,6 +107,7 @@ protected:
 	ERotation				meRotation;
 	bool					mbMirrored;
 	CChars					mszName;
+	CChars					mszSchematicSymbol;  //What it was converted from, by its symbol's id in the schematic; empty for nothing.
 	CComponentShapes		mcShapes;
 	CArrayPortViewPtr		mapcPortViews;
 	CArrayPortViewPtr		mapcHiddenPortViews;  //Joined by name only, see CPortView::SetHidden.
@@ -137,6 +138,7 @@ public:
 			bool					LoadXMLMirrored(CMarkupTag* pcTag);
 	virtual bool					LoadXMLAfterInit(CMarkupTag* pcTag);
 	virtual void					InitAfterProperties(CComponentProperties* pcProperties);
+	virtual void					CopySchematicSymbol(CComponentView* pcFrom);
 	virtual void					ChangeFilePaths(const char* szDirectory, bool bRelative);
 	virtual CComponentStateXML*		GetComponentStateXML(void) const;
 
@@ -153,6 +155,8 @@ public:
 			void					SetMirrored(bool bMirrored);
 			bool					IsMirrored(void) const;
 			const char*				GetName(void) const;
+			void					SetSchematicSymbol(const char* szSymbol);
+			const char*				GetSchematicSymbol(void) const;
 			CComponentShapes*		GetShapes(void);
 
 			CPortView*				AddPortView(const char* szPortName, int32 x, int32 y);

@@ -46,6 +46,7 @@ static const char*	gaszPinPositionsAttributes[4] = { "leftPositions", "rightPosi
 // there are.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection LongParameterList: what one pin is saved with, read from its attributes or copied from another.
 static void AddKeptPin(CCircuitView* pcCircuit, const char* szName, int32 iBitWidth, EPinAlignment eAlignment, EPinAnchour eAnchour, int32 iWeight, bool bInverting, bool bClockNotch)
 {
 	CPinView*		pcPin;

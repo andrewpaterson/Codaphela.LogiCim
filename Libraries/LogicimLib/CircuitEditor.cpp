@@ -265,6 +265,7 @@ bool CCircuitEditor::RenameCircuit(const char* szKey, const char* szNewTypeName)
 		return gcLogger.Error2(__METHOD__, " Circuit [", szKey, "] can't be renamed [", szNewTypeName, "].", NULL);
 	}
 	pcCircuit = mpcCircuits->Get(szKey);
+	//noinspection HelperBypassed: compares names, not paths, which IsSamePath compares as the system does.
 	if (StringCompare(pcCircuit->GetTypeName(), szNewTypeName) == 0)
 	{
 		return true;

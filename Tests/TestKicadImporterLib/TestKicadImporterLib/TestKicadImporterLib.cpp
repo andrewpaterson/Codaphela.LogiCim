@@ -12,6 +12,7 @@ void TestKicadSchemImporter(void);
 void TestKicadSchemFile(void);
 void TestKicadSchemNetlist(void);
 void TestKicadSchemLogicim(void);
+void TestKicadSchemBoardFiles(void);
 void TestKicadSchemDecode(void);
 void TestKicadSchemPower(void);
 void TestKicadSchemPassives(void);
@@ -35,6 +36,7 @@ int __cdecl main(void)
 	TestKicadSymbolLibraries();
 	TestKicadSchemNetlist();
 	TestKicadSchemLogicim();
+	TestKicadSchemBoardFiles();
 	TestKicadSchemPassives();
 	TestKicadSchemDecode();
 	TestKicadSchemPower();

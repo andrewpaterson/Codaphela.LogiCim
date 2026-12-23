@@ -2,29 +2,29 @@
 <Logicim version="2">
   <Circuits>
     <Circuit type="LCD Dual 7 Segment Tester">
-      <Pin name="12V Socket" x="80" y="151" rotation="East" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="right" anchour="negative" weight="0" inverting="false" clockNotch="false"/>
-      <Subcircuit name="S1" x="114" y="152" rotation="East" type="A107SYCQ04" comment="A107SYCQ04" left="-7" top="-3" right="7" bottom="3" typeY="-1.2999999999999998" commentY="0.20000000000000018" nameY="1.5000000000000002" pinSpacing="2"/>
-      <Subcircuit name="S2" x="35" y="95" rotation="East" type="NDS-04-V" comment="NDS-04-V" left="-8" top="-5" right="7" bottom="5" typeY="-1.2999999999999998" commentY="0.20000000000000018" nameY="1.5000000000000002" pinSpacing="2"/>
-      <Pin name="IC7" x="143" y="33" rotation="South" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="1" inverting="false" clockNotch="false"/>
-      <Pin name="IC6" x="137" y="33" rotation="South" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="2" inverting="false" clockNotch="false"/>
-      <Pin name="IC5" x="131" y="33" rotation="South" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="3" inverting="false" clockNotch="false"/>
-      <Pin name="IC4" x="125" y="33" rotation="South" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="4" inverting="false" clockNotch="false"/>
-      <Pin name="IC3" x="119" y="33" rotation="South" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="5" inverting="false" clockNotch="false"/>
-      <Pin name="IC2" x="113" y="33" rotation="South" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="6" inverting="false" clockNotch="false"/>
-      <Pin name="IC1" x="107" y="33" rotation="South" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="7" inverting="false" clockNotch="false"/>
-      <Pin name="IC0" x="101" y="33" rotation="South" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="8" inverting="false" clockNotch="false"/>
-      <Subcircuit name="S3" x="35" y="37" rotation="East" type="NDS-04-V" comment="NDS-04-V" left="-8" top="-5" right="7" bottom="5" typeY="-1.2999999999999998" commentY="0.20000000000000018" nameY="1.5000000000000002" pinSpacing="2"/>
-      <Pull name="RN1.1" x="109" y="79" rotation="East" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
-      <Pull name="RN1.2" x="109" y="71" rotation="East" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
-      <Pull name="RN1.3" x="109" y="84" rotation="East" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
-      <Pull name="RN1.4" x="97" y="79" rotation="East" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
-      <Pull name="RN2.1" x="109" y="109" rotation="East" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
-      <Pull name="RN2.2" x="109" y="104" rotation="East" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
-      <Pull name="RN2.3" x="109" y="114" rotation="East" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
-      <Pull name="RN2.4" x="97" y="109" rotation="East" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
+      <Pin name="12V Socket" x="80" y="151" rotation="East" schematicSymbol="195e6a1b-c6ad-493a-baa6-1c7b5eb5c3f8" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="right" anchour="negative" weight="0" inverting="false" clockNotch="false"/>
+      <Subcircuit name="S1" x="114" y="152" rotation="East" schematicSymbol="603bb23a-3d4d-49c3-8538-cc51567a9d23" type="A107SYCQ04" comment="A107SYCQ04" left="-7" top="-3" right="7" bottom="3" typeY="-1.2999999999999998" commentY="0.20000000000000018" nameY="1.5000000000000002" pinSpacing="2"/>
+      <Subcircuit name="S2" x="35" y="95" rotation="East" schematicSymbol="91348ee4-b7fe-446f-8d6f-f94115c46cab" type="NDS-04-V" comment="NDS-04-V" left="-8" top="-5" right="7" bottom="5" typeY="-1.2999999999999998" commentY="0.20000000000000018" nameY="1.5000000000000002" pinSpacing="2"/>
+      <Pin name="IC7" x="143" y="33" rotation="South" schematicSymbol="9d31525c-2c7d-4ac3-9fe5-2cac21ebd09a" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="1" inverting="false" clockNotch="false"/>
+      <Pin name="IC6" x="137" y="33" rotation="South" schematicSymbol="9d31525c-2c7d-4ac3-9fe5-2cac21ebd09a" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="2" inverting="false" clockNotch="false"/>
+      <Pin name="IC5" x="131" y="33" rotation="South" schematicSymbol="9d31525c-2c7d-4ac3-9fe5-2cac21ebd09a" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="3" inverting="false" clockNotch="false"/>
+      <Pin name="IC4" x="125" y="33" rotation="South" schematicSymbol="9d31525c-2c7d-4ac3-9fe5-2cac21ebd09a" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="4" inverting="false" clockNotch="false"/>
+      <Pin name="IC3" x="119" y="33" rotation="South" schematicSymbol="9d31525c-2c7d-4ac3-9fe5-2cac21ebd09a" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="5" inverting="false" clockNotch="false"/>
+      <Pin name="IC2" x="113" y="33" rotation="South" schematicSymbol="9d31525c-2c7d-4ac3-9fe5-2cac21ebd09a" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="6" inverting="false" clockNotch="false"/>
+      <Pin name="IC1" x="107" y="33" rotation="South" schematicSymbol="9d31525c-2c7d-4ac3-9fe5-2cac21ebd09a" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="7" inverting="false" clockNotch="false"/>
+      <Pin name="IC0" x="101" y="33" rotation="South" schematicSymbol="9d31525c-2c7d-4ac3-9fe5-2cac21ebd09a" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="bottom" anchour="negative" weight="8" inverting="false" clockNotch="false"/>
+      <Subcircuit name="S3" x="35" y="37" rotation="East" schematicSymbol="b66341c4-7e80-49e6-8dcd-d62d20fb6b9c" type="NDS-04-V" comment="NDS-04-V" left="-8" top="-5" right="7" bottom="5" typeY="-1.2999999999999998" commentY="0.20000000000000018" nameY="1.5000000000000002" pinSpacing="2"/>
+      <Pull name="RN1.1" x="109" y="79" rotation="East" schematicSymbol="18b5db9d-3493-4fae-a4b3-dd59063ad9fd" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
+      <Pull name="RN1.2" x="109" y="71" rotation="East" schematicSymbol="18b5db9d-3493-4fae-a4b3-dd59063ad9fd" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
+      <Pull name="RN1.3" x="109" y="84" rotation="East" schematicSymbol="18b5db9d-3493-4fae-a4b3-dd59063ad9fd" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
+      <Pull name="RN1.4" x="97" y="79" rotation="East" schematicSymbol="18b5db9d-3493-4fae-a4b3-dd59063ad9fd" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
+      <Pull name="RN2.1" x="109" y="109" rotation="East" schematicSymbol="6e052db8-3c08-4501-8667-a76a1bfaed89" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
+      <Pull name="RN2.2" x="109" y="104" rotation="East" schematicSymbol="6e052db8-3c08-4501-8667-a76a1bfaed89" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
+      <Pull name="RN2.3" x="109" y="114" rotation="East" schematicSymbol="6e052db8-3c08-4501-8667-a76a1bfaed89" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
+      <Pull name="RN2.4" x="97" y="109" rotation="East" schematicSymbol="6e052db8-3c08-4501-8667-a76a1bfaed89" resistance="6800" direction="Down" rail="GND" capacitance="18"/>
       <Ground name="GND" x="173" y="82" rotation="East" rail="GND"/>
       <PositivePower name="12V" x="146" y="153" rotation="East" riseTime="1000000" rail="12V" voltage="12"/>
-      <Regulator name="U1" x="157" y="153" rotation="East" riseTime="1000000" rail="5V" voltage="5" dropout="2" part="L7805"/>
+      <Regulator name="U1" x="157" y="153" rotation="East" schematicSymbol="341a05bf-af28-4a57-97a3-12645203bc87" riseTime="1000000" rail="5V" voltage="5" dropout="2" part="L7805"/>
       <Tunnel name="GND" x="157" y="155" rotation="South" doubleSided="false" left="0" top="-0.65000000000000002" right="3.4249999999999998" bottom="0.65000000000000002"/>
       <Tunnel name="5V" x="161" y="153" rotation="East" doubleSided="false" left="0" top="-0.65000000000000002" right="2.2250000000000001" bottom="0.65000000000000002"/>
       <Tunnel name="5V" x="173" y="153" rotation="West" doubleSided="false" left="0" top="-0.65000000000000002" right="2.2250000000000001" bottom="0.65000000000000002"/>

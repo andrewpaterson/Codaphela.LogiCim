@@ -153,10 +153,12 @@ protected:
 	bool							mbInverting;
 	bool							mbClockNotch;
 	CFamilyVoltageConfiguration*	mpcFamily;
+	CArrayChars						maszConnectorPins;  //Each "J1 5", see AddConnectorPin.
 
 public:
 			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, int32 iBitWidth, ERadix eRadix, CCircuitFonts* pcFonts);
 			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, int32 iBitWidth, ERadix eRadix, SInt32Bounds* psBox);
+	virtual void					Kill(void);
 			void					SetSubcircuitAppearance(EPinAlignment eAlignment, EPinAnchour eAnchour, int32 iWeight, bool bInverting, bool bClockNotch);
 
 	virtual const char*				GetType(void);
@@ -176,6 +178,11 @@ public:
 			int32					GetWeight(void) const;
 			bool					IsInverting(void) const;
 			bool					IsClockNotch(void) const;
+			void					AddConnectorPin(const char* szReference, const char* szNumber);
+			bool					IsConnectorPin(const char* szReference, const char* szNumber);
+			bool					SharesConnectorPin(CPinView* pcPin);
+	virtual bool					LoadXMLAfterInit(CMarkupTag* pcTag);
+	virtual void					CopySchematicSymbol(CComponentView* pcFrom);
 
 protected:
 	virtual	void					SaveXMLAttributes(CXMLWriter* pcWriter);

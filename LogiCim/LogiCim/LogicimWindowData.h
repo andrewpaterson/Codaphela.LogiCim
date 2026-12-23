@@ -36,6 +36,8 @@ enum ELogicimDialog
 	LDG_LoadProject,
 	LDG_SaveProject,
 	LDG_ImportKicadSchematic,
+	LDG_ConvertAgain,
+	LDG_ConvertFolder,
 	LDG_RenameSubcircuit,
 	LDG_AddSubcircuitFromFile,
 	LDG_MoveSubcircuitToFile,

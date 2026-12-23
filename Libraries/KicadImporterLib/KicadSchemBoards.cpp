@@ -95,11 +95,8 @@ static bool GetKicadSchemPinNumber(const char* szNumber, int32* piNumber)
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemBoardConnector::Init(const char* szReference, size uiNumPins)
 {
-	mszReference.Init(szReference);
-	muiNumPins = uiNumPins;
+	CCircuitConnector::Init(szReference, uiNumPins);
 	mcPins.Init();
-	maszPlaceNumbers.Init();
-	masPlaces.Init();
 }
 
 
@@ -109,10 +106,8 @@ void CKicadSchemBoardConnector::Init(const char* szReference, size uiNumPins)
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemBoardConnector::Kill(void)
 {
-	masPlaces.Kill();
-	maszPlaceNumbers.Kill();
 	mcPins.Kill();
-	mszReference.Kill();
+	CCircuitConnector::Kill();
 }
 
 
@@ -128,18 +123,6 @@ void CKicadSchemBoardConnector::AddPin(const char* szNumber, CPinView* pcPin)
 	{
 		mcPins.Put(szNumber, &pcPin);
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The connector's pin szNumber is wired at psPlace on the board's sheet.
-//
-//////////////////////////////////////////////////////////////////////////
-void CKicadSchemBoardConnector::AddPlace(const char* szNumber, SFloat64Vec2* psPlace)
-{
-	maszPlaceNumbers.Add(szNumber);
-	masPlaces.Add(psPlace);
 }
 
 
@@ -161,18 +144,6 @@ CPinView* CKicadSchemBoardConnector::GetPin(const char* szNumber)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-const char* CKicadSchemBoardConnector::GetReference(void) const { return mszReference.Text(); }
-size CKicadSchemBoardConnector::NumPins(void) const { return muiNumPins; }
-size CKicadSchemBoardConnector::NumPlaces(void) const { return maszPlaceNumbers.NumElements(); }
-const char* CKicadSchemBoardConnector::GetPlaceNumber(size uiIndex) { return maszPlaceNumbers.GetText(uiIndex); }
-SFloat64Vec2* CKicadSchemBoardConnector::GetPlace(size uiIndex) { return masPlaces.Get(uiIndex); }
-bool CKicadSchemBoardConnector::HasPlace(const char* szNumber) { return maszPlaceNumbers.Contains(szNumber); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CKicadSchemBoard::Init(const char* szSchematic)
 {
 	mszSchematic.Init(szSchematic);
@@ -183,6 +154,10 @@ void CKicadSchemBoard::Init(const char* szSchematic)
 	mbSheet = false;
 	mpcSheetUse = NULL;
 	mbLaidOut = false;
+	mbPlaced = false;
+	mbConverted = false;
+	mpsFile = NULL;
+	meFault = KSBF_NoFile;
 	msCounts.Init();
 	meNumbering = KSBN_None;
 	muiNumbered = 0;
@@ -761,13 +736,22 @@ SKicadSchemBoardConversion* CKicadSchemBoard::GetConversion(void) const { return
 void CKicadSchemBoard::SetConverting(bool bConverting) { mbConverting = bConverting; }
 void CKicadSchemBoard::SetSheetUse(CKicadSchemSheetUse* pcSheetUse) { mpcSheetUse = pcSheetUse; }
 void CKicadSchemBoard::SetSheet(void) { mbSheet = true; }
-void CKicadSchemBoard::SetLaidOut(void) { mbLaidOut = true; }
+void CKicadSchemBoard::SetLaidOut(void) { mbLaidOut = true; mbPlaced = true; }
+void CKicadSchemBoard::SetKeepsPins(void) { mbLaidOut = true; }
+void CKicadSchemBoard::SetConverted(void) { mbConverted = true; }
+void CKicadSchemBoard::SetFile(SProjectFile* psFile) { mpsFile = psFile; }
+void CKicadSchemBoard::SetFault(EKicadSchemBoardFault eFault) { meFault = eFault; }
 const char* CKicadSchemBoard::GetSchematic(void) const { return mszSchematic.Text(); }
 CCircuitView* CKicadSchemBoard::GetCircuit(void) const { return mpcCircuit; }
 bool CKicadSchemBoard::IsConverting(void) const { return mbConverting; }
 bool CKicadSchemBoard::IsSheet(void) const { return mbSheet; }
 CKicadSchemSheetUse* CKicadSchemBoard::GetSheetUse(void) const { return mpcSheetUse; }
 bool CKicadSchemBoard::IsLaidOut(void) const { return mbLaidOut; }
+bool CKicadSchemBoard::IsPlaced(void) const { return mbPlaced; }
+bool CKicadSchemBoard::IsConverted(void) const { return mbConverted; }
+SProjectFile* CKicadSchemBoard::GetFile(void) const { return mpsFile; }
+EKicadSchemBoardFault CKicadSchemBoard::GetFault(void) const { return meFault; }
+CKicadSchemBoardConnector* CKicadSchemBoard::GetConnector(size uiIndex) { return mapcConnectors.SafeGetPtr(uiIndex); }
 EKicadSchemBoardNumbering CKicadSchemBoard::GetNumbering(void) const { return meNumbering; }
 SKicadSchemLogicimCounts* CKicadSchemBoard::GetCounts(void) { return &msCounts; }
 
@@ -792,6 +776,10 @@ void CKicadSchemBoardImporter::Init(CCircuitViews* pcCircuits, CCircuitFonts* pc
 	mpcJobs = NULL;
 	mpcTop = NULL;
 	miLayingOut = 0;
+	mbFiles = false;
+	maszSchematics.Init();
+	maszFiles.Init();
+	mszProjectFile.Init();
 	miStop = 0;
 }
 
@@ -890,27 +878,6 @@ CKicadSchemLibSymbol* CKicadSchemBoardImporter::GetLibrarySymbol(const char* szL
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The schematic's file name without its directory and ".kicad_sch".
-//
-//////////////////////////////////////////////////////////////////////////
-static void GetKicadSchemBoardName(const char* szSchematic, CChars* pszName)
-{
-	CFileUtil	cFileUtil;
-	CChars		szDirectory;
-
-	pszName->Init();
-	szDirectory.Init();
-	cFileUtil.SplitPath(szSchematic, pszName, &szDirectory);
-	szDirectory.Kill();
-	if (pszName->EndsWith(".kicad_sch"))
-	{
-		pszName->RemoveFromEnd(10);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Kept as "B3 (HCP65:Audio_DAC) on Audio Board: what didn't fit", once
 // for all the units of a chip.
 //
@@ -963,6 +930,7 @@ void CKicadSchemBoardImporter::GetFaultsText(CChars* pszText, size uiMostOfEach)
 		"Board symbols whose library wasn't found, left as placeholders",
 		"Boards whose schematic isn't there or couldn't be read, left as placeholders",
 		"Boards drawn on themselves, left as placeholders",
+		"Boards whose LogiCim file can't be read or wasn't converted from KiCad, left as placeholders",
 		"Boards with no connector, left as placeholders",
 		"Boards whose connectors don't fit their symbol's pins, drawn with no pin joined",
 		"Boards whose Pinout field doesn't fit their connectors, drawn with no pin joined",
@@ -971,40 +939,22 @@ void CKicadSchemBoardImporter::GetFaultsText(CChars* pszText, size uiMostOfEach)
 		"Sheets whose schematic isn't there, couldn't be read or is drawn on itself, left out",
 		"Sheets' pins that are buses, or have no label of their name in the sheet, joined to nothing",
 	};
-	int		iFault;
-	size	i;
-	size	uiCount;
-	size	uiShown;
+	int			iFault;
+	size		i;
+	CArrayChars	aszFaults;
 
 	for (iFault = 0; iFault < KSBF_Count; iFault++)
 	{
-		uiCount = NumFaults((EKicadSchemBoardFault)iFault);
-		if (uiCount == 0)
-		{
-			continue;
-		}
-		pszText->Append(aszKinds[iFault]);
-		pszText->Append(": ");
-		pszText->Append(uiCount);
-		pszText->AppendNewLine();
-		uiShown = 0;
-		for (i = 0; (i < maiFaults.NumElements()) && (uiShown < uiMostOfEach); i++)
+		aszFaults.Init();
+		for (i = 0; i < maiFaults.NumElements(); i++)
 		{
 			if (maiFaults.GetValue(i) == iFault)
 			{
-				pszText->Append("    ");
-				pszText->Append(maszFaults.GetText(i));
-				pszText->AppendNewLine();
-				uiShown++;
+				aszFaults.Add(maszFaults.GetText(i));
 			}
 		}
-		if (uiShown < uiCount)
-		{
-			pszText->Append("    and ");
-			pszText->Append(uiCount - uiShown);
-			pszText->Append(" more");
-			pszText->AppendNewLine();
-		}
+		AppendKicadSchemList(pszText, aszKinds[iFault], &aszFaults, uiMostOfEach);
+		aszFaults.Kill();
 	}
 }
 
@@ -1047,6 +997,9 @@ void CKicadSchemBoardImporter::Kill(void)
 		SafeKill(pcBoard);
 	}
 	mapcBoards.Kill();
+	mszProjectFile.Kill();
+	maszFiles.Kill();
+	maszSchematics.Kill();
 	maszFaults.Kill();
 	maiFaults.Kill();
 	mpcLibraries = NULL;
@@ -1085,21 +1038,71 @@ static void KicadSchemBoardLayOutJob(void* pvConversion)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Builds the board's circuit and those of the boards it draws, and has
-// every circuit built laid out: by the jobs, or with none here and now.
-// False if it, or a board it draws, can't be made; the circuits that were
-// built are laid out all the same.
+// Builds the board's circuit, in the project's own file, and those of the
+// boards it draws, and has every circuit built laid out: by the jobs, or
+// with none here and now.  False if it, or a board it draws, can't be made;
+// the circuits that were built are laid out all the same.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CKicadSchemBoardImporter::Begin(const char* szSchematic)
+{
+	CChars	szFullPath;
+
+	maszSchematics.ReInit();
+	maszFiles.ReInit();
+	mszProjectFile.Clear();
+	if (ResolvePath(szSchematic, NULL, &szFullPath))
+	{
+		maszSchematics.Add(szFullPath.Text());
+		maszFiles.Add("");
+		if (mbFiles)
+		{
+			GetKicadSchemBoardFile(szFullPath.Text(), &mszProjectFile);
+		}
+		szFullPath.Kill();
+	}
+	return BuildAndLayOut();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Converts each schematic, by its full path, to the file of the same index,
+// empty for the project's own, as Begin does the one.  A file that's there
+// is converted again.  False if none can be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemBoardImporter::Begin(CArrayChars* paszSchematics, CArrayChars* paszFiles)
+{
+	maszSchematics.ReInit();
+	maszFiles.ReInit();
+	mszProjectFile.Clear();
+	maszSchematics.Copy(paszSchematics);
+	maszFiles.Copy(paszFiles);
+	return BuildAndLayOut();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The boards of maszSchematics, for Begin.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemBoardImporter::BuildAndLayOut(void)
 {
 	CSerialJobs					cSerialJobs;
 	CJobs*						pcJobs;
 	SKicadSchemBoardConversion*	psConversion;
 	size						i;
 	EKicadSchemBoardFault		eFault;
+	CKicadSchemBoard*			pcBoard;
 
-	mpcTop = GetBoard(szSchematic, NULL, &eFault);
+	mpcTop = NULL;
+	for (i = 0; i < maszSchematics.NumElements(); i++)
+	{
+		pcBoard = GetBoard(maszSchematics.GetText(i), NULL, &eFault);
+		mpcTop = (mpcTop == NULL) ? pcBoard : mpcTop;
+	}
 
 	//Counted before any is given, so that the count isn't seen at nothing while there are more to give.
 	for (i = 0; i < mapcBoards.NumElements(); i++)
@@ -1198,7 +1201,15 @@ CCircuitView* CKicadSchemBoardImporter::End(void)
 		}
 	}
 
-	pcCircuit = ((mpcTop != NULL) && !IsCancelled()) ? mpcTop->GetCircuit() : NULL;
+	pcCircuit = NULL;
+	if ((mpcTop != NULL) && !IsCancelled())
+	{
+		if (mbFiles)
+		{
+			FinishFiles();
+		}
+		pcCircuit = mpcTop->GetCircuit();
+	}
 	mpcTop = NULL;
 	return pcCircuit;
 }
@@ -1216,28 +1227,39 @@ bool CKicadSchemBoardImporter::ResolvePath(const char* szPath, const char* szDra
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A board already made isn't made again, nor one that failed.  A sheet's
-// circuit is its sheet's alone, even where its schematic is a board's too.
+// A board already made isn't made again, nor one that failed, unless its
+// circuit went in the file of another board that drew it.  A sheet's circuit
+// is its sheet's alone, even where its schematic is a board's too.
 //
 //////////////////////////////////////////////////////////////////////////
 CKicadSchemBoard* CKicadSchemBoardImporter::GetBoard(const char* szSchematic, const char* szDrawnIn, EKicadSchemBoardFault* peFault)
 {
 	CChars				szFullPath;
+	CChars				szFile;
 	size				i;
 	CKicadSchemBoard*	pcBoard;
 	CFileUtil			cFileUtil;
+	SProjectFile*		psInto;
+	bool				bFile;
+	bool				bConvert;
 
 	*peFault = KSBF_NoFile;
 	if (!ResolvePath(szSchematic, szDrawnIn, &szFullPath))
 	{
 		return NULL;
 	}
+	pcBoard = GetConverting();
+	szFile.Init();
+	bFile = GetFile(szFullPath.Text(), &szFile, &bConvert);
+	psInto = ((pcBoard != NULL) && (pcBoard->GetFile() != NULL)) ? pcBoard->GetFile() : mpcCircuits->GetOwnFile();
 
 	for (i = 0; i < mapcBoards.NumElements(); i++)
 	{
 		pcBoard = mapcBoards.GetPtr(i);
-		if ((CompareFileNamesNTFS(pcBoard->GetSchematic(), szFullPath.Text()) == 0) && (pcBoard->IsConverting() || !pcBoard->IsSheet()))
+		if ((CompareFileNamesNTFS(pcBoard->GetSchematic(), szFullPath.Text()) == 0) &&
+			(pcBoard->IsConverting() || (!pcBoard->IsSheet() && (bFile || (pcBoard->GetFile() == NULL) || (pcBoard->GetFile() == psInto)))))
 		{
+			szFile.Kill();
 			szFullPath.Kill();
 			if (pcBoard->IsConverting())
 			{
@@ -1245,17 +1267,33 @@ CKicadSchemBoard* CKicadSchemBoardImporter::GetBoard(const char* szSchematic, co
 				*peFault = KSBF_OnItself;
 				return NULL;
 			}
+			*peFault = pcBoard->GetFault();
 			return (pcBoard->GetCircuit() != NULL) ? pcBoard : NULL;
 		}
 	}
 
-	if (!cFileUtil.Exists(szFullPath.Text()))
+	pcBoard = NULL;
+	if (bFile && !bConvert && cFileUtil.Exists(szFile.Text()))
+	{
+		pcBoard = LoadBoard(szFullPath.Text(), szFile.Text(), psInto, peFault);
+	}
+	else if (cFileUtil.Exists(szFullPath.Text()))
+	{
+		if (bFile)
+		{
+			psInto = szFile.Empty() ? mpcCircuits->GetOwnFile() : mpcCircuits->AddNewFile(szFile.Text());
+		}
+		pcBoard = Convert(szFullPath.Text(), NULL, NULL, psInto);
+		if ((pcBoard == NULL) && !szFile.Empty())
+		{
+			mpcCircuits->RemoveFile(psInto);
+		}
+	}
+	else
 	{
 		gcLogger.Error2(__METHOD__, " Board schematic [", szFullPath.Text(), "] (", szSchematic, ") doesn't exist.", NULL);
-		szFullPath.Kill();
-		return NULL;
 	}
-	pcBoard = Convert(szFullPath.Text(), NULL, NULL);
+	szFile.Kill();
 	szFullPath.Kill();
 	return pcBoard;
 }
@@ -1285,7 +1323,7 @@ CKicadSchemBoard* CKicadSchemBoardImporter::GetSheet(CKicadSchemSheet* pcSheet, 
 		pcBoard = mapcBoards.GetPtr(i);
 		bMake = !pcBoard->IsConverting() || (CompareFileNamesNTFS(pcBoard->GetSchematic(), szFullPath.Text()) != 0);
 	}
-	pcBoard = bMake ? Convert(szFullPath.Text(), pcSheet, pcDrawnIn) : NULL;
+	pcBoard = bMake ? Convert(szFullPath.Text(), pcSheet, pcDrawnIn, pcDrawnIn->GetFile()) : NULL;
 	szFullPath.Kill();
 	return pcBoard;
 }
@@ -1296,10 +1334,11 @@ CKicadSchemBoard* CKicadSchemBoardImporter::GetSheet(CKicadSchemSheet* pcSheet, 
 // Loads the schematic and builds its circuit, which builds those of the
 // boards it draws first.  What it was built from is kept with the board
 // until the circuit has been laid out (Begin and End).  pcSheet is the
-// sheet it's made for, drawn on pcDrawnIn, both NULL for a board.
+// sheet it's made for, drawn on pcDrawnIn, both NULL for a board.  The
+// circuit goes in psFile.
 //
 //////////////////////////////////////////////////////////////////////////
-CKicadSchemBoard* CKicadSchemBoardImporter::Convert(const char* szFullPath, CKicadSchemSheet* pcSheet, CKicadSchemBoard* pcDrawnIn)
+CKicadSchemBoard* CKicadSchemBoardImporter::Convert(const char* szFullPath, CKicadSchemSheet* pcSheet, CKicadSchemBoard* pcDrawnIn, SProjectFile* psFile)
 {
 	CKicadSchemBoard*				pcBoard;
 	SKicadSchemBoardConversion*		psConversion;
@@ -1311,8 +1350,10 @@ CKicadSchemBoard* CKicadSchemBoardImporter::Convert(const char* szFullPath, CKic
 	pcBoard->Init(szFullPath);
 	mapcBoards.Add(pcBoard);
 	pcBoard->SetConverting(true);
+	pcBoard->SetConverted();
+	pcBoard->SetFile(psFile);
 
-	GetTypeName(szFullPath, (pcSheet != NULL) ? pcSheet->GetSheetName() : NULL, &szTypeName);
+	GetTypeName(szFullPath, (pcSheet != NULL) ? pcSheet->GetSheetName() : NULL, psFile, &szTypeName);
 	if (mpcProgress != NULL)
 	{
 		mpcProgress->Progress(szTypeName.Text(), "Reading", KICAD_SCHEM_IMPORT_STEP_READ, KICAD_SCHEM_IMPORT_STEPS);
@@ -1352,6 +1393,10 @@ CKicadSchemBoard* CKicadSchemBoardImporter::Convert(const char* szFullPath, CKic
 		free(psConversion);
 	}
 	pcBoard->SetConverting(false);
+	if (!bResult)
+	{
+		pcBoard->SetFile(NULL);
+	}
 	pcBoard->SetSheetUse(NULL);
 	cSheetUse.Kill();
 
@@ -1364,10 +1409,10 @@ CKicadSchemBoard* CKicadSchemBoardImporter::Convert(const char* szFullPath, CKic
 //
 // The sheet's name or, for a board (szSheetName is NULL) or a sheet with
 // none, the schematic's file name without ".kicad_sch", with " 2", " 3"
-// ... after it if another circuit already has the name.
+// ... after it if another circuit of psFile already has the name.
 //
 //////////////////////////////////////////////////////////////////////////
-void CKicadSchemBoardImporter::GetTypeName(const char* szFullPath, const char* szSheetName, CChars* pszTypeName)
+void CKicadSchemBoardImporter::GetTypeName(const char* szFullPath, const char* szSheetName, SProjectFile* psFile, CChars* pszTypeName)
 {
 	CChars		szName;
 	int32		iCopy;
@@ -1381,7 +1426,7 @@ void CKicadSchemBoardImporter::GetTypeName(const char* szFullPath, const char* s
 		szName.Init(szSheetName);
 	}
 	pszTypeName->Init(szName.Text());
-	for (iCopy = 2; mpcCircuits->Get(pszTypeName->Text()) != NULL; iCopy++)
+	for (iCopy = 2; mpcCircuits->Get(psFile, pszTypeName->Text()) != NULL; iCopy++)
 	{
 		pszTypeName->Set(szName.Text());
 		pszTypeName->Append(' ');

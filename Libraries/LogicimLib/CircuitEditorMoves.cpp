@@ -200,6 +200,7 @@ void CCircuitEditor::LayOutRenamedInstances(CCircuitView* pcRenamed)
 // left where they were."
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: its pieces are of the instance, one of them appended by it.
 static void AddLostPinMessage(CArrayChars* paszMessages, CCircuitView* pcCircuit, CSubcircuitInstanceView* pcInstance, const char* szPin)
 {
 	CChars*	psz;

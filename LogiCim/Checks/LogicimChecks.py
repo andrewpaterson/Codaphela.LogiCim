@@ -26,7 +26,7 @@ CHECKS = [
 		 r'^Command: File\.Settings \[Control\+Alt\+S\] bound$'],
 		[r'NOT BOUND']),
 	('menus-and-buttons', 'menus,buttons',
-		[r'^Menu File: New Project \[File\.NewProject\] Load Project \[File\.LoadProject\] Save Project \[File\.SaveProject\] Recent Projects \[none\] Clear Recent Projects \[File\.ClearRecentProjects\] Import KiCad Schematic\.\.\. \[File\.ImportKicadSchematic\] Settings\.\.\. \[File\.Settings\] Exit \[File\.Exit\]$',
+		[r'^Menu File: New Project \[File\.NewProject\] Load Project \[File\.LoadProject\] Save Project \[File\.SaveProject\] Recent Projects \[none\] Clear Recent Projects \[File\.ClearRecentProjects\] Import KiCad Schematic\.\.\. \[File\.ImportKicadSchematic\] Convert Again from KiCad \[File\.ConvertAgain\] Convert Folder Again from KiCad\.\.\. \[File\.ConvertFolderAgain\] Settings\.\.\. \[File\.Settings\] Exit \[File\.Exit\]$',
 		 r'^Menu Edit: Undo \[Edit\.Undo\] Redo \[Edit\.Redo\] ',
 		 r'^Menu View: .* Subcircuits \[View\.Subcircuits\] Simulation Tree \[View\.SimulationTree\] Back \[View\.Back\] Forward \[View\.Forward\] Go To\.\.\. \[View\.GoTo\]$',
 		 r'^Menu Simulation: ',
@@ -208,7 +208,7 @@ def CheckRememberedFiles(szExecutable):
 		szSchematic = os.path.join(szKicad, 'Empty.kicad_sch')
 		with open(szSchematic, 'w') as cFile:
 			cFile.write('(kicad_sch (version 20250114) (generator "eeschema") (uuid "root") (paper "A4"))\n')
-		szImported = os.path.join(szKicad, 'Empty.xml')
+		szImported = os.path.join(szDirectory, 'LogiCim', 'Empty.xml')
 		szSaved = os.path.join(szProjects, 'Saved.xml')
 		szMissing = os.path.join(szProjects, 'Missing.xml')
 		asEnv = {'LOGICIM_SETTINGS': szSettings}
@@ -250,7 +250,6 @@ def CheckCancelledImport(szExecutable):
 		szSchematic = os.path.join(szDirectory, 'Empty.kicad_sch')
 		with open(szSchematic, 'w') as cFile:
 			cFile.write('(kicad_sch (version 20250114) (generator "eeschema") (uuid "root") (paper "A4"))\n')
-		szImported = os.path.join(szDirectory, 'Empty.xml')
 		E = re.escape
 
 		return Check(szExecutable, 'cancelled-import', ','.join(['load:' + szProject, 'cancelimport:' + szSchematic, 'files', 'modified', 'import:' + szSchematic, 'files']),
@@ -258,8 +257,66 @@ def CheckCancelledImport(szExecutable):
 			 r'^Cancelled import %s: not imported$' % E(szSchematic),
 			 r'^Project file: \[%s\]$' % E(szProject), r'^Import KiCad Schematic opens: \[Schematic\.kicad_sch\]$', r'^Modified: no$',
 			 r'^Import %s: imported$' % E(szSchematic),
-			 r'^Project file: \[%s\]$' % E(szImported), r'^Import KiCad Schematic opens: \[%s\]$' % E(szSchematic)],
+			 r'^Project file: \[\]$', r'^Import KiCad Schematic opens: \[%s\]$' % E(szSchematic)],
 			[r'Unknown check step'], {'LOGICIM_SETTINGS': os.path.join(szDirectory, 'Settings.xml')})
+	finally:
+		shutil.rmtree(szDirectory, ignore_errors=True)
+
+
+#Each board of an import goes in a file of its own, written when the project is saved: under LogiCim as its schematic is
+#under Kicad.  Importing the board again opens its file, which says when the schematic has changed.  Convert Again converts
+#the board shown, and undo takes it back; Convert Folder Again writes them all but those changed in LogiCim.
+def CheckBoardFiles(szExecutable):
+	szDirectory = tempfile.mkdtemp(prefix='LogicimChecks')
+	try:
+		szInput = os.path.join(LOGICIM_DIR, '..', '..', 'Tests', 'TestKicadImporterLib', 'TestKicadImporterLib', 'Input')
+		szReset = os.path.join(szDirectory, 'Kicad', 'Reset', 'Power and Reset.kicad_sch')
+		szMain = os.path.join(szDirectory, 'Kicad', 'Main', 'Main.kicad_sch')
+		os.makedirs(os.path.dirname(szReset))
+		os.makedirs(os.path.dirname(szMain))
+		shutil.copy(os.path.join(szInput, 'Power and Reset.kicad_sch'), szReset)
+		szText = open(os.path.join(szInput, 'Kicad', 'Library', 'Two Headers', 'Two Headers.kicad_sch')).read()
+		with open(szMain, 'w') as cFile:
+			cFile.write(szText.replace('${_658_COMPUTER_}/', '../Reset/'))
+		szMainFile = os.path.join(szDirectory, 'LogiCim', 'Main', 'Main.xml')
+		szResetFile = os.path.join(szDirectory, 'LogiCim', 'Reset', 'Power and Reset.xml')
+		asEnv = {'LOGICIM_SETTINGS': os.path.join(szDirectory, 'Settings.xml'), 'LOGICIM_RECENT': os.path.join(szDirectory, 'RecentProjects.xml')}
+		E = re.escape
+		bPassed = Check(szExecutable, 'board-files', ','.join(['import:' + szMain, 'files', 'modified', 'subcircuits', 'save:' + szMainFile, 'title', 'new', 'import:' + szMain, 'files', 'modified']),
+			[r'^Import %s: imported$' % E(szMain), r'^Project file: \[%s\]$' % E(szMainFile), r'^Modified: no$', r'^Subcircuits node:   Power and Reset$', r'^Save .*: saved$',
+			 r'^Title: Main\.xml - LogiCim$', r'^New project: made$', r'^Import %s: imported$' % E(szMain), r'^Project file: \[%s\]$' % E(szMainFile), r'^Modified: no$'],
+			[r'Unknown check step', r'ERROR', r'^KiCad changes', r'^Import faults'], asEnv)
+		if not (os.path.exists(szMainFile) and os.path.exists(szResetFile)):
+			print('FAIL board-files\n    a board has no file')
+			return False
+		szText = open(szReset).read()
+		with open(szReset, 'w') as cFile:
+			cFile.write(szText.replace('~{Reset}_{5V}', '~{Reset}_{5VA}'))
+		szBefore = open(szResetFile).read()
+		bPassed = Check(szExecutable, 'convert-again', ','.join(['load:' + szMainFile, 'showplace:Main:0', 'title', 'convertagain', 'modified', 'title', 'command:Edit.Undo', 'modified', 'command:Edit.Redo', 'modified',
+																  'showplace:Main:', 'convertagain', 'save:' + szMainFile, 'modified', 'load:' + szMainFile]),
+			[r'^KiCad changes:$', r'^Boards whose KiCad schematic has changed since they were converted: 1$', r'^    Power and Reset$', r'^Load .*: loaded$',
+			 r'^Title: Power and Reset\.xml in Main\.xml - LogiCim$', r'^Convert again: converted$', r'^Modified: yes$', r'^Title: Power and Reset\.xml in Main\.xml - LogiCim$',
+			 r'^Command Edit\.Undo: run$', r'^Modified: no$', r'^Command Edit\.Redo: run$', r'^Modified: yes$',
+			 r'^Convert again: converted$', r'^Save .*: saved$', r'^Modified: no$', r'^Load .*: loaded$'],
+			[r'Unknown check step', r'ERROR', r'^Load messages', r'^Import faults'], asEnv) and bPassed
+		if '5VA' not in open(szResetFile).read():
+			print('FAIL convert-again\n    the board converted again wasn\'t written')
+			bPassed = False
+		szEdited = os.path.join(szDirectory, 'LogiCim', 'Edited.xml')
+		shutil.copy(os.path.join(szDirectory, 'Kicad', 'Reset', 'Power and Reset.kicad_sch'), os.path.join(szDirectory, 'Kicad', 'Edited.kicad_sch'))
+		with open(szReset, 'w') as cFile:
+			cFile.write(szText)
+		szFolder = os.path.join(szDirectory, 'LogiCim')
+		bPassed = Check(szExecutable, 'convert-folder', ','.join(['import:' + os.path.join(szDirectory, 'Kicad', 'Edited.kicad_sch'), 'newsubcircuit:Mine', 'save:' + szEdited, 'convertagain', 'load:' + szMainFile, 'convertfolder:' + szFolder, 'modified', 'files',
+																   'convertfolder:' + os.path.join(szDirectory, 'Kicad')]),
+			[r'^Import .*: imported$', r'^Save .*: saved$', r'^Load .*: loaded$', r'^Boards converted again: 2$', r'^Boards changed in LogiCim, left as they are: 1$', r'^    %s$' % E(szEdited),
+			 r'^Convert folder %s: converted$' % E(szFolder), r'^Modified: no$', r'^Project file: \[%s\]$' % E(szMainFile), r'^Boards converted again: 0$', r'^Convert folder .*Kicad: none converted$'],
+			[r'Unknown check step', r'ERROR', r'^Load messages'], asEnv) and bPassed
+		if ('5VA' in open(szResetFile).read()) or ('Mine' not in open(szEdited).read()):
+			print('FAIL convert-folder\n    the files aren\'t as the schematics are now')
+			bPassed = False
+		return bPassed
 	finally:
 		shutil.rmtree(szDirectory, ignore_errors=True)
 
@@ -717,6 +774,9 @@ def main():
 			iFailed += 1
 	if (not aszNames) or ('cancelled-import' in aszNames):
 		if not CheckCancelledImport(szExecutable):
+			iFailed += 1
+	if (not aszNames) or ('board-files' in aszNames):
+		if not CheckBoardFiles(szExecutable):
 			iFailed += 1
 	if (not aszNames) or ('import-faults' in aszNames):
 		if not CheckImportFaults(szExecutable):

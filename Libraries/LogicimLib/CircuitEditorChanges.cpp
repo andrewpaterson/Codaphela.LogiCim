@@ -506,6 +506,7 @@ CComponentView* CCircuitEditor::NewFromProperties(CComponentView* pcComponent, C
 		return NULL;
 	}
 	pcNew->InitAfterProperties(pcProperties);
+	pcNew->CopySchematicSymbol(pcComponent);
 	pcNew->SetMirrored(bMirrored);
 	pcInstanceView = pcNew->GetCircuitInstanceView();
 	if (pcInstanceView != NULL)

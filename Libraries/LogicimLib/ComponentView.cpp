@@ -43,6 +43,7 @@ void CComponentView::Init(int32 x, int32 y, ERotation eRotation, const char* szN
 	meRotation = eRotation;
 	mbMirrored = false;
 	mszName.Init(szName);
+	mszSchematicSymbol.Init();
 	mcShapes.Init();
 	mapcPortViews.Init();
 	mapcHiddenPortViews.Init();
@@ -74,6 +75,7 @@ void CComponentView::Kill(void)
 	}
 	mapcHiddenPortViews.Kill();
 	mcShapes.Kill();
+	mszSchematicSymbol.Kill();
 	mszName.Kill();
 	for (i = 0; i < masComponents.NumElements(); i++)
 	{
@@ -122,7 +124,8 @@ CComponentStateXML* CComponentView::GetComponentStateXML(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 // Subclasses add their properties after these.  Mirrored is only saved
-// when it's true, so files from before mirroring are the same.
+// when it's true, so files from before mirroring are the same, and the
+// schematic's symbol when there is one.
 //
 //////////////////////////////////////////////////////////////////////////
 void CComponentView::SaveXMLAttributes(CXMLWriter* pcWriter)
@@ -134,6 +137,10 @@ void CComponentView::SaveXMLAttributes(CXMLWriter* pcWriter)
 	if (mbMirrored)
 	{
 		pcWriter->Attribute("mirrored", true);
+	}
+	if (!mszSchematicSymbol.Empty())
+	{
+		pcWriter->Attribute("schematicSymbol", mszSchematicSymbol.Text());
 	}
 }
 
@@ -165,14 +172,31 @@ bool CComponentView::LoadXMLMirrored(CMarkupTag* pcTag)
 //////////////////////////////////////////////////////////////////////////
 //
 // The attributes every view of a kind has that its LoadXML's Init sets to
-// their defaults: mirrored, and what subclasses add.  Called on a view
-// LoadXML has initialised.
+// their defaults: mirrored, the schematic's symbol, and what subclasses
+// add.  Called on a view LoadXML has initialised.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CComponentView::LoadXMLAfterInit(CMarkupTag* pcTag)
 {
+	mszSchematicSymbol.Set((pcTag->GetStringAttribute("schematicSymbol") != NULL) ? pcTag->GetStringAttribute("schematicSymbol") : "");
 	return LoadXMLMirrored(pcTag);
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The view is in place of pcFrom, so it is from the same symbol of the
+// schematic.
+//
+//////////////////////////////////////////////////////////////////////////
+void CComponentView::CopySchematicSymbol(CComponentView* pcFrom)
+{
+	mszSchematicSymbol.Set(pcFrom->GetSchematicSymbol());
+}
+
+
+void CComponentView::SetSchematicSymbol(const char* szSymbol) { mszSchematicSymbol.Set(szSymbol); }
+const char* CComponentView::GetSchematicSymbol(void) const { return mszSchematicSymbol.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

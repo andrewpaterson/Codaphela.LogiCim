@@ -39,6 +39,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 // A message for the user, from its pieces.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: five pieces appended, as other sentences are.
 static void AddMessage(CArrayChars* paszMessages, const char* sz1, const char* sz2, const char* sz3 = "", const char* sz4 = "", const char* sz5 = "")
 {
 	CChars*	psz;
@@ -61,9 +62,28 @@ SProjectFile* CCircuitViews::AddFile(const char* szFullPath)
 {
 	SProjectFile*	psFile;
 
-	psFile = (SProjectFile*)malloc(sizeof(SProjectFile));
+	psFile = NewMalloc<SProjectFile>();
 	psFile->Init(szFullPath);
 	mapsFiles.Add(psFile);
+	return psFile;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file for circuits still to be added, which isn't written until the
+// project is saved, over whatever is there now.
+//
+//////////////////////////////////////////////////////////////////////////
+SProjectFile* CCircuitViews::AddNewFile(const char* szFilename)
+{
+	SProjectFile*	psFile;
+	CChars			szPath;
+
+	GetFullPath(&szPath, szFilename);
+	psFile = AddFile(szPath.Text());
+	psFile->uiContents = HashFileContents(szPath.Text());
+	szPath.Kill();
 	return psFile;
 }
 
@@ -186,6 +206,7 @@ bool CCircuitViews::FileIncludes(SProjectFile* psFile, const char* szFullPath)
 }
 
 
+//noinspection FacilityCopy, NearDuplicate: like those named only in its loop and early end; it walks the project's files.
 bool CCircuitViews::FileIncludes(SProjectFile* psFile, const char* szFullPath, CArrayChars* paszVisited)
 {
 	CArrayChars		aszIncludes;
@@ -223,6 +244,7 @@ bool CCircuitViews::CanPlace(CCircuitView* pcSubcircuit, CCircuitView* pcCircuit
 	SProjectFile*	psFile;
 
 	psFile = pcSubcircuit->GetFile();
+	//noinspection SwappedArguments: asked that way round on purpose, whether the subcircuit holds the circuit.
 	if ((pcSubcircuit == pcCircuit) || CircuitUses(pcSubcircuit, pcCircuit))
 	{
 		return false;
@@ -337,6 +359,20 @@ void CCircuitViews::RemoveFilesFrom(size uiFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Takes the included file out with its circuits, which no other file's has
+// an instance of.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::RemoveFile(SProjectFile* psFile)
+{
+	KillCircuits(psFile);
+	mapsFiles.RemoveAt(mapsFiles.Find(psFile));
+	SafeKill(psFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the circuit of the key can be moved to a file of its own (see
 // MoveToFile), szProjectFilename being the project's, empty if it has
 // none.  If it can't, pszReason (initialised) is given why.
@@ -401,8 +437,7 @@ SProjectFile* CCircuitViews::MoveToFile(CCircuitView* pcCircuit, const char* szF
 
 	psOld = pcCircuit->GetFile();
 	GetFullPath(&szPath, szFilename);
-	psNew = AddFile(szPath.Text());
-	psNew->uiContents = HashFileContents(szPath.Text());
+	psNew = AddNewFile(szPath.Text());
 	psOld->aszIncludes.AddIfUnique(szPath.Text());
 	szPath.Kill();
 	for (i = 0; i < apcMoved.NumElements(); i++)
@@ -764,8 +799,7 @@ void CCircuitViews::MakeMissingCircuit(SProjectFile* psFile)
 //////////////////////////////////////////////////////////////////////////
 void CCircuitViews::SaveXML(CXMLWriter* pcWriter, const char* szFilename)
 {
-	size			i;
-	SProjectFile*	psFile;
+	size	i;
 
 	pcWriter->Begin("Circuits");
 	if ((szFilename != NULL) && (mapsFiles.NumElements() > 1))
@@ -775,14 +809,7 @@ void CCircuitViews::SaveXML(CXMLWriter* pcWriter, const char* szFilename)
 	SaveCircuitsXML(GetOwnFile(), pcWriter, szFilename);
 	for (i = 1; (szFilename == NULL) && (i < mapsFiles.NumElements()); i++)
 	{
-		psFile = mapsFiles.GetPtr(i);
-		pcWriter->Begin("File");
-		pcWriter->Attribute("path", psFile->szPath.Text());
-		pcWriter->Attribute("missing", psFile->bMissing);
-		pcWriter->Attribute("contents", (int64)psFile->uiContents);
-		pcWriter->Attribute("circuits", (int64)psFile->uiCircuits);
-		SaveCircuitsXML(psFile, pcWriter, NULL);
-		pcWriter->End();
+		SaveIncludedXML(mapsFiles.GetPtr(i), pcWriter, mapsFiles.GetPtr(i)->uiContents, mapsFiles.GetPtr(i)->uiCircuits);
 	}
 	pcWriter->End();
 }
@@ -790,24 +817,129 @@ void CCircuitViews::SaveXML(CXMLWriter* pcWriter, const char* szFilename)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The <Circuits> element of an included file, as the file has it.
+// The <File> element of an included file, for undo.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCircuitViews::SaveFileXML(SProjectFile* psFile, CXMLWriter* pcWriter)
+void CCircuitViews::SaveIncludedXML(SProjectFile* psFile, CXMLWriter* pcWriter, uint64 uiContents, uint64 uiCircuits)
 {
-	pcWriter->Begin("Circuits");
-	SaveCircuitsXML(psFile, pcWriter, psFile->szPath.Text());
+	pcWriter->Begin("File");
+	pcWriter->Attribute("path", psFile->szPath.Text());
+	pcWriter->Attribute("missing", psFile->bMissing);
+	pcWriter->Attribute("contents", (int64)uiContents);
+	pcWriter->Attribute("circuits", (int64)uiCircuits);
+	SaveCircuitsXML(psFile, pcWriter, NULL);
 	pcWriter->End();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file's attributes, includes and circuits into the element begun, with
-// paths relative to szFilename's folder, or in full if it's NULL.
+// The file in papsFiles at the path, NULL if there is none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCircuitViews::SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename)
+static SProjectFile* FindProjectFile(CArrayProjectFilePtr* papsFiles, const char* szPath)
+{
+	size	i;
+
+	for (i = 0; i < papsFiles->NumElements(); i++)
+	{
+		if (IsSamePath(papsFiles->GetPtr(i)->szPath.Text(), szPath))
+		{
+			return papsFiles->GetPtr(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As SaveXML for undo, with the files papsConverted of pcConverted in
+// place of those of the project at the same paths, its own being
+// szProjectFilename, and those of them it hasn't as well.  What the files
+// were saved as stays, so those replaced are written when the project is.
+// It says its included circuits aren't as they were, so what was
+// simulated and selected in them isn't kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::SaveReplacedXML(CXMLWriter* pcWriter, CCircuitViews* pcConverted, CArrayProjectFilePtr* papsConverted, const char* szProjectFilename)
+{
+	size			i;
+	SProjectFile*	psFile;
+	SProjectFile*	psConverted;
+	SProjectFile*	psReplaced;
+	CChars			szProjectPath;
+
+	GetFullPath(&szProjectPath, szProjectFilename);
+	for (i = 0; i < papsConverted->NumElements(); i++)
+	{
+		psConverted = papsConverted->GetPtr(i);
+		psReplaced = IsSamePath(psConverted->szPath.Text(), szProjectPath.Text()) ? GetOwnFile() : FindFile(psConverted->szPath.Text());
+		if (psReplaced != NULL)
+		{
+			pcConverted->KeepReplaced(psConverted, psReplaced, GetMain(psReplaced));
+		}
+	}
+	pcWriter->Begin("Circuits");
+	pcWriter->Attribute("included", (int64)~HashIncludedCircuits());
+	psConverted = FindProjectFile(papsConverted, szProjectPath.Text());
+	if (psConverted != NULL)
+	{
+		pcConverted->SaveCircuitsXML(psConverted, pcWriter, NULL);
+	}
+	else
+	{
+		SaveCircuitsXML(GetOwnFile(), pcWriter, NULL);
+	}
+	for (i = 1; i < mapsFiles.NumElements(); i++)
+	{
+		psFile = mapsFiles.GetPtr(i);
+		psConverted = FindProjectFile(papsConverted, psFile->szPath.Text());
+		if (psConverted != NULL)
+		{
+			pcConverted->SaveIncludedXML(psConverted, pcWriter, psFile->bMissing ? psConverted->uiContents : psFile->uiContents, psFile->uiCircuits);
+		}
+		else
+		{
+			SaveIncludedXML(psFile, pcWriter, psFile->uiContents, psFile->uiCircuits);
+		}
+	}
+	for (i = 0; i < papsConverted->NumElements(); i++)
+	{
+		psConverted = papsConverted->GetPtr(i);
+		if ((FindFile(psConverted->szPath.Text()) == NULL) && !IsSamePath(psConverted->szPath.Text(), szProjectPath.Text()))
+		{
+			pcConverted->SaveIncludedXML(psConverted, pcWriter, psConverted->uiContents, 0);
+		}
+	}
+	pcWriter->End();
+	szProjectPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The <Circuits> element of an included file, as the file has it, with what
+// it was converted from unless bSource is false.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::SaveFileXML(SProjectFile* psFile, CXMLWriter* pcWriter, bool bSource)
+{
+	pcWriter->Begin("Circuits");
+	SaveCircuitsXML(psFile, pcWriter, psFile->szPath.Text(), bSource);
+	pcWriter->End();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's attributes, includes, what it was converted from (with
+// bSource) and circuits into the element begun, with paths relative to
+// szFilename's folder, or in full if it's NULL.  A file's includes are in
+// order of their paths, however they came to be there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename, bool bSource)
 {
 	size			i;
 	CArrayChars		aszIncludes;
@@ -833,7 +965,7 @@ void CCircuitViews::SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, 
 			ChangeFilePath(aszIncludes.Get(i), szDirectory.Text(), true);
 		}
 		szDirectory.Kill();
-		ChangeFilePaths(psFile, szFilename, true);
+		aszIncludes.QuickSort();
 	}
 	for (i = 0; i < aszIncludes.NumElements(); i++)
 	{
@@ -842,6 +974,28 @@ void CCircuitViews::SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, 
 		pcWriter->End();
 	}
 	aszIncludes.Kill();
+	if (bSource && !psFile->sSource.IsEmpty())
+	{
+		psFile->sSource.SaveXML(pcWriter, szFilename);
+	}
+	SaveFileCircuits(psFile, pcWriter, szFilename);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each of the file's circuits, with the paths in them relative to
+// szFilename's folder, or in full if it's NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::SaveFileCircuits(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename)
+{
+	size	i;
+
+	if (szFilename != NULL)
+	{
+		ChangeFilePaths(psFile, szFilename, true);
+	}
 	for (i = 0; i < mapcCircuits.NumElements(); i++)
 	{
 		if (mapcCircuits.GetPtr(i)->GetFile() == psFile)
@@ -967,9 +1121,16 @@ bool CCircuitViews::LoadFileXML(SProjectFile* psFile, CMarkupTag* pcCircuitsTag,
 		{
 			psFile->aszIncludes.Add(pcTag->GetStringAttribute("file"));
 		}
+		else if (pcTag->Is("Schematic") && psFile->sSource.IsEmpty())
+		{
+			if (!psFile->sSource.LoadXML(pcTag))
+			{
+				return false;
+			}
+		}
 		else if (!pcTag->Is("File") || !psFile->IsOwn())
 		{
-			return gcLogger.Error2(__METHOD__, " Expected a [Circuit] element, or an [Include] with a file, not [", pcTag->GetName(), "].", NULL);
+			return gcLogger.Error2(__METHOD__, " Expected a [Circuit] element, an [Include] with a file or one [Schematic], not [", pcTag->GetName(), "].", NULL);
 		}
 		pcTag = pcCircuitsTag->GetNextTag(&sIter);
 	}
@@ -992,8 +1153,8 @@ bool CCircuitViews::LoadFileXML(SProjectFile* psFile, CMarkupTag* pcCircuitsTag,
 //////////////////////////////////////////////////////////////////////////
 //
 // The paths in the file's circuits (see CCircuitView::ChangeFilePaths) made
-// relative to szFilename's folder, or full from it; its includes' only made
-// full, as they are always kept.
+// relative to szFilename's folder, or full from it; its includes' and its
+// schematic's only made full, as they are always kept.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitViews::ChangeFilePaths(SProjectFile* psFile, const char* szFilename, bool bRelative)
@@ -1015,6 +1176,7 @@ void CCircuitViews::ChangeFilePaths(SProjectFile* psFile, const char* szFilename
 		{
 			ChangeFilePath(psFile->aszIncludes.Get(i), szDirectory.Text(), false);
 		}
+		ChangeFilePath(&psFile->sSource.szSchematic, szDirectory.Text(), false);
 		szDirectory.Kill();
 	}
 }
@@ -1045,18 +1207,132 @@ uint64 CCircuitViews::HashFileCircuits(SProjectFile* psFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A hash of all the included files' circuits, whatever order they're in.
+// The file's circuits are now as they were converted from its schematic.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::SetConverted(SProjectFile* psFile)
+{
+	psFile->sSource.uiConverted = HashConvertedCircuits(psFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the file's circuits have been changed since they were converted
+// from its schematic.  One that wasn't converted counts as edited.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitViews::IsEdited(SProjectFile* psFile)
+{
+	return psFile->sSource.IsEmpty() || (psFile->sSource.uiConverted != HashConvertedCircuits(psFile));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file, just converted, is to replace psReplaced, whose main circuit is
+// pcReplaced, maybe of other CCircuitViews.  It powers up as that does.  If
+// no symbol of the board has placed its pins, they're shown on an instance
+// where the old one's are, by the connectors' pins they stand for, so what
+// draws it keeps its wires.
+// A side with a pin the old one hasn't has its pins in order, without
+// gaps.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::KeepReplaced(SProjectFile* psFile, SProjectFile* psReplaced, CCircuitView* pcReplaced)
+{
+	CArrayTemplatePtr<CPinView>	apcPins;
+	CArrayTemplatePtr<CPinView>	apcReplaced;
+	CPinView*					pcPin;
+	CPinView*					pcOld;
+	bool						abNew[4];
+	size						i;
+	size						j;
+
+	psFile->ePowerUpState = psReplaced->ePowerUpState;
+	psFile->uiPowerUpSeed = psReplaced->uiPowerUpSeed;
+	if (psFile->sSource.bPinsPlaced || !psReplaced->sSource.bPinsPlaced)
+	{
+		SetConverted(psFile);
+		return;
+	}
+	for (i = 0; i < 4; i++)
+	{
+		abNew[i] = false;
+	}
+	apcPins.Init();
+	apcReplaced.Init();
+	GetCircuitPinViews(GetMain(psFile), &apcPins);
+	GetCircuitPinViews(pcReplaced, &apcReplaced);
+	for (i = 0; i < apcPins.NumElements(); i++)
+	{
+		pcPin = apcPins.GetPtr(i);
+		pcOld = NULL;
+		for (j = 0; (j < apcReplaced.NumElements()) && (pcOld == NULL); j++)
+		{
+			pcOld = pcPin->SharesConnectorPin(apcReplaced.GetPtr(j)) ? apcReplaced.GetPtr(j) : NULL;
+		}
+		if (pcOld != NULL)
+		{
+			pcPin->SetSubcircuitAppearance(pcOld->GetAlignment(), pcOld->GetAnchour(), pcOld->GetWeight(), pcOld->IsInverting(), pcOld->IsClockNotch());
+		}
+		else if ((pcPin->GetAlignment() >= PA_Left) && (pcPin->GetAlignment() <= PA_Bottom))
+		{
+			abNew[pcPin->GetAlignment() - PA_Left] = true;
+		}
+	}
+	apcReplaced.Kill();
+	apcPins.Kill();
+	for (i = 0; i < 4; i++)
+	{
+		GetMain(psFile)->SetPinPositions((EPinAlignment)(PA_Left + i), abNew[i] ? 0 : pcReplaced->GetPinPositions((EPinAlignment)(PA_Left + i)));
+	}
+	psFile->sSource.bPinsPlaced = true;
+	SetConverted(psFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hash of the file's circuits with the paths in them from the
+// schematic's folder, so it's the same for the project's own file, which
+// doesn't know its path, and wherever the files are.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CCircuitViews::HashConvertedCircuits(SProjectFile* psFile)
+{
+	CXMLWriter	cWriter;
+	uint64		uiHash;
+
+	cWriter.Init();
+	cWriter.Begin("Circuits");
+	SaveFileCircuits(psFile, &cWriter, psFile->sSource.szSchematic.Text());
+	cWriter.End();
+	uiHash = FNVHash64(cWriter.GetText(), strlen(cWriter.GetText()));
+	cWriter.Kill();
+	return uiHash;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hash of all the included files' circuits, whatever order they're in and
+// whatever they were converted from.
 //
 //////////////////////////////////////////////////////////////////////////
 uint64 CCircuitViews::HashIncludedCircuits(void)
 {
-	size	i;
-	uint64	uiHash;
+	size		i;
+	CXMLWriter	cWriter;
+	uint64		uiHash;
 
 	uiHash = 0;
 	for (i = 1; i < mapsFiles.NumElements(); i++)
 	{
-		uiHash += HashFileCircuits(mapsFiles.GetPtr(i));
+		cWriter.Init();
+		SaveFileXML(mapsFiles.GetPtr(i), &cWriter, false);
+		uiHash += mapsFiles.GetPtr(i)->bMissing ? 0 : FNVHash64(cWriter.GetText(), strlen(cWriter.GetText()));
+		cWriter.Kill();
 	}
 	return uiHash;
 }

@@ -514,6 +514,9 @@ void TestSimulationStatePulls(void)
 	CPullView*							pcUp;
 	CPullView*							pcDown;
 	CGroundView*						pcGround;
+	CPositivePowerView*					pcPower;
+	CPinView*							pcPin;
+	SInt32Bounds						sBox;
 	CInverterView*						pcInverterView;
 	CInverterView*						pcUpInverterView;
 	CTrace*								pcPulledUp;
@@ -536,6 +539,7 @@ void TestSimulationStatePulls(void)
 	pcPath = cPaths.AddTop(&cView);
 	pcUp = NewMalloc<CPullView>();
 	pcUp->Init(0, 0, ROT_East, "R1", 10000.0f, PD_Up, 3.3f);
+	pcUp->SetCapacitance(11e-12f);
 	cView.Add(pcUp);
 	pcDown = NewMalloc<CPullView>();
 	pcDown->Init(0, 10, ROT_East, "R2", 4700.0f, PD_Down, 0.0f);
@@ -552,6 +556,15 @@ void TestSimulationStatePulls(void)
 	pcInverterView = NewMalloc<CInverterView>();
 	pcInverterView->Init(5, 10, ROT_East, "U2", "LVC", false, 1, 1);
 	cView.Add(pcInverterView);
+	pcPower = NewMalloc<CPositivePowerView>();
+	pcPower->Init(30, 20, ROT_North, "5V", 5.0f);
+	pcPower->SetRail("5V");
+	cView.Add(pcPower);
+	sBox.Init(SInt32Vec2(-2, -1), SInt32Vec2(0, 1));
+	pcPin = NewMalloc<CPinView>();
+	pcPin->Init(40, 20, ROT_East, "On a rail", "LVC", false, 1, RADIX_Binary, &sBox);
+	pcPin->SetPowerRails("5V", "GND", "");
+	cView.Add(pcPin);
 	cView.AddTrace(2, 0, 4, 0);
 	cView.AddTrace(2, 10, 4, 10);
 	AssertTrue(cView.CreateSimulation(pcPath, &pSimulation, &cFamilies));
@@ -582,6 +595,8 @@ void TestSimulationStatePulls(void)
 	AssertString(cText.GetText(), cLoadedText.GetText());
 	AssertTrue(strstr(cText.GetText(), "<Pull name=\"R2\"") != NULL);
 	AssertTrue(strstr(cText.GetText(), "direction=\"Down\" rail=\"GND\"") != NULL);
+	AssertTrue(strstr(cText.GetText(), "capacitance=\"11\"") != NULL);
+	AssertTrue(strstr(cText.GetText(), "vccRail=\"5V\" gndRail=\"GND\"") != NULL);
 	cLoadedText.Kill();
 	cText.Kill();
 

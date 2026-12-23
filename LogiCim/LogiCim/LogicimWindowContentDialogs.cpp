@@ -41,8 +41,15 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/FileChooser.h"
 #include "LogicimLib/ComponentProperties.h"
 #include "MicroprocessorLib/LongTime.h"
+#include "KicadImporterLib/KicadSchemBoardFiles.h"
 #include "LogicimWindowContent.h"
 #include "LogicimWindowContentInternal.h"
+
+
+//The import's dialogs' titles, as its commands are called.
+#define LOGICIM_IMPORT_TITLE			"Import KiCad Schematic"
+#define LOGICIM_CONVERT_TITLE			"Convert Again from KiCad"
+#define LOGICIM_CONVERT_FOLDER_TITLE	"Convert Folder Again from KiCad"
 
 
 //The project file chooser's Files of Type, Logicim's files first as its file chooser's filter is.
@@ -184,6 +191,17 @@ void CLogicimWindowContent::ShowDialog(ELogicimDialog eDialog)
 		if (AskToSaveProject())
 		{
 			ShowImportKicadDialog();
+		}
+	}
+	else if (eDialog == LDG_ConvertAgain)
+	{
+		ConvertAgain();
+	}
+	else if (eDialog == LDG_ConvertFolder)
+	{
+		if (AskToSaveProject())
+		{
+			ShowConvertFolderDialog();
 		}
 	}
 }
@@ -910,6 +928,7 @@ bool CLogicimWindowContent::LoadProject(const char* szFilename)
 	if (bResult)
 	{
 		ShowLoadMessages();
+		ShowKicadChanges();
 	}
 	return bResult;
 }
@@ -945,6 +964,7 @@ bool CLogicimWindowContent::AskToOverwriteFiles(bool* pbOverwrite)
 		mpMessageDialog->GetDialog()->SetOKCaption("Overwrite");
 		mpMessageDialog->GetDialog()->AddExtraButton("Skip");
 		*pbOverwrite = mpMessageDialog->Show();
+		//noinspection HelperBypassed: compares a button's caption, not a path, which IsSamePath compares as the system does.
 		bSave = *pbOverwrite || (StringCompare(mpMessageDialog->GetClicked(), "Skip") == 0);
 		mpMessageDialog = NULL;
 	}
@@ -1479,8 +1499,8 @@ void CLogicimImportProgress::Get(CChars* pszText, int64* piDone, int64* piTotal)
 //////////////////////////////////////////////////////////////////////////
 //
 // Asks for a KiCad schematic and replaces the project with the circuit
-// made from it (see CLogicimCircuit::ImportKicadSchematic).  Saving the
-// project then offers the schematic's name as an .xml file.  The imported
+// made from it (see ImportKicadSchematic).  Saving the project then writes
+// it, and each board drawn on it, to the board's own file.  The imported
 // circuit is zoomed to fit.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1488,7 +1508,7 @@ void CLogicimWindowContent::ShowImportKicadDialog(void)
 {
 	const char*				szFilename;
 
-	OTMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, "Import KiCad Schematic", false, mcSettings.GetKicadImport(), gasKicadFileTypes, sizeof(gasKicadFileTypes) / sizeof(SFileChooserType), mapIcons.Get(LA_LoadProject), mpFileIcon);
+	OTMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, LOGICIM_IMPORT_TITLE, false, mcSettings.GetKicadImport(), gasKicadFileTypes, sizeof(gasKicadFileTypes) / sizeof(SFileChooserType), mapIcons.Get(LA_LoadProject), mpFileIcon);
 	if (mpFileChooser->Show())
 	{
 		szFilename = mpFileChooser->GetChosen();
@@ -1539,9 +1559,12 @@ void CLogicimWindowContent::SetStartupImport(const char* szFilename)
 // With no window shown, as in a scripted check, it just waits for them.
 // Call it from a tick, as it shows a dialog.
 //
+// One converted already, whose LogiCim file is there (see
+// GetKicadSchemBoardFile), isn't converted: its file is loaded.
+//
 // Then the boards drawn on the schematic that the import couldn't make
-// whole are told in a dialog, with why (CLogicimCircuit::GetImportFaults);
-// with no window shown they're printed, for an import cancelled too.
+// whole are told in a dialog, with why (ShowImportFaults), and any of them
+// that aren't as KiCad has them now (ShowKicadChanges).
 //
 // bCancel is for checking: the import is cancelled once it has begun, as
 // the dialog's Cancel clicked straight away would, with no dialog shown.
@@ -1550,19 +1573,24 @@ void CLogicimWindowContent::SetStartupImport(const char* szFilename)
 bool CLogicimWindowContent::ImportKicadSchematic(const char* szFilename, bool bCancel)
 {
 	bool		bResult;
-	const char*	szFaults;
+	CFileUtil	cFileUtil;
+	CChars		szSchematic;
+	CChars		szFile;
+
+	GetFullPath(&szSchematic, szFilename);
+	szFile.Init();
+	if (GetKicadSchemBoardFile(szSchematic.Text(), &szFile) && cFileUtil.Exists(szFile.Text()) && !bCancel)
+	{
+		bResult = LoadProject(szFile.Text());
+		szFile.Kill();
+		szSchematic.Kill();
+		return bResult;
+	}
+	szFile.Kill();
+	szSchematic.Kill();
 
 	mcImportProgress.Reset();
-	if (mpLogicimCircuit->BeginImportKicadSchematic(szFilename, &mcImportProgress) && mpWindow->IsShown() && !bCancel)
-	{
-		bCancel = !ShowImportProgressDialog();
-	}
-	if (bCancel)
-	{
-		mpLogicimCircuit->CancelImportKicadSchematic();
-		gcLogger.Info2("Cancelled importing [", szFilename, "].", NULL);
-	}
-
+	WaitForImport(LOGICIM_IMPORT_TITLE, mpLogicimCircuit->BeginImportKicadSchematic(szFilename, &mcImportProgress), bCancel);
 	bResult = mpLogicimCircuit->EndImportKicadSchematic();
 	if (bResult)
 	{
@@ -1572,18 +1600,200 @@ bool CLogicimWindowContent::ImportKicadSchematic(const char* szFilename, bool bC
 		ZoomToFit(false);
 	}
 	UpdateInfo();
+	if (bResult || !mpWindow->IsShown())
+	{
+		ShowImportFaults(LOGICIM_IMPORT_TITLE);
+	}
+	if (bResult)
+	{
+		ShowKicadChanges();
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Waits for an import that was begun, with its progress dialog if the window
+// is shown.  One cancelled there, or with bCancel, is given up.  Its End
+// must follow.  False if it was cancelled.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::WaitForImport(const char* szTitle, bool bBegun, bool bCancel)
+{
+	if (bBegun && mpWindow->IsShown() && !bCancel)
+	{
+		bCancel = !ShowImportProgressDialog(szTitle);
+	}
+	if (bCancel)
+	{
+		mpLogicimCircuit->CancelImportKicadSchematic();
+		gcLogger.Info2("Cancelled ", szTitle, ".", NULL);
+	}
+	return !bCancel;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The boards that the last import or conversion couldn't make whole, with
+// why (CLogicimCircuit::GetImportFaults), in a dialog, or printed with no
+// window shown.  Nothing if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::ShowImportFaults(const char* szTitle)
+{
+	const char*	szFaults;
 
 	szFaults = mpLogicimCircuit->GetImportFaults();
-	if (!StrEmpty(szFaults))
+	if (StrEmpty(szFaults))
 	{
-		if (!mpWindow->IsShown())
+		return;
+	}
+	if (mpWindow->IsShown())
+	{
+		ShowMessage(szTitle, "These boards drawn on the schematic aren't whole in what was imported:", szFaults);
+	}
+	else
+	{
+		printf("Import faults:\n%s", szFaults);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The project's boards that aren't as KiCad has them now, or were converted
+// by an older LogiCim (GetKicadSchemChangesText), in a dialog, or printed
+// with no window shown.  Nothing if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::ShowKicadChanges(void)
+{
+	CChars	szChanges;
+
+	szChanges.Init();
+	GetKicadSchemChangesText(mpLogicimCircuit->GetEditor()->GetCircuits(), &szChanges, LOGICIM_IMPORT_FAULTS_SHOWN);
+	if (!szChanges.Empty())
+	{
+		if (mpWindow->IsShown())
 		{
-			printf("Import faults:\n%s", szFaults);
+			ShowMessage("Boards from KiCad", "These boards were converted from KiCad before this.  File, Convert Again from KiCad converts the board shown again:", szChanges.Text());
 		}
-		else if (bResult)
+		else
 		{
-			ShowMessage("Import KiCad Schematic", "These boards drawn on the schematic aren't whole in what was imported:", szFaults);
+			printf("KiCad changes:\n%s", szChanges.Text());
 		}
+	}
+	szChanges.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::CanConvertAgain(void)
+{
+	return mpLogicimCircuit.IsNotNull() && mpLogicimCircuit->CanConvertAgain();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Convert Again from KiCad: the board whose circuit is shown, converted from
+// its schematic as it is now in place of its circuits here
+// (CLogicimCircuit::EndConvertAgain), which undo takes back.  False if it
+// couldn't be, which is said, or was cancelled.  Call it from a tick, as it
+// shows dialogs.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::ConvertAgain(void)
+{
+	bool	bResult;
+	bool	bCancelled;
+
+	if (!CanConvertAgain())
+	{
+		return false;
+	}
+	RecordCircuitNames();
+	mcImportProgress.Reset();
+	bCancelled = !WaitForImport(LOGICIM_CONVERT_TITLE, mpLogicimCircuit->BeginConvertAgain(&mcImportProgress));
+	bResult = mpLogicimCircuit->EndConvertAgain();
+	UpdateInfo();
+	if (bResult)
+	{
+		ZoomToFit(false);
+		ShowImportFaults(LOGICIM_CONVERT_TITLE);
+	}
+	else if (!bCancelled && mpWindow->IsShown())
+	{
+		ShowMessage(LOGICIM_CONVERT_TITLE, "The board couldn't be converted: its KiCad schematic isn't there or couldn't be read.");
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Asks for the folder whose boards are converted again, starting at the
+// project's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::ShowConvertFolderDialog(void)
+{
+	OTMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, LOGICIM_CONVERT_FOLDER_TITLE, false, GetProjectDialogStart(true), gasProjectFileTypes, sizeof(gasProjectFileTypes) / sizeof(SFileChooserType), mapIcons.Get(LA_LoadProject), mpFileIcon);
+	mpFileChooser->SetChoosesFolder();
+	if (mpFileChooser->Show())
+	{
+		ConvertFolder(mpFileChooser->GetChosen());
+	}
+	mpFileChooser = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Convert Folder Again from KiCad: every LogiCim file under the folder that
+// was converted from KiCad, and hasn't been changed here since, is converted
+// again and written (CLogicimCircuit::EndConvertFolder).  What was done is
+// told in a dialog, or printed with no window shown.  The project is loaded
+// again if it uses any of them; it must have no changes.  False if none was
+// converted.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::ConvertFolder(const char* szFolder)
+{
+	CChars		szText;
+	CChars		szProject;
+	bool		bResult;
+	bool		bProject;
+	bool		bCancelled;
+	CFileUtil	cFileUtil;
+
+	mcImportProgress.Reset();
+	bCancelled = !WaitForImport(LOGICIM_CONVERT_FOLDER_TITLE, mpLogicimCircuit->BeginConvertFolder(szFolder, &mcImportProgress));
+	szText.Init();
+	bResult = mpLogicimCircuit->EndConvertFolder(&szText, &bProject);
+	szProject.Init(mpLogicimCircuit->GetFilename());
+	if (bProject && cFileUtil.Exists(szProject.Text()))
+	{
+		LoadProject(szProject.Text());
+	}
+	szProject.Kill();
+	if (!mpWindow->IsShown())
+	{
+		printf("%s", szText.Text());
+	}
+	else if (!bCancelled)
+	{
+		ShowMessage(LOGICIM_CONVERT_FOLDER_TITLE, "The boards under the folder that were converted from KiCad:", szText.Text());
+	}
+	szText.Kill();
+	if (bResult)
+	{
+		ShowImportFaults(LOGICIM_CONVERT_FOLDER_TITLE);
 	}
 	return bResult;
 }
@@ -1596,11 +1806,11 @@ bool CLogicimWindowContent::ImportKicadSchematic(const char* szFilename, bool bC
 // first: the import is still going.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimWindowContent::ShowImportProgressDialog(void)
+bool CLogicimWindowContent::ShowImportProgressDialog(const char* szTitle)
 {
 	bool	bLaidOut;
 
-	OTMallocHeld<CProgressDialog>(mpImportDialog, mpWindow, &msDialogLook, "Import KiCad Schematic", "");
+	OTMallocHeld<CProgressDialog>(mpImportDialog, mpWindow, &msDialogLook, szTitle, "");
 	mpImportDialog->SetTicker(this, &CLogicimWindowContent::ImportTick);
 	ShowImportProgress();
 	bLaidOut = mpImportDialog->Show();

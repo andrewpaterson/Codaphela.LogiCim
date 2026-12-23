@@ -43,7 +43,7 @@ protected:
 	float32			mfResistance;
 	EPullDirection	meDirection;
 	float32			mfVoltage;
-	float32			mfCapacitance;  //Farads, 0 for none.
+	float32			mfPicofarads;  //Its capacitance, 0 for none: kept as it's saved, so what is saved again is the same.
 	CChars			mszRail;
 
 public:

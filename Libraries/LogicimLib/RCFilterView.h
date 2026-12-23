@@ -46,7 +46,7 @@ class CRCFilterView : public CIntegratedCircuitView
 CONSTRUCTABLE(CRCFilterView);
 protected:
 	float32				mfResistance;
-	float32				mfCapacitance;
+	float32				mfPicofarads;  //Kept as it's saved, so what is saved again is the same.
 	ERCFilterDiode		meDiode;
 
 public:

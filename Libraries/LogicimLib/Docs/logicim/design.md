@@ -162,7 +162,7 @@ An included file can change while the project isn't open, so an instance of one 
 ([`CCircuitView::SavePinsXML`]) and the project with a hash of the included circuits.  When it is opened:
 
 - An instance whose box or pins aren't what they were is laid out again and its wires routed to its pins, matched by
-  name ([`CCircuitEditor::LayOutChangedInstances`]).
+  name ([`CCircuitEditor::LayOutChangedInstances`]).  That doesn't count as a change to a board converted from KiCad.
 - A pin that has gone is told ([`CCircuitViews::GetMessages`]), and its wires are left where they were.
 - A saved simulation is started afresh if any of the included circuits changed.
 - If the circuit it was left at has gone, it opens at its own main circuit.
@@ -474,6 +474,38 @@ the HCP65's libraries has and nothing else has; any other symbol with no model i
 A pin of a board on a supply or on nothing has no circuit pin, and that is no fault either.  The faults come of
 building the circuits, so an import cancelled before it's laid out has them all.
 
+### A file for each board
+
+With [`CKicadSchemBoardImporter::SetFiles`], as LogiCim imports, each board is in a file of its own
+([Included files](#included-files)): a sub-board several boards draw is one file that they include.  The file is by
+where the schematic is, the same folders under `#!text LogiCim` as under `#!text Kicad`
+([`GetKicadSchemBoardFile`]): `#!text Kicad/Computer/Audio/Audio Clock/Audio Clock.kicad_sch` is converted to
+`#!text LogiCim/Computer/Audio/Audio Clock/Audio Clock.xml`.  Files are written only when the project is saved.  A
+board whose schematic isn't under a `#!text Kicad` folder is in the file of the board that draws it.  A sheet always is.
+
+A file that is there already is used as it is ([`CKicadSchemBoardImporter::LoadBoard`]), changed or not.  One whose
+own includes have gone has those converted again first.  A file that can't be read, or wasn't converted from KiCad, is a
+fault, and its symbols placeholders.
+
+A converted file keeps what it came from ([`SCircuitSource`]), in a `#!text <Schematic>` element:
+
+- the schematic's path from the file's folder, and a hash of it and its sheets ([`HashKicadSchematic`]), without the
+  carriage returns that Git may add;
+- the importer's version ([`KICAD_SCHEM_IMPORTER_VERSION`]), raised whenever a schematic would be converted to another
+  circuit; a test fails until it is;
+- its connectors with where their pins are drawn, so that a board that draws it can number its pins without reading the
+  schematic; each of the circuit's pins says which connector pins it stands for ([`CPinView::IsConnectorPin`]);
+- a hash of its circuits as converted, so that one changed since is known ([`CCircuitViews::IsEdited`]).
+
+Each part also keeps the uuid of the KiCad symbol it came from ([`CComponentView::GetSchematicSymbol`]).
+
+A board can be converted again: one in the project ([`CCircuitEditor::ReplaceFiles`]), or every one under a folder that
+hasn't been changed ([`FindBoardsToConvert`], [`SaveConvertedBoards`]).  A board's pins are where the symbol of it on
+another board has them, and a board converted again alone has no such symbol: its pins are put where they were, found by
+their connector pins ([`CCircuitViews::KeepReplaced`]), so what draws it keeps its wires.
+
+### Layout
+
 Building every board's circuit is quick and done on the caller's thread; laying each out is nearly all the time and
 touches only its own circuit, so each is a job on a thread pool, and the result is the same file byte for byte
 whichever finishes first.  The Audio Board's thirteen boards took 12.2 s before the layout went onto threads and
@@ -507,6 +539,7 @@ apart the repeats are and where they end (`LogiCim --decode`, [LogiCim Applicati
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing (a blocked connection and its place, a port that is shut in, a port on another's port), and editing with undo |
 | [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps; memories with and without their files; a W65C816S, an LTC6903 and oscillators; the bus switches; the counters, shift register and FIFO; one schematic drawn as two sheets, its values from the sheets' fields, simulated through both |
+| [`TestKicadImporterLib/TestKicadSchemBoardFiles.cpp`] | a file for each board: made, used again, its missing includes, changes in KiCad, converted again with undo, a folder converted again; the importer's version |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
 | [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 and its software reset; a small sheet's 74LVC4245 between 5V and 3.3V, with a part numbered from 1 and one with a power unit |
 | [`TestKicadImporterLib/TestKicadSchemDecode.cpp`] | the decode of a small board (a series resistor, a pull up, a GND label) and of the HCP65 MPU Address Decode board |

@@ -191,6 +191,7 @@ void CKicadSchemLogicimConverter::JoinBoardPin(CKicadSchemSymbol* pcSymbol, CKic
 	if (pcConnector != NULL)
 	{
 		pcConnector->AddPin(pcPin->GetNumber(), pcPinView);
+		pcPinView->AddConnectorPin(pcConnector->GetReference(), pcPin->GetNumber());
 	}
 	uiTerminal = mcModel.FindPortTerminal(pcPinView->GetPortView((size)0));
 	if ((uiTerminal != ARRAY_ELEMENT_NOT_FOUND) && (mcModel.GetTerminal(uiTerminal)->pcSubnet == mpcNetlist->GetPinSubnet(pcSymbol, pcPin)))
@@ -224,6 +225,7 @@ void CKicadSchemLogicimConverter::AddBoardPinView(CKicadSchemSymbol* pcSymbol, C
 	if (pcConnector != NULL)
 	{
 		pcConnector->AddPin(pcPin->GetNumber(), pcPinView);
+		pcPinView->AddConnectorPin(pcConnector->GetReference(), pcPin->GetNumber());
 	}
 	AddPinTerminal(pcSymbol, pcPin, pcPinView->GetPortView((size)0), uiItem);
 }
@@ -284,6 +286,7 @@ CSubcircuitInstanceView* CKicadSchemLogicimConverter::AddSubcircuitInstance(CKic
 	szValue = pcSymbol->GetValue();
 	pcInstance = NewMalloc<CSubcircuitInstanceView>();
 	pcInstance->Init(0, 0, GetKicadSchemRotation(ROT_East, pcSymbol->GetAngle()), pcSymbol->GetReference(), (szValue != NULL) ? szValue : "", pcSubcircuit, mpcFonts, KICAD_SCHEM_LOGICIM_PIN_SPACING);
+	mpcCircuits->SetInstanceFile(pcInstance, mcModel.GetCircuit());
 	*puiItem = mcModel.AddItem(pcInstance, KSLIK_Subcircuit, pcSymbol->GetPosition(), NULL, pcSymbol);
 	return pcInstance;
 }
@@ -863,6 +866,7 @@ void CKicadSchemLogicimConverter::LayOutBoardPins(CArrayTemplatePtr<CKicadSchemL
 CCircuitView* CKicadSchemLogicimConverter::GetPlaceholderCircuit(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol)
 {
 	CChars									szTypeName;
+	SProjectFile*							psFile;
 	CCircuitView*							pcPlaceholder;
 	CArrayTemplatePtr<CKicadSchemLibPin>	apcPins;
 	CArrayChars								aszNames;
@@ -874,13 +878,14 @@ CCircuitView* CKicadSchemLogicimConverter::GetPlaceholderCircuit(CKicadSchemSymb
 	SInt32Bounds							sBox;
 
 	GetKicadSchemPlaceholderName(pcSymbol, pcLibSymbol, &szTypeName);
-	pcPlaceholder = mpcCircuits->Get(szTypeName.Text());
+	psFile = mcModel.GetCircuit()->GetFile();
+	pcPlaceholder = mpcCircuits->Get(psFile, szTypeName.Text());
 	if (pcPlaceholder != NULL)
 	{
 		szTypeName.Kill();
 		return pcPlaceholder;
 	}
-	pcPlaceholder = mpcCircuits->Add(szTypeName.Text());
+	pcPlaceholder = mpcCircuits->Add(szTypeName.Text(), psFile);
 	szTypeName.Kill();
 	if (pcPlaceholder == NULL)
 	{

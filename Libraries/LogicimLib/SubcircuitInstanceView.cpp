@@ -1551,6 +1551,7 @@ static CCircuitView* FindNamedSubcircuit(const char* szTypeName, SComponentPrope
 	if ((psContext->pcReplaced != NULL) && (psContext->pcReplaced->GetCircuitInstanceView() != NULL))
 	{
 		pcSubcircuit = psContext->pcReplaced->GetCircuitInstanceView()->GetInstanceCircuitView();
+		//noinspection HelperBypassed: compares names, not paths, which IsSamePath compares as the system does.
 		if (StringCompare(pcSubcircuit->GetTypeName(), szTypeName) == 0)
 		{
 			return pcSubcircuit;

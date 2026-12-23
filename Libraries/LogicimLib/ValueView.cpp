@@ -526,6 +526,7 @@ void CPinView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, c
 	mbInverting = false;
 	mbClockNotch = false;
 	mpcFamily = NULL;
+	maszConnectorPins.Init();
 
 	if (miMaxDigits == 1)
 	{
@@ -540,6 +541,101 @@ void CPinView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, c
 	AddValueText();
 	mcShapes.AddText(msBox.sMinimum.x - 0.25, 0, szName, CF_SansSerifBold, PIN_NAME_FONT_SIZE, TA_Left, 2);
 	CalculateBounds();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPinView::Kill(void)
+{
+	maszConnectorPins.Kill();
+	CValueView::Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pin stands for the pin szNumber of the board's connector
+// szReference, as well as for any others already added (see
+// CCircuitConnector).
+//
+//////////////////////////////////////////////////////////////////////////
+void CPinView::AddConnectorPin(const char* szReference, const char* szNumber)
+{
+	CChars*	psz;
+
+	psz = maszConnectorPins.Add();
+	psz->Append(szReference);
+	psz->Append(' ');
+	psz->Append(szNumber);
+}
+
+
+bool CPinView::IsConnectorPin(const char* szReference, const char* szNumber)
+{
+	size		i;
+	size		uiLength;
+	const char*	sz;
+
+	uiLength = strlen(szReference);
+	for (i = 0; i < maszConnectorPins.NumElements(); i++)
+	{
+		sz = maszConnectorPins.GetText(i);
+		if ((strncmp(sz, szReference, uiLength) == 0) && (sz[uiLength] == ' ') && (StringCompare(&sz[uiLength + 1], szNumber) == 0))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the two stand for a same pin of a connector.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPinView::SharesConnectorPin(CPinView* pcPin)
+{
+	size	i;
+
+	for (i = 0; i < maszConnectorPins.NumElements(); i++)
+	{
+		if (pcPin->maszConnectorPins.Contains(maszConnectorPins.GetText(i)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The connectors' pins too, "J1 5,J1 7".
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPinView::LoadXMLAfterInit(CMarkupTag* pcTag)
+{
+	CChars	szPins;
+
+	if (!StrEmpty(pcTag->GetStringAttribute("connectorPins")))
+	{
+		szPins.Init(pcTag->GetStringAttribute("connectorPins"));
+		szPins.Split(&maszConnectorPins, ',');
+		szPins.Kill();
+	}
+	return CValueView::LoadXMLAfterInit(pcTag);
+}
+
+
+void CPinView::CopySchematicSymbol(CComponentView* pcFrom)
+{
+	CValueView::CopySchematicSymbol(pcFrom);
+	maszConnectorPins.ReInit();
+	maszConnectorPins.Copy(&((CPinView*)pcFrom)->maszConnectorPins);
 }
 
 
@@ -583,12 +679,26 @@ const char* CPinView::GetXMLName(void) const
 //////////////////////////////////////////////////////////////////////////
 void CPinView::SaveXMLAttributes(CXMLWriter* pcWriter)
 {
+	CChars	szPins;
+	size	i;
+
 	CValueView::SaveXMLAttributes(pcWriter);
 	pcWriter->Attribute("alignment", PinAlignmentToString(meAlignment));
 	pcWriter->Attribute("anchour", PinAnchourToString(meAnchour));
 	pcWriter->Attribute("weight", miWeight);
 	pcWriter->Attribute("inverting", mbInverting);
 	pcWriter->Attribute("clockNotch", mbClockNotch);
+	if (maszConnectorPins.NumElements() > 0)
+	{
+		szPins.Init();
+		for (i = 0; i < maszConnectorPins.NumElements(); i++)
+		{
+			szPins.Append((i > 0) ? "," : "");
+			szPins.Append(maszConnectorPins.GetText(i));
+		}
+		pcWriter->Attribute("connectorPins", szPins.Text());
+		szPins.Kill();
+	}
 }
 
 
@@ -644,8 +754,8 @@ bool CPinView::LoadXML(CMarkupTag* pcTag)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A pin is a passive; unless its power ports are explicit it's powered at
-// its family's default voltage, as an IC is.
+// A pin is a passive; unless its power ports are explicit or on rails it's
+// powered at its family's default voltage, as an IC is.
 //
 //////////////////////////////////////////////////////////////////////////
 CCircuitComponent* CPinView::CreateComponent(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation, CFamilyVoltageConfigurationStore* pcFamilies)
@@ -670,7 +780,7 @@ CCircuitComponent* CPinView::CreateComponent(CViewPath* pcViewPath, CCircuitSimu
 
 	pcPin = &OTMalloc<CPin>(pcSimulation, mszName.Text(), miBitWidth);
 	apcSupplies.Init();
-	if (!mbExplicitPowerPorts)
+	if (!mbExplicitPowerPorts && !HasPowerRails())
 	{
 		if (!PowerPortsImplicitly(pcSimulation, pcPin->GetVoltageCommon(), pcPin->GetVoltageGround(), mpcFamily, &apcSupplies, mfImpliedVcc))
 		{

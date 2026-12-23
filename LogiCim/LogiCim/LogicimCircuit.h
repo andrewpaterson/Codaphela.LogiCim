@@ -49,7 +49,7 @@ struct SLogicimKicadImport;
 //LogiCim's editor and the circuits in it.  It starts with an empty "Main" circuit, simulated on its top view path.  A
 //project loaded, or a KiCad schematic imported (see CKicadSchemLogicimConverter), replaces it.  It is an object held by the window's
 //content; Setup makes the editor.  It knows the project's file: the one it was loaded from or saved to, or after an import the
-//schematic's name as an .xml file beside it; empty until there's one.  Undo goes back past a project's start to the
+//one its schematic is converted to (see GetKicadSchemBoardFile); empty until there's one.  Undo goes back past a project's start to the
 //project before it, so each project's start is kept (masProjects) and the project, its file and whether it has changes
 //are those of the start the current snapshot comes after.
 //
@@ -59,6 +59,10 @@ struct SLogicimKicadImport;
 //IsImportKicadSchematicDone.  The project is only replaced by End.  Meanwhile the import can be cancelled
 //(CancelImportKicadSchematic): the circuits stop being laid out, and End, which there must still be, leaves the project
 //as it was.
+//
+//Boards converted already can be again, begun and ended the same way: one of the project's files
+//(BeginConvertAgain, EndConvertAgain), a change undo takes back, or the files under a folder (BeginConvertFolder,
+//EndConvertFolder), which are written.
 //The most boards of each kind of fault that an import names; the rest are counted (see
 //CLogicimCircuit::GetImportFaults).
 #define LOGICIM_IMPORT_FAULTS_SHOWN	3
@@ -96,6 +100,11 @@ public:
 	void				CancelImportKicadSchematic(void);
 	bool				EndImportKicadSchematic(void);
 	const char*			GetImportFaults(void);
+	bool				CanConvertAgain(void);
+	bool				BeginConvertAgain(CKicadSchemImportProgress* pcProgress = NULL);
+	bool				EndConvertAgain(void);
+	bool				BeginConvertFolder(const char* szFolder, CKicadSchemImportProgress* pcProgress = NULL);
+	bool				EndConvertFolder(CChars* pszText, bool* pbProject);
 	bool				NewProject(void);
 
 	CCircuitEditor*		GetEditor(void);
@@ -108,6 +117,8 @@ public:
 protected:
 	bool				CreateSimulation(void);
 	bool				LoadCircuits(CCircuitViews* pcCircuits, CCircuitView* pcTop, const char* szSource);
+	bool				MakeImport(CKicadSchemImportProgress* pcProgress);
+	bool				CancelUnbegun(bool bBegun);
 	void				KillImport(void);
 	void				StartProject(const char* szFilename);
 	SLogicimProjectStart*	GetProject(void);

@@ -154,6 +154,19 @@ them out on a pool of threads (see [KiCad import](design.md#kicad-import)).  Mea
 and step it is on; its Cancel gives the import up, each circuit stopping at its next step, and leaves the project as
 it was.
 
+Each board drawn on the schematic is in a file of its own, and the project is the schematic's
+([A file for each board](design.md#a-file-for-each-board)).  Nothing is written until the project is saved; if the
+schematic isn't under a `#!text Kicad` folder, Save asks where.  Importing a board whose LogiCim file is there opens the
+file.
+
+A project that is loaded or imported tells which of its boards aren't as KiCad has them now: the schematic has changed
+or gone, or an older LogiCim converted it ([`CLogicimWindowContent::ShowKicadChanges`]).  They stay as they are until
+they are converted again:
+
+- File, Convert Again from KiCad converts the board whose circuit is shown.  Undo takes it back, and Save writes it.
+- File, Convert Folder Again from KiCad converts every board under a folder and writes the files.  It leaves those
+  changed in LogiCim and those whose schematic has gone, and lists them.  The project is loaded again if it uses any.
+
 An import that loads tells which boards drawn on the schematic aren't whole in the project, and why, and which chips
 are of a family with no timings ([`CLogicimCircuit::GetImportFaults`], see [KiCad import](design.md#kicad-import)): a
 message dialog lists each kind of fault with how many have it, the first three of them and a count of the rest

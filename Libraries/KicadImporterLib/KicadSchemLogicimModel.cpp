@@ -168,8 +168,8 @@ const char* CKicadSchemLogicimModel::GetNetName(CKicadSchemNet* pcNet)
 // Adds the view, made at (0, 0), to the circuit, and an item for it as
 // what eKind says, where KiCad has it (psKicadPosition, scaled to Logicim
 // grid units).  The anchor is the port that goes there, if not the view's
-// position.  pcSymbol is the symbol it was made for, NULL for a tunnel or
-// splitter.
+// position.  pcSymbol is the symbol it was made for, which it's told
+// (CComponentView::GetSchematicSymbol), NULL for a tunnel or splitter.
 //
 //////////////////////////////////////////////////////////////////////////
 size CKicadSchemLogicimModel::AddItem(CComponentView* pcView, EKicadSchemLogicimItemKind eKind, SFloat64Vec2* psKicadPosition, CPortView* pcAnchor, CKicadSchemSymbol* pcSymbol)
@@ -177,6 +177,10 @@ size CKicadSchemLogicimModel::AddItem(CComponentView* pcView, EKicadSchemLogicim
 	SKicadSchemLogicimItem*		psItem;
 
 	mpcCircuit->Add(pcView);
+	if (pcSymbol != NULL)
+	{
+		pcView->SetSchematicSymbol(pcSymbol->GetUuid());
+	}
 	psItem = &masItems.Add()->sItem;
 	psItem->pcView = pcView;
 	psItem->eKind = eKind;

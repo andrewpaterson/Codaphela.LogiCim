@@ -682,6 +682,7 @@ bool CLogicimWindowContent::RenameSubcircuit(const char* szKey, const char* szNe
 	{
 		return false;
 	}
+	//noinspection HelperBypassed: compares names, not paths, which IsSamePath compares as the system does.
 	if (StringCompare(pcEditor->GetCircuits()->Get(szKey)->GetTypeName(), szNewTypeName) == 0)
 	{
 		return true;

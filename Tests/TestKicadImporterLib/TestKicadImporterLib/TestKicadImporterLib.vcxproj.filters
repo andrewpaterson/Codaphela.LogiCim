@@ -45,6 +45,9 @@
     <ClCompile Include="TestKicadSchemLogicim.cpp">
       <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
+    <ClCompile Include="TestKicadSchemBoardFiles.cpp">
+      <Filter>Source\Logicim\Boards</Filter>
+    </ClCompile>
     <ClCompile Include="TestKicadSchemDecode.cpp">
       <Filter>Source\Logicim\Boards</Filter>
     </ClCompile>

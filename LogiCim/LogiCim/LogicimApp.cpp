@@ -270,6 +270,8 @@ bool CLogicimApp::Check(const char* szSteps)
 // load:<file>, save:<file> and import:<file> do what Load Project, Save
 // Project and Import KiCad Schematic do with the file chosen, and new
 // what New Project does (without asking to save the changes).
+// convertagain and convertfolder:<folder> do what Convert Again from KiCad
+// and Convert Folder Again from KiCad, with the folder chosen, do.
 // cancelimport:<file> is import: with its dialog's Cancel clicked.  files:
 // the project's file and where each of those opens.  modified: whether
 // the project has changes.  close: whether the close button (and File,
@@ -477,6 +479,14 @@ bool CLogicimApp::CheckStep(const char* szStep)
 	{
 		printf("Cancelled import %s: %s\n", &szStep[13], mpContent->ImportChosenKicadSchematic(&szStep[13], true) ? "imported" : "not imported");
 	}
+	else if (StringCompare(szStep, "convertagain") == 0)
+	{
+		printf("Convert again: %s\n", mpContent->ConvertAgain() ? "converted" : "not converted");
+	}
+	else if (strncmp(szStep, "convertfolder:", 14) == 0)
+	{
+		printf("Convert folder %s: %s\n", &szStep[14], mpContent->ConvertFolder(&szStep[14]) ? "converted" : "none converted");
+	}
 	else if (StringCompare(szStep, "files") == 0)
 	{
 		printf("Project file: [%s]\n", mpContent->GetLogicimCircuit()->GetFilename());
@@ -615,6 +625,7 @@ void CLogicimApp::AddFileStep(const char* szStep)
 // File does.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a step of two names as RenameStep is, whose words for each result are its own.
 void CLogicimApp::MoveToFileStep(const char* szStep)
 {
 	const char*	szColon;

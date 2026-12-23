@@ -28,6 +28,9 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/Float64Vec2.h"
 #include "BaseLib/MapStringTemplate.h"
 #include "LogicimLib/ValueView.h"
+#include "LogicimLib/CircuitSource.h"
+#include "LogicimLib/ProjectFile.h"
+#include "KicadSchemBoardFiles.h"
 #include "KicadSchemImportProgress.h"
 #include "KicadSchemLogicimCounts.h"
 
@@ -60,35 +63,23 @@ class CFamilyVoltageConfigurationStore;
 #define KICAD_SCHEM_MEMORY_CONTENTS_PROPERTY	"Contents"
 
 
-//One of a board's connectors ("J1") and the circuit's pins its pins became, by the connector's pin numbers (see
-//CKicadSchemLogicimConverter::AddBoardPins).  A pin on a supply's net, or on no net, has no circuit pin.  Two of the
-//connector's pins on the same net share one.
+//One of a board's connectors, "J1" (see CCircuitConnector), and the circuit's pins its pins became, by the connector's
+//pin numbers (see CKicadSchemLogicimConverter::AddBoardPins).  A pin on a supply's net, or on no net, has no circuit pin.
+//Two of the connector's pins on the same net share one.
 //
-//Each of its pins, with a circuit pin or not, has a place too: its number and where it's wired on the board's sheet,
-//which is what numbers the pins of a board with several connectors (see CKicadSchemBoard::NumberPins).
-class CKicadSchemBoardConnector
+//Each of its pins, with a circuit pin or not, has a place too, which is what numbers the pins of a board with several
+//connectors (see CKicadSchemBoard::NumberPins).
+class CKicadSchemBoardConnector : public CCircuitConnector
 {
 protected:
-	CChars							mszReference;
-	size							muiNumPins;
 	CMapStringTemplate<CPinView*>	mcPins;  //By the connector's pin number.
-	CArrayChars						maszPlaceNumbers;  //Each pin's number,
-	CArrayTemplate<SFloat64Vec2>	masPlaces;  //and where it's wired, in KiCad's millimetres, Y down.
 
 public:
-	void			Init(const char* szReference, size uiNumPins);
-	void			Kill(void);
+	void		Init(const char* szReference, size uiNumPins);
+	void		Kill(void);
 
-	void			AddPin(const char* szNumber, CPinView* pcPin);
-	CPinView*		GetPin(const char* szNumber);
-	void			AddPlace(const char* szNumber, SFloat64Vec2* psPlace);
-
-	const char*		GetReference(void) const;
-	size			NumPins(void) const;
-	size			NumPlaces(void) const;
-	const char*		GetPlaceNumber(size uiIndex);
-	SFloat64Vec2*	GetPlace(size uiIndex);
-	bool			HasPlace(const char* szNumber);
+	void		AddPin(const char* szNumber, CPinView* pcPin);
+	CPinView*	GetPin(const char* szNumber);
 };
 
 
@@ -113,6 +104,28 @@ enum EKicadSchemBoardNumbering
 struct SKicadSchemBoardConversion;
 
 
+//Why a board drawn on a board isn't whole in what an import made (see CKicadSchemBoardImporter::NumFaults).  A
+//board's symbol is known without its Schematic field by its reference, B and a number, which every board's symbol in
+//the HCP65's libraries has and nothing else has.  A pin of a board that is on a supply, or on nothing, has no circuit
+//pin and isn't joined: that is no fault.  A chip's units are one fault.
+enum EKicadSchemBoardFault
+{
+	KSBF_NoSchematic,  //A board's symbol with no Schematic field, on it or in its library: a placeholder.
+	KSBF_NoLibrary,  //A board's symbol with no Schematic field on it, whose library wasn't found to ask: a placeholder.
+	KSBF_NoFile,  //Its schematic isn't there, or couldn't be read or made a circuit of: a placeholder.
+	KSBF_OnItself,  //Its schematic is one it's drawn in, however far up: a placeholder.
+	KSBF_File,  //Its LogiCim file couldn't be read, includes the board it's drawn on, or wasn't converted from KiCad: a placeholder.
+	KSBF_NoConnector,  //Its board has no connector: a placeholder.
+	KSBF_NotNumbered,  //Its board's connectors don't fit its pins by any rule: none of its pins is joined.
+	KSBF_Pinout,  //Its Pinout field doesn't fit its board's connectors: none of its pins is joined.
+	KSBF_NoTimings,  //Not a board: a 74 series chip of a family there are no timings for, which has LVC's.
+	KSBF_NoContents,  //Not a board: a flash with no Contents field, which reads $FF, or a memory whose contents' file isn't there.
+	KSBF_NoSheet,  //Not a board: a sheet whose file isn't there, couldn't be read, or is one it's drawn in: left out.
+	KSBF_SheetPin,  //Not a board: a sheet's pin that's a bus's, or that no hierarchical label in the sheet has the name of.
+	KSBF_Count
+};
+
+
 //A board made into a Logicim circuit from its own schematic, and its connectors.  Another board that has it drawn
 //as a symbol joins the symbol's pins to the circuit's pins of the connector pins the symbol's pins stand for
 //(GetSymbolPin), once the board's pins have been numbered for the symbol (NumberPins):
@@ -130,6 +143,9 @@ struct SKicadSchemBoardConversion;
 //for a board that isn't drawn as a DIP.  The field must name the board's connectors and pins they have, none twice,
 //and as many as the symbol has pins.
 //
+//The board's circuit is in a file (GetFile): one that was there already, which it's then as it is in, or the one it is
+//being converted to (IsConverted).
+//
 //A board whose pins can't be numbered is drawn with none of its pins joined, rather than joined by a guess.
 class CKicadSchemBoard
 {
@@ -141,7 +157,11 @@ protected:
 	bool											mbConverting;
 	bool											mbSheet;  //It's a sheet, for the one place it's drawn in.
 	CKicadSchemSheetUse*							mpcSheetUse;  //While it's converting, which use of its schematic it is.
-	bool											mbLaidOut;
+	bool											mbLaidOut;  //Its pins are where they stay: placed, or kept (SetKeepsPins).
+	bool											mbPlaced;  //A symbol of it placed its pins in this import.
+	bool											mbConverted;
+	SProjectFile*									mpsFile;  //The one its circuit is in.
+	EKicadSchemBoardFault							meFault;  //Why it has no circuit.
 	SKicadSchemLogicimCounts						msCounts;  //What converting it made.
 	EKicadSchemBoardNumbering						meNumbering;
 	size											muiNumbered;  //How many pins the symbol it's numbered for has.
@@ -170,6 +190,10 @@ public:
 	void						SetSheetUse(CKicadSchemSheetUse* pcSheetUse);
 	void						SetSheet(void);
 	void						SetLaidOut(void);
+	void						SetKeepsPins(void);
+	void						SetConverted(void);
+	void						SetFile(SProjectFile* psFile);
+	void						SetFault(EKicadSchemBoardFault eFault);
 	void						SetCounts(SKicadSchemLogicimCounts* psCounts);
 
 	const char*					GetSchematic(void) const;
@@ -178,33 +202,17 @@ public:
 	bool						IsSheet(void) const;
 	CKicadSchemSheetUse*		GetSheetUse(void) const;
 	bool						IsLaidOut(void) const;
+	bool						IsPlaced(void) const;
+	bool						IsConverted(void) const;
+	SProjectFile*				GetFile(void) const;
+	EKicadSchemBoardFault		GetFault(void) const;
+	CKicadSchemBoardConnector*	GetConnector(size uiIndex);
 	SKicadSchemLogicimCounts*	GetCounts(void);
 
 protected:
 	bool						NumberDip(size uiNumSymbolPins);
 	bool						NumberField(size uiNumSymbolPins, const char* szPinout);
 	bool						AddNumbered(CKicadSchemBoardConnector* pcConnector, int32 iNumber);
-};
-
-
-//Why a board drawn on a board isn't whole in what an import made (see CKicadSchemBoardImporter::NumFaults).  A
-//board's symbol is known without its Schematic field by its reference, B and a number, which every board's symbol in
-//the HCP65's libraries has and nothing else has.  A pin of a board that is on a supply, or on nothing, has no circuit
-//pin and isn't joined: that is no fault.  A chip's units are one fault.
-enum EKicadSchemBoardFault
-{
-	KSBF_NoSchematic,  //A board's symbol with no Schematic field, on it or in its library: a placeholder.
-	KSBF_NoLibrary,  //A board's symbol with no Schematic field on it, whose library wasn't found to ask: a placeholder.
-	KSBF_NoFile,  //Its schematic isn't there, or couldn't be read or made a circuit of: a placeholder.
-	KSBF_OnItself,  //Its schematic is one it's drawn in, however far up: a placeholder.
-	KSBF_NoConnector,  //Its board has no connector: a placeholder.
-	KSBF_NotNumbered,  //Its board's connectors don't fit its pins by any rule: none of its pins is joined.
-	KSBF_Pinout,  //Its Pinout field doesn't fit its board's connectors: none of its pins is joined.
-	KSBF_NoTimings,  //Not a board: a 74 series chip of a family there are no timings for, which has LVC's.
-	KSBF_NoContents,  //Not a board: a flash with no Contents field, which reads $FF, or a memory whose contents' file isn't there.
-	KSBF_NoSheet,  //Not a board: a sheet whose file isn't there, couldn't be read, or is one it's drawn in: left out.
-	KSBF_SheetPin,  //Not a board: a sheet's pin that's a bus's, or that no hierarchical label in the sheet has the name of.
-	KSBF_Count
 };
 
 
@@ -246,6 +254,13 @@ public:
 //A hierarchical sheet is made as a board is, but once for each sheet that draws its file, and named as the sheet
 //("Left Opcode"), with its hierarchical labels as the circuit's pins (GetSheet).
 //
+//With files (SetFiles) each board whose schematic is under a Kicad folder has a LogiCim file of its own, by where the
+//schematic is (GetKicadSchemBoardFile), which the board that draws it includes.  One that is there already isn't
+//converted: it's used as it is, and nothing is said of what it isn't whole in.  Without files, and for a schematic
+//somewhere else, a board's circuit is in the file of the board that draws it, as a sheet's always is.  Nothing is written:
+//saving the project does that.  Begin given files as well as schematics converts each of them again, whether its file is
+//there or not, and the boards they draw as before.  With files, one converted to is told what from (SProjectFile::sSource).
+//
 //An import is in two parts.  Begin builds every board's circuit (CKicadSchemLogicimConverter::Build), in that order,
 //on the caller's thread: it is quick, and it is all of an import that asks the other circuits, the boards and the
 //fonts for anything, or changes them.  Then each circuit is laid out (LayOut), which is nearly all of an import's time
@@ -278,6 +293,10 @@ protected:
 	CJobs*								mpcJobs;  //What lays the circuits out, NULL for the caller's thread.
 	CKicadSchemBoard*					mpcTop;  //The board Begin was given, NULL if it couldn't be built.
 	int32								miLayingOut;  //Circuits given to be laid out that haven't been yet.  The jobs' threads count it down.
+	bool								mbFiles;  //Boards have files of their own.
+	CArrayChars							maszSchematics;  //Those Begin was given to convert,
+	CArrayChars							maszFiles;  //and the file each is to be converted to, empty for the project's own.
+	CChars								mszProjectFile;  //The file the project will be saved in, empty if it isn't known.
 	int32								miStop;  //Not zero once the import is cancelled.  The jobs' threads read it.
 
 public:
@@ -289,7 +308,10 @@ public:
 	void				SetLibraries(CKicadSymbolLibraries* pcLibraries);  //They outlive the import.
 
 	CCircuitView*		Import(const char* szSchematic);
+	void				SetFiles(void);
 	bool				Begin(const char* szSchematic);
+	bool				Begin(CArrayChars* paszSchematics, CArrayChars* paszFiles);
+	void				GetConvertedFiles(CArrayProjectFilePtr* papsFiles);
 	bool				IsDone(void);
 	void				Cancel(void);
 	bool				IsCancelled(void);
@@ -312,8 +334,14 @@ public:
 	void					GetFaultsText(CChars* pszText, size uiMostOfEach);
 
 protected:
-	CKicadSchemBoard*	Convert(const char* szFullPath, CKicadSchemSheet* pcSheet, CKicadSchemBoard* pcDrawnIn);
-	void				GetTypeName(const char* szFullPath, const char* szSheetName, CChars* pszTypeName);
+	bool				BuildAndLayOut(void);
+	CKicadSchemBoard*	Convert(const char* szFullPath, CKicadSchemSheet* pcSheet, CKicadSchemBoard* pcDrawnIn, SProjectFile* psFile);
+	CKicadSchemBoard*	LoadBoard(const char* szSchematic, const char* szFile, SProjectFile* psInto, EKicadSchemBoardFault* peFault);
+	void				ConvertMissingIncludes(const char* szFile);
+	bool				GetFile(const char* szSchematic, CChars* pszFile, bool* pbConvert);
+	CKicadSchemBoard*	GetConverting(void);
+	void				FinishFiles(void);
+	void				GetTypeName(const char* szFullPath, const char* szSheetName, SProjectFile* psFile, CChars* pszTypeName);
 };
 
 
