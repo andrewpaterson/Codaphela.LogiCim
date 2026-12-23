@@ -389,10 +389,10 @@ drives to a supply, or else an estimate: each input on the net at its family's i
 the same nets are one RC, and a diode across it (anode to cathode, [`GetKicadSchemDiodeElements`]) charges its
 capacitor quickly that way, through 25 ohms.
 
-A resistor from a supply to a net that logic is on (a part, a board drawn on the sheet, a connector pin; not a
-placeholder) is a pull ([`CKicadSchemLogicimConverter::AddPulls`]).  The pull is on the supply's rail if the supply is
-one, and carries its net's capacitance, all of what series resistors joined it to.  A resistor to a net that only an
-LED or a placeholder is on is left out.  A pull whose value can't be read is 10k, with a warning.
+A resistor from a supply to a net that something made is on (a part, a board drawn on the sheet, a connector pin, a
+socket) is a pull ([`CKicadSchemLogicimConverter::AddPulls`]).  The pull is on the supply's rail if the supply is one,
+and carries its net's capacitance, all of what series resistors joined it to.  A resistor to a net that only an LED is
+on is left out.  A pull whose value can't be read is 10k, with a warning.
 
 Networks of resistors or capacitors are elements:
 

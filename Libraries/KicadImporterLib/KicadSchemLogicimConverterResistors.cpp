@@ -577,9 +577,9 @@ void CKicadSchemLogicimConverter::AddPull(SKicadSchemPassiveElement* psResistor)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a pin of logic made from the sheet (a part, a board drawn on it,
-// a connector's board pin) is on the net, other than a power pin.  A
-// placeholder's (an analog part's, a socket's) isn't logic.
+// Whether a pin of something made from the sheet (a part, a board drawn on
+// it, a connector's board pin) is on the net, other than a power pin.  A
+// socket's is: what's plugged into it reads the net.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CKicadSchemLogicimConverter::IsNetRead(CKicadSchemNet* pcNet)
@@ -603,11 +603,7 @@ bool CKicadSchemLogicimConverter::IsNetRead(CKicadSchemNet* pcNet)
 			psPin = pcSubnet->GetPin(j);
 			eType = psPin->pcPin->GetType();
 			puiItem = mcSymbolItems.Get(&psPin->pcSymbol);
-			if ((puiItem == NULL) || (eType == KSPT_PowerIn) || (eType == KSPT_PowerOut))
-			{
-				continue;
-			}
-			if ((mcModel.GetItem(*puiItem)->eKind != KSLIK_Subcircuit) || (GetBoardField(psPin->pcSymbol, mpcFile->GetLibSymbol(psPin->pcSymbol), KICAD_SCHEM_BOARD_SCHEMATIC_PROPERTY) != NULL))
+			if ((puiItem != NULL) && (eType != KSPT_PowerIn) && (eType != KSPT_PowerOut))
 			{
 				return true;
 			}
