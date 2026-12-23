@@ -103,6 +103,7 @@ struct SKicadSchemUnfoundMark
 	CChars		szBoard;  //Its schematic.
 	SFaultMark	sMark;
 
+	void	Init(const char* szSchematic, SFaultMark* psMark);
 	void	Kill(void);
 	void	GetText(CChars* pszText);
 };

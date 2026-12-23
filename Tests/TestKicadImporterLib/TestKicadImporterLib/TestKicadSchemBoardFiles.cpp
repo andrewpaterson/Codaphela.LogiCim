@@ -1,3 +1,4 @@
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/GlobalDataTypesIO.h"
@@ -615,7 +616,7 @@ static void TestBoardFilesMarks(void)
 	AssertSize(4, asMarks.Get(0)->cMarks.NumMarks());
 	AssertInt(FM_Recorded, asMarks.Get(0)->cMarks.GetMark(0)->eMark);
 	AssertString("4 & 5", asMarks.Get(0)->cMarks.GetMark(0)->szText.Text());
-	KillKicadSchemMarks(&asMarks);
+	KillRecords(&asMarks);
 	asMachines.Kill();
 
 	aszGone.Kill();
@@ -684,7 +685,7 @@ static void TestBoardFilesFolder(void)
 	AssertSize(0, asMachines.NumElements());
 	asMachines.Kill();
 	AssertSize(4, asMarks.NumElements());
-	KillKicadSchemMarks(&asMarks);
+	KillRecords(&asMarks);
 	AssertSize(4, aszAll.NumElements());
 	AssertTrue(aszAll.Get(0)->EndsWith("Edited.kicad_sch"));
 	AssertTrue(aszAll.Get(1)->EndsWith("Gone.kicad_sch"));
@@ -895,7 +896,7 @@ static void TestBoardFilesMachine(void)
 	asMachines.Init();
 	asMarks.Init();
 	FindFolderSchematics(BOARD_FILES_LOGICIM, &aszSchematics, &asMachines, &asMarks);
-	KillKicadSchemMarks(&asMarks);
+	KillRecords(&asMarks);
 	AssertSize(2, aszSchematics.NumElements());
 	AssertSize(1, asMachines.NumElements());
 	psMachine = asMachines.Get(0);

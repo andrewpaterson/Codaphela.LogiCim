@@ -82,22 +82,6 @@ void SKicadSchemMarks::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-void KillKicadSchemMarks(CArrayKicadSchemMarks* pasMarks)
-{
-	size	i;
-
-	for (i = 0; i < pasMarks->NumElements(); i++)
-	{
-		pasMarks->Get(i)->Kill();
-	}
-	pasMarks->Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The schematics that the project's file, and the files it includes, were
 // converted from, those that are there.
 //
@@ -259,6 +243,7 @@ static size FindSymbolComponent(CCircuitView* pcCircuit, const char* szSymbol, c
 
 	for (i = 0; (i < pcCircuit->NumComponents()) && !StrEmpty(szSymbol); i++)
 	{
+		//noinspection HelperBypassed: IsSamePath is of files.
 		if (StringCompare(pcCircuit->GetComponent(i)->GetSchematicSymbol(), szSymbol) == 0)
 		{
 			return i;
@@ -295,8 +280,7 @@ void GetMarksGone(CCircuitViews* pcCircuits, SProjectFile* psFile, CArrayChars* 
 		}
 		if (!bFound)
 		{
-			sGone.szBoard.Init(psFile->sSource.szSchematic);
-			sGone.sMark.Init(psMark);
+			sGone.Init(psFile->sSource.szSchematic.Text(), psMark);
 			sGone.GetText(paszGone->Add());
 			sGone.Kill();
 		}

@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/StringHelper.h"
 #include "LogicimLib/ProjectFile.h"
 #include "KicadSchemBoardFiles.h"
@@ -86,6 +87,17 @@ void SKicadSchemFault::Kill(void)
 void SKicadSchemFault::GetMark(SFaultMark* psMark)
 {
 	psMark->Init(eMark, GetKicadSchemFaultName(eFault), szReference.Text(), szSymbol.Text(), szPin.Text(), szMark.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemUnfoundMark::Init(const char* szSchematic, SFaultMark* psMark)
+{
+	szBoard.Init(szSchematic);
+	sMark.Init(psMark);
 }
 
 
@@ -369,13 +381,7 @@ void CKicadSchemFaults::ClearMarks(void)
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemFaults::KillUnfound(void)
 {
-	size	i;
-
-	for (i = 0; i < masUnfound.NumElements(); i++)
-	{
-		masUnfound.Get(i)->Kill();
-	}
-	masUnfound.Kill();
+	KillRecords(&masUnfound);
 }
 
 
@@ -389,7 +395,6 @@ void CKicadSchemFaults::KillUnfound(void)
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemFaults::SetMarks(const char* szBoard, CFaultMarks* pcMarks)
 {
-	SKicadSchemUnfoundMark*	psUnfound;
 	SKicadSchemFault*		psFault;
 	SFaultMark*				psMark;
 	SFaultMark				sFault;
@@ -417,9 +422,7 @@ void CKicadSchemFaults::SetMarks(const char* szBoard, CFaultMarks* pcMarks)
 		}
 		if (!bFound)
 		{
-			psUnfound = masUnfound.Add();
-			psUnfound->szBoard.Init(szBoard);
-			psUnfound->sMark.Init(psMark);
+			masUnfound.Add()->Init(szBoard, psMark);
 		}
 	}
 }

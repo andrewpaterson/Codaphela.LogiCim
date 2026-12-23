@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
 #include "MicroprocessorLib/StateXMLFields.h"
@@ -127,13 +128,7 @@ void CFaultMarks::Init(void) { masMarks.Init(); }
 //////////////////////////////////////////////////////////////////////////
 void CFaultMarks::Kill(void)
 {
-	size	i;
-
-	for (i = 0; i < masMarks.NumElements(); i++)
-	{
-		masMarks.Get(i)->Kill();
-	}
-	masMarks.Kill();
+	KillRecords(&masMarks);
 }
 
 

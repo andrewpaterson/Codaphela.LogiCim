@@ -475,6 +475,7 @@ protected:
 	void					AddFaultMarkItems(Ptr<CMenuContainer> pMenu);
 	void					FaultTreeMenuAction(SComponentInputEvent* psEvent);
 	bool					GetSelectedFault(SFaultMark* psMark, SProjectFile** ppsFile);
+	bool					GetSelectedMark(EFaultMark* peMark);
 	bool					CanMarkFault(void);
 	bool					CanRemoveFaultMark(void);
 	void					MarkFaultRecorded(void);

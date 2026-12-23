@@ -365,12 +365,11 @@ bool CLogicimWindowContent::GetSelectedFault(SFaultMark* psMark, SProjectFile** 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Check, Mark Fault as Recorded, Mark as Not a Fault and Remove Fault's Mark,
-// of the fault selected in the Faults tool window.  A fault's own file keeps its
-// mark, so one of an included board is marked in every project.
+// How the fault selected in the Faults tool window is marked.  False if
+// none is selected.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimWindowContent::CanMarkFault(void)
+bool CLogicimWindowContent::GetSelectedMark(EFaultMark* peMark)
 {
 	SFaultMark		sMark;
 	SProjectFile*	psFile;
@@ -379,8 +378,24 @@ bool CLogicimWindowContent::CanMarkFault(void)
 	{
 		return false;
 	}
+	*peMark = sMark.eMark;
 	sMark.Kill();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Check, Mark Fault as Recorded, Mark as Not a Fault and Remove Fault's Mark,
+// of the fault selected in the Faults tool window.  A fault's own file keeps its
+// mark, so one of an included board is marked in every project.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::CanMarkFault(void)
+{
+	EFaultMark	eMark;
+
+	return GetSelectedMark(&eMark);
 }
 
 
@@ -390,17 +405,9 @@ bool CLogicimWindowContent::CanMarkFault(void)
 //////////////////////////////////////////////////////////////////////////
 bool CLogicimWindowContent::CanRemoveFaultMark(void)
 {
-	SFaultMark		sMark;
-	SProjectFile*	psFile;
-	bool			bMarked;
+	EFaultMark	eMark;
 
-	if (!GetSelectedFault(&sMark, &psFile))
-	{
-		return false;
-	}
-	bMarked = sMark.eMark != FM_None;
-	sMark.Kill();
-	return bMarked;
+	return GetSelectedMark(&eMark) && (eMark != FM_None);
 }
 
 

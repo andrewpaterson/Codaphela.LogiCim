@@ -18,6 +18,7 @@ You should have received a copy of the GNU General Public License
 along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/FNVHash.h"
 #include "BaseLib/XMLWriter.h"
 #include "KicadLib/KicadPathVariables.h"
@@ -115,7 +116,7 @@ bool CLogicimFaults::CheckFolder(const char* szFolder, CFamilyVoltageConfigurati
 	{
 		mcFaults.SetMarks(asMarks.Get(i)->szSchematic.Text(), &asMarks.Get(i)->cMarks);
 	}
-	KillKicadSchemMarks(&asMarks);
+	KillRecords(&asMarks);
 	mcFaults.Sort();
 	mcFaults.GetReport(pszReport);
 	AppendKicadSchemList(pszReport, "Schematics that couldn't be read", &maszNotRead, MAX_SIZE);

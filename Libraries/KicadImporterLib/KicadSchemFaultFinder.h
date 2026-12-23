@@ -64,7 +64,6 @@ typedef CArrayTemplate<SKicadSchemMarks>	CArrayKicadSchemMarks;
 void	GetProjectSchematics(CCircuitViews* pcCircuits, CArrayChars* paszSchematics);
 void	GetProjectMachine(CCircuitViews* pcCircuits, const char* szProject, CArrayKicadSchemMachine* pasMachines);
 void	FindFolderSchematics(const char* szFolder, CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CArrayKicadSchemMarks* pasMarks);
-void	KillKicadSchemMarks(CArrayKicadSchemMarks* pasMarks);
 SProjectFile*	FindSchematicFile(CCircuitViews* pcCircuits, const char* szSchematic);
 void	GetMarksGone(CCircuitViews* pcCircuits, SProjectFile* psFile, CArrayChars* paszGone);
 bool	FindFaultPart(CCircuitViews* pcCircuits, const char* szProject, CCircuitView* pcTop, SKicadSchemFault* psFault, SKicadSchemFaultPlace* psPlace, SKicadSchemFaultPart* psPart);
