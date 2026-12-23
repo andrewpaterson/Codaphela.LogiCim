@@ -271,8 +271,10 @@ bool CLogicimApp::Check(const char* szSteps)
 // load:<file>, save:<file> and import:<file> do what Load Project, Save
 // Project and Import KiCad Schematic do with the file chosen, and new
 // what New Project does (without asking to save the changes).
-// faults: what Check for Faults lists, as simtree; faultselect:<n> clicks its
-// nth node (from 0).  checkfolder:<folder>:<file> does what Check Folder for
+// faults: what Check for Faults lists, as simtree; faulttree: what's listed
+// now; faultselect:<n> clicks its
+// nth node (from 0), and markfault:<mark>:<text> marks the fault chosen so (see
+// MarkFaultStep).  checkfolder:<folder>:<file> does what Check Folder for
 // Faults does with the folder and the text file chosen.
 // convertagain and convertfolder:<folder> do what Convert Again from KiCad
 // and Convert Folder Again from KiCad, with the folder chosen, do.
@@ -370,9 +372,17 @@ bool CLogicimApp::CheckStep(const char* szStep)
 		mpContent->CheckForFaults();
 		PrintTree("Faults", mpContent->GetFaultTree());
 	}
+	else if (StringCompare(szStep, "faulttree") == 0)
+	{
+		PrintTree("Faults", mpContent->GetFaultTree());
+	}
 	else if (strncmp(szStep, "faultselect:", 12) == 0)
 	{
 		printf("Fault node %s: %s\n", &szStep[12], SelectTreeNode(mpContent->GetFaultTree(), &szStep[12]) ? "selected" : "none");
+	}
+	else if (strncmp(szStep, "markfault:", 10) == 0)
+	{
+		MarkFaultStep(&szStep[10]);
 	}
 	else if (strncmp(szStep, "checkfolder:", 12) == 0)
 	{
@@ -637,6 +647,31 @@ void CLogicimApp::AddFileStep(const char* szStep)
 	bAdded = mpContent->AddSubcircuitFromFile(szStep, &szReason);
 	printf("Add file %s: %s\n", szStep, bAdded ? "added" : szReason.Text());
 	szReason.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szStep is <mark>:<text>, given to the fault faultselect chose as the Check
+// menu's commands do.  Recorded, Not a fault, or empty to take it away.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::MarkFaultStep(const char* szStep)
+{
+	const char*	szColon;
+	CChars		szMark;
+	EFaultMark	eMark;
+
+	szColon = strchr(szStep, ':');
+	if (szColon == NULL)
+	{
+		printf("Mark fault %s: no text\n", szStep);
+		return;
+	}
+	szMark.Init(szStep, 0, (size)(szColon - szStep));
+	eMark = szMark.Equals(GetFaultMarkName(FM_Recorded)) ? FM_Recorded : (szMark.Equals(GetFaultMarkName(FM_NotAFault)) ? FM_NotAFault : FM_None);
+	printf("Mark fault %s: %s\n", szStep, mpContent->MarkFault(eMark, &szColon[1]) ? "marked" : "not marked");
+	szMark.Kill();
 }
 
 

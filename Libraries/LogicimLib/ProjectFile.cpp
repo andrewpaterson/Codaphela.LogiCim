@@ -42,6 +42,7 @@ void SProjectFile::Init(const char* szFullPath)
 	uiContents = 0;
 	uiCircuits = 0;
 	sSource.Init();
+	cMarks.Init();
 }
 
 
@@ -51,6 +52,7 @@ void SProjectFile::Init(const char* szFullPath)
 //////////////////////////////////////////////////////////////////////////
 void SProjectFile::Kill(void)
 {
+	cMarks.Kill();
 	sSource.Kill();
 	aszIncludes.Kill();
 	pcMain = NULL;

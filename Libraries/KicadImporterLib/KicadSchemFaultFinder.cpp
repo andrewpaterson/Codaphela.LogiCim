@@ -59,6 +59,45 @@ void SKicadSchemFaultPart::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemMarks::Init(SProjectFile* psFile)
+{
+	szSchematic.Init(psFile->sSource.szSchematic);
+	cMarks.Init();
+	cMarks.Copy(&psFile->cMarks);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemMarks::Kill(void)
+{
+	cMarks.Kill();
+	szSchematic.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void KillKicadSchemMarks(CArrayKicadSchemMarks* pasMarks)
+{
+	size	i;
+
+	for (i = 0; i < pasMarks->NumElements(); i++)
+	{
+		pasMarks->Get(i)->Kill();
+	}
+	pasMarks->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The schematics that the project's file, and the files it includes, were
 // converted from, those that are there.
 //
@@ -154,10 +193,11 @@ void GetProjectMachine(CCircuitViews* pcCircuits, const char* szProject, CArrayK
 //
 // The schematics that the LogiCim files under the folder, and in the folders
 // in it, were converted from, whether they're there or not and whether the
-// files were edited since or not, and the machines that are there.
+// files were edited since or not, the machines that are there, and the marks
+// on the schematics' faults.
 //
 //////////////////////////////////////////////////////////////////////////
-void FindFolderSchematics(const char* szFolder, CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines)
+void FindFolderSchematics(const char* szFolder, CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CArrayKicadSchemMarks* pasMarks)
 {
 	CFileUtil		cFileUtil;
 	CArrayChars		aszFiles;
@@ -175,12 +215,92 @@ void FindFolderSchematics(const char* szFolder, CArrayChars* paszSchematics, CAr
 			if (!cCircuits.GetOwnFile()->sSource.IsEmpty())
 			{
 				paszSchematics->Add(cCircuits.GetOwnFile()->sSource.szSchematic.Text());
+				pasMarks->Add()->Init(cCircuits.GetOwnFile());
 			}
 			GetProjectMachine(&cCircuits, aszFiles.GetText(i), pasMachines);
 		}
 		cCircuits.Kill();
 	}
 	aszFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The project's file, its own or one it includes, that was converted from the
+// schematic.  NULL if none was.
+//
+//////////////////////////////////////////////////////////////////////////
+SProjectFile* FindSchematicFile(CCircuitViews* pcCircuits, const char* szSchematic)
+{
+	size	i;
+
+	for (i = 0; i < pcCircuits->NumFiles(); i++)
+	{
+		if (IsSamePath(pcCircuits->GetFile(i)->sSource.szSchematic.Text(), szSchematic))
+		{
+			return pcCircuits->GetFile(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The part of the circuit that was converted from the symbol, or else the one
+// of the name.  ARRAY_ELEMENT_NOT_FOUND if it has neither.
+//
+//////////////////////////////////////////////////////////////////////////
+static size FindSymbolComponent(CCircuitView* pcCircuit, const char* szSymbol, const char* szName)
+{
+	CComponentView*	pcComponent;
+	size			i;
+
+	for (i = 0; (i < pcCircuit->NumComponents()) && !StrEmpty(szSymbol); i++)
+	{
+		if (StringCompare(pcCircuit->GetComponent(i)->GetSchematicSymbol(), szSymbol) == 0)
+		{
+			return i;
+		}
+	}
+	pcComponent = pcCircuit->FindComponent(szName);
+	return (pcComponent != NULL) ? pcCircuit->FindComponentIndex(pcComponent) : ARRAY_ELEMENT_NOT_FOUND;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds a line for each mark of the file that is on a part, or a pin of one of
+// the board's connectors, that the file doesn't have.
+//
+//////////////////////////////////////////////////////////////////////////
+void GetMarksGone(CCircuitViews* pcCircuits, SProjectFile* psFile, CArrayChars* paszGone)
+{
+	SKicadSchemUnfoundMark	sGone;
+	SFaultMark*				psMark;
+	CCircuitConnector*		pcConnector;
+	bool					bFound;
+	size					i;
+	size					j;
+
+	for (i = 0; i < psFile->cMarks.NumMarks(); i++)
+	{
+		psMark = psFile->cMarks.GetMark(i);
+		pcConnector = psFile->sSource.GetConnector(psMark->szPart.Text());
+		bFound = (pcConnector != NULL) && pcConnector->HasPlace(psMark->szPin.Text());
+		for (j = 0; (j < pcCircuits->NumCircuits()) && !bFound; j++)
+		{
+			bFound = (pcCircuits->Get(j)->GetFile() == psFile) && (FindSymbolComponent(pcCircuits->Get(j), psMark->szSymbol.Text(), psMark->szPart.Text()) != ARRAY_ELEMENT_NOT_FOUND);
+		}
+		if (!bFound)
+		{
+			sGone.szBoard.Init(psFile->sSource.szSchematic);
+			sGone.sMark.Init(psMark);
+			sGone.GetText(paszGone->Add());
+			sGone.Kill();
+		}
+	}
 }
 
 
@@ -271,39 +391,21 @@ bool FindFaultPart(CCircuitViews* pcCircuits, const char* szProject, CCircuitVie
 {
 	CCircuitView*	pcBoard;
 	CCircuitView*	pcCircuit;
-	CComponentView*	pcComponent;
+	SProjectFile*	psFile;
 	CChars			szName;
-	size			i;
 
 	GetProjectName(pcCircuits, szProject, &szName);
 	pcBoard = IsSamePath(szName.Text(), psPlace->szDesign.Text()) ? pcCircuits->GetMain(pcCircuits->GetOwnFile()) : NULL;
 	szName.Kill();
-	for (i = 0; (i < pcCircuits->NumFiles()) && (pcBoard == NULL); i++)
-	{
-		if (IsSamePath(pcCircuits->GetFile(i)->sSource.szSchematic.Text(), psPlace->szDesign.Text()))
-		{
-			pcBoard = pcCircuits->GetMain(pcCircuits->GetFile(i));
-		}
-	}
+	psFile = (pcBoard == NULL) ? FindSchematicFile(pcCircuits, psPlace->szDesign.Text()) : NULL;
+	pcBoard = (psFile != NULL) ? pcCircuits->GetMain(psFile) : pcBoard;
 	if (pcBoard == NULL)
 	{
 		return false;
 	}
 	psPart->pcFrom = ((pcTop != NULL) && FindCircuitPath(pcTop, pcBoard, &psPart->szPath)) ? pcTop : pcBoard;
 	pcCircuit = FollowFaultPlace(pcBoard, psPlace->szPath.Text(), &psPart->szPath);
-	for (i = 0; (pcCircuit != NULL) && (i < pcCircuit->NumComponents()); i++)
-	{
-		if (StringCompare(pcCircuit->GetComponent(i)->GetSchematicSymbol(), psFault->szSymbol.Text()) == 0)
-		{
-			psPart->uiComponent = i;
-			return true;
-		}
-	}
-	pcComponent = (pcCircuit != NULL) ? pcCircuit->FindComponent(psFault->szReference.Text()) : NULL;
-	if (pcComponent != NULL)
-	{
-		psPart->uiComponent = pcCircuit->FindComponentIndex(pcComponent);
-	}
-	return pcComponent != NULL;
+	psPart->uiComponent = (pcCircuit != NULL) ? FindSymbolComponent(pcCircuit, psFault->szSymbol.Text(), psFault->szReference.Text()) : ARRAY_ELEMENT_NOT_FOUND;
+	return psPart->uiComponent != ARRAY_ELEMENT_NOT_FOUND;
 }
 

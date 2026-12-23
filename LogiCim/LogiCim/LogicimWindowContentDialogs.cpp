@@ -201,6 +201,10 @@ void CLogicimWindowContent::ShowDialog(ELogicimDialog eDialog)
 	{
 		ShowCheckFolderDialog();
 	}
+	else if (eDialog == LDG_MarkFault)
+	{
+		ShowMarkFaultDialog();
+	}
 	else if (eDialog == LDG_ConvertFolder)
 	{
 		if (AskToSaveProject())

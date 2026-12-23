@@ -30,6 +30,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "KicadLib/KicadSymbolLibraries.h"
 #include "KicadImporterLib/KicadSchemBoards.h"
 #include "KicadImporterLib/KicadSchemBoardFiles.h"
+#include "KicadImporterLib/KicadSchemFaultFinder.h"
 #include "LogicimCircuit.h"
 
 
@@ -46,6 +47,7 @@ struct SLogicimKicadImport
 
 
 #define LOGICIM_MAIN_CIRCUIT		"Main"
+#define LOGICIM_MARKS_GONE			"Marks on faults of parts or pins that aren't there any more"
 #define LOGICIM_POWER_UP_BATCHES	20  //A tick's batches of events while powering up, between looking whether it still is.
 #define LOGICIM_POWER_UP_EVENTS		1000
 
@@ -518,6 +520,23 @@ bool CLogicimCircuit::BeginConvertAgain(CKicadSchemImportProgress* pcProgress)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The marks on faults that the files converted no longer have the part or pin
+// for (see GetMarksGone).
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetConvertedMarksGone(CCircuitViews* pcConverted, CArrayProjectFilePtr* papsConverted, CArrayChars* paszGone)
+{
+	size	i;
+
+	for (i = 0; i < papsConverted->NumElements(); i++)
+	{
+		GetMarksGone(pcConverted, papsConverted->GetPtr(i), paszGone);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Waits for the file to be converted and puts it in place of the project's,
 // with any board it now draws that the project hasn't: a change undo takes
 // back.  The other files stay as they are here.  False, with the project as
@@ -527,6 +546,7 @@ bool CLogicimCircuit::BeginConvertAgain(CKicadSchemImportProgress* pcProgress)
 bool CLogicimCircuit::EndConvertAgain(void)
 {
 	CArrayProjectFilePtr	apsConverted;
+	CArrayChars				aszGone;
 	SProjectFile*			psFile;
 	bool					bResult;
 	size					i;
@@ -537,6 +557,7 @@ bool CLogicimCircuit::EndConvertAgain(void)
 		return false;
 	}
 	bResult = false;
+	aszGone.Init();
 	if (mpsImport->cImporter.End() != NULL)
 	{
 		apsConverted.Init();
@@ -550,9 +571,12 @@ bool CLogicimCircuit::EndConvertAgain(void)
 			}
 		}
 		bResult = mpEditor->ReplaceFiles(&mpsImport->cCircuits, &apsConverted, GetFilename());
+		GetConvertedMarksGone(&mpsImport->cCircuits, &apsConverted, &aszGone);
 		apsConverted.Kill();
 	}
 	mpsImport->cImporter.GetFaultsText(&mszImportFaults, LOGICIM_IMPORT_FAULTS_SHOWN);
+	AppendKicadSchemList(&mszImportFaults, LOGICIM_MARKS_GONE, &aszGone, LOGICIM_IMPORT_FAULTS_SHOWN);
+	aszGone.Kill();
 	KillImport();
 	return bResult;
 }
@@ -598,6 +622,7 @@ bool CLogicimCircuit::EndConvertFolder(CChars* pszText, bool* pbProject)
 {
 	CArrayProjectFilePtr	apsConverted;
 	CArrayChars				aszNotWritten;
+	CArrayChars				aszGone;
 	CChars					szProject;
 	size					uiWritten;
 	size					i;
@@ -610,11 +635,13 @@ bool CLogicimCircuit::EndConvertFolder(CChars* pszText, bool* pbProject)
 	}
 	uiWritten = 0;
 	aszNotWritten.Init();
+	aszGone.Init();
 	if (mpsImport->cImporter.End() != NULL)
 	{
 		apsConverted.Init();
 		mpsImport->cImporter.GetConvertedFiles(&apsConverted);
 		uiWritten = SaveConvertedBoards(&mpsImport->cCircuits, &apsConverted, &aszNotWritten);
+		GetConvertedMarksGone(&mpsImport->cCircuits, &apsConverted, &aszGone);
 		GetFullPath(&szProject, GetFilename());
 		for (i = 0; i < apsConverted.NumElements(); i++)
 		{
@@ -629,6 +656,8 @@ bool CLogicimCircuit::EndConvertFolder(CChars* pszText, bool* pbProject)
 	AppendKicadSchemList(pszText, "Boards changed in LogiCim, left as they are", &mpsImport->aszEdited, MAX_SIZE);
 	AppendKicadSchemList(pszText, "Boards whose KiCad schematic isn't there any more, left as they are", &mpsImport->aszGone, MAX_SIZE);
 	AppendKicadSchemList(pszText, "Boards whose file couldn't be written", &aszNotWritten, MAX_SIZE);
+	AppendKicadSchemList(pszText, LOGICIM_MARKS_GONE, &aszGone, MAX_SIZE);
+	aszGone.Kill();
 	aszNotWritten.Kill();
 	mpsImport->cImporter.GetFaultsText(&mszImportFaults, LOGICIM_IMPORT_FAULTS_SHOWN);
 	KillImport();

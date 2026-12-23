@@ -192,12 +192,17 @@ website's build checks the HCP65's memory map pages against the HCP65 MPU Addres
 Check, Check for Faults checks the schematics the project was converted from
 ([Checking the wiring](design.md#checking-the-wiring)) and lists their faults in the Faults tool window, each under
 its schematic, with the places it is at if it isn't at all of them ([`CLogicimWindowContent::ListFaults`]).  After them
-are the parts whose pins weren't checked.  A click on a fault goes to its part, in the board it is on.  If the Faults tool window can be seen as a project is loaded, the
-project is checked then.
+are those that are marked, the marks on no fault and the parts whose pins weren't checked.  A click on a fault goes to
+its part, in the board it is on.  If the Faults tool window can be seen as a project is loaded, the project is checked
+then.
+
+Mark Fault as Recorded, Mark as Not a Fault and Remove Fault's Mark are for the fault selected there, in the Check menu
+and in the window's own.  The first two ask for its number in the Faults file, or why it isn't one.  Undo takes a mark
+back, and Save writes it to the file of the board the fault is on ([`CLogicimWindowContent::MarkFault`]).
 
 Check, Check Folder for Faults checks the schematic of every LogiCim file under a folder, those changed in LogiCim
-too, and the machines there, and writes the faults to a text file.  It ends with the schematics that couldn't be read.  All 139 of the HCP65's
-boards take under two seconds (2026-12-23).
+too, and the machines there, and writes the faults and their marks to a text file.  It ends with the schematics that
+couldn't be read.  All 139 of the HCP65's boards take under seven seconds (2026-12-24).
 
 ## Checks
 

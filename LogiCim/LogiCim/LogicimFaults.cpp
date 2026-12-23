@@ -18,12 +18,15 @@ You should have received a copy of the GNU General Public License
 along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/FNVHash.h"
+#include "BaseLib/XMLWriter.h"
 #include "KicadLib/KicadPathVariables.h"
 #include "KicadLib/KicadSymbolLibraries.h"
 #include "KicadImporterLib/KicadSchemBoardFiles.h"
 #include "KicadImporterLib/KicadSchemCheck.h"
 #include "KicadImporterLib/KicadSchemDesign.h"
 #include "KicadImporterLib/KicadSchemFaultFinder.h"
+#include "LogicimLib/CircuitViews.h"
 #include "LogicimFaults.h"
 
 
@@ -34,6 +37,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 void CLogicimFaults::Init(void)
 {
 	mcFaults.Init();
+	muiMarks = 0;
 	maszNotRead.Init();
 }
 
@@ -80,6 +84,7 @@ bool CLogicimFaults::Check(CCircuitViews* pcCircuits, const char* szProject, CFa
 	bAny = aszSchematics.NumElements() > 0;
 	CheckSchematics(&aszSchematics, &asMachines, pcFamilies);
 	aszSchematics.Kill();
+	FollowMarks(pcCircuits);
 	return bAny;
 }
 
@@ -95,17 +100,80 @@ bool CLogicimFaults::CheckFolder(const char* szFolder, CFamilyVoltageConfigurati
 {
 	CArrayChars				aszSchematics;
 	CArrayKicadSchemMachine	asMachines;
+	CArrayKicadSchemMarks	asMarks;
 	bool					bAny;
+	size					i;
 
 	aszSchematics.Init();
 	asMachines.Init();
-	FindFolderSchematics(szFolder, &aszSchematics, &asMachines);
+	asMarks.Init();
+	FindFolderSchematics(szFolder, &aszSchematics, &asMachines, &asMarks);
 	bAny = aszSchematics.NumElements() > 0;
 	CheckSchematics(&aszSchematics, &asMachines, pcFamilies);
 	aszSchematics.Kill();
+	for (i = 0; i < asMarks.NumElements(); i++)
+	{
+		mcFaults.SetMarks(asMarks.Get(i)->szSchematic.Text(), &asMarks.Get(i)->cMarks);
+	}
+	KillKicadSchemMarks(&asMarks);
+	mcFaults.Sort();
 	mcFaults.GetReport(pszReport);
 	AppendKicadSchemList(pszReport, "Schematics that couldn't be read", &maszNotRead, MAX_SIZE);
 	return bAny;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The marks on the project's faults are those its files have now.  False if
+// they were already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimFaults::FollowMarks(CCircuitViews* pcCircuits)
+{
+	SProjectFile*	psFile;
+	uint64			uiMarks;
+	size			i;
+
+	uiMarks = HashMarks(pcCircuits);
+	if (uiMarks == muiMarks)
+	{
+		return false;
+	}
+	muiMarks = uiMarks;
+	mcFaults.ClearMarks();
+	for (i = 0; i < pcCircuits->NumFiles(); i++)
+	{
+		psFile = pcCircuits->GetFile(i);
+		mcFaults.SetMarks(psFile->sSource.szSchematic.Text(), &psFile->cMarks);
+	}
+	mcFaults.Sort();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CLogicimFaults::HashMarks(CCircuitViews* pcCircuits)
+{
+	CXMLWriter	cWriter;
+	uint64		uiHash;
+	size		i;
+
+	cWriter.Init();
+	cWriter.Begin("Marks");
+	for (i = 0; i < pcCircuits->NumFiles(); i++)
+	{
+		cWriter.Begin("File");
+		pcCircuits->GetFile(i)->cMarks.SaveXML(&cWriter);
+		cWriter.End();
+	}
+	cWriter.End();
+	uiHash = FNVHash64(cWriter.GetText(), strlen(cWriter.GetText()));
+	cWriter.Kill();
+	return uiHash;
 }
 
 

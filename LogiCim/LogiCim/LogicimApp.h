@@ -73,6 +73,7 @@ protected:
 	void	NewSubcircuitStep(const char* szStep);
 	void	AddFileStep(const char* szStep);
 	void	CheckFolderStep(const char* szStep);
+	void	MarkFaultStep(const char* szStep);
 	void	MoveToFileStep(const char* szStep);
 	void	RemoveFileStep(const char* szStep);
 	void	PrintRenameTarget(const char* szStep);

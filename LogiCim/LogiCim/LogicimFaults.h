@@ -31,12 +31,14 @@ class CFamilyVoltageConfigurationStore;
 
 
 //The faults in the wiring of the project's schematics (see CheckKicadSchematics), as they were when last checked.  The
-//schematics are read from KiCad each time, not from the circuits, so what's told is what's in KiCad now.
+//schematics are read from KiCad each time, not from the circuits, so what's told is what's in KiCad now.  The marks on
+//them are the LogiCim files' (see CFaultMarks).
 class CLogicimFaults
 {
 protected:
 	CKicadSchemFaults	mcFaults;
 	CArrayChars			maszNotRead;  //The schematics that couldn't be.
+	uint64				muiMarks;  //A hash of the marks that the faults have.
 
 public:
 	void				Init(void);
@@ -45,9 +47,11 @@ public:
 	void				Clear(void);
 	bool				Check(CCircuitViews* pcCircuits, const char* szProject, CFamilyVoltageConfigurationStore* pcFamilies);
 	bool				CheckFolder(const char* szFolder, CFamilyVoltageConfigurationStore* pcFamilies, CChars* pszReport);
+	bool				FollowMarks(CCircuitViews* pcCircuits);
 	CKicadSchemFaults*	GetFaults(void);
 
 protected:
+	uint64				HashMarks(CCircuitViews* pcCircuits);
 	void				CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CFamilyVoltageConfigurationStore* pcFamilies);
 };
 

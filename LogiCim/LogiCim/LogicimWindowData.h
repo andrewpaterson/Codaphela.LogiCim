@@ -39,6 +39,7 @@ enum ELogicimDialog
 	LDG_ConvertAgain,
 	LDG_ConvertFolder,
 	LDG_CheckFolder,
+	LDG_MarkFault,
 	LDG_RenameSubcircuit,
 	LDG_AddSubcircuitFromFile,
 	LDG_MoveSubcircuitToFile,

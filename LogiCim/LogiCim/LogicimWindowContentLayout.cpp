@@ -222,6 +222,8 @@ Ptr<CComponent> CLogicimWindowContent::CreateMenuBar(void)
 	pCheckMenu = mpMenuBar->CreateMenu("Check");
 	pCheckMenu->AddItem(mpCommands->Find("Check.Faults"));
 	pCheckMenu->AddItem(mpCommands->Find("Check.FolderFaults"));
+	pCheckMenu->AddSeparator();
+	AddFaultMarkItems(pCheckMenu);
 	pWindowMenu = mpMenuBar->CreateMenu("Window");
 	pWindowMenu->AddItem(mpCommands->Find("Window.NewTab"));
 	pWindowMenu->AddItem(mpCommands->Find("Window.ResetLayout"));
@@ -362,6 +364,10 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	pSimulation = CreateToolWindow(mpSimulationTree);
 	mpFaultTree = CreateTree();
 	mpFaultTree->GetSelectionEvent()->Add(this, &CLogicimWindowContent::FaultSelected);
+	OTMallocHeld<CMenuContainer>(mpFaultMenu, mpWindow, mpTheme);
+	AddFaultMarkItems(mpFaultMenu);
+	mpFaultTree->AddInputAction(CIC_ContextMenu, this, &CLogicimWindowContent::FaultTreeMenuAction);
+	mpFaultTree->SetContextMenu(mpFaultMenu);
 	pFaults = CreateToolWindow(mpFaultTree);
 	ListFaults();
 

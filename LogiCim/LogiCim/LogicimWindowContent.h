@@ -193,6 +193,10 @@ protected:
 	CChars					mszSubcircuitShape;  //The circuits it shows, to tell when they change.
 	Ptr<CTreeContainer>		mpSimulationTree;  //The circuit simulated and the instances in it, nested.
 	Ptr<CTreeContainer>		mpFaultTree;  //The faults of the project's schematics, each under its schematic.
+	Ptr<CMenuContainer>		mpFaultMenu;
+	Ptr<CTextField>			mpMarkText;  //In the dialog that marks a fault, while it's shown,
+	Ptr<CLabel>				mpMarkReason;  //and why its text won't do, under it.
+	EFaultMark				meMarking;  //What it marks the fault as.
 	CArrayChars				maszSimulationPaths;  //Each of its nodes' instance path, by the node's data.
 	CChars					mszSimulationShape;  //The instances it shows, to tell when they change.
 	bool					mbListingSubcircuits;  //While the tree is being remade, so its selection isn't an edit.
@@ -274,6 +278,7 @@ public:
 	bool				ConvertFolder(const char* szFolder);
 	void				CheckForFaults(void);
 	bool				CheckFolder(const char* szFolder, const char* szFilename);
+	bool				MarkFault(EFaultMark eMark, const char* szText);
 	bool				SaveLayout(void);
 	void				AddKeyContexts(CComponentInput* pcInput);
 	void				ReadKeymap(void);
@@ -464,8 +469,19 @@ protected:
 	bool					CanCheckForFaults(void);
 	void					FollowProjectFaults(void);
 	void					ListFaults(void);
+	void					ListFault(int32 iBoard, size uiFault);
 	int64					GetFaultNodeData(size uiFault, size uiPlace);
 	void					FaultSelected(void);
+	void					AddFaultMarkItems(Ptr<CMenuContainer> pMenu);
+	void					FaultTreeMenuAction(SComponentInputEvent* psEvent);
+	bool					GetSelectedFault(SFaultMark* psMark, SProjectFile** ppsFile);
+	bool					CanMarkFault(void);
+	bool					CanRemoveFaultMark(void);
+	void					MarkFaultRecorded(void);
+	void					MarkNotAFault(void);
+	void					RemoveFaultMark(void);
+	void					ShowMarkFaultDialog(void);
+	bool					ApproveMarkFault(void);
 	void					ShowFaults(void);
 	void					RequestCheckFolder(void);
 	void					ShowCheckFolderDialog(void);

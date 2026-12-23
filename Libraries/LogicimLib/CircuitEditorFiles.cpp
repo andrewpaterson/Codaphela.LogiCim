@@ -313,6 +313,20 @@ CCircuitView* CCircuitEditor::MoveCircuitToFile(const char* szKey, const char* s
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Marks a fault of the file, or with FM_None takes its mark away (see
+// CFaultMarks::Set): a change undo takes back, and Save writes the file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitEditor::SetFaultMark(SProjectFile* psFile, SFaultMark* psMark)
+{
+	DiscardEdit();
+	psFile->cMarks.Set(psMark);
+	PushUndo(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Puts the files of papsConverted, whose circuits are pcConverted's, in
 // place of the project's of the same paths, and in it if it hasn't them
 // (see CCircuitViews::SaveReplacedXML): a change undo takes back, which

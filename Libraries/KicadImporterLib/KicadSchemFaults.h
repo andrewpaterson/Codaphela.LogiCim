@@ -24,6 +24,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
+#include "LogicimLib/FaultMarks.h"
 
 
 //The most places of a fault that a list names; the rest are counted.
@@ -31,6 +32,9 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 //The list of the parts that have no pinout.
 #define KICAD_SCHEM_NO_PINOUTS	"Parts whose pins weren't checked, as they have no datasheet"
+
+//The list of the marks that are on no fault.
+#define KICAD_SCHEM_UNFOUND_MARKS	"Marks whose fault wasn't found"
 
 
 class CKicadSchemDesign;
@@ -75,21 +79,39 @@ struct SKicadSchemFaultPlace
 struct SKicadSchemFault
 {
 	EKicadSchemFault						eFault;
-	CChars									szSchematic;
+	CChars									szSchematic;  //The board's, or the sheet's.
+	CChars									szBoard;  //The schematic of the board it's in, whose file keeps the marks on it.
 	CChars									szReference;
 	CChars									szSymbol;  //The part's symbol's id in the schematic.
 	CChars									szPin;  //The pin's number.
 	CChars									szText;  //What's wrong.
+	EFaultMark								eMark;
+	CChars									szMark;  //The mark's text.
 	CArrayTemplate<SKicadSchemFaultPlace>	asPlaces;
 
-	void	Init(EKicadSchemFault eFault, const char* szSchematic, CKicadSchemSymbol* pcSymbol, const char* szPin, const char* szText);
+	void	Init(EKicadSchemFault eFault, const char* szSchematic, const char* szBoard, CKicadSchemSymbol* pcSymbol, const char* szPin, const char* szText);
 	void	Kill(void);
+
+	void	GetMark(SFaultMark* psMark);
+};
+
+
+//A mark of a board's (see CFaultMarks) that is on none of its faults: it was put right, or is only at a place that
+//wasn't checked.
+struct SKicadSchemUnfoundMark
+{
+	CChars		szBoard;  //Its schematic.
+	SFaultMark	sMark;
+
+	void	Kill(void);
+	void	GetText(CChars* pszText);
 };
 
 
 //The faults found in one design or many (see CheckKicadSchemDesign).  A board that several designs have, or one has
 //several times, is checked at each place, as what's joined to it differs, and a fault is told with the places it's
-//found at, unless that's every one: then it's the schematic's own.
+//found at, unless that's every one: then it's the schematic's own.  Those that are marked (SetMarks) are listed after the
+//new ones, by their mark.
 class CKicadSchemFaults
 {
 protected:
@@ -97,6 +119,7 @@ protected:
 	CArrayChars							maszSchematics;  //Each place checked, by its schematic.
 	CArrayChars							maszNoPinouts;  //Each part number once.
 	size								muiDesigns;
+	CArrayTemplate<SKicadSchemUnfoundMark>	masUnfound;
 
 public:
 	void				Init(void);
@@ -106,16 +129,26 @@ public:
 	void				Add(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign, SKicadSchemDesignPin* psPin, const char* szText);
 	void				AddFirsts(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign, CArrayTemplate<SKicadSchemDesignPin>* pasPins, const char* szBefore, const char* szOn);
 	void				AddNoPinout(const char* szPartNumber);
+	void				ClearMarks(void);
+	void				SetMarks(const char* szBoard, CFaultMarks* pcMarks);
 	void				Sort(void);
 
 	size				NumDesigns(void) const;
 	size				NumFaults(void) const;
+	size				NumFaults(EFaultMark eMark);
 	SKicadSchemFault*	GetFault(size uiIndex);
 	CArrayChars*		GetNoPinouts(void);
+	size				NumUnfoundMarks(void) const;
+	SKicadSchemUnfoundMark*	GetUnfoundMark(size uiIndex);
 	bool				IsEverywhere(SKicadSchemFault* psFault);
 	void				GetText(SKicadSchemFault* psFault, CChars* pszText);
 	void				GetPlacesText(SKicadSchemFault* psFault, CChars* pszText, size uiMost);
 	void				GetReport(CChars* pszText);
+
+protected:
+	size				NumPlaces(const char* szSchematic);
+	void				KillUnfound(void);
+	void				AppendFault(SKicadSchemFault* psFault, CChars* pszText);
 };
 
 

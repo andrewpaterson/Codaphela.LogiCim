@@ -31,7 +31,7 @@ CHECKS = [
 		 r'^Menu View: .* Subcircuits \[View\.Subcircuits\] Simulation Tree \[View\.SimulationTree\] Faults \[View\.Faults\] Back \[View\.Back\] Forward \[View\.Forward\] Go To\.\.\. \[View\.GoTo\]$',
 		 r'^Menu Simulation: ',
 		 r'^Menu Place: ',
-		 r'^Menu Check: Check for Faults \[Check\.Faults\] Check Folder for Faults\.\.\. \[Check\.FolderFaults\]$',
+		 r'^Menu Check: Check for Faults \[Check\.Faults\] Check Folder for Faults\.\.\. \[Check\.FolderFaults\] Mark Fault as Recorded\.\.\. \[Check\.MarkRecorded\] Mark as Not a Fault\.\.\. \[Check\.MarkNotAFault\] Remove Fault.s Mark \[Check\.RemoveMark\]$',
 		 r'^Menu Window: New Tab \[Window\.NewTab\] Reset Window Layout \[Window\.ResetLayout\]$',
 		 r'^Buttons: [1-9][0-9]* with a command, 0 without$'],
 		[r'(?<!Recent Projects )\[none\]']),	#Recent Projects opens its submenu; every other item runs a command.
@@ -463,6 +463,15 @@ def CheckFaults(szExecutable):
 			[r'^Load .*: loaded$', r'^Faults node: \+Power and Reset$', r'^Faults node:   .*IC4 pin 4: its Y is joined to IC7 pin 4 of another Power and Reset, and both are always on \(on Main B2\)$', r'^Faults node:   .*IC7 pin 5: nothing supplies its 3V$', r'^Fault node 4: selected$', r'^Place: Main .*B1 \(Power and Reset\)$',
 			 r'^Faults: 4, in 1 boards with the boards on them\.$', r'^Check folder .*LogiCim: written$', r'^No LogiCim file under the folder was converted from KiCad\.$', r'^Check folder .*Kicad: not written$'],
 			[r'Unknown check step', r'ERROR'], asEnv) and bPassed
+		#A mark is on the sub-board's fault, listed apart, undone and redone, and saved with the project in the sub-board's file.
+		bPassed = Check(szExecutable, 'faults-marked', ','.join(['load:' + szMainFile, 'faults', 'faultselect:4', 'markfault:Recorded:12', 'faulttree', 'command:Edit.Undo', 'message', 'faulttree', 'command:Edit.Redo', 'save:' + szMainFile,
+																  'checkfolder:' + os.path.join(szDirectory, 'LogiCim') + ':' + szFaults]),
+			[r'^Fault node 4: selected$', r'^Mark fault Recorded:12: marked$', r'^Faults node: \+Recorded$', r'^Faults node:   \+Power and Reset$', r'^Faults node:     .*\(Recorded: 12\)$', r'^Faults node: \+Power and Reset$',
+			 r'^Save .*: saved$', r'^Faults: 3, in 1 boards'],
+			[r'Unknown check step', r'ERROR'], asEnv) and bPassed
+		if '(Recorded: 12)' not in open(szFaults).read():
+			print('FAIL faults-marked\n    the text file doesn\'t have the mark')
+			bPassed = False
 		if not os.path.exists(szFaults) or ('No supply, IC7 pin 5' not in open(szFaults).read()):
 			print('FAIL faults\n    the text file doesn\'t have the fault')
 			bPassed = False

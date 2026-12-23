@@ -980,8 +980,8 @@ void CCircuitViews::SaveFileXML(SProjectFile* psFile, CXMLWriter* pcWriter, bool
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file's attributes, includes, what it was converted from (with
-// bSource) and circuits into the element begun, with paths relative to
+// The file's attributes, includes, what it was converted from and the marks
+// on its faults (with bSource) and circuits into the element begun, with paths relative to
 // szFilename's folder, or in full if it's NULL.  A file's includes are in
 // order of their paths, however they came to be there.
 //
@@ -1024,6 +1024,7 @@ void CCircuitViews::SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, 
 	if (bSource && !psFile->sSource.IsEmpty())
 	{
 		psFile->sSource.SaveXML(pcWriter, szFilename);
+		psFile->cMarks.SaveXML(pcWriter);
 	}
 	SaveFileCircuits(psFile, pcWriter, szFilename);
 }
@@ -1217,9 +1218,16 @@ bool CCircuitViews::LoadFileXML(SProjectFile* psFile, CMarkupTag* pcCircuitsTag,
 				return false;
 			}
 		}
+		else if (pcTag->Is("FaultMark"))
+		{
+			if (!psFile->cMarks.LoadXML(pcTag))
+			{
+				return false;
+			}
+		}
 		else if (!pcTag->Is("File") || !psFile->IsOwn())
 		{
-			return gcLogger.Error2(__METHOD__, " Expected a [Circuit] element, an [Include] with a file or one [Schematic], not [", pcTag->GetName(), "].", NULL);
+			return gcLogger.Error2(__METHOD__, " Expected a [Circuit] element, an [Include] with a file, one [Schematic] or a [FaultMark], not [", pcTag->GetName(), "].", NULL);
 		}
 		pcTag = pcCircuitsTag->GetNextTag(&sIter);
 	}
@@ -1320,7 +1328,8 @@ bool CCircuitViews::IsEdited(SProjectFile* psFile)
 //////////////////////////////////////////////////////////////////////////
 //
 // The file, just converted, is to replace psReplaced, whose main circuit is
-// pcReplaced, maybe of other CCircuitViews.  It powers up as that does.  If
+// pcReplaced, maybe of other CCircuitViews.  It powers up as that does and has
+// its marks on faults.  If
 // no symbol of the board has placed its pins, they're shown on an instance
 // where the old one's are, by the connectors' pins they stand for, so what
 // draws it keeps its wires.
@@ -1340,6 +1349,7 @@ void CCircuitViews::KeepReplaced(SProjectFile* psFile, SProjectFile* psReplaced,
 
 	psFile->ePowerUpState = psReplaced->ePowerUpState;
 	psFile->uiPowerUpSeed = psReplaced->uiPowerUpSeed;
+	psFile->cMarks.Copy(&psReplaced->cMarks);
 	if (psFile->sSource.bPinsPlaced || !psReplaced->sSource.bPinsPlaced)
 	{
 		SetConverted(psFile);

@@ -528,6 +528,106 @@ static void TestBoardFilesConvertedAgain(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Marks on a board's faults are in its file, which marking one changes without
+// it counting as edited, and undo takes them back.  They stay when it's
+// converted again, by itself or with its folder, and those on a part or a
+// connector's pin it no longer has are told of.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBoardFilesMarks(void)
+{
+	SBoardFilesTest			sTest;
+	Ptr<CCircuitEditor>		pEditor;
+	CCircuitViews*			pcCircuits;
+	SProjectFile*			psFile;
+	SFaultMark				sMark;
+	CArrayChars				aszSchematics;
+	CArrayChars				aszFiles;
+	CArrayChars				aszNone;
+	CArrayChars				aszGone;
+	CArrayProjectFilePtr	apsConverted;
+	CArrayKicadSchemMachine	asMachines;
+	CArrayKicadSchemMarks	asMarks;
+
+	sTest.Init();
+	MakeTestBoards();
+	ImportTestBoard(&sTest, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", BOARD_FILES_LOGICIM _FS_ "Main" _FS_ "Main.xml");
+	pEditor = OTMallocHeldByRoot<CCircuitEditor>(&sTest.cFamilies, sTest.pFonts);
+	AssertTrue(pEditor->Load(BOARD_FILES_LOGICIM _FS_ "Main" _FS_ "Main.xml"));
+	pcCircuits = pEditor->GetCircuits();
+	psFile = FindSchematicFile(pcCircuits, pcCircuits->GetFile(1)->sSource.szSchematic.Text());
+	AssertPointer(pcCircuits->GetFile(1), psFile);
+	AssertNull(FindSchematicFile(pcCircuits, "Nowhere.kicad_sch"));
+
+	sMark.Init(FM_Recorded, "Not driven", "IC3", "", "2", "4 & 5");
+	pEditor->SetFaultMark(psFile, &sMark);
+	AssertBoardFilesToSave(&pEditor, 1);
+	AssertFalse(pEditor->GetCircuits()->IsEdited(pEditor->GetCircuits()->GetFile(1)));
+	AssertTrue(pEditor->Undo());
+	AssertBoardFilesToSave(&pEditor, 0);
+	AssertSize(0, pEditor->GetCircuits()->GetFile(1)->cMarks.NumMarks());
+	AssertTrue(pEditor->Redo());
+	sMark.szPart.Set("J2");
+	sMark.szPin.Set("20");
+	sMark.eMark = FM_NotAFault;
+	pEditor->SetFaultMark(pEditor->GetCircuits()->GetFile(1), &sMark);
+	aszGone.Init();
+	GetMarksGone(pEditor->GetCircuits(), pEditor->GetCircuits()->GetFile(1), &aszGone);
+	AssertSize(0, aszGone.NumElements());
+	sMark.szPin.Set("21");
+	pEditor->SetFaultMark(pEditor->GetCircuits()->GetFile(1), &sMark);
+	sMark.szPart.Set("IC99");
+	pEditor->SetFaultMark(pEditor->GetCircuits()->GetFile(1), &sMark);
+	sMark.Kill();
+
+	//Converted again in the project.
+	AssertTrue(ConvertTestBoardAgain(&sTest, &pEditor, BOARD_FILES_KICAD _FS_ "Reset" _FS_ "Power and Reset.kicad_sch", BOARD_FILES_LOGICIM _FS_ "Reset" _FS_ "Power and Reset.xml", BOARD_FILES_LOGICIM _FS_ "Main" _FS_ "Main.xml"));
+	AssertSize(4, pEditor->GetCircuits()->GetFile(1)->cMarks.NumMarks());
+	AssertTrue(pEditor->Save(BOARD_FILES_LOGICIM _FS_ "Main" _FS_ "Main.xml"));
+	ORoot()->Remove(pEditor);
+	pEditor = NULL;
+
+	//And with its folder.
+	aszSchematics.Init();
+	aszFiles.Init();
+	aszNone.Init();
+	FindBoardsToConvert(BOARD_FILES_LOGICIM _FS_ "Reset", &aszSchematics, &aszFiles, &aszNone, &aszNone);
+	AssertSize(1, aszSchematics.NumElements());
+	AssertSize(0, aszNone.NumElements());
+	sTest.Restart();
+	AssertTrue(sTest.cImporter.Begin(&aszSchematics, &aszFiles));
+	AssertNotNull(sTest.cImporter.End());
+	apsConverted.Init();
+	sTest.cImporter.GetConvertedFiles(&apsConverted);
+	AssertSize(1, SaveConvertedBoards(&sTest.cCircuits, &apsConverted, &aszNone));
+	GetMarksGone(&sTest.cCircuits, apsConverted.GetPtr(0), &aszGone);
+	AssertSize(2, aszGone.NumElements());
+	AssertString("Power and Reset, Not driven, J2 pin 21 (Not a fault: 4 & 5)", aszGone.GetText(0));
+	AssertString("Power and Reset, Not driven, IC99 pin 21 (Not a fault: 4 & 5)", aszGone.GetText(1));
+	apsConverted.Kill();
+	aszSchematics.Kill();
+	aszSchematics.Init();
+	asMachines.Init();
+	asMarks.Init();
+	FindFolderSchematics(BOARD_FILES_LOGICIM _FS_ "Reset", &aszSchematics, &asMachines, &asMarks);
+	AssertSize(1, asMarks.NumElements());
+	AssertString(aszSchematics.GetText(0), asMarks.Get(0)->szSchematic.Text());
+	AssertSize(4, asMarks.Get(0)->cMarks.NumMarks());
+	AssertInt(FM_Recorded, asMarks.Get(0)->cMarks.GetMark(0)->eMark);
+	AssertString("4 & 5", asMarks.Get(0)->cMarks.GetMark(0)->szText.Text());
+	KillKicadSchemMarks(&asMarks);
+	asMachines.Kill();
+
+	aszGone.Kill();
+	aszNone.Kill();
+	aszFiles.Kill();
+	aszSchematics.Kill();
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every board under a folder converted again: not one changed in LogiCim,
 // nor one whose schematic has gone, and an XML that isn't a board is left
 // alone.  One no symbol places in the run keeps where its pins were.
@@ -542,6 +642,7 @@ static void TestBoardFilesFolder(void)
 	CArrayChars				aszGone;
 	CArrayChars				aszAll;
 	CArrayKicadSchemMachine	asMachines;
+	CArrayKicadSchemMarks	asMarks;
 	CArrayChars				aszNotWritten;
 	CArrayProjectFilePtr	apsConverted;
 	CFileUtil				cFileUtil;
@@ -578,9 +679,12 @@ static void TestBoardFilesFolder(void)
 	//All four boards' schematics are to be checked for faults.
 	aszAll.Init();
 	asMachines.Init();
-	FindFolderSchematics(BOARD_FILES_LOGICIM, &aszAll, &asMachines);
+	asMarks.Init();
+	FindFolderSchematics(BOARD_FILES_LOGICIM, &aszAll, &asMachines, &asMarks);
 	AssertSize(0, asMachines.NumElements());
 	asMachines.Kill();
+	AssertSize(4, asMarks.NumElements());
+	KillKicadSchemMarks(&asMarks);
 	AssertSize(4, aszAll.NumElements());
 	AssertTrue(aszAll.Get(0)->EndsWith("Edited.kicad_sch"));
 	AssertTrue(aszAll.Get(1)->EndsWith("Gone.kicad_sch"));
@@ -770,6 +874,7 @@ static void TestBoardFilesMachine(void)
 	SKicadSchemFault		sFault;
 	SKicadSchemMachine*		psMachine;
 	CArrayKicadSchemMachine	asMachines;
+	CArrayKicadSchemMarks	asMarks;
 	CArrayChars				aszSchematics;
 	CTextFile				cFile;
 	CFileUtil				cFileUtil;
@@ -788,7 +893,9 @@ static void TestBoardFilesMachine(void)
 
 	aszSchematics.Init();
 	asMachines.Init();
-	FindFolderSchematics(BOARD_FILES_LOGICIM, &aszSchematics, &asMachines);
+	asMarks.Init();
+	FindFolderSchematics(BOARD_FILES_LOGICIM, &aszSchematics, &asMachines, &asMarks);
+	KillKicadSchemMarks(&asMarks);
 	AssertSize(2, aszSchematics.NumElements());
 	AssertSize(1, asMachines.NumElements());
 	psMachine = asMachines.Get(0);
@@ -833,6 +940,7 @@ void TestKicadSchemBoardFiles(void)
 	TestBoardFilesUsed();
 	TestBoardFilesChanged();
 	TestBoardFilesConvertedAgain();
+	TestBoardFilesMarks();
 	TestBoardFilesFolder();
 	TestBoardFilesFaultPart();
 	TestBoardFilesMachine();

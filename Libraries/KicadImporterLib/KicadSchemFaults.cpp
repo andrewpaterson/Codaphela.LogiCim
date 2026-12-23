@@ -39,14 +39,17 @@ const char* GetKicadSchemFaultName(EKicadSchemFault eFault)
 //////////////////////////////////////////////////////////////////////////
 //
 //////////////////////////////////////////////////////////////////////////
-void SKicadSchemFault::Init(EKicadSchemFault eTheFault, const char* szTheSchematic, CKicadSchemSymbol* pcSymbol, const char* szThePin, const char* szTheText)
+void SKicadSchemFault::Init(EKicadSchemFault eTheFault, const char* szTheSchematic, const char* szTheBoard, CKicadSchemSymbol* pcSymbol, const char* szThePin, const char* szTheText)
 {
 	eFault = eTheFault;
 	szSchematic.Init(szTheSchematic);
+	szBoard.Init(szTheBoard);
 	szReference.Init(pcSymbol->GetReference());
 	szSymbol.Init(pcSymbol->GetUuid());
 	szPin.Init(szThePin);
 	szText.Init(szTheText);
+	eMark = FM_None;
+	szMark.Init();
 	asPlaces.Init();
 }
 
@@ -64,11 +67,56 @@ void SKicadSchemFault::Kill(void)
 		asPlaces.Get(i)->szDesign.Kill();
 	}
 	asPlaces.Kill();
+	szMark.Kill();
 	szText.Kill();
 	szPin.Kill();
 	szSymbol.Kill();
 	szReference.Kill();
+	szBoard.Kill();
 	szSchematic.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The mark on the fault, as its board's file keeps it, into psMark, which it
+// initialises.
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemFault::GetMark(SFaultMark* psMark)
+{
+	psMark->Init(eMark, GetKicadSchemFaultName(eFault), szReference.Text(), szSymbol.Text(), szPin.Text(), szMark.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemUnfoundMark::Kill(void)
+{
+	sMark.Kill();
+	szBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "Audio Board, No supply, IC7 pin 14 (Recorded: 3)", appended to pszText.
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemUnfoundMark::GetText(CChars* pszText)
+{
+	CChars	szName;
+
+	GetKicadSchemBoardName(szBoard.Text(), &szName);
+	pszText->Append(szName);
+	szName.Kill();
+	pszText->Append(", ");
+	sMark.AppendPlace(pszText);
+	pszText->Append(" (");
+	sMark.AppendMark(pszText);
+	pszText->Append(')');
 }
 
 
@@ -100,6 +148,7 @@ void CKicadSchemFaults::Init(void)
 	mapsFaults.Init();
 	maszSchematics.Init();
 	maszNoPinouts.Init();
+	masUnfound.Init();
 	muiDesigns = 0;
 }
 
@@ -111,6 +160,7 @@ void CKicadSchemFaults::Kill(void)
 {
 	size	i;
 
+	KillUnfound();
 	maszNoPinouts.Kill();
 	maszSchematics.Kill();
 	for (i = 0; i < mapsFaults.NumElements(); i++)
@@ -168,7 +218,7 @@ void CKicadSchemFaults::Add(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign
 	if (psFault == NULL)
 	{
 		psFault = NewMalloc<SKicadSchemFault>();
-		psFault->Init(eFault, psPlace->GetSchematic(), psPin->pcSymbol, psPin->pcPin->GetNumber(), szText);
+		psFault->Init(eFault, psPlace->GetSchematic(), pcDesign->GetPlace(psPlace->uiBoard)->GetSchematic(), psPin->pcSymbol, psPin->pcPin->GetNumber(), szText);
 		mapsFaults.Add(psFault);
 	}
 	psFaultPlace = psFault->asPlaces.Add();
@@ -283,7 +333,8 @@ static int CompareKicadSchemFaults(const void* pvFault1, const void* pvFault2)
 	psFault2 = *(SKicadSchemFault**)pvFault2;
 	GetKicadSchemBoardName(psFault1->szSchematic.Text(), &szName1);
 	GetKicadSchemBoardName(psFault2->szSchematic.Text(), &szName2);
-	iResult = StringCompare(szName1.Text(), szName2.Text());
+	iResult = (int)psFault1->eMark - (int)psFault2->eMark;
+	iResult = (iResult != 0) ? iResult : StringCompare(szName1.Text(), szName2.Text());
 	szName2.Kill();
 	szName1.Kill();
 	iResult = (iResult != 0) ? iResult : StringCompare(psFault1->szSchematic.Text(), psFault2->szSchematic.Text());
@@ -295,7 +346,89 @@ static int CompareKicadSchemFaults(const void* pvFault1, const void* pvFault2)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// By the board's name, then the part's reference and the pin.
+// No fault is marked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::ClearMarks(void)
+{
+	size	i;
+
+	KillUnfound();
+	masUnfound.Init();
+	for (i = 0; i < mapsFaults.NumElements(); i++)
+	{
+		mapsFaults.GetPtr(i)->eMark = FM_None;
+		mapsFaults.GetPtr(i)->szMark.Clear();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::KillUnfound(void)
+{
+	size	i;
+
+	for (i = 0; i < masUnfound.NumElements(); i++)
+	{
+		masUnfound.Get(i)->Kill();
+	}
+	masUnfound.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Marks the faults of the board, whose schematic is szBoard, and its sheets that
+// pcMarks has marks on.  A sheet drawn more than once has one for all of them.
+// Marks on no fault are kept to tell of, if the board was checked.  Sort must
+// follow.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::SetMarks(const char* szBoard, CFaultMarks* pcMarks)
+{
+	SKicadSchemUnfoundMark*	psUnfound;
+	SKicadSchemFault*		psFault;
+	SFaultMark*				psMark;
+	SFaultMark				sFault;
+	bool					bFound;
+	bool					bSame;
+	size					i;
+	size					j;
+
+	for (i = 0; (i < pcMarks->NumMarks()) && (NumPlaces(szBoard) > 0); i++)
+	{
+		psMark = pcMarks->GetMark(i);
+		bFound = false;
+		for (j = 0; j < mapsFaults.NumElements(); j++)
+		{
+			psFault = mapsFaults.GetPtr(j);
+			psFault->GetMark(&sFault);
+			bSame = psMark->IsSameFault(&sFault) && IsSamePath(psFault->szBoard.Text(), szBoard);
+			sFault.Kill();
+			if (bSame)
+			{
+				bFound = true;
+				psFault->eMark = psMark->eMark;
+				psFault->szMark.Set(psMark->szText.Text());
+			}
+		}
+		if (!bFound)
+		{
+			psUnfound = masUnfound.Add();
+			psUnfound->szBoard.Init(szBoard);
+			psUnfound->sMark.Init(psMark);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// By their marks, the new ones first, then the board's name, the part's
+// reference and the pin.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemFaults::Sort(void)
@@ -325,16 +458,37 @@ void CKicadSchemFaults::AddNoPinout(const char* szPartNumber)
 //////////////////////////////////////////////////////////////////////////
 size CKicadSchemFaults::NumDesigns(void) const { return muiDesigns; }
 size CKicadSchemFaults::NumFaults(void) const { return mapsFaults.NumElements(); }
+size CKicadSchemFaults::NumUnfoundMarks(void) const { return masUnfound.NumElements(); }
+SKicadSchemUnfoundMark* CKicadSchemFaults::GetUnfoundMark(size uiIndex) { return masUnfound.Get(uiIndex); }
 SKicadSchemFault* CKicadSchemFaults::GetFault(size uiIndex) { return mapsFaults.SafeGetPtr(uiIndex); }
 CArrayChars* CKicadSchemFaults::GetNoPinouts(void) { return &maszNoPinouts; }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the fault is at every place its schematic was checked at.
+// How many of the faults have the mark: FM_None for the new ones.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CKicadSchemFaults::IsEverywhere(SKicadSchemFault* psFault)
+size CKicadSchemFaults::NumFaults(EFaultMark eMark)
+{
+	size	uiFaults;
+	size	i;
+
+	uiFaults = 0;
+	for (i = 0; i < mapsFaults.NumElements(); i++)
+	{
+		uiFaults += (mapsFaults.GetPtr(i)->eMark == eMark) ? 1 : 0;
+	}
+	return uiFaults;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many places the schematic was checked at.
+//
+//////////////////////////////////////////////////////////////////////////
+size CKicadSchemFaults::NumPlaces(const char* szSchematic)
 {
 	size	uiPlaces;
 	size	i;
@@ -342,10 +496,18 @@ bool CKicadSchemFaults::IsEverywhere(SKicadSchemFault* psFault)
 	uiPlaces = 0;
 	for (i = 0; i < maszSchematics.NumElements(); i++)
 	{
-		uiPlaces += IsSamePath(maszSchematics.GetText(i), psFault->szSchematic.Text()) ? 1 : 0;
+		uiPlaces += IsSamePath(maszSchematics.GetText(i), szSchematic) ? 1 : 0;
 	}
-	return psFault->asPlaces.NumElements() >= uiPlaces;
+	return uiPlaces;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the fault is at every place its schematic was checked at.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemFaults::IsEverywhere(SKicadSchemFault* psFault) { return psFault->asPlaces.NumElements() >= NumPlaces(psFault->szSchematic.Text()); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -397,28 +559,85 @@ void CKicadSchemFaults::GetPlacesText(SKicadSchemFault* psFault, CChars* pszText
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The faults as a text file has them, appended to pszText: each schematic
-// that has any, by its name, and under it a line for each.  They must have
-// been sorted.
+// A line of the text file for the fault, appended to pszText.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::AppendFault(SKicadSchemFault* psFault, CChars* pszText)
+{
+	SFaultMark	sMark;
+	CChars		szPlaces;
+
+	pszText->Append("  ");
+	pszText->Append(GetKicadSchemFaultName(psFault->eFault));
+	pszText->Append(", ");
+	GetText(psFault, pszText);
+	szPlaces.Init();
+	GetPlacesText(psFault, &szPlaces, KICAD_SCHEM_FAULT_PLACES_SHOWN);
+	if (!szPlaces.Empty())
+	{
+		pszText->Append(" (on ");
+		pszText->Append(szPlaces);
+		pszText->Append(')');
+	}
+	szPlaces.Kill();
+	if (psFault->eMark != FM_None)
+	{
+		psFault->GetMark(&sMark);
+		pszText->Append(" (");
+		sMark.AppendMark(pszText);
+		pszText->Append(')');
+		sMark.Kill();
+	}
+	pszText->AppendNewLine();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The faults as a text file has them, appended to pszText: the new ones, those
+// recorded and those that aren't faults, each schematic that has any by its
+// name, and under it a line for each.  Then the marks on no fault.  They must
+// have been sorted.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemFaults::GetReport(CChars* pszText)
 {
 	SKicadSchemFault*	psFault;
-	CChars				szPlaces;
+	SKicadSchemFault*	psBefore;
+	CArrayChars			aszUnfound;
 	CChars				szName;
 	size				i;
+	int					iMark;
 
 	pszText->Append("Boards checked: ");
 	pszText->Append(muiDesigns);
 	pszText->AppendNewLine();
 	pszText->Append("Faults: ");
-	pszText->Append(mapsFaults.NumElements());
+	pszText->Append(NumFaults(FM_None));
 	pszText->AppendNewLine();
+	for (iMark = FM_Recorded; iMark < FM_Count; iMark++)
+	{
+		if (NumFaults((EFaultMark)iMark) > 0)
+		{
+			pszText->Append(GetFaultMarkName((EFaultMark)iMark));
+			pszText->Append(": ");
+			pszText->Append(NumFaults((EFaultMark)iMark));
+			pszText->AppendNewLine();
+		}
+	}
+	psBefore = NULL;
 	for (i = 0; i < mapsFaults.NumElements(); i++)
 	{
 		psFault = mapsFaults.GetPtr(i);
-		if ((i == 0) || !IsSamePath(mapsFaults.GetPtr(i - 1)->szSchematic.Text(), psFault->szSchematic.Text()))
+		if ((psFault->eMark != FM_None) && ((psBefore == NULL) || (psBefore->eMark != psFault->eMark)))
+		{
+			pszText->AppendNewLine();
+			pszText->AppendNewLine();
+			pszText->Append(GetFaultMarkName(psFault->eMark));
+			pszText->AppendNewLine();
+			psBefore = NULL;
+		}
+		if ((psBefore == NULL) || !IsSamePath(psBefore->szSchematic.Text(), psFault->szSchematic.Text()))
 		{
 			pszText->AppendNewLine();
 			GetKicadSchemBoardName(psFault->szSchematic.Text(), &szName);
@@ -426,20 +645,19 @@ void CKicadSchemFaults::GetReport(CChars* pszText)
 			szName.Kill();
 			pszText->AppendNewLine();
 		}
-		pszText->Append("  ");
-		pszText->Append(GetKicadSchemFaultName(psFault->eFault));
-		pszText->Append(", ");
-		GetText(psFault, pszText);
-		szPlaces.Init();
-		GetPlacesText(psFault, &szPlaces, KICAD_SCHEM_FAULT_PLACES_SHOWN);
-		if (!szPlaces.Empty())
+		AppendFault(psFault, pszText);
+		psBefore = psFault;
+	}
+	if (masUnfound.NumElements() > 0)
+	{
+		aszUnfound.Init();
+		for (i = 0; i < masUnfound.NumElements(); i++)
 		{
-			pszText->Append(" (on ");
-			pszText->Append(szPlaces);
-			pszText->Append(')');
+			masUnfound.Get(i)->GetText(aszUnfound.Add());
 		}
-		szPlaces.Kill();
 		pszText->AppendNewLine();
+		AppendKicadSchemList(pszText, KICAD_SCHEM_UNFOUND_MARKS, &aszUnfound, MAX_SIZE);
+		aszUnfound.Kill();
 	}
 	if (maszNoPinouts.NumElements() > 0)
 	{
@@ -447,4 +665,3 @@ void CKicadSchemFaults::GetReport(CChars* pszText)
 		AppendKicadSchemList(pszText, KICAD_SCHEM_NO_PINOUTS, &maszNoPinouts, MAX_SIZE);
 	}
 }
-

@@ -513,6 +513,108 @@ static void TestKicadSchemLevels(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A mark is on the fault of its kind at its pin of its part, known by the
+// symbol or else by the name.  Marked faults are listed after the new ones, by
+// their marks, and a mark on no fault last.  A mark set again takes the first
+// one's place.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemFaultMarks(void)
+{
+	SKicadSchemFaultsTest	sTest;
+	CFaultMarks				cMarks;
+	SFaultMark				sMark;
+	CChars					szReport;
+	CChars					szPath;
+	size					i;
+	CFileUtil				cFileUtil;
+
+	WriteFaultsSchematic("Bad", "J1 In; pas P 1 5V; pas P 2 GND\nIC1 Gate; pas 3V 5 -; pas GND 3 GND\nIC2 Gate; pas 3V 5 -; pas GND 3 GND\nIC3 Gate; pas 3V 5 -; pas GND 3 GND\n");
+	WriteFaultsSchematic("Other", "J1 In; pas P 1 5V; pas P 2 GND\nIC2 Gate; pas 3V 5 -; pas GND 3 GND\n");
+	sTest.Init();
+	sTest.Check("Bad,Other", &szReport);
+	szReport.Kill();
+	AssertSize(4, sTest.cFaults.NumFaults());
+
+	cMarks.Init();
+	sMark.Init(FM_Recorded, "No supply", "IC1", "", "5", "Wrong");
+	cMarks.Set(&sMark);
+	sMark.szText.Set("7");
+	cMarks.Set(&sMark);
+	sMark.szPart.Set("IC9");
+	cMarks.Set(&sMark);
+	sMark.Kill();
+	AssertSize(2, cMarks.NumMarks());
+	for (i = 0; i < sTest.cFaults.NumFaults(); i++)
+	{
+		if (sTest.cFaults.GetFault(i)->szReference.Equals("IC2") && sTest.cFaults.GetFault(i)->szSchematic.EndsWith("Bad.kicad_sch"))
+		{
+			sTest.cFaults.GetFault(i)->GetMark(&sMark);
+			AssertInt(FM_None, sMark.eMark);
+			AssertString("No supply", sMark.szFault.Text());
+			sMark.eMark = FM_NotAFault;
+			sMark.szPart.Set("Renamed");
+			sMark.szText.Set("It's left off");
+			cMarks.Set(&sMark);
+			sMark.Kill();
+		}
+	}
+	AssertSize(3, cMarks.NumMarks());
+
+	GetFullPath(&szPath, FAULT_FILES "Bad.kicad_sch");
+	sTest.cFaults.SetMarks(szPath.Text(), &cMarks);
+	sTest.cFaults.SetMarks("Nowhere.kicad_sch", &cMarks);
+	sTest.cFaults.Sort();
+	AssertSize(2, sTest.cFaults.NumFaults(FM_None));
+	AssertSize(1, sTest.cFaults.NumFaults(FM_Recorded));
+	AssertSize(1, sTest.cFaults.NumFaults(FM_NotAFault));
+	AssertSize(1, sTest.cFaults.NumUnfoundMarks());
+	szReport.Init();
+	sTest.cFaults.GetReport(&szReport);
+	szReport.Replace("\r", "");
+	AssertTrue(szReport.Contains("\n" KICAD_SCHEM_NO_PINOUTS));
+	szReport.Remove(strstr(szReport.Text(), "\n" KICAD_SCHEM_NO_PINOUTS) - szReport.Text(), szReport.Length());
+	AssertString("Boards checked: 2\nFaults: 2\nRecorded: 1\nNot a fault: 1\n\n"
+		"Bad\n  No supply, IC3 pin 5: nothing supplies its 3V\n\nOther\n  No supply, IC2 pin 5: nothing supplies its 3V\n\n\n"
+		"Recorded\n\nBad\n  No supply, IC1 pin 5: nothing supplies its 3V (Recorded: 7)\n\n\n"
+		"Not a fault\n\nBad\n  No supply, IC2 pin 5: nothing supplies its 3V (Not a fault: It's left off)\n\n"
+		KICAD_SCHEM_UNFOUND_MARKS ": 1\n    Bad, No supply, IC9 pin 5 (Recorded: 7)\n", szReport.Text());
+	szReport.Kill();
+
+	sTest.cFaults.ClearMarks();
+	AssertSize(4, sTest.cFaults.NumFaults(FM_None));
+	AssertSize(0, sTest.cFaults.NumUnfoundMarks());
+	szPath.Kill();
+	sTest.Kill();
+
+	//A sheet's fault is marked by the board it's in.
+	WriteFaultsSchematic("Part", "IC1 Gate; pas 3V 5 -; pas GND 3 !GND\n");
+	WriteFaultsSchematic("Drawn", "J1 In; pas P 1 5V; pas P 2 !GND\nSHEET Left Part.kicad_sch; pas IN 5V\n");
+	sTest.Init();
+	sTest.Check("Drawn", &szReport);
+	szReport.Kill();
+	AssertSize(1, sTest.cFaults.NumFaults());
+	AssertTrue(sTest.cFaults.GetFault(0)->szSchematic.EndsWith("Part.kicad_sch"));
+	AssertTrue(sTest.cFaults.GetFault(0)->szBoard.EndsWith("Drawn.kicad_sch"));
+	GetFullPath(&szPath, FAULT_FILES "Part.kicad_sch");
+	sTest.cFaults.SetMarks(szPath.Text(), &cMarks);
+	AssertSize(0, sTest.cFaults.NumFaults(FM_Recorded));
+	sTest.cFaults.ClearMarks();
+	szPath.Kill();
+	GetFullPath(&szPath, FAULT_FILES "Drawn.kicad_sch");
+	sTest.cFaults.SetMarks(szPath.Text(), &cMarks);
+	AssertSize(1, sTest.cFaults.NumFaults(FM_Recorded));
+	AssertSize(2, sTest.cFaults.NumUnfoundMarks());
+
+	szPath.Kill();
+	cMarks.Kill();
+	sTest.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "Faults");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemFaults(void)
@@ -531,6 +633,7 @@ void TestKicadSchemFaults(void)
 	TestKicadSchemBusTurnedAlone();
 	TestKicadSchemPinouts();
 	TestKicadSchemLevels();
+	TestKicadSchemFaultMarks();
 
 	TestStatistics();
 }

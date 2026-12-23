@@ -22,6 +22,8 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #define __KICAD_SCHEM_FAULT_FINDER_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
+#include "BaseLib/ArrayTemplate.h"
+#include "LogicimLib/ProjectFile.h"
 #include "KicadSchemDesign.h"
 #include "KicadSchemFaults.h"
 
@@ -42,11 +44,29 @@ struct SKicadSchemFaultPart
 };
 
 
+//The marks on a schematic's faults, from the LogiCim file it was converted to.
+struct SKicadSchemMarks
+{
+	CChars		szSchematic;
+	CFaultMarks	cMarks;
+
+	void	Init(SProjectFile* psFile);
+	void	Kill(void);
+};
+
+
+typedef CArrayTemplate<SKicadSchemMarks>	CArrayKicadSchemMarks;
+
+
 //The schematics a project's circuits were converted from, the machine it is if it has plugs, and the parts in its circuits
-//that the faults of those are of.
+//that the faults of those are of.  GetMarksGone tells of the marks on parts and connector pins that a file, converted
+//again, no longer has.
 void	GetProjectSchematics(CCircuitViews* pcCircuits, CArrayChars* paszSchematics);
 void	GetProjectMachine(CCircuitViews* pcCircuits, const char* szProject, CArrayKicadSchemMachine* pasMachines);
-void	FindFolderSchematics(const char* szFolder, CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines);
+void	FindFolderSchematics(const char* szFolder, CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CArrayKicadSchemMarks* pasMarks);
+void	KillKicadSchemMarks(CArrayKicadSchemMarks* pasMarks);
+SProjectFile*	FindSchematicFile(CCircuitViews* pcCircuits, const char* szSchematic);
+void	GetMarksGone(CCircuitViews* pcCircuits, SProjectFile* psFile, CArrayChars* paszGone);
 bool	FindFaultPart(CCircuitViews* pcCircuits, const char* szProject, CCircuitView* pcTop, SKicadSchemFault* psFault, SKicadSchemFaultPlace* psPlace, SKicadSchemFaultPart* psPart);
 
 

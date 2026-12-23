@@ -181,6 +181,7 @@ void CLogicimWindowContent::Init(void)
 	mcGoTo.Init(&mpLogicimCircuit);
 	mcFaults.Init();
 	mszFaultsProject.Init();
+	meMarking = FM_None;
 	mcUndo.Init(this);
 	mbUndoStep = false;
 
@@ -211,6 +212,9 @@ void CLogicimWindowContent::Class(void)
 	M_Pointer(mpMenuBar);
 	M_Pointer(mpSubcircuitTree);
 	M_Pointer(mpFaultTree);
+	M_Pointer(mpFaultMenu);
+	M_Pointer(mpMarkText);
+	M_Pointer(mpMarkReason);
 	U_String(mszSubcircuitShape);
 	M_Pointer(mpCanvasMenu);
 	M_Pointer(mpDock);
@@ -675,6 +679,9 @@ void CLogicimWindowContent::AddCommands(void)
 	mpCommands->Add("View.Faults", "Faults", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::ShowFaults);
 	mpCommands->Add("Check.Faults", "Check for Faults", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::CheckForFaults)->SetEnabledCheck(this, &CLogicimWindowContent::CanCheckForFaults);
 	mpCommands->Add("Check.FolderFaults", "Check Folder for Faults...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RequestCheckFolder);
+	mpCommands->Add("Check.MarkRecorded", "Mark Fault as Recorded...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::MarkFaultRecorded)->SetEnabledCheck(this, &CLogicimWindowContent::CanMarkFault);
+	mpCommands->Add("Check.MarkNotAFault", "Mark as Not a Fault...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::MarkNotAFault)->SetEnabledCheck(this, &CLogicimWindowContent::CanMarkFault);
+	mpCommands->Add("Check.RemoveMark", "Remove Fault's Mark", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RemoveFaultMark)->SetEnabledCheck(this, &CLogicimWindowContent::CanRemoveFaultMark);
 	mpCommands->Add("Edit.Move", "Move", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::Move);
 	mpCommands->Add("View.Back", "Back", "Control+Alt+Cursor Left", Ptr<CImageCel>(), this, &CLogicimWindowContent::NavigateBack)->SetEnabledCheck(this, &CLogicimWindowContent::CanGoBack);
 	mpCommands->Add("View.GoTo", "Go To...", "Control+N", Ptr<CImageCel>(), this, &CLogicimWindowContent::RequestGoTo);
