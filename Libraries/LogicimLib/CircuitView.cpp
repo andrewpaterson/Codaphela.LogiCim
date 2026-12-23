@@ -457,6 +457,7 @@ CComponentView* CCircuitView::FindComponent(const char* szName)
 
 	for (i = 0; i < mapcComponents.NumElements(); i++)
 	{
+		//noinspection HelperBypassed: compares names, not paths, which IsSamePath compares as the system does.
 		if (StringCompare(mapcComponents.GetPtr(i)->GetName(), szName) == 0)
 		{
 			return mapcComponents.GetPtr(i);
@@ -472,6 +473,7 @@ CComponentView* CCircuitView::FindInstance(const char* szName)
 
 	for (i = 0; i < mapcComponents.NumElements(); i++)
 	{
+		//noinspection HelperBypassed: compares names, not paths, which IsSamePath compares as the system does.
 		if ((mapcComponents.GetPtr(i)->GetCircuitInstanceView() != NULL) && (StringCompare(mapcComponents.GetPtr(i)->GetName(), szName) == 0))
 		{
 			return mapcComponents.GetPtr(i);

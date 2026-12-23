@@ -23,7 +23,6 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/ArrayRecords.h"
 
 
 class CPinView;

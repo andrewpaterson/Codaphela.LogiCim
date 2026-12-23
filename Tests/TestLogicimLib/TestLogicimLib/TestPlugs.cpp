@@ -1,3 +1,4 @@
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/DataMemory.h"
 #include "BaseLib/FileUtil.h"

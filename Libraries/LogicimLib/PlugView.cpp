@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
