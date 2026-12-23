@@ -155,7 +155,6 @@ void CKicadSchemLogicimPlacer::MakeRoom(void)
 			break;
 		}
 		mpsCounts->uiUnconnected = uiUnconnected;
-		mpsCounts->uiRoomsMade++;
 	}
 	aiGaps.Kill();
 	asOffsets.Kill();
