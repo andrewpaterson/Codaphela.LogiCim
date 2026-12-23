@@ -518,36 +518,14 @@ void CIntegratedCircuitView::CreateLabelledPortViews(SPortViewCreator* asLeft, s
 
 //////////////////////////////////////////////////////////////////////////
 //
-// eInvertFacing is the way the port faces out of the component: an
-// inverted port's bubble and a clock's notch go that way.
+// The port view's label, clock wedge and inverted bubble as psCreator says,
+// the bubble and the wedge on the eInvertFacing side.
 //
 //////////////////////////////////////////////////////////////////////////
-CPortView* CIntegratedCircuitView::CreateLabelledPortView(SPortViewCreator* psCreator, int32 x, int32 y, ERotation eInvertFacing)
+void CIntegratedCircuitView::LabelPortView(CPortView* pcPortView, SPortViewCreator* psCreator, ERotation eInvertFacing)
 {
-	CPortView*		pcPortView;
-	CArrayChars		aszNames;
-	CChars			szName;
-	CChars			szText;
-	int				i;
+	CChars	szText;
 
-	if (psCreator->iPortCount == 1)
-	{
-		pcPortView = AddPortView(psCreator->szName, x, y);
-	}
-	else
-	{
-		aszNames.Init();
-		for (i = 0; i < psCreator->iPortCount; i++)
-		{
-			szName.Init(psCreator->szName);
-			szName.Append(' ');
-			szName.Append(i);
-			aszNames.Add(szName.Text());
-			szName.Kill();
-		}
-		pcPortView = AddPortView(&aszNames, x, y);
-		aszNames.Kill();
-	}
 	if (psCreator->bInverted && !StrEmpty(psCreator->szText) && !HasCircuitOverline(psCreator->szText))
 	{
 		//An active low port's label is overlined as well as bubbled, as KiCad's.
@@ -569,6 +547,41 @@ CPortView* CIntegratedCircuitView::CreateLabelledPortView(SPortViewCreator* psCr
 	{
 		pcPortView->SetInverting(eInvertFacing);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// eInvertFacing is the way the port faces out of the component: an
+// inverted port's bubble and a clock's notch go that way.
+//
+//////////////////////////////////////////////////////////////////////////
+CPortView* CIntegratedCircuitView::CreateLabelledPortView(SPortViewCreator* psCreator, int32 x, int32 y, ERotation eInvertFacing)
+{
+	CPortView*		pcPortView;
+	CArrayChars		aszNames;
+	CChars			szName;
+	int				i;
+
+	if (psCreator->iPortCount == 1)
+	{
+		pcPortView = AddPortView(psCreator->szName, x, y);
+	}
+	else
+	{
+		aszNames.Init();
+		for (i = 0; i < psCreator->iPortCount; i++)
+		{
+			szName.Init(psCreator->szName);
+			szName.Append(' ');
+			szName.Append(i);
+			aszNames.Add(szName.Text());
+			szName.Kill();
+		}
+		pcPortView = AddPortView(&aszNames, x, y);
+		aszNames.Kill();
+	}
+	LabelPortView(pcPortView, psCreator, eInvertFacing);
 	return pcPortView;
 }
 

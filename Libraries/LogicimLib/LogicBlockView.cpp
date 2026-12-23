@@ -114,14 +114,29 @@ static void AddLogicBlockGroupPin(CArrayLogicBlockPin* pasPins, int iGroup, int 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// All the bits of a group chip's pin as one, labelled as the first bit is
-// without its number ("D", "1D").
+// A group's bits on the left and those opposite them on the right, from
+// iRow down: a pin a bit, or each side one port as wide as the group if the
+// block has buses.  Returns how many rows they take.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AddLogicBlockGroupBus(CArrayLogicBlockPin* pasPins, int iGroup, int iGroups, const char* szName, int iBits, bool bRight, int iRow)
+static int AddLogicBlockGroupSides(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins, int iGroup, const char* szLeft, const char* szRight, int iRow, bool bInvertedRight = false)
 {
-	AddLogicBlockGroupPin(pasPins, iGroup, iGroups, szName, 0, 1, bRight, iRow);
-	pasPins->Tail()->iBits = iBits;
+	int		i;
+
+	if (psParams->Has(LBF_Buses))
+	{
+		AddLogicBlockGroupPin(pasPins, iGroup, psParams->iGroups, szLeft, 0, 1, false, iRow);
+		pasPins->Tail()->iBits = psParams->iBits;
+		AddLogicBlockGroupPin(pasPins, iGroup, psParams->iGroups, szRight, 0, 1, true, iRow, bInvertedRight);
+		pasPins->Tail()->iBits = psParams->iBits;
+		return 1;
+	}
+	for (i = 0; i < psParams->iBits; i++)
+	{
+		AddLogicBlockGroupPin(pasPins, iGroup, psParams->iGroups, szLeft, i, psParams->iBits, false, iRow + i);
+		AddLogicBlockGroupPin(pasPins, iGroup, psParams->iGroups, szRight, i, psParams->iBits, true, iRow + i, bInvertedRight);
+	}
+	return psParams->iBits;
 }
 
 
@@ -134,27 +149,13 @@ static void AddLogicBlockGroupBus(CArrayLogicBlockPin* pasPins, int iGroup, int 
 static void GetRegisterPins(SLogicBlockParams* psParams, bool bTransparent, bool bMasterReset, CArrayLogicBlockPin* pasPins)
 {
 	int		g;
-	int		i;
 	int		iRow;
 	int		iRows;
 
-	iRows = psParams->Has(LBF_Buses) ? 1 : psParams->iBits;
 	iRow = 0;
 	for (g = 0; g < psParams->iGroups; g++)
 	{
-		if (psParams->Has(LBF_Buses))
-		{
-			AddLogicBlockGroupBus(pasPins, g, psParams->iGroups, "D", psParams->iBits, false, iRow);
-			AddLogicBlockGroupBus(pasPins, g, psParams->iGroups, "Q", psParams->iBits, true, iRow);
-		}
-		else
-		{
-			for (i = 0; i < psParams->iBits; i++)
-			{
-				AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "D", i, psParams->iBits, false, iRow + i);
-				AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "Q", i, psParams->iBits, true, iRow + i);
-			}
-		}
+		iRows = AddLogicBlockGroupSides(psParams, pasPins, g, "D", "Q", iRow);
 		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, bTransparent ? "LE" : "CP", 0, 1, false, iRow + iRows + 1, false, !bTransparent);
 		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, bMasterReset ? "MR" : "OE", 0, 1, false, iRow + iRows + 2, true);
 		iRow += iRows + 4;
@@ -178,12 +179,7 @@ static void GetBusBufferPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* p
 	iRow = 0;
 	for (g = 0; g < psParams->iGroups; g++)
 	{
-		for (i = 0; i < psParams->iBits; i++)
-		{
-			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "A", i, psParams->iBits, false, iRow + i);
-			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "Y", i, psParams->iBits, true, iRow + i, psParams->Has(LBF_Inverting));
-		}
-		iEnableRow = iRow + psParams->iBits + ((psParams->iBits > 1) ? 1 : 0);
+		iEnableRow = iRow + AddLogicBlockGroupSides(psParams, pasPins, g, "A", "Y", iRow, psParams->Has(LBF_Inverting)) + ((psParams->iBits > 1) ? 1 : 0);
 		for (i = 0; i < psParams->iEnables; i++)
 		{
 			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, (psParams->iEnables == 1) ? "OE" : aszEnables[i], 0, 1, false, iEnableRow + i, !psParams->Has(LBF_HighEnables));
@@ -202,18 +198,12 @@ static void GetBusBufferPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* p
 static void GetBusTransceiverPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
 {
 	int		g;
-	int		i;
 	int		iRow;
 
 	iRow = 0;
 	for (g = 0; g < psParams->iGroups; g++)
 	{
-		for (i = 0; i < psParams->iBits; i++)
-		{
-			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "A", i, psParams->iBits, false, iRow + i);
-			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "B", i, psParams->iBits, true, iRow + i);
-		}
-		iRow += psParams->iBits + 1;
+		iRow += AddLogicBlockGroupSides(psParams, pasPins, g, "A", "B", iRow) + 1;
 		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "DIR", 0, 1, false, iRow);
 		if (psParams->iEnables > 0)
 		{
@@ -234,22 +224,19 @@ static void GetLatchedTransceiverPins(SLogicBlockParams* psParams, CArrayLogicBl
 {
 	const char*		aszEnables[] = { "CE", "LE", "OE" };
 	int				i;
+	int				iRow;
 	CChars			szName;
 
-	for (i = 0; i < psParams->iBits; i++)
-	{
-		AddLogicBlockGroupPin(pasPins, 0, 1, "A", i, psParams->iBits, false, i);
-		AddLogicBlockGroupPin(pasPins, 0, 1, "B", i, psParams->iBits, true, i);
-	}
+	iRow = AddLogicBlockGroupSides(psParams, pasPins, 0, "A", "B", 0) + 1;
 	for (i = 0; i < 3; i++)
 	{
 		szName.Init(aszEnables[i]);
 		szName.Append("AB");
-		AddLogicBlockPin(pasPins, szName.Text(), szName.Text(), false, psParams->iBits + 1 + i, true);
+		AddLogicBlockPin(pasPins, szName.Text(), szName.Text(), false, iRow + i, true);
 		szName.Kill();
 		szName.Init(aszEnables[i]);
 		szName.Append("BA");
-		AddLogicBlockPin(pasPins, szName.Text(), szName.Text(), true, psParams->iBits + 1 + i, true);
+		AddLogicBlockPin(pasPins, szName.Text(), szName.Text(), true, iRow + i, true);
 		szName.Kill();
 	}
 }
@@ -809,7 +796,7 @@ static bool ApplyLogicBlockPinLayout(CArrayLogicBlockPin* pasPins, const char* s
 // One port of all the bus's bits.
 //
 //////////////////////////////////////////////////////////////////////////
-CPortView* CLogicBlockView::CreateBusPortView(SLogicBlockPin* psPin, int32 x, int32 y)
+CPortView* CLogicBlockView::CreateBusPortView(SPortViewCreator* psCreator, int iBits, int32 x, int32 y, ERotation eInvertFacing)
 {
 	CArrayChars		aszNames;
 	CChars			szName;
@@ -817,16 +804,16 @@ CPortView* CLogicBlockView::CreateBusPortView(SLogicBlockPin* psPin, int32 x, in
 	CPortView*		pcPortView;
 
 	aszNames.Init();
-	for (i = 0; i < psPin->iBits; i++)
+	for (i = 0; i < iBits; i++)
 	{
-		szName.Init(psPin->szPortName);
+		szName.Init(psCreator->szName);
 		szName.Append(i);
 		aszNames.Add(szName.Text());
 		szName.Kill();
 	}
 	pcPortView = AddPortView(&aszNames, x, y);
 	aszNames.Kill();
-	pcPortView->SetText(psPin->szLabel);
+	LabelPortView(pcPortView, psCreator, eInvertFacing);
 	return pcPortView;
 }
 
@@ -916,12 +903,12 @@ bool CLogicBlockView::CreateBlock(const char* szTitle, const char* szSubtitle, c
 		y = iFirst + psPin->iRow;
 		if (psPin->bRight)
 		{
-			pcPortView = (psPin->iBits > 1) ? CreateBusPortView(psPin, LOGIC_BLOCK_RIGHT, y) : CreateLabelledPortView(&sCreator, LOGIC_BLOCK_RIGHT, y, ROT_East);
+			pcPortView = (psPin->iBits > 1) ? CreateBusPortView(&sCreator, psPin->iBits, LOGIC_BLOCK_RIGHT, y, ROT_East) : CreateLabelledPortView(&sCreator, LOGIC_BLOCK_RIGHT, y, ROT_East);
 			mcShapes.AddText(LOGIC_BLOCK_RIGHT - 0.6, y, pcPortView->GetText(), CF_SansSerif, LOGIC_BLOCK_FONT_SIZE, TA_Right);
 		}
 		else
 		{
-			pcPortView = (psPin->iBits > 1) ? CreateBusPortView(psPin, LOGIC_BLOCK_LEFT, y) : CreateLabelledPortView(&sCreator, LOGIC_BLOCK_LEFT, y, ROT_West);
+			pcPortView = (psPin->iBits > 1) ? CreateBusPortView(&sCreator, psPin->iBits, LOGIC_BLOCK_LEFT, y, ROT_West) : CreateLabelledPortView(&sCreator, LOGIC_BLOCK_LEFT, y, ROT_West);
 			mcShapes.AddText(LOGIC_BLOCK_LEFT + (psPin->bClock ? 1.2 : 0.6), y, pcPortView->GetText(), CF_SansSerif, LOGIC_BLOCK_FONT_SIZE, TA_Left);
 		}
 	}

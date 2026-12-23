@@ -63,7 +63,7 @@ enum ELogicBlockFlag
 	LBF_HighEnables				= 0x040,	//A bus buffer's enables are active high, as a 74LVC126's are.
 	LBF_ClockOnly				= 0x080,	//Flip flops without a set, reset and inverted output, as a 74LVC1G79.
 	LBF_TwoSupplies				= 0x100,	//A transceiver's B side is powered from a second VCC, as a 74LVC4245's is.
-	LBF_Buses					= 0x200,	//A register's data and outputs are each one port as wide as the group, not a port a bit.
+	LBF_Buses					= 0x200,	//A register's, bus buffer's or transceiver's sides are each one port as wide as the group, not a port a bit.
 };
 
 
@@ -145,7 +145,7 @@ public:
 
 protected:
 	virtual	void						SaveXMLAttributes(CXMLWriter* pcWriter);
-			CPortView*					CreateBusPortView(SLogicBlockPin* psPin, int32 x, int32 y);
+			CPortView*					CreateBusPortView(SPortViewCreator* psCreator, int iBits, int32 x, int32 y, ERotation eInvertFacing);
 			void						GetSpacedPins(CArrayLogicBlockPin* pasPins, int iSpacing);
 	virtual	void						GetBlockPins(CArrayLogicBlockPin* pasPins);
 			bool						CreateBlock(const char* szTitle, const char* szSubtitle, const char* szPinLayout);

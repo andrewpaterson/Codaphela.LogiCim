@@ -658,6 +658,7 @@ static CComponentView* NewKicadSchemLogic74View(SKicadSchemLogicPart* psPart, ER
 {
 	CLogic74PackageView*	pcPackage;
 	CLogic74UnitView*		pcUnit;
+	SLogic74PackageLayout	sLayout;
 
 	if (bUnit)
 	{
@@ -665,8 +666,11 @@ static CComponentView* NewKicadSchemLogic74View(SKicadSchemLogicPart* psPart, ER
 		pcUnit->Init(0, 0, eRotation, psPart->pcSymbol->GetReference(), psPart->szFamily.Text(), false, psPart->szPartType.Text(), iUnit, KICAD_SCHEM_LOGICIM_PIN_SPACING);
 		return pcUnit;
 	}
+	sLayout.iPinSpacing = KICAD_SCHEM_LOGICIM_PIN_SPACING;
+	sLayout.szPinLayout = szPinLayout;
+	sLayout.bSinglePins = true;
 	pcPackage = NewMalloc<CLogic74PackageView>();
-	pcPackage->Init(0, 0, eRotation, psPart->pcSymbol->GetReference(), psPart->szFamily.Text(), false, psPart->szPartType.Text(), KICAD_SCHEM_LOGICIM_PIN_SPACING, szPinLayout, true);
+	pcPackage->Init(0, 0, eRotation, psPart->pcSymbol->GetReference(), psPart->szFamily.Text(), false, psPart->szPartType.Text(), &sLayout);
 	return pcPackage;
 }
 

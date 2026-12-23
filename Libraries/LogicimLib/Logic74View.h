@@ -38,6 +38,18 @@ struct SLogic74XML
 };
 
 
+//How a package is drawn: its pin spacing, its pin layout (see CLogicBlockView) or NULL, and whether a part with buses has
+//a pin for each bit instead.  Init is one placed in Logicim's.
+struct SLogic74PackageLayout
+{
+	int				iPinSpacing;
+	const char*		szPinLayout;
+	bool			bSinglePins;
+
+	void	Init(void) { iPinSpacing = 1; szPinLayout = NULL; bSinglePins = false; }
+};
+
+
 //A whole real 74 series part (see SLogic74Part) drawn as one block, its part type saved with it.  A part of gates is a
 //box with its gates drawn inside one above the other, each gate's inputs out to the left of the box and its output out
 //to the right, named as the part's pins are ("1A", "1B" and "1Y").  Its description ("Quad 2-Input NAND") is at the
@@ -46,7 +58,7 @@ struct SLogic74XML
 //and part number.  It's simulated as one generic chip: a part of gates as a gate array, any other as its block's chip.
 //A part type there's no row for draws an empty box and can't be simulated.
 //
-//A part whose row says it has buses, a 74LVC273, has each as one port, or a pin for each bit instead (bSinglePins).
+//A part whose row says it has buses, a 74LVC273 or a 74LVC245, has each as one port, or a pin for each bit instead (bSinglePins).
 //A block's single pins can have a pin layout (see CLogicBlockView): a KiCad import's are single, and where the
 //schematic's symbol has them.
 class CLogic74PackageView : public CLogicBlockView
@@ -58,7 +70,7 @@ protected:
 	CChars				mszPinLayout;
 
 public:
-			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, int iPinSpacing = 1, const char* szPinLayout = NULL, bool bSinglePins = false);
+			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, SLogic74PackageLayout* psLayout = NULL);
 	virtual void					Kill(void);
 
 	virtual const char*				GetType(void);

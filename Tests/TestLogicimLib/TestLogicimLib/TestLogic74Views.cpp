@@ -26,6 +26,17 @@ void KillTestCircuitFonts(CCircuitFonts* pcFonts);
 void AssertGridPosition(int32 x, int32 y, CPortView* pcPortView);
 
 
+//A part with buses: the first port of a bus a side, and how many ports it has with its buses and with single pins.
+struct SLogic74TestBusPart
+{
+	const char*		szPartType;
+	const char*		szLeft;
+	const char*		szRight;
+	size			uiBusPorts;
+	size			uiSinglePorts;
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The part whole, at the origin, with nothing set.
@@ -37,6 +48,26 @@ static CLogic74PackageView* NewLogic74TestPackage(const char* szPartType)
 
 	pcPackage = NewMalloc<CLogic74PackageView>();
 	pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, szPartType);
+	return pcPackage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The part whole at (x, 0) with its pins two grid units apart, as a KiCad
+// import's are, laid out as szPinLayout has them if it isn't NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+static CLogic74PackageView* NewLogic74SpacedPackage(int32 x, const char* szPartType, const char* szPinLayout, bool bSinglePins)
+{
+	CLogic74PackageView*	pcPackage;
+	SLogic74PackageLayout	sLayout;
+
+	sLayout.iPinSpacing = 2;
+	sLayout.szPinLayout = szPinLayout;
+	sLayout.bSinglePins = bSinglePins;
+	pcPackage = NewMalloc<CLogic74PackageView>();
+	pcPackage->Init(x, 0, ROT_East, "U1", "LVC", false, szPartType, &sLayout);
 	return pcPackage;
 }
 
@@ -591,7 +622,7 @@ void TestLogic74Buses(void)
 	cFileUtil.Delete("Output" _FS_ "Logic74Buses.xml");
 
 	pcPackage = NewMalloc<CLogic74PackageView>();
-	pcPackage->Init(0, 0, ROT_East, "U2", "LVC", false, "374");
+	pcPackage->Init(0, 0, ROT_East, "U2", "LVC", false, "244");
 	AssertFalse(pcPackage->HasSinglePins());
 	AssertSize(18, pcPackage->NumPortViews());
 	cProperties.Init();
@@ -600,6 +631,61 @@ void TestLogic74Buses(void)
 	cProperties.Kill();
 	SafeKill(pcPackage);
 	cFamilies.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every bus chip's sides are 8 bit ports, two a side for a 16 bit part, and a
+// pin a bit with single pins: the same ports of the chip either way.  An
+// inverting buffer's output bus has its bubble and overline.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogic74BusParts(void)
+{
+	SLogic74TestBusPart		asParts[] =
+	{
+		{ "273", "D0", "Q0", 4, 18 },		{ "373", "D0", "Q0", 4, 18 },		{ "374", "D0", "Q0", 4, 18 },
+		{ "573", "D0", "Q0", 4, 18 },		{ "574", "D0", "Q0", 4, 18 },		{ "540", "A0", "Y0", 4, 18 },
+		{ "541", "A0", "Y0", 4, 18 },		{ "245", "A0", "B0", 4, 18 },		{ "4245", "A0", "B0", 4, 18 },
+		{ "543", "A0", "B0", 8, 22 },		{ "16373", "2D0", "2Q0", 8, 36 },	{ "16374", "1D0", "1Q0", 8, 36 },
+		{ "164245", "2A0", "2B0", 8, 36 },
+	};
+	CLogic74PackageView*	pcBuses;
+	CLogic74PackageView*	pcPins;
+	size					i;
+	size					j;
+	size					k;
+
+	for (i = 0; i < sizeof(asParts) / sizeof(SLogic74TestBusPart); i++)
+	{
+		pcBuses = NewLogic74TestPackage(asParts[i].szPartType);
+		AssertFalse(pcBuses->HasSinglePins());
+		AssertSize(asParts[i].uiBusPorts, pcBuses->NumPortViews());
+		AssertSize(8, pcBuses->GetPortView(asParts[i].szLeft)->NumPortNames());
+		AssertSize(8, pcBuses->GetPortView(asParts[i].szRight)->NumPortNames());
+		pcPins = NewLogic74SpacedPackage(0, asParts[i].szPartType, NULL, true);
+		AssertTrue(pcPins->HasSinglePins());
+		AssertSize(asParts[i].uiSinglePorts, pcPins->NumPortViews());
+		for (j = 0; j < pcBuses->NumPortViews(); j++)
+		{
+			for (k = 0; k < pcBuses->GetPortView(j)->NumPortNames(); k++)
+			{
+				AssertNotNull(pcPins->GetPortView(pcBuses->GetPortView(j)->GetPortName(k)));
+			}
+		}
+		SafeKill(pcPins);
+		SafeKill(pcBuses);
+	}
+
+	pcBuses = NewLogic74TestPackage("540");
+	AssertTrue(pcBuses->GetPortView("Y0")->IsInverting());
+	AssertString("~{Y}", pcBuses->GetPortView("Y0")->GetText());
+	AssertFalse(pcBuses->GetPortView("A0")->IsInverting());
+	SafeKill(pcBuses);
+	pcBuses = NewLogic74TestPackage("16373");
+	AssertString("2D", pcBuses->GetPortView("2D0")->GetText());
+	SafeKill(pcBuses);
 }
 
 
@@ -699,20 +785,17 @@ void TestLogic74PinLayout(void)
 	const char*				aszWrong[] = { "OE=L0,CP=L2", "MR=L0,", "MR", "MR=X0", "MR=L", "MR=L-2", "MR=L99999", "M=L0", "MR2=L0" };
 
 	cSaved.Init();
-	pcPackage = NewMalloc<CLogic74PackageView>();
-	pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, "273", 2, szLayout, true);
+	pcPackage = NewLogic74SpacedPackage(0, "273", szLayout, true);
 	cSaved.Add(pcPackage);
 
 	//Without one, its clock and reset are below its data.
-	pcPackage = NewMalloc<CLogic74PackageView>();
-	pcPackage->Init(40, 0, ROT_East, "U2", "LVC", false, "273", 2, NULL, true);
+	pcPackage = NewLogic74SpacedPackage(40, "273", NULL, true);
 	AssertString("", pcPackage->GetPinLayout());
 	AssertTrue(pcPackage->GetPortView("CP")->GetGridPosition().y > pcPackage->GetPortView("D7")->GetGridPosition().y);
 	cSaved.Add(pcPackage);
 
 	//Half of a dual part: the other half is below it.
-	pcPackage = NewMalloc<CLogic74PackageView>();
-	pcPackage->Init(80, 0, ROT_East, "U3", "LVC", false, "139", 2, "1E=L0,1A1=L2,1A0=L4,1Y0=R2,1Y1=R4,1Y2=R6,1Y3=R8");
+	pcPackage = NewLogic74SpacedPackage(80, "139", "1E=L0,1A1=L2,1A0=L4,1Y0=R2,1Y1=R4,1Y2=R6,1Y3=R8", false);
 	AssertInt(pcPackage->GetPortView("1E")->GetGridPosition().y + 2, pcPackage->GetPortView("1A1")->GetGridPosition().y);
 	AssertInt(pcPackage->GetPortView("1Y3")->GetGridPosition().y + 4, pcPackage->GetPortView("2A0")->GetGridPosition().y);
 	AssertInt(pcPackage->GetPortView("1Y3")->GetGridPosition().y + 4, pcPackage->GetPortView("2Y0")->GetGridPosition().y);
@@ -740,8 +823,7 @@ void TestLogic74PinLayout(void)
 
 	for (i = 0; i < sizeof(aszWrong) / sizeof(const char*); i++)
 	{
-		pcPackage = NewMalloc<CLogic74PackageView>();
-		pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, "273", 2, aszWrong[i], true);
+		pcPackage = NewLogic74SpacedPackage(0, "273", aszWrong[i], true);
 		AssertString("", pcPackage->GetPinLayout());
 		AssertSize(18, pcPackage->NumPortViews());
 		AssertTrue(pcPackage->GetPortView("MR")->GetGridPosition().y > pcPackage->GetPortView("D7")->GetGridPosition().y);
@@ -823,16 +905,15 @@ void TestLogic74PinSpacing(void)
 	pcPackage = NewMalloc<CLogic74PackageView>();
 	pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, "574");
 	AssertInt(1, GetSmallestPortGap(pcPackage, true));
+	AssertSize(4, pcPackage->NumPortViews());
 	SafeKill(pcPackage);
 
-	pcPackage = NewMalloc<CLogic74PackageView>();
-	pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, "574", 2);
+	pcPackage = NewLogic74SpacedPackage(0, "574", NULL, true);
 	AssertInt(2, GetSmallestPortGap(pcPackage, true));
 	AssertInt(2, GetSmallestPortGap(pcPackage, false));
 	cSaved.Add(pcPackage);
 
-	pcPackage = NewMalloc<CLogic74PackageView>();
-	pcPackage->Init(30, 0, ROT_East, "U2", "LVC", false, "10", 2);
+	pcPackage = NewLogic74SpacedPackage(30, "10", NULL, false);
 	AssertInt(2, GetSmallestPortGap(pcPackage, true));
 	cSaved.Add(pcPackage);
 
@@ -919,7 +1000,7 @@ void TestLogic74SmallParts(void)
 	AssertString("~{OE}", pcPackage->GetPortView("E")->GetText());
 	SafeKill(pcPackage);
 	pcPackage = NewLogic74TestPackage("543");
-	AssertSize(22, pcPackage->NumPortViews());
+	AssertSize(8, pcPackage->NumPortViews());
 	AssertTrue(pcPackage->GetPortView("LEAB")->IsInverting());
 	SafeKill(pcPackage);
 	pcPackage = NewLogic74TestPackage("2T45");
@@ -927,7 +1008,7 @@ void TestLogic74SmallParts(void)
 	AssertNull(pcPackage->GetPortView("OE"));
 	SafeKill(pcPackage);
 	pcPackage = NewLogic74TestPackage("164245");
-	AssertSize(36, pcPackage->NumPortViews());
+	AssertSize(8, pcPackage->NumPortViews());
 	SafeKill(pcPackage);
 }
 
@@ -1114,6 +1195,7 @@ void TestLogic74Views(void)
 	TestLogic74BlocksRender();
 	TestLogic74ResetRegister();
 	TestLogic74Buses();
+	TestLogic74BusParts();
 	TestLogic74BusSimulation();
 	TestLogic74PinLayout();
 	TestLogic74SmallParts();

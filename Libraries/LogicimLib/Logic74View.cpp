@@ -149,8 +149,15 @@ static void AddLogic74GateBody(CComponentShapes* pcShapes, EGateFunction eFuncti
 // type was changed, say, or one of single pins for buses) is dropped.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogic74PackageView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, int iPinSpacing, const char* szPinLayout, bool bSinglePins)
+void CLogic74PackageView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, SLogic74PackageLayout* psLayout)
 {
+	SLogic74PackageLayout	sPlaced;
+
+	if (psLayout == NULL)
+	{
+		sPlaced.Init();
+		psLayout = &sPlaced;
+	}
 	CIntegratedCircuitView::Init(x, y, eRotation, szName, szFamily, bExplicitPowerPorts);
 	mszPartType.Init(szPartType);
 	FindLogic74Part(&msType, szPartType);
@@ -169,22 +176,22 @@ void CLogic74PackageView::Init(int32 x, int32 y, ERotation eRotation, const char
 	{
 		meKind = msType.psPart->eBlock;
 		msParams = msType.psPart->sParams;
-		msParams.iPinSpacing = iPinSpacing;
-		msParams.Set(LBF_Buses, msType.psPart->sParams.Has(LBF_Buses) && !bSinglePins);
+		msParams.iPinSpacing = psLayout->iPinSpacing;
+		msParams.Set(LBF_Buses, msType.psPart->sParams.Has(LBF_Buses) && !psLayout->bSinglePins);
 		if (meKind == LBK_FlipFlops)
 		{
 			msParams.iGroups = msType.iUnitCount;  //One of a 74LVC1G74.
 		}
 		ClampParams(meKind, &msParams);
-		if (!StrEmpty(szPinLayout))
+		if (!StrEmpty(psLayout->szPinLayout))
 		{
-			mszPinLayout.Set(szPinLayout);
+			mszPinLayout.Set(psLayout->szPinLayout);
 		}
 		CreatePartBlock();
 	}
 	else
 	{
-		msParams.iPinSpacing = iPinSpacing;
+		msParams.iPinSpacing = psLayout->iPinSpacing;
 		ClampParams(meKind, &msParams);
 		CreateGates();
 	}
@@ -516,18 +523,20 @@ void CLogic74PackageView::SaveXMLAttributes(CXMLWriter* pcWriter)
 //////////////////////////////////////////////////////////////////////////
 bool CLogic74PackageView::LoadXML(CMarkupTag* pcTag)
 {
-	SLogic74XML	sPart;
-	bool		bSinglePins;
+	SLogic74XML				sPart;
+	SLogic74PackageLayout	sLayout;
 
 	if (!LoadLogic74XML(pcTag, &sPart))
 	{
 		return false;
 	}
-	if (!pcTag->GetBoolAttribute("singlePins", &bSinglePins))
+	sLayout.iPinSpacing = sPart.iPinSpacing;
+	sLayout.szPinLayout = pcTag->GetStringAttribute("pinLayout");
+	if (!pcTag->GetBoolAttribute("singlePins", &sLayout.bSinglePins))
 	{
-		bSinglePins = true;
+		sLayout.bSinglePins = true;
 	}
-	Init(sPart.sIntegratedCircuit.x, sPart.sIntegratedCircuit.y, sPart.sIntegratedCircuit.eRotation, sPart.sIntegratedCircuit.szName, sPart.sIntegratedCircuit.szFamily, sPart.sIntegratedCircuit.bExplicitPowerPorts, sPart.szPartType, sPart.iPinSpacing, pcTag->GetStringAttribute("pinLayout"), bSinglePins);
+	Init(sPart.sIntegratedCircuit.x, sPart.sIntegratedCircuit.y, sPart.sIntegratedCircuit.eRotation, sPart.sIntegratedCircuit.szName, sPart.sIntegratedCircuit.szFamily, sPart.sIntegratedCircuit.bExplicitPowerPorts, sPart.szPartType, &sLayout);
 	return true;
 }
 
@@ -572,7 +581,12 @@ bool CLogic74PackageView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCir
 //////////////////////////////////////////////////////////////////////////
 bool CLogic74PackageView::InitFromProperties(int32 x, int32 y, ERotation eRotation, CComponentProperties* pcProperties, SComponentPropertiesContext* psContext)
 {
-	Init(x, y, eRotation, pcProperties->GetText("name", ""), pcProperties->GetText("family", ""), pcProperties->GetBoolean("explicitPowerPorts", mbExplicitPowerPorts), pcProperties->GetText("partType", ""), (int)pcProperties->GetInteger("pinSpacing", msParams.iPinSpacing), pcProperties->GetText("pinLayout", ""), pcProperties->GetBoolean("singlePins", false));
+	SLogic74PackageLayout	sLayout;
+
+	sLayout.iPinSpacing = (int)pcProperties->GetInteger("pinSpacing", msParams.iPinSpacing);
+	sLayout.szPinLayout = pcProperties->GetText("pinLayout", "");
+	sLayout.bSinglePins = pcProperties->GetBoolean("singlePins", false);
+	Init(x, y, eRotation, pcProperties->GetText("name", ""), pcProperties->GetText("family", ""), pcProperties->GetBoolean("explicitPowerPorts", mbExplicitPowerPorts), pcProperties->GetText("partType", ""), &sLayout);
 	return true;
 }
 

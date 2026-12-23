@@ -251,9 +251,10 @@ package's are from 0 (a 74LCX540's A1 to A8) has each one lower ([`GetKicadSchem
 enables go by either of their names, LEA or LEAB ([`GetKicadSchemPinLabelAlias`]).  A small part (a 74LVC1G125) has a
 row of its own in [`Logic74Parts.h`]'s table unless it is gates or flip flops of the bigger part's.
 
-A 74LVC273 placed in LogiCim has its data and its outputs each as one 8 bit port, as it's more often between two buses
-than eight flip flops ([`LBF_Buses`], in the part's row).  Its Single Pins property gives it a pin for each bit instead, as an imported one
-always has.
+A register, latch, buffer or transceiver of 8 or 16 bits placed in LogiCim (a 74LVC273, a 74LVC245, a 74LVC16373) has
+each side of each 8 bits as one 8 bit port, as it's more often between two buses than eight flip flops or gates
+([`LBF_Buses`], in the part's row).  Its Single Pins property gives it a pin for each bit instead, as an imported one
+always has.  A circuit saved before a part had buses has none saved for it, and keeps its single pins.
 
 KicadLib reads a symbol library too, a `.kicad_sym` file: its symbols are the file's library symbols, named without
 the library, `#!text Audio_Clock` where a schematic's copy is `#!text HCP65:Audio_Clock`
