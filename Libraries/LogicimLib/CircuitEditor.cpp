@@ -65,6 +65,7 @@ void CCircuitEditor::Init(CFamilyVoltageConfigurationStore* pcFamilies, Ptr<CCir
 	mpFonts = pFonts;
 	mcSelection.Init();
 	mcUndo.Init();
+	masWritten.Init();
 	masTabs.Init();
 	muiActiveTab = 0;
 	mpcListener = NULL;
@@ -99,6 +100,7 @@ void CCircuitEditor::Free(void)
 	KillProject(true);
 	ClearCircuitPlaces(&masTabs);
 	masTabs.Kill();
+	masWritten.Kill();
 	mcUndo.Kill();
 	mapcLeadRoutes.Kill();
 	masLiftedLeads.Kill();
@@ -125,6 +127,7 @@ void CCircuitEditor::Class(void)
 	M_Pointer(mpFonts);
 	U_Unknown(CCircuitSelection, mcSelection);
 	U_Unknown(CUndoStack, mcUndo);
+	U_Unknown(CArrayWrittenFile, masWritten);
 	U_Unknown(CArrayCircuitPlace, masTabs);
 	U_Size(muiActiveTab);
 	U_Pointer(mpcListener);
@@ -211,25 +214,28 @@ CCircuitView* CCircuitEditor::AddCircuit(const char* szTypeName)
 //////////////////////////////////////////////////////////////////////////
 //
 // A new, empty circuit szTypeName added to the project and edited,
-// simulated on its own (see Simulate), as New Subcircuit makes it: a
+// simulated on its own (see Simulate), as New Subcircuit makes it, in the
+// file of the circuit edited: a
 // change undo takes back, made in the new circuit, so undo takes it away
 // at once (AddCircuit is the project being built, which isn't a change).
 // An edit in progress is dropped first.  NULL, logged, if the name is
-// empty or another circuit's.
+// empty or another circuit's of that file.
 //
 //////////////////////////////////////////////////////////////////////////
 CCircuitView* CCircuitEditor::NewCircuit(const char* szTypeName)
 {
 	CCircuitView*	pcCircuit;
+	SProjectFile*	psFile;
 
-	if (StrEmpty(szTypeName) || (mpcCircuits->Get(szTypeName) != NULL))
+	psFile = (mpcCircuit != NULL) ? mpcCircuit->GetFile() : mpcCircuits->GetOwnFile();
+	if (StrEmpty(szTypeName) || (mpcCircuits->Get(psFile, szTypeName) != NULL))
 	{
 		gcLogger.Error2(__METHOD__, " Circuit [", szTypeName, "] can't be added: it has no name or there's one of that name.", NULL);
 		return NULL;
 	}
 	DiscardEdit();
-	pcCircuit = mpcCircuits->Add(szTypeName);
-	if ((pcCircuit == NULL) || !Simulate(szTypeName))
+	pcCircuit = mpcCircuits->Add(szTypeName, psFile);
+	if ((pcCircuit == NULL) || !Simulate(pcCircuit->GetKey()))
 	{
 		return NULL;
 	}
@@ -240,7 +246,7 @@ CCircuitView* CCircuitEditor::NewCircuit(const char* szTypeName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Renames the circuit szTypeName, and its instances, szNewTypeName (see
+// Renames the circuit of the key, and its instances, szNewTypeName (see
 // CCircuitViews::Rename), a change undo takes back.  Each instance whose
 // box the new name changes is laid out again, its wires routed to where
 // its pins are now (LayOutRenamedInstances).  An edit in progress is
@@ -249,27 +255,24 @@ CCircuitView* CCircuitEditor::NewCircuit(const char* szTypeName)
 // (CCircuitViews::CanRename); its own name again changes nothing.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCircuitEditor::RenameCircuit(const char* szTypeName, const char* szNewTypeName)
+bool CCircuitEditor::RenameCircuit(const char* szKey, const char* szNewTypeName)
 {
 	CCircuitView*	pcCircuit;
 	bool			bTop;
 
-	if (!mpcCircuits->CanRename(szTypeName, szNewTypeName, NULL))
+	if (!mpcCircuits->CanRename(szKey, szNewTypeName, NULL))
 	{
-		return gcLogger.Error2(__METHOD__, " Circuit [", szTypeName, "] can't be renamed [", szNewTypeName, "].", NULL);
+		return gcLogger.Error2(__METHOD__, " Circuit [", szKey, "] can't be renamed [", szNewTypeName, "].", NULL);
 	}
-	if (StringCompare(szTypeName, szNewTypeName) == 0)
+	pcCircuit = mpcCircuits->Get(szKey);
+	if (StringCompare(pcCircuit->GetTypeName(), szNewTypeName) == 0)
 	{
 		return true;
 	}
 
 	DiscardEdit();
-	bTop = (mpcCircuit != NULL) && (GetTopCircuit() == mpcCircuits->Get(szTypeName));
-	pcCircuit = mpcCircuits->Rename(szTypeName, szNewTypeName);
-	if (pcCircuit == NULL)
-	{
-		return false;
-	}
+	bTop = (mpcCircuit != NULL) && (GetTopCircuit() == pcCircuit);
+	mpcCircuits->Rename(szKey, szNewTypeName);
 	LayOutRenamedInstances(pcCircuit);
 	if (bTop && mpSimulation.IsNotNull())
 	{
@@ -283,19 +286,19 @@ bool CCircuitEditor::RenameCircuit(const char* szTypeName, const char* szNewType
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Edits the circuit of the type and simulates it, in a new simulation
+// Edits the circuit of the key and simulates it, in a new simulation
 // started afresh; the last one is killed.  Going to another circuit isn't
 // a change to undo, only the project's first snapshot is saved here.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCircuitEditor::Simulate(const char* szTypeName)
+bool CCircuitEditor::Simulate(const char* szKey)
 {
 	CCircuitView*	pcCircuit;
 
-	pcCircuit = mpcCircuits->Get(szTypeName);
+	pcCircuit = mpcCircuits->Get(szKey);
 	if (pcCircuit == NULL)
 	{
-		return gcLogger.Error2(__METHOD__, " There is no circuit [", szTypeName, "] to simulate.", NULL);
+		return gcLogger.Error2(__METHOD__, " There is no circuit [", szKey, "] to simulate.", NULL);
 	}
 
 	DiscardEdit();
@@ -303,7 +306,7 @@ bool CCircuitEditor::Simulate(const char* szTypeName)
 	KillSimulation();
 	mpcViewPath = NULL;
 	mpcCircuit = pcCircuit;
-	OTMallocHeld<CCircuitSimulation>(mpSimulation, szTypeName);
+	OTMallocHeld<CCircuitSimulation>(mpSimulation, pcCircuit->GetTypeName());
 	mpcCircuits->ApplyPowerUp(&mpSimulation);
 	UpdateHover();
 	if (!mpcCircuit->CreateSimulation(GetViewPath(), &mpSimulation, mpcFamilies, true))

@@ -1,0 +1,801 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela LogicimLib
+
+Codaphela LogicimLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela LogicimLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include <stdlib.h>
+#include <string.h>
+#include "BaseLib/ConstructorCall.h"
+#include "BaseLib/PointerFunctions.h"
+#include "BaseLib/Logger.h"
+#include "BaseLib/StringHelper.h"
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/FNVHash.h"
+#include "BaseLib/XMLFile.h"
+#include "BaseLib/XMLWriter.h"
+#include "MicroprocessorLib/StateXMLFields.h"
+#include "SubcircuitInstanceView.h"
+#include "CircuitFile.h"
+#include "CircuitViews.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A message for the user, from its pieces.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddMessage(CArrayChars* paszMessages, const char* sz1, const char* sz2, const char* sz3 = "", const char* sz4 = "", const char* sz5 = "")
+{
+	CChars*	psz;
+
+	psz = paszMessages->Add();
+	psz->Append(sz1);
+	psz->Append(sz2);
+	psz->Append(sz3);
+	psz->Append(sz4);
+	psz->Append(sz5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file with no circuits yet, after the others.
+//
+//////////////////////////////////////////////////////////////////////////
+SProjectFile* CCircuitViews::AddFile(const char* szFullPath)
+{
+	SProjectFile*	psFile;
+
+	psFile = (SProjectFile*)malloc(sizeof(SProjectFile));
+	psFile->Init(szFullPath);
+	mapsFiles.Add(psFile);
+	return psFile;
+}
+
+
+size CCircuitViews::NumFiles(void) const { return mapsFiles.NumElements(); }
+SProjectFile* CCircuitViews::GetFile(size uiIndex) { return mapsFiles.SafeGetPtr(uiIndex); }
+SProjectFile* CCircuitViews::GetOwnFile(void) { return mapsFiles.GetPtr(0); }
+CArrayChars* CCircuitViews::GetMessages(void) { return &maszMessages; }
+bool CCircuitViews::AreFilesAsSaved(void) const { return mbFilesAsSaved; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The included file at the path, NULL if the project hasn't it.
+//
+//////////////////////////////////////////////////////////////////////////
+SProjectFile* CCircuitViews::FindFile(const char* szFullPath)
+{
+	size	i;
+
+	for (i = 1; i < mapsFiles.NumElements(); i++)
+	{
+		if (IsSamePath(mapsFiles.GetPtr(i)->szPath.Text(), szFullPath))
+		{
+			return mapsFiles.GetPtr(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The circuit that stands for the file in those that include it: the one
+// set, or else its first.  NULL if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+CCircuitView* CCircuitViews::GetMain(SProjectFile* psFile)
+{
+	return (psFile->pcMain != NULL) ? psFile->pcMain : GetFirst(psFile);
+}
+
+
+CCircuitView* CCircuitViews::GetFirst(SProjectFile* psFile)
+{
+	size	i;
+
+	for (i = 0; i < mapcCircuits.NumElements(); i++)
+	{
+		if (mapcCircuits.GetPtr(i)->GetFile() == psFile)
+		{
+			return mapcCircuits.GetPtr(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Makes the circuit the main one of its file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::SetMain(CCircuitView* pcCircuit)
+{
+	pcCircuit->GetFile()->pcMain = pcCircuit;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The files the file includes itself: those it says it does, and then the
+// others its circuits' instances are of.  Added to paszPaths.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::GetIncludes(SProjectFile* psFile, CArrayChars* paszPaths)
+{
+	size			i;
+	size			j;
+	CCircuitView*	pcCircuit;
+	const char*		szPath;
+
+	for (i = 0; i < psFile->aszIncludes.NumElements(); i++)
+	{
+		paszPaths->AddIfUnique(psFile->aszIncludes.GetText(i));
+	}
+	for (i = 0; i < mapcCircuits.NumElements(); i++)
+	{
+		pcCircuit = mapcCircuits.GetPtr(i);
+		for (j = 0; (pcCircuit->GetFile() == psFile) && (j < pcCircuit->NumComponents()); j++)
+		{
+			if (pcCircuit->GetComponent(j)->GetCircuitInstanceView() != NULL)
+			{
+				szPath = ((CSubcircuitInstanceView*)pcCircuit->GetComponent(j))->GetFile();
+				if (!StrEmpty(szPath))
+				{
+					paszPaths->AddIfUnique(szPath);
+				}
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the file includes the one at the path, itself or through
+// others.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitViews::FileIncludes(SProjectFile* psFile, const char* szFullPath)
+{
+	CArrayChars	aszVisited;
+	bool		bIncludes;
+
+	aszVisited.Init();
+	bIncludes = FileIncludes(psFile, szFullPath, &aszVisited);
+	aszVisited.Kill();
+	return bIncludes;
+}
+
+
+bool CCircuitViews::FileIncludes(SProjectFile* psFile, const char* szFullPath, CArrayChars* paszVisited)
+{
+	CArrayChars		aszIncludes;
+	size			i;
+	SProjectFile*	psIncluded;
+	bool			bIncludes;
+
+	bIncludes = false;
+	aszIncludes.Init();
+	GetIncludes(psFile, &aszIncludes);
+	for (i = 0; (i < aszIncludes.NumElements()) && !bIncludes; i++)
+	{
+		bIncludes = IsSamePath(aszIncludes.GetText(i), szFullPath);
+		if (!bIncludes && !paszVisited->Contains(aszIncludes.GetText(i)))
+		{
+			paszVisited->Add(aszIncludes.GetText(i));
+			psIncluded = FindFile(aszIncludes.GetText(i));
+			bIncludes = (psIncluded != NULL) && FileIncludes(psIncluded, szFullPath, paszVisited);
+		}
+	}
+	aszIncludes.Kill();
+	return bIncludes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an instance of pcSubcircuit can be placed in pcCircuit.  One of
+// the same file can, and another file's main circuit, unless it would then
+// hold itself or its file include itself.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitViews::CanPlace(CCircuitView* pcSubcircuit, CCircuitView* pcCircuit)
+{
+	SProjectFile*	psFile;
+
+	psFile = pcSubcircuit->GetFile();
+	if ((pcSubcircuit == pcCircuit) || CircuitUses(pcSubcircuit, pcCircuit))
+	{
+		return false;
+	}
+	if (psFile == pcCircuit->GetFile())
+	{
+		return true;
+	}
+	if (psFile->IsOwn() || (GetMain(psFile) != pcSubcircuit))
+	{
+		return false;
+	}
+	return pcCircuit->GetFile()->IsOwn() || !FileIncludes(psFile, pcCircuit->GetFile()->szPath.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An instance made to go in pcCircuit refers to its subcircuit's file, if
+// that isn't pcCircuit's.  Components that aren't instances are left.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::SetInstanceFile(CComponentView* pcInstance, CCircuitView* pcCircuit)
+{
+	CCircuitView*	pcSubcircuit;
+
+	if (pcInstance->GetCircuitInstanceView() != NULL)
+	{
+		pcSubcircuit = pcInstance->GetCircuitInstanceView()->GetInstanceCircuitView();
+		((CSubcircuitInstanceView*)pcInstance)->SetFile((pcSubcircuit->GetFile() != pcCircuit->GetFile()) ? pcSubcircuit->GetFile()->szPath.Text() : "");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Has psInto include the file, reading it and those it includes that the
+// project hasn't.  szProjectFilename is the project's own, empty if it
+// hasn't been saved.  NULL, with why in the messages and nothing changed,
+// if the file can't be read or psInto would then include itself.
+//
+//////////////////////////////////////////////////////////////////////////
+SProjectFile* CCircuitViews::Include(const char* szFilename, SProjectFile* psInto, const char* szProjectFilename)
+{
+	CChars			szPath;
+	CChars			szProjectPath;
+	size			uiFirstFile;
+	SProjectFile*	psFile;
+	bool			bResult;
+
+	maszMessages.ReInit();
+	GetFullPath(&szPath, szFilename);
+	GetFullPath(&szProjectPath, szProjectFilename);
+	uiFirstFile = mapsFiles.NumElements();
+	psFile = FindFile(szPath.Text());
+	bResult = !IsSamePath(szPath.Text(), szProjectPath.Text());
+	if (bResult && (psFile == NULL))
+	{
+		psFile = AddFile(szPath.Text());
+		ReadFile(psFile);
+		bResult = !psFile->bMissing && ReadIncludedFiles(uiFirstFile, szProjectPath.Text());
+	}
+	else if (!bResult)
+	{
+		maszMessages.Add("A project can't include itself.");
+	}
+	if (bResult && ((psInto == psFile) || (!psInto->IsOwn() && FileIncludes(psFile, psInto->szPath.Text()))))
+	{
+		AddMessage(&maszMessages, psInto->szPath.Text(), " can't include ", szPath.Text(), ", which includes it.");
+		bResult = false;
+	}
+	szProjectPath.Kill();
+	szPath.Kill();
+	if (!bResult)
+	{
+		RemoveFilesFrom(uiFirstFile);
+		return NULL;
+	}
+	if (!SetInstanceCircuitViews())
+	{
+		RemoveFilesFrom(uiFirstFile);
+		return NULL;
+	}
+	psInto->aszIncludes.AddIfUnique(psFile->szPath.Text());
+	return psFile;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Takes the files from uiFile on, just added, out again with their
+// circuits.  No other circuit has an instance of theirs yet.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::RemoveFilesFrom(size uiFile)
+{
+	size			i;
+	SProjectFile*	psFile;
+
+	for (i = mapsFiles.NumElements(); i > uiFile; i--)
+	{
+		KillCircuits(mapsFiles.GetPtr(i - 1));
+	}
+	for (i = mapsFiles.NumElements(); i > uiFile; i--)
+	{
+		psFile = mapsFiles.GetPtr(i - 1);
+		mapsFiles.RemoveAt(i - 1);
+		SafeKill(psFile);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's circuits, and their top paths.  They're not simulated, nor
+// in others' circuits.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::KillCircuits(SProjectFile* psFile)
+{
+	size			i;
+	CCircuitView*	pcCircuit;
+
+	for (i = mapcCircuits.NumElements(); i > 0; i--)
+	{
+		pcCircuit = mapcCircuits.GetPtr(i - 1);
+		if (pcCircuit->GetFile() == psFile)
+		{
+			mcViewPaths.RemovePathsThrough(pcCircuit);
+			mapcCircuits.RemoveAt(i - 1);
+			SafeKill(pcCircuit);
+		}
+	}
+	psFile->pcMain = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Reads the files that the files from uiFirstFile on include and the
+// project hasn't, and those they include.  False if one includes itself,
+// or the project, whose file is szProjectPath (empty for none), which the
+// messages say.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitViews::ReadIncludedFiles(size uiFirstFile, const char* szProjectPath)
+{
+	size			i;
+	size			j;
+	CArrayChars		aszIncludes;
+	SProjectFile*	psFile;
+	bool			bResult;
+
+	bResult = true;
+	for (i = uiFirstFile; i < mapsFiles.NumElements(); i++)
+	{
+		aszIncludes.Init();
+		GetIncludes(mapsFiles.GetPtr(i), &aszIncludes);
+		for (j = 0; j < aszIncludes.NumElements(); j++)
+		{
+			if (!StrEmpty(szProjectPath) && IsSamePath(aszIncludes.GetText(j), szProjectPath))
+			{
+				AddMessage(&maszMessages, szProjectPath, " includes itself", mapsFiles.GetPtr(i)->IsOwn() ? "" : ", through ", mapsFiles.GetPtr(i)->szPath.Text(), ".");
+				bResult = false;
+			}
+			else if (FindFile(aszIncludes.GetText(j)) == NULL)
+			{
+				ReadFile(AddFile(aszIncludes.GetText(j)));
+			}
+		}
+		aszIncludes.Kill();
+	}
+	for (i = (uiFirstFile > 0) ? uiFirstFile : 1; i < mapsFiles.NumElements(); i++)
+	{
+		psFile = mapsFiles.GetPtr(i);
+		if (FileIncludes(psFile, psFile->szPath.Text()))
+		{
+			AddMessage(&maszMessages, psFile->szPath.Text(), " includes itself.");
+			bResult = false;
+		}
+		if (psFile->bMissing && (GetMain(psFile) == NULL))
+		{
+			MakeMissingCircuit(psFile);
+		}
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's circuits, read from it.  If it can't be read it's missing,
+// with no circuits, and the messages say so.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::ReadFile(SProjectFile* psFile)
+{
+	CFileUtil	cFileUtil;
+	bool		bExists;
+
+	bExists = cFileUtil.Exists(psFile->szPath.Text());
+	if (bExists && ReadFileCircuits(psFile))
+	{
+		psFile->uiContents = HashFileContents(psFile->szPath.Text());
+		psFile->uiCircuits = HashFileCircuits(psFile);
+		return;
+	}
+	KillCircuits(psFile);
+	psFile->aszIncludes.ReInit();
+	psFile->bMissing = true;
+	AddMessage(&maszMessages, psFile->szPath.Text(), bExists ? " isn't a circuit that can be read" : " wasn't found", ": what is placed from it is empty until it is.");
+}
+
+
+bool CCircuitViews::ReadFileCircuits(SProjectFile* psFile)
+{
+	CXMLFile	cFile;
+	CMarkupTag*	pcRoot;
+	bool		bResult;
+
+	cFile.Init();
+	pcRoot = ReadCircuitFileRoot(&cFile, psFile->szPath.Text(), "Circuits");
+	bResult = (pcRoot != NULL) && LoadFileXML(psFile, pcRoot->GetTag("Circuits"), psFile->szPath.Text()) && (GetMain(psFile) != NULL);
+	cFile.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A missing file's main circuit: the pins that the first instance of it was
+// saved with, and that instance's name for it.  Named after the file, with
+// no pins, if there's no instance.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::MakeMissingCircuit(SProjectFile* psFile)
+{
+	size						i;
+	size						j;
+	CCircuitView*				pcCircuit;
+	CSubcircuitInstanceView*	pcInstance;
+	CFileUtil					cFileUtil;
+	CChars						szName;
+
+	for (i = 0; i < mapcCircuits.NumElements(); i++)
+	{
+		pcCircuit = mapcCircuits.GetPtr(i);
+		for (j = 0; j < pcCircuit->NumComponents(); j++)
+		{
+			if (pcCircuit->GetComponent(j)->GetCircuitInstanceView() != NULL)
+			{
+				pcInstance = (CSubcircuitInstanceView*)pcCircuit->GetComponent(j);
+				if (IsSamePath(pcInstance->GetFile(), psFile->szPath.Text()))
+				{
+					pcCircuit = Add(pcInstance->GetTypeName(), psFile);
+					if (pcInstance->GetKeptPins() != NULL)
+					{
+						pcCircuit->CopyPins(pcInstance->GetKeptPins());
+					}
+					return;
+				}
+			}
+		}
+	}
+	szName.Init();
+	psFile->AppendName(&szName);
+	cFileUtil.RemoveExtension(&szName);
+	Add(szName.Text(), psFile);
+	szName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A <Circuits> element (see the class).  szFilename is the file it's for,
+// or NULL for the whole project, for undo.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::SaveXML(CXMLWriter* pcWriter, const char* szFilename)
+{
+	size			i;
+	SProjectFile*	psFile;
+
+	pcWriter->Begin("Circuits");
+	if ((szFilename != NULL) && (mapsFiles.NumElements() > 1))
+	{
+		pcWriter->Attribute("included", (int64)HashIncludedCircuits());
+	}
+	SaveCircuitsXML(GetOwnFile(), pcWriter, szFilename);
+	for (i = 1; (szFilename == NULL) && (i < mapsFiles.NumElements()); i++)
+	{
+		psFile = mapsFiles.GetPtr(i);
+		pcWriter->Begin("File");
+		pcWriter->Attribute("path", psFile->szPath.Text());
+		pcWriter->Attribute("missing", psFile->bMissing);
+		pcWriter->Attribute("contents", (int64)psFile->uiContents);
+		pcWriter->Attribute("circuits", (int64)psFile->uiCircuits);
+		SaveCircuitsXML(psFile, pcWriter, NULL);
+		pcWriter->End();
+	}
+	pcWriter->End();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The <Circuits> element of an included file, as the file has it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::SaveFileXML(SProjectFile* psFile, CXMLWriter* pcWriter)
+{
+	pcWriter->Begin("Circuits");
+	SaveCircuitsXML(psFile, pcWriter, psFile->szPath.Text());
+	pcWriter->End();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's attributes, includes and circuits into the element begun, with
+// paths relative to szFilename's folder, or in full if it's NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename)
+{
+	size			i;
+	CArrayChars		aszIncludes;
+	CChars			szDirectory;
+
+	if (psFile->ePowerUpState != PUS_Zero)
+	{
+		pcWriter->Attribute("powerUp", gaszPowerUpStateNames[psFile->ePowerUpState]);
+		pcWriter->Attribute("powerUpSeed", (int64)psFile->uiPowerUpSeed);
+	}
+	if (GetMain(psFile) != GetFirst(psFile))
+	{
+		pcWriter->Attribute("main", GetMain(psFile)->GetTypeName());
+	}
+
+	aszIncludes.Init();
+	GetIncludes(psFile, &aszIncludes);
+	if (szFilename != NULL)
+	{
+		GetFileDirectory(&szDirectory, szFilename);
+		for (i = 0; i < aszIncludes.NumElements(); i++)
+		{
+			ChangeFilePath(aszIncludes.Get(i), szDirectory.Text(), true);
+		}
+		szDirectory.Kill();
+		ChangeFilePaths(psFile, szFilename, true);
+	}
+	for (i = 0; i < aszIncludes.NumElements(); i++)
+	{
+		pcWriter->Begin("Include");
+		pcWriter->Attribute("file", aszIncludes.GetText(i));
+		pcWriter->End();
+	}
+	aszIncludes.Kill();
+	for (i = 0; i < mapcCircuits.NumElements(); i++)
+	{
+		if (mapcCircuits.GetPtr(i)->GetFile() == psFile)
+		{
+			mapcCircuits.GetPtr(i)->SaveXML(pcWriter);
+		}
+	}
+	if (szFilename != NULL)
+	{
+		ChangeFilePaths(psFile, szFilename, false);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the circuits of a <Circuits> element of the file szFilename, or NULL
+// for one with every path in full (an undo's), and reads the files it
+// includes and hasn't.  The messages are those of this load.  False if a
+// circuit can't be read, when what was read before it stays, or a file
+// includes itself.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitViews::LoadXML(CMarkupTag* pcCircuitsTag, const char* szFilename)
+{
+	CChars	szProjectPath;
+	int64	iHash;
+	bool	bResult;
+
+	maszMessages.ReInit();
+	if (!pcCircuitsTag->Is("Circuits"))
+	{
+		return gcLogger.Error2(__METHOD__, " Expected a [Circuits] element, not [", pcCircuitsTag->GetName(), "].", NULL);
+	}
+	if (!LoadFileXML(GetOwnFile(), pcCircuitsTag, szFilename) || !LoadSavedFilesXML(pcCircuitsTag))
+	{
+		return false;
+	}
+	GetFullPath(&szProjectPath, (szFilename != NULL) ? szFilename : "");
+	bResult = ReadIncludedFiles(0, szProjectPath.Text());
+	szProjectPath.Kill();
+	mbFilesAsSaved = (pcCircuitsTag->GetStringAttribute("included") == NULL) || (pcCircuitsTag->GetInt64Attribute("included", &iHash) && ((uint64)iHash == HashIncludedCircuits()));
+	if (!bResult)
+	{
+		return gcLogger.Error2(__METHOD__, " ", maszMessages.Tail()->Text(), NULL);
+	}
+	return SetInstanceCircuitViews();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The included files' circuits as SaveXML writes them for undo.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitViews::LoadSavedFilesXML(CMarkupTag* pcCircuitsTag)
+{
+	STagIterator	sIter;
+	CMarkupTag*		pcTag;
+	SProjectFile*	psFile;
+	int64			iContents;
+	int64			iCircuits;
+
+	pcTag = pcCircuitsTag->GetTag("File", &sIter);
+	while (pcTag != NULL)
+	{
+		if (StrEmpty(pcTag->GetStringAttribute("path")) || !pcTag->GetInt64Attribute("contents", &iContents) || !pcTag->GetInt64Attribute("circuits", &iCircuits))
+		{
+			return gcLogger.Error2(__METHOD__, " A [File] needs a path, contents and circuits.", NULL);
+		}
+		psFile = AddFile(pcTag->GetStringAttribute("path"));
+		if (!pcTag->GetBoolAttribute("missing", &psFile->bMissing) || !LoadFileXML(psFile, pcTag, NULL))
+		{
+			return gcLogger.Error2(__METHOD__, " [File] [", psFile->szPath.Text(), "] couldn't be read.", NULL);
+		}
+		psFile->uiContents = (uint64)iContents;
+		psFile->uiCircuits = (uint64)iCircuits;
+		pcTag = pcCircuitsTag->GetNextTag(&sIter);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's attributes, includes and circuits from the element, their
+// paths relative to szFilename's folder unless it's NULL.  Stops at the
+// first circuit it can't read; what was read before it stays.  Every
+// circuit needs a type, and no two of a file the same.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitViews::LoadFileXML(SProjectFile* psFile, CMarkupTag* pcCircuitsTag, const char* szFilename)
+{
+	STagIterator	sIter;
+	CMarkupTag*		pcTag;
+	CCircuitView*	pcCircuit;
+	int				iState;
+	int64			iSeed;
+
+	if (pcCircuitsTag->GetStringAttribute("powerUp") != NULL)
+	{
+		iState = LoadStateName(pcCircuitsTag, "powerUp", gaszPowerUpStateNames, POWER_UP_STATES);
+		if ((iState < 0) || !LoadStateInt64(pcCircuitsTag, "powerUpSeed", 0, 0xFFFFFFFFLL, &iSeed))
+		{
+			return false;
+		}
+		psFile->ePowerUpState = (EPowerUpState)iState;
+		psFile->uiPowerUpSeed = (uint32)iSeed;
+	}
+
+	pcTag = pcCircuitsTag->GetTag(&sIter);
+	while (pcTag != NULL)
+	{
+		if (pcTag->Is("Circuit"))
+		{
+			pcCircuit = Add(pcTag->GetStringAttribute("type"), psFile);
+			if ((pcCircuit == NULL) || !pcCircuit->LoadXML(pcTag))
+			{
+				return false;
+			}
+		}
+		else if (pcTag->Is("Include") && !StrEmpty(pcTag->GetStringAttribute("file")))
+		{
+			psFile->aszIncludes.Add(pcTag->GetStringAttribute("file"));
+		}
+		else if (!pcTag->Is("File") || !psFile->IsOwn())
+		{
+			return gcLogger.Error2(__METHOD__, " Expected a [Circuit] element, or an [Include] with a file, not [", pcTag->GetName(), "].", NULL);
+		}
+		pcTag = pcCircuitsTag->GetNextTag(&sIter);
+	}
+	if (pcCircuitsTag->GetStringAttribute("main") != NULL)
+	{
+		psFile->pcMain = Get(psFile, pcCircuitsTag->GetStringAttribute("main"));
+		if (psFile->pcMain == NULL)
+		{
+			return gcLogger.Error2(__METHOD__, " There is no main circuit [", pcCircuitsTag->GetStringAttribute("main"), "].", NULL);
+		}
+	}
+	if (szFilename != NULL)
+	{
+		ChangeFilePaths(psFile, szFilename, false);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The paths in the file's circuits (see CCircuitView::ChangeFilePaths) made
+// relative to szFilename's folder, or full from it; its includes' only made
+// full, as they are always kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::ChangeFilePaths(SProjectFile* psFile, const char* szFilename, bool bRelative)
+{
+	size	i;
+	CChars	szDirectory;
+
+	for (i = 0; i < mapcCircuits.NumElements(); i++)
+	{
+		if (mapcCircuits.GetPtr(i)->GetFile() == psFile)
+		{
+			mapcCircuits.GetPtr(i)->ChangeFilePaths(szFilename, bRelative);
+		}
+	}
+	if (!bRelative)
+	{
+		GetFileDirectory(&szDirectory, szFilename);
+		for (i = 0; i < psFile->aszIncludes.NumElements(); i++)
+		{
+			ChangeFilePath(psFile->aszIncludes.Get(i), szDirectory.Text(), false);
+		}
+		szDirectory.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hash of the included file's circuits as they'd be saved in it, 0 for a
+// missing one.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CCircuitViews::HashFileCircuits(SProjectFile* psFile)
+{
+	CXMLWriter	cWriter;
+	uint64		uiHash;
+
+	if (psFile->bMissing)
+	{
+		return 0;
+	}
+	cWriter.Init();
+	SaveFileXML(psFile, &cWriter);
+	uiHash = FNVHash64(cWriter.GetText(), strlen(cWriter.GetText()));
+	cWriter.Kill();
+	return uiHash;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hash of all the included files' circuits, whatever order they're in.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CCircuitViews::HashIncludedCircuits(void)
+{
+	size	i;
+	uint64	uiHash;
+
+	uiHash = 0;
+	for (i = 1; i < mapsFiles.NumElements(); i++)
+	{
+		uiHash += HashFileCircuits(mapsFiles.GetPtr(i));
+	}
+	return uiHash;
+}

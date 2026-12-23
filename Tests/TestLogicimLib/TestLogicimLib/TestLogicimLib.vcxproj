@@ -86,9 +86,11 @@
     <ClCompile Include="TestViewPaths.cpp" />
     <ClCompile Include="TestSubcircuits.cpp" />
     <ClCompile Include="TestCircuitEditor.cpp" />
+    <ClCompile Include="TestIncludedFiles.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="TestLogicimRender.h" />
+    <ClInclude Include="TestEditor.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\CommonLibraries\Libraries\BaseLib\BaseLib.vcxproj">

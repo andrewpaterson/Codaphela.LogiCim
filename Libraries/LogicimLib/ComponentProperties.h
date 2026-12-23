@@ -63,15 +63,19 @@ typedef CArrayTemplate<SComponentProperty>	CArrayComponentProperty;
 class CFamilyVoltageConfigurationStore;
 class CCircuitFonts;
 class CCircuitViews;
+class CCircuitView;
+class CComponentView;
 
 
 //What views need to list and make their properties: the families a chip can be of, the fonts views are measured with
-//and the project's circuits, which a subcircuit instance's subcircuit is found in.
+//and the project's circuits and the one the view is in, which a subcircuit instance's subcircuit is found in by name.
 struct SComponentPropertiesContext
 {
 	CFamilyVoltageConfigurationStore*	pcFamilies;
 	CCircuitFonts*						pcFonts;
 	CCircuitViews*						pcCircuits;
+	CCircuitView*						pcCircuit;		//The one the view is in.
+	CComponentView*						pcReplaced;		//The view the new one is made from, NULL if there's none.
 };
 
 

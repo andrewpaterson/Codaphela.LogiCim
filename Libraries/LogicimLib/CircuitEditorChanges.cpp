@@ -72,12 +72,13 @@ bool CCircuitEditor::StartPlaceComponent(const char* szXMLName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An instance of the subcircuit, as Logicim's startPlaceSubcircuit.  A
-// circuit can't hold an instance of itself, or of a subcircuit that holds
-// it.
+// An instance of the subcircuit of the key, as Logicim's
+// startPlaceSubcircuit.  A circuit can't hold an instance of itself, or of
+// a subcircuit that holds it, or of one that's another file's own (see
+// CCircuitViews::CanPlace).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCircuitEditor::StartPlaceSubcircuit(const char* szTypeName)
+bool CCircuitEditor::StartPlaceSubcircuit(const char* szKey)
 {
 	CCircuitView*		pcSubcircuit;
 	CComponentView*		pcComponent;
@@ -87,18 +88,19 @@ bool CCircuitEditor::StartPlaceSubcircuit(const char* szTypeName)
 		return false;
 	}
 
-	pcSubcircuit = mpcCircuits->Get(szTypeName);
+	pcSubcircuit = mpcCircuits->Get(szKey);
 	if (pcSubcircuit == NULL)
 	{
-		return gcLogger.Error2(__METHOD__, " There is no subcircuit [", szTypeName, "].", NULL);
+		return gcLogger.Error2(__METHOD__, " There is no subcircuit [", szKey, "].", NULL);
 	}
-	if ((pcSubcircuit == mpcCircuit) || CircuitUses(pcSubcircuit, mpcCircuit))
+	if (!mpcCircuits->CanPlace(pcSubcircuit, mpcCircuit))
 	{
-		return gcLogger.Error2(__METHOD__, " Circuit [", mpcCircuit->GetTypeName(), "] cannot hold an instance of [", szTypeName, "], which would hold it.", NULL);
+		return gcLogger.Error2(__METHOD__, " Circuit [", mpcCircuit->GetTypeName(), "] cannot hold an instance of [", szKey, "], which would hold it or is another file's own.", NULL);
 	}
 
 	DiscardEdit();
 	pcComponent = NewPlacedSubcircuitInstanceView(pcSubcircuit, RoundToGrid(msPointer.x), RoundToGrid(msPointer.y), meCreationRotation, &mpFonts);
+	mpcCircuits->SetInstanceFile(pcComponent, mpcCircuit);
 	return StartPlace(pcComponent);
 }
 
@@ -493,6 +495,7 @@ CComponentView* CCircuitEditor::NewFromProperties(CComponentView* pcComponent, C
 	CCircuitView*				pcSubcircuit;
 
 	InitPropertiesContext(&sContext);
+	sContext.pcReplaced = pcComponent;
 	pcNew = NewComponentView(pcComponent->GetXMLName());
 	if ((pcNew == NULL) || !pcNew->InitFromProperties(pcComponent->GetPosition().x, pcComponent->GetPosition().y, eRotation, pcProperties, &sContext))
 	{
@@ -508,12 +511,13 @@ CComponentView* CCircuitEditor::NewFromProperties(CComponentView* pcComponent, C
 	if (pcInstanceView != NULL)
 	{
 		pcSubcircuit = pcInstanceView->GetInstanceCircuitView();
-		if ((pcSubcircuit == mpcCircuit) || CircuitUses(pcSubcircuit, mpcCircuit))
+		if (!mpcCircuits->CanPlace(pcSubcircuit, mpcCircuit))
 		{
 			SafeKill(pcNew);
-			gcLogger.Error2(__METHOD__, " Circuit [", mpcCircuit->GetTypeName(), "] cannot hold an instance of [", pcSubcircuit->GetTypeName(), "], which would hold it.", NULL);
+			gcLogger.Error2(__METHOD__, " Circuit [", mpcCircuit->GetTypeName(), "] cannot hold an instance of [", pcSubcircuit->GetTypeName(), "], which would hold it or is another file's own.", NULL);
 			return NULL;
 		}
+		mpcCircuits->SetInstanceFile(pcNew, mpcCircuit);
 	}
 	return pcNew;
 }
@@ -561,6 +565,8 @@ void CCircuitEditor::InitPropertiesContext(SComponentPropertiesContext* psContex
 	psContext->pcFamilies = mpcFamilies;
 	psContext->pcFonts = &mpFonts;
 	psContext->pcCircuits = mpcCircuits;
+	psContext->pcCircuit = mpcCircuit;
+	psContext->pcReplaced = NULL;
 }
 
 
@@ -655,32 +661,4 @@ void CCircuitEditor::DeleteViews(CArrayComponentViewPtr* papcComponents, CArrayT
 	apcTouching.Kill();
 
 	Rewire();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the circuit holds an instance of the subcircuit, or of a
-// subcircuit that does, all the way down.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CircuitUses(CCircuitView* pcCircuit, CCircuitView* pcSubcircuit)
-{
-	size					i;
-	CCircuitInstanceView*	pcInstanceView;
-	CCircuitView*			pcInstanceCircuit;
-
-	for (i = 0; i < pcCircuit->NumComponents(); i++)
-	{
-		pcInstanceView = pcCircuit->GetComponent(i)->GetCircuitInstanceView();
-		if (pcInstanceView != NULL)
-		{
-			pcInstanceCircuit = pcInstanceView->GetInstanceCircuitView();
-			if ((pcInstanceCircuit == pcSubcircuit) || ((pcInstanceCircuit != NULL) && CircuitUses(pcInstanceCircuit, pcSubcircuit)))
-			{
-				return true;
-			}
-		}
-	}
-	return false;
 }

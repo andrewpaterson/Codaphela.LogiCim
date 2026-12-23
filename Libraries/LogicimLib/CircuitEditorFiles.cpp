@@ -1,0 +1,254 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela LogicimLib
+
+Codaphela LogicimLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela LogicimLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/FileUtil.h"
+#include "CircuitEditorInternal.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes the project's file, and first each included file whose circuits
+// aren't as it has them.  One that something else has written since it was
+// read is only written with bOverwrite; without, it's left, and the
+// project saved without it (GetChangedFiles says which these are).  An
+// edit in progress is discarded first, so what's saved is what's
+// simulated.  False if a file can't be written, when those after it
+// aren't, or if szFilename is an included file.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitEditor::Save(const char* szFilename, bool bOverwrite)
+{
+	CXMLWriter				cWriter;
+	CChars					szPath;
+	CArrayProjectFilePtr	apsChanged;
+	CArrayProjectFilePtr	apsOnDisk;
+	SProjectFile*			psFile;
+	SWrittenFile*			psWritten;
+	size					i;
+	bool					bResult;
+
+	DiscardEdit();
+
+	GetFullPath(&szPath, szFilename);
+	bResult = (mpcCircuits->FindFile(szPath.Text()) == NULL);
+	szPath.Kill();
+	if (!bResult)
+	{
+		return gcLogger.Error2(__METHOD__, " The project includes [", szFilename, "], so it can't be saved in it.", NULL);
+	}
+
+	apsChanged.Init();
+	apsOnDisk.Init();
+	GetChangedFiles(&apsChanged, &apsOnDisk);
+	for (i = 0; (i < apsChanged.NumElements()) && bResult; i++)
+	{
+		psFile = apsChanged.GetPtr(i);
+		if (bOverwrite || (apsOnDisk.Find(psFile) == ARRAY_ELEMENT_NOT_FOUND))
+		{
+			bResult = SaveProjectFile(mpcCircuits, psFile);
+			if (bResult)
+			{
+				psWritten = masWritten.Add();
+				psWritten->uiContents = psFile->uiContents;
+				psWritten->uiCircuits = psFile->uiCircuits;
+			}
+		}
+	}
+	apsOnDisk.Kill();
+	apsChanged.Kill();
+	if (!bResult)
+	{
+		return false;
+	}
+
+	cWriter.Init();
+	SaveXML(&cWriter, szFilename);
+	bResult = cWriter.Write(szFilename);
+	cWriter.Kill();
+	if (!bResult)
+	{
+		return gcLogger.Error2(__METHOD__, " Could not write [", szFilename, "].", NULL);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The included files whose circuits aren't as the files have them, into
+// initialised arrays: all of them, and those of them that something else
+// has written since they were read or saved.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitEditor::GetChangedFiles(CArrayProjectFilePtr* papsChanged, CArrayProjectFilePtr* papsOnDisk)
+{
+	size			i;
+	SProjectFile*	psFile;
+	bool			bOnDisk;
+
+	for (i = 1; i < mpcCircuits->NumFiles(); i++)
+	{
+		psFile = mpcCircuits->GetFile(i);
+		if (IsFileChanged(psFile, &bOnDisk))
+		{
+			papsChanged->Add(psFile);
+			if (bOnDisk)
+			{
+				papsOnDisk->Add(psFile);
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the included file's circuits must be written for it to have them
+// as they are.  What the file holds is known if it's as it was read, or
+// as Save wrote it, which undoing past the save still has the older hashes
+// of.  Otherwise something else wrote it (*pbOnDisk), and they're changed
+// if they are as neither.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitEditor::IsFileChanged(SProjectFile* psFile, bool* pbOnDisk)
+{
+	uint64	uiContents;
+	uint64	uiCircuits;
+	size	i;
+	bool	bChanged;
+
+	*pbOnDisk = false;
+	if (psFile->bMissing)
+	{
+		return false;
+	}
+	uiContents = HashFileContents(psFile->szPath.Text());
+	uiCircuits = mpcCircuits->HashFileCircuits(psFile);
+	if (uiContents == psFile->uiContents)
+	{
+		return uiCircuits != psFile->uiCircuits;
+	}
+	bChanged = (uiCircuits != psFile->uiCircuits);
+	for (i = 0; i < masWritten.NumElements(); i++)
+	{
+		if (masWritten.Get(i)->uiContents == uiContents)
+		{
+			return uiCircuits != masWritten.Get(i)->uiCircuits;
+		}
+		bChanged &= (uiCircuits != masWritten.Get(i)->uiCircuits);
+	}
+	*pbOnDisk = bChanged;
+	return bChanged;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Includes the file in the file of the circuit edited, a change undo takes
+// back, so its main circuit, which this returns, can be placed.
+// szProjectFilename is the project's own, empty if it has none.  NULL,
+// with why in the circuits' messages, if it can't be included (see
+// CCircuitViews::Include).
+//
+//////////////////////////////////////////////////////////////////////////
+CCircuitView* CCircuitEditor::IncludeFile(const char* szFilename, const char* szProjectFilename)
+{
+	SProjectFile*	psFile;
+
+	DiscardEdit();
+	psFile = mpcCircuits->Include(szFilename, (mpcCircuit != NULL) ? mpcCircuit->GetFile() : mpcCircuits->GetOwnFile(), szProjectFilename);
+	if (psFile == NULL)
+	{
+		return NULL;
+	}
+	LayOutChangedInstances(mpcCircuits);
+	PushUndo(false);
+	return mpcCircuits->GetMain(psFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The circuit of the key as attributes: its type name, circuit, and if it's
+// an included file's, file, relative to szFilename's folder or in full if
+// that's NULL.  A circuit the project hasn't any more is written by its
+// key.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitEditor::SaveCircuitKeyXML(CXMLWriter* pcWriter, const char* szKey, const char* szFilename)
+{
+	CCircuitView*	pcCircuit;
+	CChars			szFile;
+	CChars			szDirectory;
+
+	pcCircuit = mpcCircuits->Get(szKey);
+	pcWriter->Attribute("circuit", (pcCircuit != NULL) ? pcCircuit->GetTypeName() : szKey);
+	if ((pcCircuit != NULL) && !pcCircuit->GetFile()->IsOwn())
+	{
+		szFile.Init(pcCircuit->GetFile()->szPath);
+		if (szFilename != NULL)
+		{
+			GetFileDirectory(&szDirectory, szFilename);
+			ChangeFilePath(&szFile, szDirectory.Text(), true);
+			szDirectory.Kill();
+		}
+		pcWriter->Attribute("file", szFile.Text());
+		szFile.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instances in pcCircuits, just loaded, whose subcircuits have changed
+// since they were laid out (CCircuitViews::GetInstancesOutOfDate), laid out
+// again with their wires routed to where their pins are now, circuit by
+// circuit (LayOutInstancesIn).  Without fonts they keep their boxes.
+// False if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitEditor::LayOutChangedInstances(CCircuitViews* pcCircuits)
+{
+	size					i;
+	CArrayComponentViewPtr	apcInstances;
+	CCircuitViews*			pcProject;
+	bool					bAny;
+
+	bAny = false;
+	for (i = 0; i < pcCircuits->NumCircuits(); i++)
+	{
+		apcInstances.Init();
+		pcCircuits->GetInstancesOutOfDate(pcCircuits->Get(i), &apcInstances);
+		if (apcInstances.NumElements() > 0)
+		{
+			if (!bAny)
+			{
+				DiscardEdit();
+				bAny = true;
+			}
+			pcProject = mpcCircuits;
+			mpcCircuits = pcCircuits;
+			LayOutInstancesIn(pcCircuits->Get(i), &apcInstances);
+			mpcCircuits = pcProject;
+		}
+		apcInstances.Kill();
+	}
+	return bAny;
+}

@@ -45,6 +45,8 @@
     <ClCompile Include="ValueView.cpp" />
     <ClCompile Include="ViewPath.cpp" />
     <ClCompile Include="CircuitViews.cpp" />
+    <ClCompile Include="CircuitViewsFiles.cpp" />
+    <ClCompile Include="ProjectFile.cpp" />
     <ClCompile Include="SubcircuitInstanceView.cpp" />
     <ClCompile Include="CircuitWiring.cpp" />
     <ClCompile Include="FlipFlopView.cpp" />
@@ -82,6 +84,7 @@
     <ClCompile Include="CircuitEditorMoves.cpp" />
     <ClCompile Include="CircuitEditorChanges.cpp" />
     <ClCompile Include="CircuitEditorInstances.cpp" />
+    <ClCompile Include="CircuitEditorFiles.cpp" />
     <ClCompile Include="CircuitEditorProject.cpp" />
     <ClCompile Include="ComponentPlacement.cpp" />
     <ClCompile Include="TraceLines.cpp" />
@@ -116,6 +119,7 @@
     <ClInclude Include="ValueView.h" />
     <ClInclude Include="ViewPath.h" />
     <ClInclude Include="CircuitViews.h" />
+    <ClInclude Include="ProjectFile.h" />
     <ClInclude Include="SubcircuitInstanceView.h" />
     <ClInclude Include="CircuitWiring.h" />
     <ClInclude Include="FlipFlopView.h" />

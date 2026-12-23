@@ -380,7 +380,7 @@ void CLogicimWindowContent::FollowTabPlaces(void)
 		}
 		else if (pcTop == NULL)
 		{
-			sTop.Init(pcEditor->GetTopCircuit()->GetTypeName(), NULL);
+			sTop.Init(pcEditor->GetTopCircuit()->GetKey(), NULL);
 			maTabCanvases.Get(uiTab)->GetCircuitDraw()->SetOwnPlace(&sTop);
 			sTop.Kill();
 		}
@@ -436,7 +436,8 @@ void CLogicimWindowContent::UpdateTabTitles(void)
 //
 // "Gate in U3" for the circuit at the end of the place's path, entered
 // through instance U3; the circuit's name at its top; the place's
-// circuit if it's gone.
+// circuit if it's gone.  A circuit of an included file has its file's name
+// after it: "Audio Clock in U3 [Audio Clock.xml]".
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::AppendTabTitle(SCircuitPlace* psPlace, CChars* pszDest)
@@ -460,7 +461,14 @@ void CLogicimWindowContent::AppendTabTitle(SCircuitPlace* psPlace, CChars* pszDe
 	}
 	else
 	{
-		pszDest->Append(psPlace->szCircuit.Text());
+		pcCircuit = pcTop;
+		pszDest->Append((pcTop != NULL) ? pcTop->GetTypeName() : psPlace->szCircuit.Text());
+	}
+	if ((pcCircuit != NULL) && !pcCircuit->GetFile()->IsOwn())
+	{
+		pszDest->Append(" [");
+		pcCircuit->GetFile()->AppendName(pszDest);
+		pszDest->Append("]");
 	}
 	apcPath.Kill();
 }
@@ -509,7 +517,7 @@ void CLogicimWindowContent::SimulationTreeMenuAction(SComponentInputEvent* psEve
 	msTreeMenuPlace.szPath.Clear();
 	if ((iNode != TREE_NO_NODE) && (mpLogicimCircuit->GetEditor()->GetTopCircuit() != NULL))
 	{
-		msTreeMenuPlace.szCircuit.Append(mpLogicimCircuit->GetEditor()->GetTopCircuit()->GetTypeName());
+		msTreeMenuPlace.szCircuit.Append(mpLogicimCircuit->GetEditor()->GetTopCircuit()->GetKey());
 		msTreeMenuPlace.szPath.Append(maszSimulationPaths.GetText((size)mpSimulationTree->GetNodeData(iNode)));
 	}
 	msTreeMenuPlace.fZoom = 0;
@@ -534,7 +542,7 @@ void CLogicimWindowContent::SetSubcircuitMenuNode(int32 iNode)
 	msTreeMenuPlace.szPath.Clear();
 	if (iNode != TREE_NO_NODE)
 	{
-		msTreeMenuPlace.szCircuit.Append(mpLogicimCircuit->GetEditor()->GetCircuits()->Get((size)mpSubcircuitTree->GetNodeData(iNode))->GetTypeName());
+		msTreeMenuPlace.szCircuit.Append(mpLogicimCircuit->GetEditor()->GetCircuits()->Get((size)mpSubcircuitTree->GetNodeData(iNode))->GetKey());
 	}
 	msTreeMenuPlace.fZoom = 0;
 }

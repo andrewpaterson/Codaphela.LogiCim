@@ -26,6 +26,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TraceView.h"
 #include "TraceLines.h"
 #include "ValueView.h"
+#include "ProjectFile.h"
 
 
 class CCircuitSimulation;
@@ -59,6 +60,13 @@ class CFamilyVoltageConfigurationStore;
 //they were added) and then a <Trace> per wire.  LoadXML adds what such an element holds to the circuit
 //view.  Instances of subcircuits in it are loaded without their subcircuits, which are found by type name afterwards
 //(see CCircuitViews).
+//
+//In a project a circuit is in one of its files (GetFile), and its type name is only its own there: another file can
+//have a circuit of the same name.  Its key (GetKey) is its own in the project: its type name if it's in the project's
+//own file, otherwise the file's full path, CIRCUIT_KEY_SEPARATOR and its type name.
+//
+//SavePinsXML and LoadPinsXML are only a circuit's pins as they show on an instance of it, which an instance keeps of a
+//subcircuit in another file (see CSubcircuitInstanceView).
 //Design page: Docs/logicim/design.md
 class CCircuitView : public CCircuitInstanceView
 {
@@ -68,6 +76,8 @@ protected:
 	CArrayTraceViewPtr		mapcTraces;
 	int32					maiPinPositions[4];  //Left, right, top and bottom: the side's fixed pin positions, 0 if its pins are in order.
 	CChars					mszPlaceKeys;
+	SProjectFile*			mpsFile;  //NULL for a circuit that isn't in a project.
+	CChars					mszKey;
 
 public:
 	void				Init(void);
@@ -103,6 +113,9 @@ public:
 	void				AppendDescription(CChars* psz);
 	void				SetTypeName(const char* szTypeName);
 	const char*			GetTypeName(void) const;
+	void				SetFile(SProjectFile* psFile);
+	SProjectFile*		GetFile(void) const;
+	const char*			GetKey(void) const;
 	void				SetPinPositions(EPinAlignment eSide, int32 iPositions);
 	int32				GetPinPositions(EPinAlignment eSide);
 	void				SetPlaceKeys(const char* szKeys);
@@ -110,6 +123,9 @@ public:
 
 	void				SaveXML(CXMLWriter* pcWriter);
 	bool				LoadXML(CMarkupTag* pcCircuitTag);
+	void				SavePinsXML(CXMLWriter* pcWriter);
+	bool				LoadPinsXML(CMarkupTag* pcPinsTag);
+	void				CopyPins(CCircuitView* pcSource);
 	void				ChangeFilePaths(const char* szFilename, bool bRelative);
 
 	void				Paint(CCircuitPainter* pcPainter);
@@ -121,6 +137,7 @@ public:
 	void				GetViewsInRectangle(SFloat64Vec2 sStart, SFloat64Vec2 sEnd, CArrayComponentViewPtr* papcComponents, CArrayTraceViewPtr* papcTraces);
 
 protected:
+	void				UpdateKey(void);
 	void				DestroySimulation(CViewPath* pcViewPath, CCircuitSimulation* pcSimulation);
 	void				AddTouchingTraces(STraceLine* psLine, CArrayTraceViewPtr* papcTraces);
 	void				CollectReplacedTraces(CArrayTraceLine* pasLines, CArrayTraceViewPtr* papcSeeds, CArrayTraceViewPtr* papcReplaced);

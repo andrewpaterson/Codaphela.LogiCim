@@ -206,16 +206,16 @@ static CMarkupTag* CheckCircuitRoot(CMarkupTag* pcRoot, const char* szSource, co
 //////////////////////////////////////////////////////////////////////////
 //
 // Makes the loaded circuit in the simulation for the path: from the
-// file's saved simulation if it has one of this circuit, otherwise
-// started afresh.
+// file's saved simulation if it has one of this circuit and bSaved,
+// otherwise started afresh.
 //
 //////////////////////////////////////////////////////////////////////////
-bool LoadCircuitFileSimulation(CMarkupTag* pcRoot, CCircuitView* pcCircuit, CViewPath* pcViewPath, CCircuitSimulation* pcSimulation, CFamilyVoltageConfigurationStore* pcFamilies)
+bool LoadCircuitFileSimulation(CMarkupTag* pcRoot, CCircuitView* pcCircuit, CViewPath* pcViewPath, CCircuitSimulation* pcSimulation, CFamilyVoltageConfigurationStore* pcFamilies, bool bSaved)
 {
 	CMarkupTag*	pcSimulationTag;
 	char*		szCircuit;
 
-	pcSimulationTag = pcRoot->GetTag("Simulation");
+	pcSimulationTag = bSaved ? pcRoot->GetTag("Simulation") : NULL;
 	if (pcSimulationTag != NULL)
 	{
 		szCircuit = pcSimulationTag->GetStringAttribute("circuit");
@@ -282,13 +282,15 @@ bool LoadCircuitFile(CCircuitView* pcCircuit, CViewPath* pcViewPath, CCircuitSim
 //
 // The whole document of a project's circuits; the writer must be
 // initialised and empty.  The simulation of the top circuit on its top
-// path is saved unless the simulation is NULL.
+// path is saved unless the simulation is NULL.  With szFilename it's as
+// that file has it; with NULL the included files' circuits are in it too
+// (see CCircuitViews::SaveXML).
 //
 //////////////////////////////////////////////////////////////////////////
-void SaveCircuitsXML(CCircuitViews* pcCircuits, CCircuitView* pcTop, CCircuitSimulation* pcSimulation, CXMLWriter* pcWriter)
+void SaveCircuitsXML(CCircuitViews* pcCircuits, CCircuitView* pcTop, CCircuitSimulation* pcSimulation, CXMLWriter* pcWriter, const char* szFilename)
 {
 	BeginCircuitDocument(pcWriter);
-	pcCircuits->SaveXML(pcWriter);
+	pcCircuits->SaveXML(pcWriter, szFilename);
 	if (pcSimulation != NULL)
 	{
 		SaveSimulationXML(pcWriter, pcTop, pcCircuits->GetTopPath(pcTop), pcSimulation);
@@ -307,17 +309,40 @@ bool SaveCircuitsFile(CCircuitViews* pcCircuits, CCircuitView* pcTop, CCircuitSi
 	CXMLWriter	cWriter;
 
 	cWriter.Init();
-	pcCircuits->ChangeFilePaths(szFilename, true);
-	SaveCircuitsXML(pcCircuits, pcTop, pcSimulation, &cWriter);
-	pcCircuits->ChangeFilePaths(szFilename, false);
+	SaveCircuitsXML(pcCircuits, pcTop, pcSimulation, &cWriter, szFilename);
 	return WriteCircuitDocument(&cWriter, szFilename, __METHOD__);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Adds the file's circuits.  Without a simulation (NULL) a saved one is
-// ignored.  With one, the circuit of type szTop is made in it on its top
+// Writes an included file with its circuits as they are now, and keeps
+// what it then holds (see SProjectFile).
+//
+//////////////////////////////////////////////////////////////////////////
+bool SaveProjectFile(CCircuitViews* pcCircuits, SProjectFile* psFile)
+{
+	CXMLWriter	cWriter;
+
+	cWriter.Init();
+	BeginCircuitDocument(&cWriter);
+	pcCircuits->SaveFileXML(psFile, &cWriter);
+	cWriter.End();
+	if (!WriteCircuitDocument(&cWriter, psFile->szPath.Text(), __METHOD__))
+	{
+		return false;
+	}
+	psFile->uiContents = HashFileContents(psFile->szPath.Text());
+	psFile->uiCircuits = pcCircuits->HashFileCircuits(psFile);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the file's circuits and those of the files it includes.  Without a
+// simulation (NULL) a saved one is
+// ignored.  With one, the circuit of key szTop is made in it on its top
 // path: from the saved simulation if the file's is of that circuit,
 // otherwise started afresh.
 //
@@ -337,8 +362,8 @@ bool LoadCircuitsFile(CCircuitViews* pcCircuits, const char* szTop, CCircuitSimu
 		return false;
 	}
 
-	bResult = pcCircuits->LoadXML(pcRoot->GetTag("Circuits"));
-	pcCircuits->ChangeFilePaths(szFilename, false);
+	bResult = pcCircuits->LoadXML(pcRoot->GetTag("Circuits"), szFilename);
+	pcCircuits->UpdateInstances();
 	if (bResult && (pcSimulation != NULL))
 	{
 		pcTop = pcCircuits->Get(szTop);
@@ -348,7 +373,7 @@ bool LoadCircuitsFile(CCircuitViews* pcCircuits, const char* szTop, CCircuitSimu
 		}
 		else
 		{
-			bResult = LoadCircuitFileSimulation(pcRoot, pcTop, pcCircuits->GetTopPath(pcTop), pcSimulation, pcFamilies);
+			bResult = LoadCircuitFileSimulation(pcRoot, pcTop, pcCircuits->GetTopPath(pcTop), pcSimulation, pcFamilies, pcCircuits->AreFilesAsSaved());
 		}
 	}
 	cFile.Kill();

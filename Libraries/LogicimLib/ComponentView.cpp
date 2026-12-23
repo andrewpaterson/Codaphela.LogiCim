@@ -91,7 +91,19 @@ void CComponentView::SaveXML(CXMLWriter* pcWriter)
 {
 	pcWriter->Begin(GetXMLName());
 	SaveXMLAttributes(pcWriter);
+	SaveXMLElements(pcWriter);
 	pcWriter->End();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a view saves inside its element, after its attributes.  Most have
+// nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CComponentView::SaveXMLElements(CXMLWriter* pcWriter)
+{
 }
 
 

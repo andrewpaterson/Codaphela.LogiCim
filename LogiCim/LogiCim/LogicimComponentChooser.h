@@ -23,6 +23,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
+#include "LogicimLib/CircuitViews.h"
 #include "WindowLib/ListContainer.h"
 #include "WindowLib/ScrollPane.h"
 #include "WindowLib/Label.h"
@@ -87,7 +88,7 @@ protected:
 	bool					mbKeysChanged;
 	CArrayInt				maiExpanded;  //1 for each library that's open, the subcircuits last.
 	CArrayLogicimChooserRow	masRows;
-	CArrayChars				maszSubcircuits;
+	CArrayCircuitViewPtr	mapcSubcircuits;  //Those that can go in the circuit edited.
 	CComponentView*			mpcPreview;
 	CChars					mszChosen;
 	bool					mbChosenSubcircuit;

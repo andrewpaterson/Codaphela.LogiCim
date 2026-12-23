@@ -196,6 +196,26 @@ void CCircuitEditor::LayOutRenamedInstances(CCircuitView* pcRenamed)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// "Audio Board: Device Buffer (U3) has no pin CLK any more: its wires are
+// left where they were."
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddLostPinMessage(CArrayChars* paszMessages, CCircuitView* pcCircuit, CSubcircuitInstanceView* pcInstance, const char* szPin)
+{
+	CChars*	psz;
+
+	psz = paszMessages->Add();
+	psz->Append(pcCircuit->GetTypeName());
+	psz->Append(": ");
+	pcInstance->AppendDescription(psz);
+	psz->Append(" has no pin ");
+	psz->Append(szPin);
+	psz->Append(" any more: its wires are left where they were.");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The instances in pcCircuit laid out again where they are, as if they'd
 // been moved there with their wires (see StartMoveViews): each port's
 // lead, its wires as far as a junction or another component's port, is
@@ -203,7 +223,8 @@ void CCircuitEditor::LayOutRenamedInstances(CCircuitView* pcRenamed)
 // after the instance is laid out (CSubcircuitInstanceView::UpdatePins),
 // or wired straight there if it can't be routed (see RouteLeads).  Wires
 // that end on nothing, or on another of the instances, are left where
-// they were, coming off.  The simulations through pcCircuit are rewired.
+// they were, coming off, and so are those of a pin that has gone, which
+// the circuits' messages say.  The simulations through pcCircuit are rewired.
 // The lead code works on the circuit edited, so pcCircuit is edited
 // meanwhile.
 //
@@ -220,7 +241,9 @@ void CCircuitEditor::LayOutInstancesIn(CCircuitView* pcCircuit, CArrayComponentV
 	CArrayTraceViewPtr				apcSeeds;
 	CArrayTraceLine					asNoLines;
 	CArrayTemplatePrimitive<size>	auiLeadInstances;
-	CArrayTemplatePrimitive<size>	auiLeadPorts;
+	CArrayChars						aszLeadPins;
+	CSubcircuitInstanceView*		pcSubcircuitInstance;
+	SSubcircuitPinView*				psPin;
 
 	pcEdited = mpcCircuit;
 	mpcCircuit = pcCircuit;
@@ -239,28 +262,40 @@ void CCircuitEditor::LayOutInstancesIn(CCircuitView* pcCircuit, CArrayComponentV
 	apcFollowing.Kill();
 	apcMoving.Kill();
 
-	//Laying out makes the port views again, in the same order as the pins haven't changed: each lead's is found by its index.
+	//Laying out makes the port views again: each lead's is found by its pin's name.
 	auiLeadInstances.Init();
-	auiLeadPorts.Init();
+	aszLeadPins.Init();
 	for (i = 0; i < masLeads.NumElements(); i++)
 	{
 		psLead = masLeads.Get(i);
 		pcInstance = psLead->pcPort->GetOwner();
 		auiLeadInstances.Add(papcInstances->Find(pcInstance));
-		for (j = 0; pcInstance->GetPortView(j) != psLead->pcPort; j++)
+		pcSubcircuitInstance = (CSubcircuitInstanceView*)pcInstance;
+		for (j = 0; pcSubcircuitInstance->GetPin(j)->pcPortView != psLead->pcPort; j++)
 		{
 		}
-		auiLeadPorts.Add(j);
+		aszLeadPins.Add(pcSubcircuitInstance->GetPin(j)->pcPin->GetName());
 	}
 	for (i = 0; i < papcInstances->NumElements(); i++)
 	{
 		((CSubcircuitInstanceView*)papcInstances->GetPtr(i))->UpdatePins(&mpFonts);
 	}
-	for (i = 0; i < masLeads.NumElements(); i++)
+	for (i = masLeads.NumElements(); i > 0; i--)
 	{
-		masLeads.Get(i)->pcPort = papcInstances->GetPtr(auiLeadInstances.GetValue(i))->GetPortView(auiLeadPorts.GetValue(i));
+		pcSubcircuitInstance = (CSubcircuitInstanceView*)papcInstances->GetPtr(auiLeadInstances.GetValue(i - 1));
+		psPin = pcSubcircuitInstance->GetPin(aszLeadPins.GetText(i - 1));
+		if (psPin != NULL)
+		{
+			masLeads.Get(i - 1)->pcPort = psPin->pcPortView;
+		}
+		else
+		{
+			AddLostPinMessage(mpcCircuits->GetMessages(), pcCircuit, pcSubcircuitInstance, aszLeadPins.GetText(i - 1));
+			masLeads.Get(i - 1)->apcTraces.Kill();
+			masLeads.RemoveAt(i - 1);
+		}
 	}
-	auiLeadPorts.Kill();
+	aszLeadPins.Kill();
 	auiLeadInstances.Kill();
 
 	apcSeeds.Init();

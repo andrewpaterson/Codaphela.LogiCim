@@ -36,9 +36,9 @@ divider between groups.
 Every menu item, tool button and key runs a command ([Input](../libraries/windowlib/input.md)).  Over the circuit
 canvas the Circuit context's bare letters place components, as Logicim's keys do, and turn (r, R), flip (x, y) and
 move (m) them, unless a text field has the focus.  Each library component and each subcircuit has a Place command;
-a subcircuit's keys are the project's, saved with its circuit.  Their keys are given in the component chooser
-([`CLogicimComponentChooser`], laid out as KiCad's symbol chooser), not in Settings' Keymap, which keeps the other
-commands' keys in the user's Keymap.xml.
+a subcircuit's keys are the project's, saved with its circuit.  The subcircuit of an included file is placed from the
+chooser and has no command.  Their keys are given in the component chooser ([`CLogicimComponentChooser`], laid out as
+KiCad's symbol chooser), not in Settings' Keymap, which keeps the other commands' keys in the user's Keymap.xml.
 
 A running simulation is stepped every 16 ms by the time since the last tick times the speed, 0.25 simulated
 nanoseconds a millisecond by default, doubled or halved by the speed commands.  While it is powering up (a supply
@@ -58,6 +58,14 @@ Schematic; and File, Recent Projects replace it; Save Project writes it as a cir
 Logicim Projects).  Each project's start is kept in the editor's undo stack, so undo goes back past a load or an
 import to the project before it, with its file.  A project with changes asks Save, Don't Save or Cancel before it's
 closed, and before LogiCim exits.
+
+A project can include other files, whose main circuits are its subcircuits
+([Included files](design.md#included-files)).  The window's title has the project's file, and the included one's before
+it while the circuit edited is in it: "Clock.xml in Computer.xml - LogiCim".  A tab on such a circuit has its file's
+name too, as do Go To's circuits.  Save Project writes the included files that changed.  If something else has written
+one since it was loaded, it asks first: Overwrite, Skip, which saves the rest and leaves the project with changes, or
+Cancel ([`CLogicimWindowContent::AskToOverwriteFiles`]).  What loading a project's files had to say, one missing or a
+pin gone, is in a dialog after it ([`CLogicimWindowContent::ShowLoadMessages`]).
 
 What LogiCim keeps between runs is in the user's folder (`#!text %APPDATA%\LogiCim`, or `#!text ~/.config/LogiCim`
 on Linux), written as soon as it changes ([`CLogicimSettings`]):
@@ -108,12 +116,13 @@ undo the change in Gate in U3", and undone by the second.
 
 Place, New Subcircuit makes an empty subcircuit with the name given and edits it, simulated on its own.  Making it
 is a change in the project, made in the new subcircuit, so undo takes it away at once ([`CCircuitEditor::NewCircuit`]).
+It is made in the file of the circuit edited, so one made while in an included circuit is private to that file.
 
 Edit, Rename Subcircuit (Shift+F6, as IntelliJ's Rename) asks for a subcircuit's new name in a dialog, its name
 filled in and selected.  What it renames follows the keys, as IntelliJ's does in its Project view: the Subcircuits
 tree's selected subcircuit while the tree has the keys, else the circuit edited.  The Subcircuits tree's menu and a
 tab's menu have it too, for the node or the tab's circuit ([`CLogicimWindowContent::GetRenameTarget`]).  Any circuit
-can be renamed, Main too.  A name that won't do (none, or another circuit's) keeps the dialog open with the reason
+can be renamed, Main too.  A name that won't do (none, or another circuit's of its file) keeps the dialog open with the reason
 under the name ([`CCircuitViews::CanRename`]).
 
 The rename is a change in the project ([`CCircuitEditor::RenameCircuit`]).  Its instances take the new name and are

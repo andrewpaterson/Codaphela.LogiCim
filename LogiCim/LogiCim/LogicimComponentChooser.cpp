@@ -68,7 +68,7 @@ void CLogicimComponentChooser::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CL
 	mszChosen.Init();
 	mbChosenSubcircuit = false;
 	masRows.Init();
-	maszSubcircuits.Init();
+	mapcSubcircuits.Init();
 	mpcCommands = pcCommands;
 	mcKeys.Init(pcCommands);
 	mcGiver.Init(&mcKeys, pcInput);
@@ -123,7 +123,7 @@ void CLogicimComponentChooser::Class(void)
 	U_Bool(mbKeysChanged);
 	U_Unknown(CArrayInt, maiExpanded);
 	U_Unknown(CArrayLogicimChooserRow, masRows);
-	U_Unknown(CArrayChars, maszSubcircuits);
+	U_Unknown(CArrayCircuitViewPtr, mapcSubcircuits);
 	U_Pointer(mpcPreview);
 	U_String(mszChosen);
 	U_Bool(mbChosenSubcircuit);
@@ -156,7 +156,7 @@ void CLogicimComponentChooser::Free(void)
 	KillPreview();
 	mcGiver.Kill();
 
-	maszSubcircuits.Kill();
+	mapcSubcircuits.Kill();
 	masRows.Kill();
 	maiExpanded.Kill();
 	mszChosen.Kill();
@@ -245,7 +245,8 @@ Ptr<CComponent> CLogicimComponentChooser::CreateBody(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The project's circuits that can go in the circuit being edited: not
-// itself, and not one that holds it.
+// itself, not one that holds it, and of another file's only its main
+// circuit.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimComponentChooser::FindSubcircuits(void)
@@ -260,9 +261,9 @@ void CLogicimComponentChooser::FindSubcircuits(void)
 	for (i = 0; i < pcCircuits->NumCircuits(); i++)
 	{
 		pcSubcircuit = pcCircuits->Get(i);
-		if ((pcSubcircuit != pcEditor->GetCircuit()) && !CircuitUses(pcSubcircuit, pcEditor->GetCircuit()))
+		if (pcCircuits->CanPlace(pcSubcircuit, pcEditor->GetCircuit()))
 		{
-			maszSubcircuits.Add(pcSubcircuit->GetTypeName());
+			mapcSubcircuits.Add(pcSubcircuit);
 		}
 	}
 }
@@ -287,7 +288,7 @@ int CLogicimComponentChooser::NumEntries(int iLibrary)
 {
 	if (iLibrary == (int)NumComponentLibraries())
 	{
-		return (int)maszSubcircuits.NumElements();
+		return (int)mapcSubcircuits.NumElements();
 	}
 	return (int)GetComponentLibrary(iLibrary)->uiNumEntries;
 }
@@ -316,7 +317,7 @@ const char* CLogicimComponentChooser::GetEntryName(int iLibrary, int iEntry)
 {
 	if (iLibrary == (int)NumComponentLibraries())
 	{
-		return maszSubcircuits.GetText(iEntry);
+		return mapcSubcircuits.GetPtr(iEntry)->GetTypeName();
 	}
 	return GetComponentLibrary(iLibrary)->asEntries[iEntry].szName;
 }
@@ -330,7 +331,7 @@ const char* CLogicimComponentChooser::GetEntryDescription(int iLibrary, int iEnt
 {
 	if (iLibrary == (int)NumComponentLibraries())
 	{
-		return "An instance of the project's subcircuit.";
+		return mapcSubcircuits.GetPtr(iEntry)->GetFile()->IsOwn() ? "An instance of the project's subcircuit." : "An instance of the subcircuit in a file the project includes.";
 	}
 	return GetComponentLibrary(iLibrary)->asEntries[iEntry].szDescription;
 }
@@ -350,7 +351,7 @@ bool CLogicimComponentChooser::EntryMatches(int iLibrary, int iEntry)
 	szFilter = mpFilter->GetText();
 	if (iLibrary == (int)NumComponentLibraries())
 	{
-		return TextMatchesFilter(maszSubcircuits.GetText(iEntry), szFilter) || TextMatchesFilter("Subcircuits", szFilter);
+		return TextMatchesFilter(mapcSubcircuits.GetPtr(iEntry)->GetTypeName(), szFilter) || TextMatchesFilter("Subcircuits", szFilter);
 	}
 	psLibrary = GetComponentLibrary(iLibrary);
 	return ComponentMatchesFilter(psLibrary, &psLibrary->asEntries[iEntry], szFilter);
@@ -372,7 +373,7 @@ bool CLogicimComponentChooser::FindEntry(const char* szName, int* piLibrary, int
 	{
 		for (j = 0; j < NumEntries(i); j++)
 		{
-			if (((i == (int)NumComponentLibraries()) ? StringCompare(maszSubcircuits.GetText(j), szName) : StringCompare(GetComponentLibrary(i)->asEntries[j].szXMLName, szName)) == 0)
+			if (((i == (int)NumComponentLibraries()) ? StringCompare(mapcSubcircuits.GetPtr(j)->GetKey(), szName) : StringCompare(GetComponentLibrary(i)->asEntries[j].szXMLName, szName)) == 0)
 			{
 				*piLibrary = i;
 				*piEntry = j;
@@ -550,7 +551,7 @@ void CLogicimComponentChooser::AddComponentRow(int iLibrary, int iEntry)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The element name of the row's component or its subcircuit's name; NULL
+// The element name of the row's component or its subcircuit's key; NULL
 // for a library's row.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -565,7 +566,7 @@ const char* CLogicimComponentChooser::GetRowName(int32 iRow)
 	}
 	if (psRow->iLibrary == (int)NumComponentLibraries())
 	{
-		return maszSubcircuits.GetText(psRow->iEntry);
+		return mapcSubcircuits.GetPtr(psRow->iEntry)->GetKey();
 	}
 	return GetComponentLibrary(psRow->iLibrary)->asEntries[psRow->iEntry].szXMLName;
 }
@@ -623,9 +624,14 @@ void CLogicimComponentChooser::ShowComponent(int32 iRow)
 	if (iLibrary == (int)NumComponentLibraries())
 	{
 		mpcPreview = NewPlacedSubcircuitInstanceView(pcEditor->GetCircuits()->Get(szName), 0, 0, ROT_East, mpcCircuit->GetFonts());
-		mpName->SetText(szName);
-		mpDescription->SetText("An instance of the project's subcircuit.");
+		mpName->SetText(GetEntryName(iLibrary, psRow->iEntry));
+		mpDescription->SetText(GetEntryDescription(iLibrary, psRow->iEntry));
 		sz.Append("Library: Subcircuits");
+		if (!mapcSubcircuits.GetPtr(psRow->iEntry)->GetFile()->IsOwn())
+		{
+			sz.Append("    File: ");
+			sz.Append(mapcSubcircuits.GetPtr(psRow->iEntry)->GetFile()->szPath);
+		}
 	}
 	else
 	{
@@ -692,7 +698,7 @@ Ptr<CComponent> CLogicimComponentChooser::CreateShortcut(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The command that places the row's component or subcircuit, NULL for a
-// library's row.
+// library's row and for an included file's subcircuit, which has none.
 //
 //////////////////////////////////////////////////////////////////////////
 CCommand* CLogicimComponentChooser::GetRowCommand(int32 iRow)
@@ -949,7 +955,7 @@ bool CLogicimComponentChooser::Show(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The element name of the component chosen, or the subcircuit's name if
+// The element name of the component chosen, or the subcircuit's key if
 // pbSubcircuit is set.
 //
 //////////////////////////////////////////////////////////////////////////

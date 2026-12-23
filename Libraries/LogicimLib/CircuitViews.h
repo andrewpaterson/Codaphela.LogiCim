@@ -22,58 +22,117 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __CIRCUIT_VIEWS_H__
 #include "MicroprocessorLib/CircuitSimulation.h"
 #include "CircuitView.h"
+#include "ProjectFile.h"
+
+
+class CSubcircuitInstanceView;
 
 
 typedef CArrayTemplatePtr<CCircuitView>	CArrayCircuitViewPtr;
 
 
-//The circuits of a project by type name, as the subcircuit editors of Logicim's CircuitEditor: each can be simulated
-//on its own, on its top path, and placed in the others as instances.  It owns the circuits and the view paths
-//through them; a circuit's top path is made with it.
+//The circuits of a project, as the subcircuit editors of Logicim's CircuitEditor: each can be simulated on its own, on
+//its top path, and placed in the others as instances.  It owns the circuits and the view paths through them; a
+//circuit's top path is made with it.
 //
-//SaveXML writes a <Circuits> element holding each circuit's <Circuit type="...">, in the order they were added.
-//LoadXML adds the circuits such an element holds and then gives each instance of a subcircuit in them the circuit
-//of its type (SetInstanceCircuitViews).
+//The circuits are in files (SProjectFile): the project's own, always the first, and those it includes, each a project
+//of its own whose main circuit is a subcircuit here.  An included file's includes are included with it, a file reached
+//by two routes once.  A circuit's type name is its own in its file, and Get finds one in the project by its key (see
+//CCircuitView::GetKey), which for the project's own circuits is the type name.  A circuit can be placed in the others
+//of its file, and a file's main circuit in any other file's that it doesn't include itself (CanPlace).  A file that
+//includes itself, through others or not, is refused.  Circuits are kept in the order of their files.
+//
+//SaveXML writes a <Circuits> element as a file of the project has it: its main circuit (if it isn't the first), an
+//<Include file="..."> for each file it includes and each of its own circuits' <Circuit type="...">, in the order they
+//were added.  Paths are relative to the file's folder.  The hash of the included files' circuits is saved with them, so
+//a simulation saved with the file is known to be of these circuits (AreFilesAsSaved).  Without a filename, for undo, the
+//included files' circuits are written too, each file's in a <File>, and paths are in full.
+//
+//LoadXML adds the circuits such an element holds, reads the files it includes that it hasn't the circuits of, and then
+//gives each instance its subcircuit: the main circuit of its file, or the circuit of its type in the file it's in
+//(SetInstanceCircuitViews).  A file that can't be read is missing (see SProjectFile): what's wrong is said in the
+//messages (GetMessages), which are for the user, and the project loads all the same.
 //
 //The project's power-up state (what chips remember as their power comes, EPowerUpState) and its seed are kept here and
-//given to each simulation made of its circuits (ApplyPowerUp).
+//given to each simulation made of its circuits (ApplyPowerUp).  It is Zero unless set, as every project saved before
+//it was; <Circuits> has powerUp and powerUpSeed attributes when it isn't.  An included file's own are kept, to be saved
+//with it, but aren't used here.
 //
 //A circuit is renamed with Rename, which gives every instance of it the new name too; CanRename says why a name won't
-//do (empty, or another circuit's).  It is Zero unless set, as every project saved before
-//it was; <Circuits> has powerUp and powerUpSeed attributes when it isn't.
+//do (empty, or another circuit's of its file).
 class CCircuitViews
 {
 protected:
+	CArrayProjectFilePtr	mapsFiles;  //The project's own first.
 	CArrayCircuitViewPtr	mapcCircuits;
 	CViewPaths				mcViewPaths;
-	EPowerUpState			mePowerUpState;
-	uint32					muiPowerUpSeed;
+	CArrayChars				maszMessages;
+	bool					mbFilesAsSaved;
 
 public:
 	void			Init(void);
 	void			Kill(void);
 
 	CCircuitView*	Add(const char* szTypeName);
-	CCircuitView*	Get(const char* szTypeName);
-	bool			CanRename(const char* szTypeName, const char* szNewTypeName, CChars* pszReason);
-	CCircuitView*	Rename(const char* szTypeName, const char* szNewTypeName);
+	CCircuitView*	Add(const char* szTypeName, SProjectFile* psFile);
+	CCircuitView*	Get(const char* szKey);
+	CCircuitView*	Get(SProjectFile* psFile, const char* szTypeName);
+	bool			CanRename(const char* szKey, const char* szNewTypeName, CChars* pszReason);
+	CCircuitView*	Rename(const char* szKey, const char* szNewTypeName);
 	size			NumCircuits(void) const;
 	CCircuitView*	Get(size uiIndex);
+
+	size			NumFiles(void) const;
+	SProjectFile*	GetFile(size uiIndex);
+	SProjectFile*	FindFile(const char* szFullPath);
+	SProjectFile*	GetOwnFile(void);
+	CCircuitView*	GetFirst(SProjectFile* psFile);
+	CCircuitView*	GetMain(SProjectFile* psFile);
+	void			SetMain(CCircuitView* pcCircuit);
+	SProjectFile*	Include(const char* szFilename, SProjectFile* psInto, const char* szProjectFilename);
+	bool			FileIncludes(SProjectFile* psFile, const char* szFullPath);
+	void			GetIncludes(SProjectFile* psFile, CArrayChars* paszPaths);
+	bool			CanPlace(CCircuitView* pcSubcircuit, CCircuitView* pcCircuit);
+	void			SetInstanceFile(CComponentView* pcInstance, CCircuitView* pcCircuit);
+	CArrayChars*	GetMessages(void);
+	bool			AreFilesAsSaved(void) const;
+	uint64			HashFileCircuits(SProjectFile* psFile);
+	void			SaveFileXML(SProjectFile* psFile, CXMLWriter* pcWriter);
 
 	CViewPaths*		GetViewPaths(void);
 	CViewPath*		GetTopPath(CCircuitView* pcCircuit);
 
 	bool			SetInstanceCircuitViews(void);
+	void			GetInstancesOutOfDate(CCircuitView* pcCircuit, CArrayComponentViewPtr* papcInstances);
+	void			UpdateInstances(void);
 
-	void			SaveXML(CXMLWriter* pcWriter);
-	bool			LoadXML(CMarkupTag* pcCircuitsTag);
-	void			ChangeFilePaths(const char* szFilename, bool bRelative);
+	void			SaveXML(CXMLWriter* pcWriter, const char* szFilename);
+	bool			LoadXML(CMarkupTag* pcCircuitsTag, const char* szFilename);
 
 	void			SetPowerUp(EPowerUpState ePowerUpState, uint32 uiSeed);
-	EPowerUpState	GetPowerUpState(void) const;
-	uint32			GetPowerUpSeed(void) const;
+	EPowerUpState	GetPowerUpState(void);
+	uint32			GetPowerUpSeed(void);
 	void			ApplyPowerUp(CCircuitSimulation* pcSimulation);
+
+protected:
+	SProjectFile*	AddFile(const char* szFullPath);
+	void			RemoveFilesFrom(size uiFile);
+	void			SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename);
+	void			ChangeFilePaths(SProjectFile* psFile, const char* szFilename, bool bRelative);
+	bool			LoadFileXML(SProjectFile* psFile, CMarkupTag* pcCircuitsTag, const char* szFilename);
+	bool			LoadSavedFilesXML(CMarkupTag* pcCircuitsTag);
+	void			ReadFile(SProjectFile* psFile);
+	bool			ReadFileCircuits(SProjectFile* psFile);
+	bool			ReadIncludedFiles(size uiFirstFile, const char* szProjectPath);
+	void			MakeMissingCircuit(SProjectFile* psFile);
+	CCircuitView*	FindInstanceCircuitView(CSubcircuitInstanceView* pcInstance, SProjectFile* psFile);
+	void			KillCircuits(SProjectFile* psFile);
+	uint64			HashIncludedCircuits(void);
+	bool			FileIncludes(SProjectFile* psFile, const char* szFullPath, CArrayChars* paszVisited);
 };
+
+
+bool	CircuitUses(CCircuitView* pcCircuit, CCircuitView* pcSubcircuit);
 
 
 #endif // __CIRCUIT_VIEWS_H__

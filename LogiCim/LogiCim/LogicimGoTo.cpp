@@ -73,6 +73,7 @@ void CLogicimGoTo::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* p
 {
 	CCircuitViews*	pcCircuits;
 	CCircuitView*	pcTop;
+	CChars			szFile;  //The file an included circuit is in, shown after its name.
 	size			i;
 
 	ClearTargets();
@@ -85,7 +86,10 @@ void CLogicimGoTo::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* p
 	{
 		for (i = 0; i < pcCircuits->NumCircuits(); i++)
 		{
-			AddResult(pcMatcher, pcDest, pcCircuits->Get(i)->GetTypeName(), "", pcCircuits->Get(i)->GetTypeName(), "", ARRAY_ELEMENT_NOT_FOUND);
+			szFile.Init();
+			pcCircuits->Get(i)->GetFile()->AppendName(&szFile);
+			AddResult(pcMatcher, pcDest, pcCircuits->Get(i)->GetTypeName(), szFile.Text(), pcCircuits->Get(i)->GetKey(), "", ARRAY_ELEMENT_NOT_FOUND);
+			szFile.Kill();
 		}
 		return;
 	}
@@ -113,7 +117,7 @@ void CLogicimGoTo::SearchCircuit(size uiTab, CNameMatcher* pcMatcher, CGoToItems
 	CChars				szChildLocation;
 	const char*			szTop;
 
-	szTop = mpcCircuit->GetEditor()->GetTopCircuit()->GetTypeName();
+	szTop = mpcCircuit->GetEditor()->GetTopCircuit()->GetKey();
 	for (i = 0; i < pcCircuit->NumComponents(); i++)
 	{
 		pcComponent = pcCircuit->GetComponent(i);

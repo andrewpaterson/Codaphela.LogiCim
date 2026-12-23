@@ -44,41 +44,18 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CircuitEditorInternal.h"
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// An edit in progress is discarded first, so what's saved is what's
-// simulated.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCircuitEditor::Save(const char* szFilename)
-{
-	CXMLWriter	cWriter;
-	bool		bResult;
-
-	DiscardEdit();
-
-	cWriter.Init();
-	mpcCircuits->ChangeFilePaths(szFilename, true);
-	SaveXML(&cWriter);
-	mpcCircuits->ChangeFilePaths(szFilename, false);
-	bResult = cWriter.Write(szFilename);
-	cWriter.Kill();
-	if (!bResult)
-	{
-		return gcLogger.Error2(__METHOD__, " Could not write [", szFilename, "].", NULL);
-	}
-	return true;
-}
+#define UNDO_SOURCE	"Undo"  //What errors call an undo's document.
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The whole project as Save writes it; the writer must be initialised and
-// empty.  An edit in progress isn't discarded, so call it when there's
+// The whole project as Save writes it to szFilename, or for undo with
+// NULL, when the included files' circuits are in it and paths are in full
+// (see CCircuitViews::SaveXML); the writer must be initialised and empty.  An edit in progress isn't discarded, so call it when there's
 // none or it's done.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCircuitEditor::SaveXML(CXMLWriter* pcWriter)
+void CCircuitEditor::SaveXML(CXMLWriter* pcWriter, const char* szFilename)
 {
 	size	i;
 	CChars	szPath;
@@ -88,7 +65,7 @@ void CCircuitEditor::SaveXML(CXMLWriter* pcWriter)
 	pcWriter->Begin("Editor");
 	if (mpcCircuit != NULL)
 	{
-		pcWriter->Attribute("circuit", GetTopCircuit()->GetTypeName());
+		SaveCircuitKeyXML(pcWriter, GetTopCircuit()->GetKey(), szFilename);
 	}
 	if (mpcViewPath != NULL)
 	{
@@ -117,9 +94,9 @@ void CCircuitEditor::SaveXML(CXMLWriter* pcWriter)
 			pcWriter->End();
 		}
 	}
-	SaveTabsXML(pcWriter);
+	SaveTabsXML(pcWriter, szFilename);
 	pcWriter->End();
-	mpcCircuits->SaveXML(pcWriter);
+	mpcCircuits->SaveXML(pcWriter, szFilename);
 	if (mpSimulation.IsNotNull())
 	{
 		SaveSimulationXML(pcWriter, GetTopCircuit(), mpcCircuits->GetTopPath(GetTopCircuit()), &mpSimulation);
@@ -134,7 +111,7 @@ void CCircuitEditor::SaveXML(CXMLWriter* pcWriter)
 // if there's more than one.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCircuitEditor::SaveTabsXML(CXMLWriter* pcWriter)
+void CCircuitEditor::SaveTabsXML(CXMLWriter* pcWriter, const char* szFilename)
 {
 	size			i;
 	SCircuitPlace*	psTab;
@@ -147,7 +124,7 @@ void CCircuitEditor::SaveTabsXML(CXMLWriter* pcWriter)
 	{
 		psTab = masTabs.Get(i);
 		pcWriter->Begin("Tab");
-		pcWriter->Attribute("circuit", psTab->szCircuit.Text());
+		SaveCircuitKeyXML(pcWriter, psTab->szCircuit.Text(), szFilename);
 		if (!psTab->szPath.Empty())
 		{
 			pcWriter->Attribute("path", psTab->szPath.Text());
@@ -207,10 +184,10 @@ bool CCircuitEditor::Load(const char* szFilename)
 
 //What a project's <Editor> says: the circuit being edited and the path into it, the creation rotation and mirroring,
 //the selection as indices of components and traces in the circuit, and the application's tabs.  The strings point
-//into the tag.
+//into the tag.  A circuit is named by its key.
 struct SCircuitEditorXML
 {
-	char*					szCircuit;
+	CChars					szCircuit;
 	char*					szPath;
 	ERotation				eRotation;
 	bool					bMirrored;
@@ -231,7 +208,7 @@ struct SCircuitEditorXML
 //////////////////////////////////////////////////////////////////////////
 void SCircuitEditorXML::Init(void)
 {
-	szCircuit = NULL;
+	szCircuit.Init();
 	szPath = NULL;
 	eRotation = ROT_East;
 	bMirrored = false;
@@ -252,20 +229,54 @@ void SCircuitEditorXML::Kill(void)
 	asTabs.Kill();
 	aiTraces.Kill();
 	aiComponents.Kill();
+	szCircuit.Kill();
 }
 
 
-static bool LoadCircuitEditorTabXML(CMarkupTag* pcTabTag, const char* szSource, SCircuitPlace* psDest);
+static bool LoadCircuitEditorTabXML(CMarkupTag* pcTabTag, const char* szFilename, SCircuitPlace* psDest);
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Reads the <Editor> tag.  False (with an error naming szSource) if a
-// value is wrong; the rest are still read.
+// The key of the circuit that a tag's circuit and file attributes say
+// (see CCircuitEditor::SaveCircuitKeyXML), empty if it has none, in place
+// of what's in pszDest.  The file is relative to szFilename's folder, or
+// in full if that's NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool LoadCircuitEditorXML(CMarkupTag* pcEditorTag, const char* szSource, SCircuitEditorXML* psEditor)
+static void LoadCircuitKeyXML(CMarkupTag* pcTag, const char* szFilename, CChars* pszDest)
 {
+	CChars	szDirectory;
+
+	pszDest->Clear();
+	if (!StrEmpty(pcTag->GetStringAttribute("file")))
+	{
+		pszDest->Append(pcTag->GetStringAttribute("file"));
+		if (szFilename != NULL)
+		{
+			GetFileDirectory(&szDirectory, szFilename);
+			ChangeFilePath(pszDest, szDirectory.Text(), false);
+			szDirectory.Kill();
+		}
+		pszDest->Append(CIRCUIT_KEY_SEPARATOR);
+	}
+	if (!StrEmpty(pcTag->GetStringAttribute("circuit")))
+	{
+		pszDest->Append(pcTag->GetStringAttribute("circuit"));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Reads the <Editor> tag of the file, or of an undo's if szFilename is
+// NULL.  False (with an error naming it) if a value is wrong; the rest are
+// still read.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool LoadCircuitEditorXML(CMarkupTag* pcEditorTag, const char* szFilename, SCircuitEditorXML* psEditor)
+{
+	const char*		szSource;
 	CMarkupTag*		pcTag;
 	STagIterator	sIter;
 	char*			szRotation;
@@ -274,7 +285,8 @@ static bool LoadCircuitEditorXML(CMarkupTag* pcEditorTag, const char* szSource, 
 	bool			bResult;
 
 	bResult = true;
-	psEditor->szCircuit = pcEditorTag->GetStringAttribute("circuit");
+	szSource = (szFilename != NULL) ? szFilename : UNDO_SOURCE;
+	LoadCircuitKeyXML(pcEditorTag, szFilename, &psEditor->szCircuit);
 	psEditor->szPath = pcEditorTag->GetStringAttribute("path");
 	szRotation = pcEditorTag->GetStringAttribute("rotation");
 	if (szRotation != NULL)
@@ -312,7 +324,7 @@ static bool LoadCircuitEditorXML(CMarkupTag* pcEditorTag, const char* szSource, 
 	pcTag = pcEditorTag->GetTag("Tab", &sIter);
 	while (pcTag != NULL)
 	{
-		bResult &= LoadCircuitEditorTabXML(pcTag, szSource, psEditor->asTabs.Add());
+		bResult &= LoadCircuitEditorTabXML(pcTag, szFilename, psEditor->asTabs.Add());
 		pcTag = pcEditorTag->GetNextTag(&sIter);
 	}
 	if ((pcEditorTag->GetStringAttribute("activeTab") != NULL) && (!pcEditorTag->GetInt64Attribute("activeTab", &psEditor->iActiveTab) || (psEditor->iActiveTab < 0) || ((size)psEditor->iActiveTab >= psEditor->asTabs.NumElements())))
@@ -330,12 +342,13 @@ static bool LoadCircuitEditorXML(CMarkupTag* pcEditorTag, const char* szSource, 
 // The circuit and path are found when the tab is shown, not here.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool LoadCircuitEditorTabXML(CMarkupTag* pcTabTag, const char* szSource, SCircuitPlace* psDest)
+static bool LoadCircuitEditorTabXML(CMarkupTag* pcTabTag, const char* szFilename, SCircuitPlace* psDest)
 {
 	float64	fX;
 	float64	fY;
 
-	psDest->Init(pcTabTag->GetStringAttribute("circuit"), pcTabTag->GetStringAttribute("path"));
+	psDest->Init("", pcTabTag->GetStringAttribute("path"));
+	LoadCircuitKeyXML(pcTabTag, szFilename, &psDest->szCircuit);
 	fX = 0;
 	fY = 0;
 	if (psDest->szCircuit.Empty() ||
@@ -343,7 +356,7 @@ static bool LoadCircuitEditorTabXML(CMarkupTag* pcTabTag, const char* szSource, 
 		((pcTabTag->GetStringAttribute("y") != NULL) && !pcTabTag->GetFloat64Attribute("y", &fY)) ||
 		((pcTabTag->GetStringAttribute("zoom") != NULL) && (!pcTabTag->GetFloat64Attribute("zoom", &psDest->fZoom) || (psDest->fZoom < 0))))
 	{
-		return gcLogger.Error2(__METHOD__, " [", szSource, "] has a [Tab] without a circuit, or with a position or zoom that isn't a number.", NULL);
+		return gcLogger.Error2(__METHOD__, " [", (szFilename != NULL) ? szFilename : UNDO_SOURCE, "] has a [Tab] without a circuit, or with a position or zoom that isn't a number.", NULL);
 	}
 	psDest->sPosition.Init(fX, fY);
 	return true;
@@ -404,15 +417,48 @@ static CViewPath* GetCircuitEditorViewPath(CCircuitViews* pcCircuits, CCircuitVi
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Replaces the project with the one under pcRoot, as Logicim's load: its
-// circuits, the circuit being edited (the first if there's no <Editor>),
-// the selection in it and its simulation as saved.  szSource names the
-// document in errors.  If it can't be loaded the project is left as it
-// was.
+// A project whose included files have changed since it was saved mightn't
+// have the place it was left at any more, nor what was selected there: its
+// main circuit is edited then, at its top, and nothing is selected.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCircuitEditor::LoadXML(CMarkupTag* pcRoot, const char* szSource)
+static void FollowChangedFiles(CCircuitViews* pcCircuits, SCircuitEditorXML* psEditor)
 {
+	CCircuitView*							pcTop;
+	CArrayTemplatePtr<CCircuitInstanceView>	apcPath;
+	bool									bThere;
+
+	psEditor->aiComponents.ReInit();
+	psEditor->aiTraces.ReInit();
+	if (psEditor->szCircuit.Empty())
+	{
+		return;
+	}
+	pcTop = pcCircuits->Get(psEditor->szCircuit.Text());
+	apcPath.Init();
+	bThere = (pcTop != NULL) && (StrEmpty(psEditor->szPath) || (FindInstancePath(pcTop, psEditor->szPath, &apcPath) != NULL));
+	apcPath.Kill();
+	if (!bThere)
+	{
+		psEditor->szCircuit.Clear();
+		psEditor->szPath = NULL;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Replaces the project with the one under pcRoot, as Logicim's load: its
+// circuits, the circuit being edited (the first if there's no <Editor>),
+// the selection in it and its simulation as saved.  szFilename is the file
+// it's of, or NULL for an undo's.  The files it includes are read, and the
+// instances whose subcircuits have changed since laid out again
+// (LayOutChangedInstances, FollowChangedFiles).  If it can't be loaded the project is left as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitEditor::LoadXML(CMarkupTag* pcRoot, const char* szFilename)
+{
+	const char*								szSource;
 	CMarkupTag*								pcEditorTag;
 	SCircuitEditorXML						sEditor;
 	CCircuitViews*							pcCircuits;
@@ -426,21 +472,25 @@ bool CCircuitEditor::LoadXML(CMarkupTag* pcRoot, const char* szSource)
 
 	pcCircuits = NewMalloc<CCircuitViews>();
 	pcCircuits->Init();
-	bResult = pcCircuits->LoadXML(pcRoot->GetTag("Circuits"));
-	pcCircuits->ChangeFilePaths(szSource, false);  //An undo's are full already.
+	szSource = (szFilename != NULL) ? szFilename : UNDO_SOURCE;
+	bResult = pcCircuits->LoadXML(pcRoot->GetTag("Circuits"), szFilename);
 
 	sEditor.Init();
 	apcPath.Init();
 	pcEditorTag = pcRoot->GetTag("Editor");
 	if (pcEditorTag != NULL)
 	{
-		bResult &= LoadCircuitEditorXML(pcEditorTag, szSource, &sEditor);
+		bResult &= LoadCircuitEditorXML(pcEditorTag, szFilename, &sEditor);
+	}
+	if (bResult && !pcCircuits->AreFilesAsSaved())
+	{
+		FollowChangedFiles(pcCircuits, &sEditor);
 	}
 
 	pcCircuit = NULL;
 	if (bResult)
 	{
-		pcCircuit = (sEditor.szCircuit != NULL) ? pcCircuits->Get(sEditor.szCircuit) : pcCircuits->Get((size)0);
+		pcCircuit = !sEditor.szCircuit.Empty() ? pcCircuits->Get(sEditor.szCircuit.Text()) : pcCircuits->GetMain(pcCircuits->GetOwnFile());
 		if (pcCircuit == NULL)
 		{
 			bResult = gcLogger.Error2(__METHOD__, " [", szSource, "] has no circuit to edit.", NULL);
@@ -461,12 +511,16 @@ bool CCircuitEditor::LoadXML(CMarkupTag* pcRoot, const char* szSource)
 	{
 		bResult = CheckCircuitEditorSelection(&sEditor, pcCircuit, szSource);
 	}
+	if (bResult)
+	{
+		LayOutChangedInstances(pcCircuits);
+	}
 
 	if (bResult)
 	{
 		pSimulation = OTMalloc<CCircuitSimulation>(pcTop->GetTypeName());
 		pcCircuits->ApplyPowerUp(&pSimulation);
-		bResult = LoadCircuitFileSimulation(pcRoot, pcTop, pcCircuits->GetTopPath(pcTop), &pSimulation, mpcFamilies);
+		bResult = LoadCircuitFileSimulation(pcRoot, pcTop, pcCircuits->GetTopPath(pcTop), &pSimulation, mpcFamilies, pcCircuits->AreFilesAsSaved());
 	}
 
 	pcViewPath = NULL;
@@ -558,17 +612,17 @@ void CCircuitEditor::TellProjectChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The index of the circuit szTypeName among the project's,
+// The index of the circuit of the key among the project's,
 // ARRAY_ELEMENT_NOT_FOUND if there's none.
 //
 //////////////////////////////////////////////////////////////////////////
-size CCircuitEditor::FindCircuitIndex(const char* szTypeName)
+size CCircuitEditor::FindCircuitIndex(const char* szKey)
 {
 	size	i;
 
 	for (i = 0; i < mpcCircuits->NumCircuits(); i++)
 	{
-		if (StringCompare(mpcCircuits->Get(i)->GetTypeName(), szTypeName) == 0)
+		if (StringCompare(mpcCircuits->Get(i)->GetKey(), szKey) == 0)
 		{
 			return i;
 		}
@@ -606,7 +660,7 @@ bool CCircuitEditor::Undo(bool bStep)
 		//A rename keeps the circuits in their order, so the circuit renamed is the one where it was.
 		if ((mpcCircuits->Get(sPlace.szCircuit.Text()) == NULL) && (uiCircuit != ARRAY_ELEMENT_NOT_FOUND) && (mpcCircuits->NumCircuits() == uiCircuits))
 		{
-			sPlace.szCircuit.Set(mpcCircuits->Get(uiCircuit)->GetTypeName());
+			sPlace.szCircuit.Set(mpcCircuits->Get(uiCircuit)->GetKey());
 		}
 		EnterPlace(&sPlace);
 		TellProjectChanged();
@@ -673,11 +727,11 @@ bool CCircuitEditor::ReadUndoPlace(size uiIndex, SCircuitPlace* psDest)
 		return false;
 	}
 	cMarkup.Init();
-	pcRoot = ReadCircuitTextRoot(&cMarkup, mcUndo.Get(uiIndex), "Undo", "Circuits");
+	pcRoot = ReadCircuitTextRoot(&cMarkup, mcUndo.Get(uiIndex), UNDO_SOURCE, "Circuits");
 	pcEditorTag = (pcRoot != NULL) ? pcRoot->GetTag("Editor") : NULL;
 	if (pcEditorTag != NULL)
 	{
-		psDest->szCircuit.Set(StrEmpty(pcEditorTag->GetStringAttribute("circuit")) ? "" : pcEditorTag->GetStringAttribute("circuit"));
+		LoadCircuitKeyXML(pcEditorTag, NULL, &psDest->szCircuit);
 		psDest->szPath.Set(StrEmpty(pcEditorTag->GetStringAttribute("path")) ? "" : pcEditorTag->GetStringAttribute("path"));
 		psDest->fZoom = 0;
 	}
@@ -765,8 +819,8 @@ bool CCircuitEditor::LoadUndo(size uiIndex)
 	CopyCircuitPlaces(&asTabs, &masTabs);
 	uiActiveTab = muiActiveTab;
 	cMarkup.Init();
-	pcRoot = ReadCircuitTextRoot(&cMarkup, mcUndo.Get(uiIndex), "Undo", "Circuits");
-	bResult = (pcRoot != NULL) && LoadXML(pcRoot, "Undo");
+	pcRoot = ReadCircuitTextRoot(&cMarkup, mcUndo.Get(uiIndex), UNDO_SOURCE, "Circuits");
+	bResult = (pcRoot != NULL) && LoadXML(pcRoot, NULL);
 	cMarkup.Kill();
 	SetTabs(&asTabs, uiActiveTab);
 	ClearCircuitPlaces(&asTabs);

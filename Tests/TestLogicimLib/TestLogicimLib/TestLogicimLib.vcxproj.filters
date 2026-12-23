@@ -84,9 +84,15 @@
     <ClCompile Include="TestCircuitEditor.cpp">
       <Filter>Source\Editor</Filter>
     </ClCompile>
+    <ClCompile Include="TestIncludedFiles.cpp">
+      <Filter>Source\Editor</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="TestLogicimRender.h">
+      <Filter>Source\Drawing</Filter>
+    </ClInclude>
+    <ClInclude Include="TestEditor.h">
       <Filter>Source\Drawing</Filter>
     </ClInclude>
   </ItemGroup>

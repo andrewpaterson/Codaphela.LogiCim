@@ -31,7 +31,7 @@ are MicroprocessorLib's ([Logic Simulation](../libraries/microprocessorlib/logic
 | [`CPullView`] | a pull-up or pull-down: a resistor to a supply bar or a ground symbol, on a rail or with a supply of its own, its net's capacitance carried for its release curve; a trace that only pulls hold is drawn fainter |
 | [`CRCFilterView`], [`CAnalogComparatorView`] | an RC element (a resistor into a capacitor to ground, a diode across the resistor if it has one, its time constant shown; no power) and an analog comparator, a MAX9010 |
 | [`CSplitterView`], [`CTunnelView`], [`CLabelView`] | wiring that makes no component, and text |
-| [`CSubcircuitInstanceView`] | an instance of another circuit of the project |
+| [`CSubcircuitInstanceView`] | an instance of another circuit of the project, or of an included file's main circuit |
 
 A wire is a [`CTraceView`]: one straight horizontal or vertical piece between grid points, kept as Logicim keeps
 them, merged along each other and split where one ends on another or on a port.
@@ -57,7 +57,7 @@ for each bit by its Single Pins property.  A datasheet gives no output slew, so 
 Its contents are a file, its Contents property, read each time it is simulated.  A file that can't be read is an error,
 and the memory is as it would be with none: a flash is all $FF, an SRAM what it powers up as.  The view keeps the file's
 full path, so undo and a circuit saved somewhere else find it; a saved circuit has it from its own folder, so a project
-can be moved ([`CComponentView::ChangeFilePaths`]).  A saved simulation has only the bytes written since, never the
+can be moved ([`CComponentView::ChangeFilePaths`]).  In an included file it is from that file's folder.  A saved simulation has only the bytes written since, never the
 file's.
 
 ### Bounding boxes and text
@@ -86,7 +86,7 @@ it; the KiCad importer places and routes with it.
 A [`CCircuitView`] is one circuit's views and wires, which it owns, named by its type name.  A project's circuits
 are a [`CCircuitViews`]: any of them can be simulated on its own and placed in the others as instances.
 
-A circuit is renamed with [`CCircuitViews::Rename`], which refuses an empty name or another circuit's
+A circuit is renamed with [`CCircuitViews::Rename`], which refuses an empty name or another circuit's of its file
 ([`CCircuitViews::CanRename`]).  Its instances take the new name ([`CSubcircuitInstanceView::FollowTypeName`]).
 The editor's rename ([`CCircuitEditor::RenameCircuit`]) is a change undo takes back, and renames the simulation if
 the circuit is its top.
@@ -141,6 +141,41 @@ through the circuit and started ([`CCircuitView::CreateComponents`]), removed on
 ([`CCircuitView::DestroyComponent`]), and the simulation wired again ([`CCircuitWiring::Rewire`]), so components
 that didn't move keep their state.  Views being dragged are detached ([`CCircuitWiring::SetDetached`]): they join
 nothing, their components stay in the simulation.
+
+## Included files
+
+A project can include other projects' files: `#!text <Include file="Boards/Clock.xml"/>`, a path from its own folder.
+Each file's main circuit is then a subcircuit of the project, placed, entered and simulated like any other.  It is what
+a board's sub-boards are, so one that several boards use is kept once.  An included file is a project itself, and opens
+on its own.  Its main circuit is its first, unless its `#!text main` attribute names another.
+
+[`CCircuitViews`] holds the circuits of every file, each file an [`SProjectFile`], the project's own first.  A file
+reached by two routes is read once.  One that would include itself, straight or through others, is refused.
+
+A circuit's type name is only its own within its file, so two files can each have a "Cell".  A circuit is found by its
+key ([`CCircuitView::GetKey`]): its type name in the project's own file, and its file's full path and its type name in
+another.  Places, tabs and the editor go by keys.  Only a file's main circuit can be placed outside it
+([`CCircuitViews::CanPlace`]).  An instance refers to the file, not to the circuit's name, so the circuit can be
+renamed.
+
+An included file can change while the project isn't open, so an instance of one is saved with its pins
+([`CCircuitView::SavePinsXML`]) and the project with a hash of the included circuits.  When it is opened:
+
+- An instance whose box or pins aren't what they were is laid out again and its wires routed to its pins, matched by
+  name ([`CCircuitEditor::LayOutChangedInstances`]).
+- A pin that has gone is told ([`CCircuitViews::GetMessages`]), and its wires are left where they were.
+- A saved simulation is started afresh if any of the included circuits changed.
+- If the circuit it was left at has gone, it opens at its own main circuit.
+- A file that isn't there, or can't be read, is told.  Its main circuit is then empty but for the pins the instance was
+  saved with, and it is never written.
+
+Changing an included circuit changes it everywhere it is used.  [`CCircuitEditor::Save`] writes the included files
+whose circuits aren't as the files have them, and then the project's own.  A file that something else has written since
+it was read is only written if the caller says so ([`CCircuitEditor::GetChangedFiles`]).  Undo's snapshots hold the
+circuits of every file, so undo works across them, and undoing past a save makes the file one to write again.
+
+A file has nothing of the projects that include it: what its circuits' signals and memories hold in one is saved with
+that project's simulation.
 
 ## Drawing
 

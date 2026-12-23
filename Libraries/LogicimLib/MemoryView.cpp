@@ -25,6 +25,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/MemoryChip.h"
 #include "ComponentProperties.h"
 #include "ComponentPlacement.h"
+#include "ProjectFile.h"
 #include "MemoryView.h"
 
 
@@ -121,28 +122,7 @@ CIntegratedCircuit* CMemoryView::CreateIntegratedCircuit(CSubcircuitSimulation* 
 //////////////////////////////////////////////////////////////////////////
 void CMemoryView::ChangeFilePaths(const char* szDirectory, bool bRelative)
 {
-	CFileUtil	cFileUtil;
-	CChars		szFull;
-
-	if (mszContents.Empty())
-	{
-		return;
-	}
-	if (bRelative)
-	{
-		cFileUtil.RelativePath(&mszContents, szDirectory);
-		mszContents.Replace('\\', '/');
-		return;
-	}
-	cFileUtil.FixSeparators(&mszContents);
-	if (!cFileUtil.IsAbsolutePath(mszContents.Text()))
-	{
-		szFull.Init(szDirectory);
-		cFileUtil.AppendToPath(&szFull, mszContents.Text());
-		cFileUtil.FullPath(&szFull);
-		mszContents.Set(&szFull);
-		szFull.Kill();
-	}
+	ChangeFilePath(&mszContents, szDirectory, bRelative);
 }
 
 

@@ -202,7 +202,7 @@ protected:
 	Ptr<CMenuContainer>		mpTreeMenu;  //The Simulation tree's menu: Open in New Tab.
 	Ptr<CMenuContainer>		mpSubcircuitMenu;  //The Subcircuits tree's menu: Open in New Tab and Rename Subcircuit.
 	SCircuitPlace			msTreeMenuPlace;  //The node the trees' menu was opened on.
-	CChars					mszRenaming;  //The subcircuit Rename Subcircuit's dialog renames.
+	CChars					mszRenaming;  //The key of the subcircuit Rename Subcircuit's dialog renames.
 	Ptr<CTextField>			mpRenameName;  //Its Name, while it's shown.
 	Ptr<CLabel>				mpRenameReason;  //Why the name won't do, under it.
 	CArrayChars				maszCircuitNamesBefore;  //The circuits' names before an undo, a redo or a rename (see RecordCircuitNames).
@@ -295,7 +295,7 @@ public:
 	bool				ImportChosenKicadSchematic(const char* szFilename, bool bCancel = false);
 	bool				NewProject(void);
 	bool				LoadProject(const char* szFilename);
-	bool				SaveProject(const char* szFilename);
+	bool				SaveProject(const char* szFilename, bool bOverwrite = false);
 	const char*			GetProjectDialogStart(bool bSave);
 	void				SetStartupImport(const char* szFilename);
 	Ptr<CWindowTheme>	GetTheme(void) const;
@@ -330,7 +330,7 @@ public:
 	bool				FollowSubcircuitCommand(CCircuitView* pcCircuit);
 	bool				KeepSubcircuitKeys(void);
 	void				PlaceSubcircuitCommand(CCommand* pcCommand);
-	bool				RenameSubcircuit(const char* szTypeName, const char* szNewTypeName, CChars* pszReason);
+	bool				RenameSubcircuit(const char* szKey, const char* szNewTypeName, CChars* pszReason);
 	bool				GetRenameTarget(ELogicimRenameFrom eFrom, CChars* pszDest);
 	void				SetSubcircuitMenuNode(int32 iNode);
 	bool				FocusPart(const char* szPart);
@@ -422,7 +422,7 @@ protected:
 	bool					ApproveRenameSubcircuit(void);
 	void					RecordCircuitNames(void);
 	void					FollowRenamedCircuit(void);
-	void					RenamePlaces(const char* szTypeName, const char* szNewTypeName);
+	void					RenamePlaces(const char* szKey, const char* szNewKey);
 	void					SubcircuitMenuItemClicked(CMenuItem* pcItem);
 	void					ShowMessage(const char* szTitle, const char* szMessage, const char* szItems = NULL);
 	void					ShowNewSimulationDialog(void);
@@ -430,6 +430,10 @@ protected:
 	void					ShowZoom(void);
 	bool					ShowProjectDialog(bool bSave);
 	bool					AskToSaveProject(void);
+	bool					AskToOverwriteFiles(bool* pbOverwrite);
+	bool					SaveProjectAsking(const char* szFilename);
+	void					ShowLoadMessages(void);
+	void					UpdateWindowTitle(void);
 	bool					RequestExit(void);
 	void					AskToSaveAndExit(void);
 	void					ShowImportKicadDialog(void);

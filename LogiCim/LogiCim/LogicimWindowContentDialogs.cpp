@@ -365,7 +365,8 @@ void CLogicimWindowContent::ShowNewSubcircuitDialog(void)
 //
 // Makes the subcircuit szName, as New Subcircuit's OK does, edited and
 // simulated on its own: a change undo takes back
-// (CCircuitEditor::NewCircuit).  False, with why in pszReason (initialised), if there's already one
+// (CCircuitEditor::NewCircuit), in the file of the circuit edited.
+// False, with why in pszReason (initialised), if that file already has one
 // of that name or it has none.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -379,7 +380,7 @@ bool CLogicimWindowContent::NewSubcircuit(const char* szName, CChars* pszReason)
 		pszReason->Append("A subcircuit needs a name.");
 		return false;
 	}
-	if (pcEditor->GetCircuits()->Get(szName) != NULL)
+	if (pcEditor->GetCircuits()->Get(pcEditor->GetCircuit()->GetFile(), szName) != NULL)
 	{
 		pszReason->Append("There is already a subcircuit called ");
 		pszReason->Append(szName);
@@ -588,7 +589,7 @@ bool CLogicimWindowContent::ShowProjectDialog(bool bSave)
 	{
 		if (bSave)
 		{
-			bResult = SaveProject(mpFileChooser->GetChosen());
+			bResult = SaveProjectAsking(mpFileChooser->GetChosen());
 		}
 		else
 		{
@@ -654,7 +655,7 @@ bool CLogicimWindowContent::AskToSaveProject(void)
 			return ShowProjectDialog(true);
 		}
 		szName.Init(szFilename);
-		bSave = SaveProject(szName.Text());
+		bSave = SaveProjectAsking(szName.Text());
 		szName.Kill();
 		return bSave;
 	}
@@ -706,8 +707,45 @@ bool CLogicimWindowContent::NewProject(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What loading the project's files had to say (see CCircuitViews::
+// GetMessages): a file that isn't there, or a subcircuit's pin that has
+// gone.  In a dialog, or printed with no window shown.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::ShowLoadMessages(void)
+{
+	CArrayChars*	paszMessages;
+	CChars			szItems;
+	size			i;
+
+	paszMessages = mpLogicimCircuit->GetEditor()->GetCircuits()->GetMessages();
+	if (paszMessages->NumElements() == 0)
+	{
+		return;
+	}
+	szItems.Init();
+	for (i = 0; i < paszMessages->NumElements(); i++)
+	{
+		szItems.Append(paszMessages->GetText(i));
+		szItems.Append('\n');
+	}
+	if (mpWindow->IsShown())
+	{
+		ShowMessage("Load Project", "The files the project includes aren't as they were when it was saved:", szItems.Text());
+	}
+	else
+	{
+		printf("Load messages:\n%s", szItems.Text());
+	}
+	szItems.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // As Load Project does with the file chosen: Load Project opens on it
-// from now on, if it was loaded.
+// from now on, if it was loaded.  Call it from a tick, as it can show a
+// dialog.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLogicimWindowContent::LoadProject(const char* szFilename)
@@ -725,6 +763,68 @@ bool CLogicimWindowContent::LoadProject(const char* szFilename)
 		gcLogger.Info2("Loaded [", szFilename, "].", NULL);
 	}
 	UpdateInfo();
+	if (bResult)
+	{
+		ShowLoadMessages();
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// If something else has written an included file that this project's
+// circuits would be saved in, asks what to do.  Overwrite saves over it;
+// Skip saves the rest, leaving the project with changes still to save.
+// False for Cancel.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::AskToOverwriteFiles(bool* pbOverwrite)
+{
+	CArrayProjectFilePtr	apsChanged;
+	CArrayProjectFilePtr	apsOnDisk;
+	bool					bSave;
+	size					i;
+
+	*pbOverwrite = false;
+	apsChanged.Init();
+	apsOnDisk.Init();
+	mpLogicimCircuit->GetEditor()->GetChangedFiles(&apsChanged, &apsOnDisk);
+	bSave = true;
+	if (!apsOnDisk.IsEmpty())
+	{
+		OTMallocHeld<CMessageDialog>(mpMessageDialog, mpWindow, &msDialogLook, "Save Project", "These files were changed here, and by something else since they were loaded.  Overwrite them, or skip them and save the rest?");
+		for (i = 0; i < apsOnDisk.NumElements(); i++)
+		{
+			mpMessageDialog->AddItem(apsOnDisk.GetPtr(i)->szPath.Text());
+		}
+		mpMessageDialog->GetDialog()->SetOKCaption("Overwrite");
+		mpMessageDialog->GetDialog()->AddExtraButton("Skip");
+		*pbOverwrite = mpMessageDialog->Show();
+		bSave = *pbOverwrite || (StringCompare(mpMessageDialog->GetClicked(), "Skip") == 0);
+		mpMessageDialog = NULL;
+	}
+	apsOnDisk.Kill();
+	apsChanged.Kill();
+	return bSave;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// SaveProject, asking first about files something else has written.
+// False if it was cancelled there.  Call it from a tick.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::SaveProjectAsking(const char* szFilename)
+{
+	CChars	szName;
+	bool	bOverwrite;
+	bool	bResult;
+
+	szName.Init(szFilename);
+	bResult = AskToOverwriteFiles(&bOverwrite) && SaveProject(szName.Text(), bOverwrite);
+	szName.Kill();
 	return bResult;
 }
 
@@ -732,15 +832,16 @@ bool CLogicimWindowContent::LoadProject(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 //
 // As Save Project does with the file chosen.  Where Load Project opens
-// isn't changed.
+// isn't changed.  Included files that something else has written are only
+// written with bOverwrite.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimWindowContent::SaveProject(const char* szFilename)
+bool CLogicimWindowContent::SaveProject(const char* szFilename, bool bOverwrite)
 {
 	bool	bResult;
 
 	StoreTabs();
-	bResult = mpLogicimCircuit->Save(szFilename);
+	bResult = mpLogicimCircuit->Save(szFilename, bOverwrite);
 	if (bResult)
 	{
 		mcSettings.AddRecent(szFilename);

@@ -112,7 +112,7 @@ int32 CLogicimWindowContent::AddCircuitNodes(int32 iParent, size uiCircuit, CCha
 	iNode = bNodes ? mpSubcircuitTree->AddNode(iParent, pcCircuit->GetTypeName(), NULL, (int64)uiCircuit) : TREE_NO_NODE;
 	if (pszShape != NULL)
 	{
-		pszShape->Append(pcCircuit->GetTypeName());
+		pszShape->Append(pcCircuit->GetKey());
 		pszShape->Append('(');
 	}
 	for (i = 0; i < pcCircuits->NumCircuits(); i++)
@@ -174,7 +174,7 @@ void CLogicimWindowContent::ListSimulation(void)
 	szShape.Init();
 	if (pcTop != NULL)
 	{
-		szShape.Append(pcTop->GetTypeName());
+		szShape.Append(pcTop->GetKey());
 		AppendInstanceShape(&szShape, pcTop);
 	}
 	if (!szShape.Equals(mszSimulationShape.Text()))
@@ -236,7 +236,7 @@ void CLogicimWindowContent::AppendInstanceShape(CChars* pszDest, CCircuitView* p
 			pszDest->Append(' ');
 			pszDest->Append(pcCircuit->GetComponent(i)->GetName());
 			pszDest->Append(' ');
-			pszDest->Append(pcSubcircuit->GetTypeName());
+			pszDest->Append(pcSubcircuit->GetKey());
 			AppendInstanceShape(pszDest, pcSubcircuit);
 		}
 	}
@@ -295,7 +295,7 @@ void CLogicimWindowContent::SimulationNodeActivated(void)
 	{
 		return;
 	}
-	sPlace.Init(mpLogicimCircuit->GetEditor()->GetTopCircuit()->GetTypeName(), maszSimulationPaths.GetText((size)mpSimulationTree->GetNodeData(iNode)));
+	sPlace.Init(mpLogicimCircuit->GetEditor()->GetTopCircuit()->GetKey(), maszSimulationPaths.GetText((size)mpSimulationTree->GetNodeData(iNode)));
 	ShowPlace(&sPlace);
 	sPlace.Kill();
 }

@@ -20,7 +20,6 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/PointerFunctions.h"
-#include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
 #include "BaseLib/StringHelper.h"
@@ -29,11 +28,35 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/Circuit.h"
 #include "ComponentViewFactory.h"
 #include "CircuitWiring.h"
+#include "SubcircuitInstanceView.h"
 #include "CircuitView.h"
+
+
+#define KEPT_PIN_SPACING	4
+#define KEPT_PIN_FAMILY		"LVC"
 
 
 //The attributes of a side's fixed pin positions, in the order of PA_Left on.
 static const char*	gaszPinPositionsAttributes[4] = { "leftPositions", "rightPositions", "topPositions", "bottomPositions" };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pin of a circuit that is only pins (see LoadPinsXML), below those
+// there are.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddKeptPin(CCircuitView* pcCircuit, const char* szName, int32 iBitWidth, EPinAlignment eAlignment, EPinAnchour eAnchour, int32 iWeight, bool bInverting, bool bClockNotch)
+{
+	CPinView*		pcPin;
+	SInt32Bounds	sBox;
+
+	sBox.Init(SInt32Vec2(-2, -1), SInt32Vec2(0, 1));
+	pcPin = NewMalloc<CPinView>();
+	pcPin->Init(0, (int32)pcCircuit->NumComponents() * KEPT_PIN_SPACING, ROT_North, szName, KEPT_PIN_FAMILY, false, iBitWidth, RADIX_Hexadecimal, &sBox);
+	pcPin->SetSubcircuitAppearance(eAlignment, eAnchour, iWeight, bInverting, bClockNotch);
+	pcCircuit->Add(pcPin);
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -46,6 +69,8 @@ void CCircuitView::Init(void)
 
 	mszTypeName.Init();
 	mszPlaceKeys.Init();
+	mpsFile = NULL;
+	mszKey.Init();
 	mapcComponents.Init();
 	mapcTraces.Init();
 	for (i = 0; i < 4; i++)
@@ -78,6 +103,8 @@ void CCircuitView::Kill(void)
 		SafeKill(pcComponent);
 	}
 	mapcComponents.Kill();
+	mszKey.Kill();
+	mpsFile = NULL;
 	mszPlaceKeys.Kill();
 	mszTypeName.Kill();
 }
@@ -699,6 +726,7 @@ void CCircuitView::AppendDescription(CChars* psz)
 void CCircuitView::SetTypeName(const char* szTypeName)
 {
 	mszTypeName.Set(szTypeName);
+	UpdateKey();
 }
 
 
@@ -709,6 +737,39 @@ void CCircuitView::SetTypeName(const char* szTypeName)
 const char* CCircuitView::GetTypeName(void) const
 {
 	return mszTypeName.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file of the project the circuit is in, not freed with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitView::SetFile(SProjectFile* psFile)
+{
+	mpsFile = psFile;
+	UpdateKey();
+}
+
+
+SProjectFile* CCircuitView::GetFile(void) const { return mpsFile; }
+const char* CCircuitView::GetKey(void) const { return mszKey.Text(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The key follows the type name and the file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitView::UpdateKey(void)
+{
+	mszKey.Clear();
+	if ((mpsFile != NULL) && !mpsFile->IsOwn())
+	{
+		mszKey.Append(&mpsFile->szPath);
+		mszKey.Append(CIRCUIT_KEY_SEPARATOR);
+	}
+	mszKey.Append(&mszTypeName);
 }
 
 
@@ -846,19 +907,138 @@ const char* CCircuitView::GetPlaceKeys(void) const { return mszPlaceKeys.Text();
 //////////////////////////////////////////////////////////////////////////
 void CCircuitView::ChangeFilePaths(const char* szFilename, bool bRelative)
 {
-	CFileUtil	cFileUtil;
-	CChars		szDirectory;
-	size		i;
+	CChars	szDirectory;
+	size	i;
 
-	szDirectory.Init(szFilename);
-	cFileUtil.FixSeparators(&szDirectory);
-	cFileUtil.FullPath(&szDirectory);
-	cFileUtil.RemoveLastFromPath(&szDirectory);
+	GetFileDirectory(&szDirectory, szFilename);
 	for (i = 0; i < NumComponents(); i++)
 	{
 		GetComponent(i)->ChangeFilePaths(szDirectory.Text(), bRelative);
 	}
 	szDirectory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A <Pins> element: the sides' fixed pin positions and a <Pin> for each
+// pin, in their order, with what an instance's layout reads of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitView::SavePinsXML(CXMLWriter* pcWriter)
+{
+	CArrayTemplatePtr<CPinView>	apcPins;
+	size						i;
+	CPinView*					pcPin;
+
+	pcWriter->Begin("Pins");
+	for (i = 0; i < 4; i++)
+	{
+		if (maiPinPositions[i] > 0)
+		{
+			pcWriter->Attribute(gaszPinPositionsAttributes[i], maiPinPositions[i]);
+		}
+	}
+	apcPins.Init();
+	GetCircuitPinViews(this, &apcPins);
+	for (i = 0; i < apcPins.NumElements(); i++)
+	{
+		pcPin = apcPins.GetPtr(i);
+		pcWriter->Begin("Pin");
+		pcWriter->Attribute("name", pcPin->GetName());
+		if (pcPin->GetBitWidth() != 1)
+		{
+			pcWriter->Attribute("bitWidth", pcPin->GetBitWidth());
+		}
+		pcWriter->Attribute("alignment", PinAlignmentToString(pcPin->GetAlignment()));
+		pcWriter->Attribute("anchour", PinAnchourToString(pcPin->GetAnchour()));
+		pcWriter->Attribute("weight", pcPin->GetWeight());
+		if (pcPin->IsInverting())
+		{
+			pcWriter->Attribute("inverting", true);
+		}
+		if (pcPin->IsClockNotch())
+		{
+			pcWriter->Attribute("clockNotch", true);
+		}
+		pcWriter->End();
+	}
+	apcPins.Kill();
+	pcWriter->End();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the pins a <Pins> element holds.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitView::LoadPinsXML(CMarkupTag* pcPinsTag)
+{
+	STagIterator	sIter;
+	CMarkupTag*		pcTag;
+	const char*		szName;
+	int32			iBitWidth;
+	int32			iWeight;
+	bool			bInverting;
+	bool			bClockNotch;
+	EPinAlignment	eAlignment;
+	EPinAnchour		eAnchour;
+	size			i;
+
+	for (i = 0; i < 4; i++)
+	{
+		if ((pcPinsTag->GetStringAttribute(gaszPinPositionsAttributes[i]) != NULL) && (!pcPinsTag->GetInt32Attribute(gaszPinPositionsAttributes[i], &maiPinPositions[i]) || (maiPinPositions[i] < 0)))
+		{
+			return gcLogger.Error2(__METHOD__, " [Pins] needs a whole number of pin positions [", gaszPinPositionsAttributes[i], "], 0 or more.", NULL);
+		}
+	}
+	pcTag = pcPinsTag->GetTag("Pin", &sIter);
+	while (pcTag != NULL)
+	{
+		szName = pcTag->GetStringAttribute("name");
+		iBitWidth = 1;
+		bInverting = false;
+		bClockNotch = false;
+		eAlignment = StringToPinAlignment(pcTag->GetStringAttribute("alignment"));
+		eAnchour = StringToPinAnchour(pcTag->GetStringAttribute("anchour"));
+		if ((szName == NULL) || (eAlignment == PA_Cannot) || (eAnchour == PAN_Cannot) || !pcTag->GetInt32Attribute("weight", &iWeight) ||
+			((pcTag->GetStringAttribute("bitWidth") != NULL) && (!pcTag->GetInt32Attribute("bitWidth", &iBitWidth) || (iBitWidth < 1))) ||
+			((pcTag->GetStringAttribute("inverting") != NULL) && !pcTag->GetBoolAttribute("inverting", &bInverting)) ||
+			((pcTag->GetStringAttribute("clockNotch") != NULL) && !pcTag->GetBoolAttribute("clockNotch", &bClockNotch)))
+		{
+			return gcLogger.Error2(__METHOD__, " A [Pin] of [Pins] needs a name, alignment, anchour and weight, and a bitWidth from 1 if it has one.", NULL);
+		}
+		AddKeptPin(this, szName, iBitWidth, eAlignment, eAnchour, iWeight, bInverting, bClockNotch);
+		pcTag = pcPinsTag->GetNextTag(&sIter);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Pins as pcSource's show on an instance of it, and its sides' positions.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitView::CopyPins(CCircuitView* pcSource)
+{
+	CArrayTemplatePtr<CPinView>	apcPins;
+	size						i;
+	CPinView*					pcPin;
+
+	for (i = 0; i < 4; i++)
+	{
+		maiPinPositions[i] = pcSource->maiPinPositions[i];
+	}
+	apcPins.Init();
+	GetCircuitPinViews(pcSource, &apcPins);
+	for (i = 0; i < apcPins.NumElements(); i++)
+	{
+		pcPin = apcPins.GetPtr(i);
+		AddKeptPin(this, pcPin->GetName(), pcPin->GetBitWidth(), pcPin->GetAlignment(), pcPin->GetAnchour(), pcPin->GetWeight(), pcPin->IsInverting(), pcPin->IsClockNotch());
+	}
+	apcPins.Kill();
 }
 
 
@@ -884,7 +1064,7 @@ bool CCircuitView::LoadXML(CMarkupTag* pcCircuitTag)
 	szTypeName = pcCircuitTag->GetStringAttribute("type");
 	if (szTypeName != NULL)
 	{
-		mszTypeName.Set(szTypeName);
+		SetTypeName(szTypeName);
 	}
 	SetPlaceKeys(pcCircuitTag->GetStringAttribute("placeKeys"));
 	for (i = 0; i < 4; i++)

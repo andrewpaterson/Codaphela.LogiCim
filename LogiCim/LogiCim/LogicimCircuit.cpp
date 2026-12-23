@@ -146,7 +146,7 @@ bool CLogicimCircuit::Setup(const char* szPropagationTimes, const char* szFontDi
 //////////////////////////////////////////////////////////////////////////
 bool CLogicimCircuit::CreateSimulation(void)
 {
-	return mpEditor->Simulate(mpEditor->GetCircuit() != NULL ? mpEditor->GetCircuit()->GetTypeName() : LOGICIM_MAIN_CIRCUIT);
+	return mpEditor->Simulate(mpEditor->GetCircuit() != NULL ? mpEditor->GetCircuit()->GetKey() : LOGICIM_MAIN_CIRCUIT);
 }
 
 
@@ -224,20 +224,32 @@ bool CLogicimCircuit::RunPowerUp(CCircuitSimulation* pcSimulation)
 //////////////////////////////////////////////////////////////////////////
 //
 // szFilename is the project's file from now on, if it was saved, and it
-// has no changes.
+// has no changes, unless one of the files it includes was left as
+// something else wrote it (see CCircuitEditor::Save): what was changed in
+// it here is still to be saved.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimCircuit::Save(const char* szFilename)
+bool CLogicimCircuit::Save(const char* szFilename, bool bOverwrite)
 {
+	CArrayProjectFilePtr	apsChanged;
+	CArrayProjectFilePtr	apsOnDisk;
 	SLogicimProjectStart*	psProject;
 	bool					bResult;
 
-	bResult = mpEditor->Save(szFilename);
+	bResult = mpEditor->Save(szFilename, bOverwrite);
 	psProject = GetProject();
 	if (bResult && (psProject != NULL))
 	{
 		psProject->szFilename.Set(szFilename);
-		psProject->uiSavedId = GetChangeId();
+		apsChanged.Init();
+		apsOnDisk.Init();
+		mpEditor->GetChangedFiles(&apsChanged, &apsOnDisk);
+		if (apsChanged.IsEmpty())
+		{
+			psProject->uiSavedId = GetChangeId();
+		}
+		apsOnDisk.Kill();
+		apsChanged.Kill();
 	}
 	return bResult;
 }

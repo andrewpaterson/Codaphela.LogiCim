@@ -639,6 +639,53 @@ def CheckImportFaults(szExecutable):
 		shutil.rmtree(szDirectory, ignore_errors=True)
 
 
+#A project that includes another's file (see CCircuitViews): its main circuit is a subcircuit, shown with its file's name in
+#the tabs, Go To and the window's title, and offered by the component chooser, which offers none of its other circuits.
+#Entered and changed, a save writes its file.  A file that isn't there is said and its instance kept.
+def CheckIncludedFiles(szExecutable):
+	szDirectory = tempfile.mkdtemp(prefix='LogicimChecks')
+	try:
+		os.mkdir(os.path.join(szDirectory, 'Boards'))
+		szBoard = os.path.join(szDirectory, 'Boards', 'Clock.xml')
+		szProject = os.path.join(szDirectory, 'Computer.xml')
+		szSaved = os.path.join(szDirectory, 'Saved.xml')
+		szPin = ('<Pin name="IN" x="0" y="0" rotation="East" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="hexadecimal" left="-2" top="-1" right="0" bottom="1" '
+				 'alignment="left" anchour="negative" weight="0" inverting="false" clockNotch="false"/>')
+		with open(szBoard, 'w') as cFile:
+			cFile.write('<?xml version="1.0" encoding="UTF-8"?>\n<Logicim version="2">\n  <Circuits>\n    <Circuit type="Clock">\n      ' + szPin +
+						'\n      <Subcircuit name="U3" x="10" y="0" rotation="East" type="Cell" left="-3" top="-3" right="2" bottom="3" typeY="-1.3" commentY="0.2" nameY="1.5" pinSpacing="2"/>\n    </Circuit>\n    <Circuit type="Cell">\n      ' + szPin + '\n    </Circuit>\n  </Circuits>\n</Logicim>\n')
+		with open(szProject, 'w') as cFile:
+			cFile.write('<?xml version="1.0" encoding="UTF-8"?>\n<Logicim version="2">\n  <Editor circuit="Main" rotation="East"/>\n  <Circuits>\n    <Include file="Boards/Clock.xml"/>\n'
+						'    <Circuit type="Main">\n      <Subcircuit name="U1" x="0" y="0" rotation="East" type="Clock" file="Boards/Clock.xml" left="-3" top="-3" right="2" bottom="3" typeY="-1.3" commentY="0.2" nameY="1.5" pinSpacing="2">'
+						'<Pins><Pin name="IN" alignment="left" anchour="negative" weight="0"/></Pins></Subcircuit>\n    </Circuit>\n  </Circuits>\n</Logicim>\n')
+		asEnv = {'LOGICIM_SETTINGS': os.path.join(szDirectory, 'Settings.xml'),
+				 'LOGICIM_RECENT': os.path.join(szDirectory, 'RecentProjects.xml')}
+		bPassed = Check(szExecutable, 'included-files', ','.join(['title', 'load:' + szProject, 'title', 'subcircuits', 'simtree', 'modified', 'goto:2:c', 'newtab:Main:0', 'title', 'tabs',
+																  'newsubcircuit:Clock', 'newsubcircuit:Divider', 'title', 'modified', 'save:' + szProject, 'modified', 'title',
+																  'showplace:Main:', 'title', 'save:' + szSaved, 'commands']),
+			[r'^Title: LogiCim$', r'^Title: Computer\.xml - LogiCim$', r'^Subcircuits tree: 3$', r'^Subcircuits node: \+Main \*$', r'^Subcircuits node:   Clock$',
+			 r'^Subcircuits node:     Cell$', r'^Simulation tree: 3$', r'^Simulation node:   U1 \(Clock\)$', r'^Simulation node:     U3 \(Cell\)$', r'^Modified: no$',
+			 r'^Go to result: Cell \[Clock\.xml\]$', r'^Go to result: Clock \[Clock\.xml\]$',
+			 r'^Title: Clock\.xml in Computer\.xml - LogiCim$', r'^Tab 1: Clock in U1 \[Clock\.xml\] \[Main 0:U1\] \*$',
+			 r'^New subcircuit Clock: There is already a subcircuit called Clock\.$', r'^New subcircuit Divider: made$',
+			 r'^Title: Clock\.xml in Computer\.xml - LogiCim$', r'^Modified: yes$', r'^Save .*: saved$', r'^Modified: no$', r'^Title: Clock\.xml in Computer\.xml - LogiCim$',
+			 r'^Title: Computer\.xml - LogiCim$', r'^Save .*: saved$', r'^Command: Place\.Subcircuit\.Main$'],
+			[r'Unknown check step', r'ERROR', r'Place\.Subcircuit\.(?!Main$)', r'^Load messages'], asEnv)
+		if bPassed and not ('type="Divider"' in open(szBoard).read()):
+			print('FAIL included-files\n    the included file wasn\'t written')
+			bPassed = False
+		if bPassed and (('Divider' in open(szSaved).read()) or ('<Include file="Boards/Clock.xml"/>' not in open(szSaved).read())):
+			print('FAIL included-files\n    the project hasn\'t only the included file\'s path')
+			bPassed = False
+		os.remove(szBoard)
+		return Check(szExecutable, 'included-file-missing', ','.join(['load:' + szProject, 'simtree', 'save:' + szSaved, 'modified']),
+			[r'^Load messages:$', r"^.*Clock\.xml wasn't found: what is placed from it is empty until it is\.$", r'^Load .*: loaded$', r'^Simulation tree: 2$',
+			 r'^Simulation node:   U1 \(Clock\)$', r'^Save .*: saved$', r'^Modified: no$'],
+			[r'Unknown check step'], asEnv) and (not os.path.exists(szBoard)) and bPassed
+	finally:
+		shutil.rmtree(szDirectory, ignore_errors=True)
+
+
 def main():
 	szExecutable = os.path.join(ROOT, 'build', 'LogiCimRelease', 'LogiCim')
 	aszNames = []
@@ -670,6 +717,9 @@ def main():
 			iFailed += 1
 	if (not aszNames) or ('subcircuit-keys' in aszNames):
 		if not CheckSubcircuitKeys(szExecutable):
+			iFailed += 1
+	if (not aszNames) or ('included-files' in aszNames):
+		if not CheckIncludedFiles(szExecutable):
 			iFailed += 1
 	if (not aszNames) or ('rename-subcircuit' in aszNames):
 		if not CheckRenameSubcircuit(szExecutable):

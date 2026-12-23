@@ -78,13 +78,21 @@ struct SSubcircuitInstanceLayout
 //A subcircuit renamed (CCircuitViews::Rename) changes the name its instances draw (FollowTypeName).  The editor then
 //lays out again each whose box the new name changes (LayoutChanged, UpdatePins) and routes its wires to where its pins
 //are now (CCircuitEditor::RenameCircuit).
+//
+//An instance of another file's main circuit (see SProjectFile) refers to it by the file, a file attribute, not by its
+//type name, which is only what it was called when the instance was saved.  It saves the pins it was laid out for too.
+//If the subcircuit's pins or name are others when it's loaded, it is laid out with the pins it was saved with, so its
+//wires still end on them, and is out of date (IsOutOfDate) until UpdatePins lays it out for the subcircuit's.
 class CSubcircuitInstanceView : public CComponentView, public CCircuitInstanceView
 {
 CONSTRUCTABLE(CSubcircuitInstanceView);
 protected:
 	CChars						mszTypeName;
 	CChars						mszComment;
+	CChars						mszFile;  //The full path of the file its subcircuit is the main circuit of, empty for one in its own file.
 	CCircuitView*				mpcInstanceCircuitView;
+	CCircuitView*				mpcKeptPins;  //The pins it was saved with, while it's loaded or out of date; NULL otherwise.
+	bool						mbNameFollowed;  //Its subcircuit was called something else when it was saved.
 	SSubcircuitInstanceLayout	msLayout;
 	CArraySubcircuitPinView		masPins;
 	CChars						mszPinsKey;  //What the pins were laid out from (see GetPinsKey).
@@ -111,6 +119,11 @@ public:
 	virtual void					GetPinPortJoins(CArrayPinPortJoin* pasJoins);
 
 			const char*				GetTypeName(void) const;
+			void					SetFile(const char* szFile);
+			const char*				GetFile(void) const;
+			CCircuitView*			GetKeptPins(void) const;
+			bool					IsOutOfDate(void);
+	virtual void					ChangeFilePaths(const char* szDirectory, bool bRelative) override;
 			const char*				GetComment(void) const;
 			SSubcircuitInstanceLayout*	GetLayout(void);
 			size					NumPins(void) const;
@@ -126,8 +139,10 @@ public:
 
 protected:
 	virtual	void					SaveXMLAttributes(CXMLWriter* pcWriter);
-			void					LayOut(void);
-			void					GetPinsKey(CChars* psz);
+	virtual	void					SaveXMLElements(CXMLWriter* pcWriter) override;
+			void					LayOut(CCircuitView* pcPins);
+			void					GetPinsKey(CCircuitView* pcPins, bool bPins, CChars* psz);
+			bool					KeptPinsDiffer(void);
 			void					AddSidePins(SPinSide* psSide, int iOffset, int iOpposite, int iSpacing, int iEdge, int iOutX, int iOutY, ETextAlignment eAlignment, int iRightRotations);
 			void					AddPin(CPinView* pcPin, int32 x, int32 y, int iOutX, int iOutY, ETextAlignment eAlignment, int iRightRotations);
 };

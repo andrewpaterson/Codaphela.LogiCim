@@ -174,6 +174,7 @@ protected:
 			bool					PostCreateComponent(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation, CCircuitComponent* pcComponent, CArrayCircuitComponentPtr* papcSupplies = NULL);
 			SViewPathComponent*		FindComponent(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation, size* puiIndex);
 	virtual	void					SaveXMLAttributes(CXMLWriter* pcWriter);
+	virtual	void					SaveXMLElements(CXMLWriter* pcWriter);
 	static	bool					LoadXMLPlacement(CMarkupTag* pcTag, int32* px, int32* py, ERotation* peRotation, char** pszName);
 	static	void					SaveXMLBox(CXMLWriter* pcWriter, SInt32Bounds* psBox);
 	static	bool					LoadXMLBox(CMarkupTag* pcTag, SInt32Bounds* psBox);

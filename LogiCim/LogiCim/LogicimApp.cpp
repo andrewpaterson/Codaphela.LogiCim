@@ -399,6 +399,10 @@ bool CLogicimApp::CheckStep(const char* szStep)
 	{
 		printf("Modified: %s\n", mpContent->GetLogicimCircuit()->IsModified() ? "yes" : "no");
 	}
+	else if (StringCompare(szStep, "title") == 0)
+	{
+		printf("Title: %s\n", mpWindow->GetWindowTitle());
+	}
 	else if (StringCompare(szStep, "panes") == 0)
 	{
 		PrintPanes();

@@ -460,7 +460,10 @@ void CSubcircuitInstanceView::Init(int32 x, int32 y, ERotation eRotation, const 
 	CComponentView::Init(x, y, eRotation, szName);
 	mszTypeName.Init(szTypeName);
 	mszComment.Init(szComment);
+	mszFile.Init();
 	mpcInstanceCircuitView = NULL;
+	mpcKeptPins = NULL;
+	mbNameFollowed = false;
 	msLayout = *psLayout;
 	masPins.Init();
 	mszPinsKey.Init();
@@ -476,7 +479,9 @@ void CSubcircuitInstanceView::Kill(void)
 {
 	mszPinsKey.Kill();
 	masPins.Kill();
+	SafeKill(mpcKeptPins);
 	mpcInstanceCircuitView = NULL;
+	mszFile.Kill();
 	mszComment.Kill();
 	mszTypeName.Kill();
 	CComponentView::Kill();
@@ -485,8 +490,10 @@ void CSubcircuitInstanceView::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Sets the subcircuit, which must have the instance's type name, and lays
-// out its pins.  It can only be set once.
+// Sets the subcircuit, which must have the instance's type name unless
+// it's in another file (the instance then takes its name), and lays out
+// its pins: as they were saved if they've changed since (see
+// IsOutOfDate).  It can only be set once.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSubcircuitInstanceView::SetInstanceCircuitView(CCircuitView* pcInstanceCircuitView)
@@ -495,13 +502,91 @@ bool CSubcircuitInstanceView::SetInstanceCircuitView(CCircuitView* pcInstanceCir
 	{
 		return gcLogger.Error2(__METHOD__, " Instance [", mszName.Text(), "] already has its subcircuit.", NULL);
 	}
-	if (!mszTypeName.Equals(pcInstanceCircuitView->GetTypeName()))
+	if (!mszFile.Empty())
+	{
+		mbNameFollowed = !mszTypeName.Equals(pcInstanceCircuitView->GetTypeName());
+		mszTypeName.Set(pcInstanceCircuitView->GetTypeName());
+	}
+	else if (!mszTypeName.Equals(pcInstanceCircuitView->GetTypeName()))
 	{
 		return gcLogger.Error2(__METHOD__, " Instance [", mszName.Text(), "] is of [", mszTypeName.Text(), "], not [", pcInstanceCircuitView->GetTypeName(), "].", NULL);
 	}
 	mpcInstanceCircuitView = pcInstanceCircuitView;
-	LayOut();
+	if (KeptPinsDiffer())
+	{
+		LayOut(mpcKeptPins);
+	}
+	else
+	{
+		SafeKill(mpcKeptPins);
+		LayOut(mpcInstanceCircuitView);
+	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the pins it was saved with aren't what its subcircuit has now.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSubcircuitInstanceView::KeptPinsDiffer(void)
+{
+	CChars	szKept;
+	CChars	szNow;
+	bool	bDiffer;
+
+	if (mpcKeptPins == NULL)
+	{
+		return false;
+	}
+	szKept.Init();
+	szNow.Init();
+	GetPinsKey(mpcKeptPins, false, &szKept);
+	GetPinsKey(mpcInstanceCircuitView, false, &szNow);
+	bDiffer = !szKept.Equals(szNow.Text());
+	szNow.Kill();
+	szKept.Kill();
+	return bDiffer;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether its subcircuit has changed so that it must be laid out again
+// (UpdatePins): its pins, or its name since a file it's in was saved.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSubcircuitInstanceView::IsOutOfDate(void)
+{
+	return mbNameFollowed || PinsChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file its subcircuit is the main circuit of, empty for a subcircuit
+// in the file that the instance is in.  Set before its subcircuit is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSubcircuitInstanceView::SetFile(const char* szFile)
+{
+	mszFile.Set(szFile);
+}
+
+
+const char* CSubcircuitInstanceView::GetFile(void) const { return mszFile.Text(); }
+CCircuitView* CSubcircuitInstanceView::GetKeptPins(void) const { return mpcKeptPins; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's path, as a memory's contents'.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSubcircuitInstanceView::ChangeFilePaths(const char* szDirectory, bool bRelative)
+{
+	ChangeFilePath(&mszFile, szDirectory, bRelative);
 }
 
 
@@ -683,13 +768,13 @@ void CSubcircuitInstanceView::MeasureLayout(CCircuitFonts* pcFonts, CCircuitView
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The shapes and port views from the kept layout and the subcircuit's
-// pins.  The pins' offsets along their sides only depend on how many there
+// The shapes and port views from the kept layout and pcPins' pins, the
+// subcircuit's or those the instance was saved with.  The pins' offsets along their sides only depend on how many there
 // are and the box, so they come out where Logicim put them when it was
 // measured.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSubcircuitInstanceView::LayOut(void)
+void CSubcircuitInstanceView::LayOut(CCircuitView* pcPins)
 {
 	SPinSide			sTop;
 	SPinSide			sBottom;
@@ -711,10 +796,10 @@ void CSubcircuitInstanceView::LayOut(void)
 
 	mcShapes.AddRectangle(msLayout.sBox.sMinimum.x, msLayout.sBox.sMinimum.y, msLayout.sBox.sMaximum.x, msLayout.sBox.sMaximum.y, true, true);
 
-	sTop.Init(mpcInstanceCircuitView, PA_Top, msLayout.iPinSpacing);
-	sBottom.Init(mpcInstanceCircuitView, PA_Bottom, msLayout.iPinSpacing);
-	sLeft.Init(mpcInstanceCircuitView, PA_Left, msLayout.iPinSpacing);
-	sRight.Init(mpcInstanceCircuitView, PA_Right, msLayout.iPinSpacing);
+	sTop.Init(pcPins, PA_Top, msLayout.iPinSpacing);
+	sBottom.Init(pcPins, PA_Bottom, msLayout.iPinSpacing);
+	sLeft.Init(pcPins, PA_Left, msLayout.iPinSpacing);
+	sRight.Init(pcPins, PA_Right, msLayout.iPinSpacing);
 
 	iMaxGridWidth = CalculateMaxGridSize(sTop.iExtendedSize, sBottom.iExtendedSize);
 	AddSidePins(&sTop, -(iMaxGridWidth / 2), iMaxGridWidth - iMaxGridWidth / 2, msLayout.iPinSpacing, iTopR, 0, -1, TA_Left, 1);
@@ -747,39 +832,42 @@ void CSubcircuitInstanceView::LayOut(void)
 
 	mszPinsKey.Kill();
 	mszPinsKey.Init();
-	GetPinsKey(&mszPinsKey);
+	GetPinsKey(pcPins, true, &mszPinsKey);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Appends what the layout is made from to psz: the subcircuit's fixed pin
-// positions and, for each of its pins in order, the pin itself and what
-// of it the layout reads.  Read from the subcircuit as it is now, never
-// from masPins, whose pins may have been freed.
+// Appends what the layout is made from to psz: pcPins' fixed pin
+// positions and, for each of its pins in order, the pin itself (with
+// bPins) and what of it the layout reads.  Read from the circuit as it is
+// now, never from masPins, whose pins may have been freed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSubcircuitInstanceView::GetPinsKey(CChars* psz)
+void CSubcircuitInstanceView::GetPinsKey(CCircuitView* pcPins, bool bPins, CChars* psz)
 {
 	CArrayTemplatePtr<CPinView>	apcPins;
 	size						i;
 	CPinView*					pcPin;
 
-	psz->Append(mpcInstanceCircuitView->GetPinPositions(PA_Left));
+	psz->Append(pcPins->GetPinPositions(PA_Left));
 	psz->Append(',');
-	psz->Append(mpcInstanceCircuitView->GetPinPositions(PA_Right));
+	psz->Append(pcPins->GetPinPositions(PA_Right));
 	psz->Append(',');
-	psz->Append(mpcInstanceCircuitView->GetPinPositions(PA_Top));
+	psz->Append(pcPins->GetPinPositions(PA_Top));
 	psz->Append(',');
-	psz->Append(mpcInstanceCircuitView->GetPinPositions(PA_Bottom));
+	psz->Append(pcPins->GetPinPositions(PA_Bottom));
 
 	apcPins.Init();
-	GetCircuitPinViews(mpcInstanceCircuitView, &apcPins);
+	GetCircuitPinViews(pcPins, &apcPins);
 	for (i = 0; i < apcPins.NumElements(); i++)
 	{
 		pcPin = apcPins.GetPtr(i);
 		psz->Append(';');
-		psz->Append((size)pcPin);
+		if (bPins)
+		{
+			psz->Append((size)pcPin);
+		}
 		psz->Append(',');
 		psz->Append(pcPin->GetName());
 		psz->Append(',');
@@ -814,7 +902,7 @@ bool CSubcircuitInstanceView::PinsChanged(void)
 		return false;
 	}
 	sz.Init();
-	GetPinsKey(&sz);
+	GetPinsKey(mpcInstanceCircuitView, true, &sz);
 	bChanged = !sz.Equals(mszPinsKey);
 	sz.Kill();
 	return bChanged;
@@ -850,8 +938,8 @@ static CPinView* FindPinView(CArrayTemplatePtr<CPinView>* papcPins, const char* 
 // instance's ports for a pin taken out, renamed or made wider or narrower
 // are disconnected and freed and those for a new pin added; ports for
 // pins that didn't change stay on their traces.  The instance is then
-// measured and laid out again and its new port views given their ports.
-// The editor rewires afterwards.
+// measured and laid out again, in the box it has if pcFonts is NULL, and
+// its new port views given their ports.  The editor rewires afterwards.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSubcircuitInstanceView::UpdatePins(CCircuitFonts* pcFonts)
@@ -914,8 +1002,13 @@ bool CSubcircuitInstanceView::UpdatePins(CCircuitFonts* pcFonts)
 	masPins.Kill();
 	masPins.Init();
 
-	MeasureLayout(pcFonts, mpcInstanceCircuitView, mszName.Text(), mszComment.Text(), msLayout.iPinSpacing, &msLayout);
-	LayOut();
+	if (pcFonts != NULL)
+	{
+		MeasureLayout(pcFonts, mpcInstanceCircuitView, mszName.Text(), mszComment.Text(), msLayout.iPinSpacing, &msLayout);
+	}
+	SafeKill(mpcKeptPins);
+	mbNameFollowed = false;
+	LayOut(mpcInstanceCircuitView);
 
 	for (i = 0; i < masComponents.NumElements(); i++)
 	{
@@ -1112,6 +1205,10 @@ void CSubcircuitInstanceView::SaveXMLAttributes(CXMLWriter* pcWriter)
 {
 	CComponentView::SaveXMLAttributes(pcWriter);
 	pcWriter->Attribute("type", mszTypeName.Text());
+	if (!mszFile.Empty())
+	{
+		pcWriter->Attribute("file", mszFile.Text());
+	}
 	if (!mszComment.Empty())
 	{
 		pcWriter->Attribute("comment", mszComment.Text());
@@ -1135,7 +1232,26 @@ void CSubcircuitInstanceView::SaveXMLAttributes(CXMLWriter* pcWriter)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The subcircuit is set afterwards, from the type.
+// The pins it's laid out for, for a subcircuit in another file, which can
+// change without the instance.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSubcircuitInstanceView::SaveXMLElements(CXMLWriter* pcWriter)
+{
+	CCircuitView*	pcPins;
+
+	pcPins = (mpcKeptPins != NULL) ? mpcKeptPins : mpcInstanceCircuitView;
+	if (!mszFile.Empty() && (pcPins != NULL))
+	{
+		pcPins->SavePinsXML(pcWriter);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The subcircuit is set afterwards, from the file or the type.  A file's
+// path is as it was saved until ChangeFilePaths.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSubcircuitInstanceView::LoadXML(CMarkupTag* pcTag)
@@ -1147,6 +1263,7 @@ bool CSubcircuitInstanceView::LoadXML(CMarkupTag* pcTag)
 	char*						szTypeName;
 	char*						szComment;
 	SSubcircuitInstanceLayout	sLayout;
+	CMarkupTag*					pcPinsTag;
 
 	if (!LoadXMLPlacement(pcTag, &x, &y, &eRotation, &szName))
 	{
@@ -1181,6 +1298,21 @@ bool CSubcircuitInstanceView::LoadXML(CMarkupTag* pcTag)
 	}
 
 	Init(x, y, eRotation, szName, szComment, szTypeName, &sLayout);
+	if (!StrEmpty(pcTag->GetStringAttribute("file")))
+	{
+		SetFile(pcTag->GetStringAttribute("file"));
+	}
+	pcPinsTag = pcTag->GetTag("Pins");
+	if (pcPinsTag != NULL)
+	{
+		mpcKeptPins = NewMalloc<CCircuitView>();
+		mpcKeptPins->Init();
+		if (!mpcKeptPins->LoadPinsXML(pcPinsTag))
+		{
+			Kill();
+			return false;
+		}
+	}
 	return true;
 }
 
@@ -1393,8 +1525,42 @@ void CSubcircuitInstanceView::GetProperties(CComponentProperties* pcProperties, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An instance of the subcircuit named, which must be one of the project's,
-// measured again with the fonts.  A subcircuit that holds the circuit the
+// The subcircuit a name in an instance's properties means: the one the
+// instance replaced was of if it's that one's name, or else the circuit
+// of the name in the file the instance is in, or else an included file's
+// main circuit.  NULL if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+static CCircuitView* FindNamedSubcircuit(const char* szTypeName, SComponentPropertiesContext* psContext)
+{
+	CCircuitView*	pcSubcircuit;
+	size			i;
+
+	if ((psContext->pcReplaced != NULL) && (psContext->pcReplaced->GetCircuitInstanceView() != NULL))
+	{
+		pcSubcircuit = psContext->pcReplaced->GetCircuitInstanceView()->GetInstanceCircuitView();
+		if (StringCompare(pcSubcircuit->GetTypeName(), szTypeName) == 0)
+		{
+			return pcSubcircuit;
+		}
+	}
+	pcSubcircuit = psContext->pcCircuits->Get(psContext->pcCircuit->GetFile(), szTypeName);
+	for (i = 1; (pcSubcircuit == NULL) && (i < psContext->pcCircuits->NumFiles()); i++)
+	{
+		pcSubcircuit = psContext->pcCircuits->GetMain(psContext->pcCircuits->GetFile(i));
+		if (StringCompare(pcSubcircuit->GetTypeName(), szTypeName) != 0)
+		{
+			pcSubcircuit = NULL;
+		}
+	}
+	return pcSubcircuit;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An instance of the subcircuit named (see FindNamedSubcircuit), measured
+// again with the fonts.  A subcircuit that holds the circuit the
 // instance is in mustn't be named (see CCircuitEditor::SetProperties).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1404,7 +1570,7 @@ bool CSubcircuitInstanceView::InitFromProperties(int32 x, int32 y, ERotation eRo
 	const char*		szTypeName;
 
 	szTypeName = pcProperties->GetText("subcircuitTypeName", "");
-	pcSubcircuit = psContext->pcCircuits->Get(szTypeName);
+	pcSubcircuit = FindNamedSubcircuit(szTypeName, psContext);
 	if (pcSubcircuit == NULL)
 	{
 		return gcLogger.Error2(__METHOD__, " There is no subcircuit [", szTypeName, "].", NULL);

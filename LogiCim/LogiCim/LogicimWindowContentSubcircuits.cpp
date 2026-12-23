@@ -46,8 +46,9 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A Place.Subcircuit.<type name> command for each of the project's
-// circuits, with the keys the project keeps with it (see
+// A Place.Subcircuit.<type name> command for each of the circuits in the
+// project's own file (an included one's are private to it, but for its
+// main circuit, which is placed from the component chooser), with the keys the project keeps with it (see
 // CCircuitView::SetPlaceKeys), as the circuits change: after a load, an
 // undo, a new subcircuit.  A key another command already has there is
 // dropped, from the project too, without saying.  Kept by the project,
@@ -81,7 +82,10 @@ void CLogicimWindowContent::FollowSubcircuitCommands(void)
 
 	for (i = 0; i < pcCircuits->NumCircuits(); i++)
 	{
-		bChanged |= FollowSubcircuitCommand(pcCircuits->Get(i));
+		if (pcCircuits->Get(i)->GetFile()->IsOwn())
+		{
+			bChanged |= FollowSubcircuitCommand(pcCircuits->Get(i));
+		}
 	}
 
 	if (bChanged && (mpWindow->GetComponentInput() != NULL))
@@ -302,8 +306,8 @@ void CLogicimWindowContent::SubcircuitSelected(void)
 	}
 	pcEditor = mpLogicimCircuit->GetEditor();
 	iNode = mpSubcircuitTree->GetSelectedNode();
-	szName = ((iNode != TREE_NO_NODE) && (pcEditor->GetCircuits() != NULL)) ? pcEditor->GetCircuits()->Get((size)mpSubcircuitTree->GetNodeData(iNode))->GetTypeName() : NULL;
-	if (!StrEmpty(szName) && ((pcEditor->GetCircuit() == NULL) || (StringCompare(pcEditor->GetCircuit()->GetTypeName(), szName) != 0)))
+	szName = ((iNode != TREE_NO_NODE) && (pcEditor->GetCircuits() != NULL)) ? pcEditor->GetCircuits()->Get((size)mpSubcircuitTree->GetNodeData(iNode))->GetKey() : NULL;
+	if (!StrEmpty(szName) && ((pcEditor->GetCircuit() == NULL) || (StringCompare(pcEditor->GetCircuit()->GetKey(), szName) != 0)))
 	{
 		sPlace.Init(szName, NULL);
 		ShowPlace(&sPlace);
@@ -421,7 +425,7 @@ void CLogicimWindowContent::CanvasMenuItemClicked(CMenuItem* pcItem)
 //////////////////////////////////////////////////////////////////////////
 //
 // The subcircuit Rename Subcircuit renames, asked for from eFrom (see
-// ELogicimRenameFrom), in pszDest (initialised).  False if there's none.
+// ELogicimRenameFrom), by its key, in pszDest (initialised).  False if there's none.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLogicimWindowContent::GetRenameTarget(ELogicimRenameFrom eFrom, CChars* pszDest)
@@ -479,7 +483,7 @@ bool CLogicimWindowContent::GetRenameTarget(ELogicimRenameFrom eFrom, CChars* ps
 	{
 		return false;
 	}
-	pszDest->Append(pcCircuit->GetTypeName());
+	pszDest->Append(pcCircuit->GetKey());
 	return true;
 }
 
@@ -572,7 +576,7 @@ void CLogicimWindowContent::ShowRenameSubcircuitDialog(void)
 	CChars	szReason;
 
 	OTMallocHeld<CDialog>(mpDialog, mpWindow, &msDialogLook, "Rename Subcircuit");
-	mpRenameName = mpDialog->AddTextField("Name", mszRenaming.Text());
+	mpRenameName = mpDialog->AddTextField("Name", mpLogicimCircuit->GetEditor()->GetCircuits()->Get(mszRenaming.Text())->GetTypeName());
 	OTMallocHeld<CLabel>(mpRenameReason, mpDialog->GetWindow(), msDialogLook.pcTheme->GetFont(), "");
 	mpRenameReason->SetAlignment(CSH_Left, CSV_Center);
 	mpDialog->AddEditor("", mpRenameReason);
@@ -616,29 +620,29 @@ bool CLogicimWindowContent::ApproveRenameSubcircuit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Renames the subcircuit szTypeName szNewTypeName, as Rename Subcircuit's
+// Renames the subcircuit of the key szNewTypeName, as Rename Subcircuit's
 // OK does: in the project (CCircuitEditor::RenameCircuit), a change undo
 // takes back, and in the tabs, Back and Forward's places and its Place
 // command, which keeps its keys (see FollowSubcircuitCommands).  False if
 // it can't be, with why in pszReason (initialised, or NULL).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimWindowContent::RenameSubcircuit(const char* szTypeName, const char* szNewTypeName, CChars* pszReason)
+bool CLogicimWindowContent::RenameSubcircuit(const char* szKey, const char* szNewTypeName, CChars* pszReason)
 {
 	CCircuitEditor*	pcEditor;
 	bool			bResult;
 
 	pcEditor = mpLogicimCircuit->GetEditor();
-	if ((pcEditor->GetCircuits() == NULL) || !pcEditor->GetCircuits()->CanRename(szTypeName, szNewTypeName, pszReason))
+	if ((pcEditor->GetCircuits() == NULL) || !pcEditor->GetCircuits()->CanRename(szKey, szNewTypeName, pszReason))
 	{
 		return false;
 	}
-	if (StringCompare(szTypeName, szNewTypeName) == 0)
+	if (StringCompare(pcEditor->GetCircuits()->Get(szKey)->GetTypeName(), szNewTypeName) == 0)
 	{
 		return true;
 	}
 	RecordCircuitNames();
-	bResult = pcEditor->RenameCircuit(szTypeName, szNewTypeName);
+	bResult = pcEditor->RenameCircuit(szKey, szNewTypeName);
 	UpdateInfo();
 	return bResult;
 }
@@ -646,7 +650,7 @@ bool CLogicimWindowContent::RenameSubcircuit(const char* szTypeName, const char*
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Keeps the circuits' names as they are, before an undo, a redo or a
+// Keeps the circuits' keys as they are, before an undo, a redo or a
 // rename, for the next UpdateInfo to see which was renamed
 // (FollowRenamedCircuit) before the tabs follow the circuits: the tabs
 // and Back and Forward's places are outside the project, so undo can't
@@ -662,7 +666,7 @@ void CLogicimWindowContent::RecordCircuitNames(void)
 	pcCircuits = mpLogicimCircuit->GetEditor()->GetCircuits();
 	for (i = 0; (pcCircuits != NULL) && (i < pcCircuits->NumCircuits()); i++)
 	{
-		maszCircuitNamesBefore.Add(pcCircuits->Get(i)->GetTypeName());
+		maszCircuitNamesBefore.Add(pcCircuits->Get(i)->GetKey());
 	}
 	mbCircuitNamesRecorded = true;
 }
@@ -694,7 +698,7 @@ void CLogicimWindowContent::FollowRenamedCircuit(void)
 		uiRenamed = 0;
 		for (i = 0; i < pcCircuits->NumCircuits(); i++)
 		{
-			if (!maszCircuitNamesBefore.Get(i)->Equals(pcCircuits->Get(i)->GetTypeName()))
+			if (!maszCircuitNamesBefore.Get(i)->Equals(pcCircuits->Get(i)->GetKey()))
 			{
 				uiDiffering++;
 				uiRenamed = i;
@@ -702,7 +706,7 @@ void CLogicimWindowContent::FollowRenamedCircuit(void)
 		}
 		if (uiDiffering == 1)
 		{
-			RenamePlaces(maszCircuitNamesBefore.GetText(uiRenamed), pcCircuits->Get(uiRenamed)->GetTypeName());
+			RenamePlaces(maszCircuitNamesBefore.GetText(uiRenamed), pcCircuits->Get(uiRenamed)->GetKey());
 		}
 	}
 	maszCircuitNamesBefore.ReInit();
@@ -711,13 +715,13 @@ void CLogicimWindowContent::FollowRenamedCircuit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The places in the circuit szTypeName, outside the project, are in
-// szNewTypeName: the tabs not edited (the one edited is where the editor
+// The places in the circuit of the key szKey, outside the project, are in
+// that of szNewKey: the tabs not edited (the one edited is where the editor
 // is), Back and Forward's, the trees' menu's and the component chosen
 // last, if it was the subcircuit.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogicimWindowContent::RenamePlaces(const char* szTypeName, const char* szNewTypeName)
+void CLogicimWindowContent::RenamePlaces(const char* szKey, const char* szNewKey)
 {
 	size			i;
 	SCircuitPlace*	psPlace;
@@ -725,19 +729,19 @@ void CLogicimWindowContent::RenamePlaces(const char* szTypeName, const char* szN
 	for (i = 0; i < maTabCanvases.NumElements(); i++)
 	{
 		psPlace = maTabCanvases.Get(i)->GetCircuitDraw()->GetOwnPlace();
-		if ((psPlace != NULL) && psPlace->szCircuit.Equals(szTypeName))
+		if ((psPlace != NULL) && psPlace->szCircuit.Equals(szKey))
 		{
-			psPlace->szCircuit.Set(szNewTypeName);
+			psPlace->szCircuit.Set(szNewKey);
 		}
 	}
-	mcHistory.RenameCircuit(szTypeName, szNewTypeName);
-	if (msTreeMenuPlace.szCircuit.Equals(szTypeName))
+	mcHistory.RenameCircuit(szKey, szNewKey);
+	if (msTreeMenuPlace.szCircuit.Equals(szKey))
 	{
-		msTreeMenuPlace.szCircuit.Set(szNewTypeName);
+		msTreeMenuPlace.szCircuit.Set(szNewKey);
 	}
-	if (mszChooserSelected.Equals(szTypeName))
+	if (mszChooserSelected.Equals(szKey))
 	{
-		mszChooserSelected.Set(szNewTypeName);
+		mszChooserSelected.Set(szNewKey);
 	}
 }
 

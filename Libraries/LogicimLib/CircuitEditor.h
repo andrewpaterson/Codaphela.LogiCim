@@ -79,6 +79,17 @@ struct SMoveAnchor
 typedef CArrayTemplate<SMoveAnchor>	CArrayMoveAnchor;
 
 
+//An included file as Save wrote it: hashes of its bytes and of the circuits in it (see SProjectFile).
+struct SWrittenFile
+{
+	uint64	uiContents;
+	uint64	uiCircuits;
+};
+
+
+typedef CArrayTemplate<SWrittenFile>	CArrayWrittenFile;
+
+
 //Where the wires followed out from a moved port or wire end go (see CCircuitEditor::FollowChain).
 enum EMoveChain
 {
@@ -162,6 +173,17 @@ enum EEditTransform
 //its change was made, and undoing a change goes back there (GetUndoPlace says where, for an application to show it
 //first).
 //
+//A project's circuits can be in other files than its own (see CCircuitViews), whose main circuits are its subcircuits:
+//IncludeFile adds one, a change.  Circuits are named by their keys (CCircuitView::GetKey) wherever one is named here
+//and in places.  A circuit made with NewCircuit is in the file of the circuit edited.  Changing a circuit of an included
+//file changes it everywhere it is used, and Save writes the project's file and each included one whose circuits aren't
+//as the file has them (GetChangedFiles).  One that something else has written since it was read is only written if
+//Save is told to.  What has been written is kept (masWritten) so that undoing past a save is seen as a change again.
+//
+//When a project is loaded, an instance whose included subcircuit has changed since is laid out again, its wires routed
+//to where its pins are now; one from a pin that has gone stays where it was, and the circuits' messages say so (see
+//LayOutChangedInstances).  A simulation saved with the project is then no longer of its circuits, and starts afresh.
+//
 //Renaming a circuit (RenameCircuit) is a change: its instances take the new name and are laid out again for it, their
 //wires routed to where their pins are now, as a move routes a moved component's (see LayOutRenamedInstances).  The
 //simulation keeps running.
@@ -189,6 +211,7 @@ protected:
 	Ptr<CCircuitFonts>					mpFonts;
 	CCircuitSelection					mcSelection;
 	CUndoStack							mcUndo;
+	CArrayWrittenFile					masWritten;
 	CArrayCircuitPlace					masTabs;  //An application's tabs, kept with the project (SetTabs).
 	CCircuitEditorListener*				mpcListener;  //Not held, NULL for none.
 	size								muiActiveTab;
@@ -218,9 +241,9 @@ public:
 	void				Free(void) override;
 
 	CCircuitView*		AddCircuit(const char* szTypeName);
-	bool				RenameCircuit(const char* szTypeName, const char* szNewTypeName);
+	bool				RenameCircuit(const char* szKey, const char* szNewTypeName);
 	CCircuitView*		NewCircuit(const char* szTypeName);
-	bool				Simulate(const char* szTypeName);
+	bool				Simulate(const char* szKey);
 	void				SetPowerUp(EPowerUpState ePowerUpState, uint32 uiSeed);
 	bool				SwitchPower(void);
 
@@ -230,7 +253,7 @@ public:
 	void				SetModifiers(bool bControl, bool bShift);
 
 	bool				StartPlaceComponent(const char* szXMLName);
-	bool				StartPlaceSubcircuit(const char* szTypeName);
+	bool				StartPlaceSubcircuit(const char* szKey);
 	bool				StartMove(void);
 	void				RotateRight(void);
 	void				RotateLeft(void);
@@ -243,10 +266,12 @@ public:
 	void				GetProperties(CComponentView* pcComponent, CComponentProperties* pcProperties);
 	CComponentView*		SetProperties(CComponentView* pcComponent, CComponentProperties* pcProperties, ERotation eRotation, bool bMirrored);
 
-	bool				Save(const char* szFilename);
+	bool				Save(const char* szFilename, bool bOverwrite = false);
 	bool				Load(const char* szFilename);
-	void				SaveXML(CXMLWriter* pcWriter);
-	bool				LoadXML(CMarkupTag* pcRoot, const char* szSource);
+	void				GetChangedFiles(CArrayProjectFilePtr* papsChanged, CArrayProjectFilePtr* papsOnDisk);
+	CCircuitView*		IncludeFile(const char* szFilename, const char* szProjectFilename);
+	void				SaveXML(CXMLWriter* pcWriter, const char* szFilename = NULL);
+	bool				LoadXML(CMarkupTag* pcRoot, const char* szFilename);
 	void				PushUndo(bool bSelectionOnly);
 	bool				Undo(bool bStep = false);
 	bool				Redo(bool bStep = false);
@@ -320,6 +345,7 @@ protected:
 	bool				RouteWire(SInt32Vec2 sFrom, SInt32Vec2 sTo);
 	void				FollowFrom(SInt32Vec2 sPoint, CPortView* pcPort, CArrayComponentViewPtr* papcComponents, CArrayTraceViewPtr* papcMoving, CArrayTraceViewPtr* papcFollowing);
 	void				LayOutRenamedInstances(CCircuitView* pcRenamed);
+	bool				LayOutChangedInstances(CCircuitViews* pcCircuits);
 	void				LayOutInstancesIn(CCircuitView* pcCircuit, CArrayComponentViewPtr* papcInstances);
 	EMoveChain			FollowChain(SInt32Vec2 sPoint, CArrayComponentViewPtr* papcComponents, CArrayTraceViewPtr* papcMoving, CArrayTraceViewPtr* papcChain, SInt32Vec2* psEnd, CPortView** ppcPortAt);
 	CTraceView*			FindStillTraceAt(SInt32Vec2 sPoint, CTraceView* pcFrom, CArrayTraceViewPtr* papcMoving, CArrayTraceViewPtr* papcChain, size* puiStill, size* puiMoving);
@@ -344,15 +370,14 @@ protected:
 	void				UpdateInstancePins(void);
 	void				KillProject(bool bFreeing = false);
 	bool				LoadUndo(size uiIndex);
-	size				FindCircuitIndex(const char* szTypeName);
-	void				SaveTabsXML(CXMLWriter* pcWriter);
+	size				FindCircuitIndex(const char* szKey);
+	void				SaveTabsXML(CXMLWriter* pcWriter, const char* szFilename);
+	void				SaveCircuitKeyXML(CXMLWriter* pcWriter, const char* szKey, const char* szFilename);
+	bool				IsFileChanged(SProjectFile* psFile, bool* pbOnDisk);
 	void				TellProjectChanged(void);
 	bool				ReadUndoPlace(size uiIndex, SCircuitPlace* psDest);
 	void				KillSimulation(bool bFreeing = false);
 };
-
-
-bool	CircuitUses(CCircuitView* pcCircuit, CCircuitView* pcSubcircuit);
 
 
 #endif // __CIRCUIT_EDITOR_H__

@@ -40,7 +40,7 @@ void CLogicimWindowContent::GetPlace(SCircuitPlace* psDest)
 	pcEditor = mpLogicimCircuit->GetEditor();
 	if (pcEditor->GetTopCircuit() != NULL)
 	{
-		psDest->szCircuit.Append(pcEditor->GetTopCircuit()->GetTypeName());
+		psDest->szCircuit.Append(pcEditor->GetTopCircuit()->GetKey());
 		pcEditor->GetInstancePathText(&psDest->szPath);
 	}
 	pcViewport = mpCircuit->GetCircuitDraw()->GetViewport();

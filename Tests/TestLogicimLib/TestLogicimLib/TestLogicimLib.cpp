@@ -22,6 +22,7 @@ void TestChipBlockView(void);
 void TestViewPaths(void);
 void TestSubcircuits(void);
 void TestCircuitEditor(void);
+void TestIncludedFiles(void);
 
 
 int __cdecl main(void)
@@ -49,6 +50,7 @@ int __cdecl main(void)
 	TestViewPaths();
 	TestSubcircuits();
 	TestCircuitEditor();
+	TestIncludedFiles();
 
 	MemoryKill();
 	TypeConverterKill();

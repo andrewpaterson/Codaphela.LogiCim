@@ -432,6 +432,7 @@ void CLogicimWindowContent::UpdateInfo(void)
 	sz.Kill();
 	FollowTabPlaces();
 	UpdateTabTitles();
+	UpdateWindowTitle();
 
 	sz.Init("Simulation: ");
 	if (!mszSimulationName.Empty())
@@ -457,6 +458,38 @@ void CLogicimWindowContent::UpdateInfo(void)
 	mpViewPathInfo->SetText(sz.Text());
 	sz.Kill();
 	mbUpdatingInfo = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "Audio Board.xml - LogiCim", or "Audio Clock.xml in Audio Board.xml -
+// LogiCim" while the circuit edited is in a file the project includes;
+// only LogiCim for a project without a file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::UpdateWindowTitle(void)
+{
+	CChars			sz;
+	CCircuitView*	pcCircuit;
+	const char*		szFilename;
+
+	sz.Init();
+	pcCircuit = mpLogicimCircuit->GetEditor()->GetCircuit();
+	szFilename = mpLogicimCircuit->GetFilename();
+	if ((pcCircuit != NULL) && !pcCircuit->GetFile()->IsOwn())
+	{
+		pcCircuit->GetFile()->AppendName(&sz);
+		sz.Append(StrEmpty(szFilename) ? " - " : " in ");
+	}
+	if (!StrEmpty(szFilename))
+	{
+		sz.Append(FindPathFileName(szFilename));
+		sz.Append(" - ");
+	}
+	sz.Append("LogiCim");
+	mpWindow->SetWindowTitle(sz.Text());
+	sz.Kill();
 }
 
 
