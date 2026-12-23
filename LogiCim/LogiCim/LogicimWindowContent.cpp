@@ -179,6 +179,8 @@ void CLogicimWindowContent::Init(void)
 	memset(&msDialogLook, 0, sizeof(SDialogLook));
 	OTMallocHeld<CLogicimCircuit>(mpLogicimCircuit);
 	mcGoTo.Init(&mpLogicimCircuit);
+	mcFaults.Init();
+	mszFaultsProject.Init();
 	mcUndo.Init(this);
 	mbUndoStep = false;
 
@@ -208,6 +210,7 @@ void CLogicimWindowContent::Class(void)
 	M_Pointer(mpCommands);
 	M_Pointer(mpMenuBar);
 	M_Pointer(mpSubcircuitTree);
+	M_Pointer(mpFaultTree);
 	U_String(mszSubcircuitShape);
 	M_Pointer(mpCanvasMenu);
 	M_Pointer(mpDock);
@@ -389,6 +392,8 @@ void CLogicimWindowContent::Free(void)
 	mszSimulationName.Kill();
 	mcHistory.Kill();
 	mcGoTo.Kill();
+	mcFaults.Kill();
+	mszFaultsProject.Kill();
 	mcUndo.Kill();
 	maszCircuitNamesBefore.Kill();
 	mszRenaming.Kill();
@@ -428,6 +433,7 @@ void CLogicimWindowContent::UpdateInfo(void)
 	ListSubcircuits();
 	ListSimulation();
 	FollowSubcircuitCommands();
+	FollowProjectFaults();
 
 	sz.Init("Subcircuit: ");
 	sz.Append(GetEditedCircuitName());
@@ -666,6 +672,9 @@ void CLogicimWindowContent::AddCommands(void)
 	mpCommands->Add("Window.NewTab", "New Tab", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::NewTab);
 	mpCommands->Add("File.Settings", "Settings...", "Control+Alt+S", Ptr<CImageCel>(), this, &CLogicimWindowContent::RequestSettings);
 	mpCommands->Add("View.Subcircuits", "Subcircuits", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::ShowSubcircuits);
+	mpCommands->Add("View.Faults", "Faults", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::ShowFaults);
+	mpCommands->Add("Check.Faults", "Check for Faults", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::CheckForFaults)->SetEnabledCheck(this, &CLogicimWindowContent::CanCheckForFaults);
+	mpCommands->Add("Check.FolderFaults", "Check Folder for Faults...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RequestCheckFolder);
 	mpCommands->Add("Edit.Move", "Move", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::Move);
 	mpCommands->Add("View.Back", "Back", "Control+Alt+Cursor Left", Ptr<CImageCel>(), this, &CLogicimWindowContent::NavigateBack)->SetEnabledCheck(this, &CLogicimWindowContent::CanGoBack);
 	mpCommands->Add("View.GoTo", "Go To...", "Control+N", Ptr<CImageCel>(), this, &CLogicimWindowContent::RequestGoTo);

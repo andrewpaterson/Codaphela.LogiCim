@@ -15,6 +15,7 @@ void TestKicadSchemLogicim(void);
 void TestKicadSchemBoardFiles(void);
 void TestKicadSchemDecode(void);
 void TestKicadSchemPower(void);
+void TestKicadSchemFaults(void);
 void TestKicadSchemPassives(void);
 void TestKicadSymbolLibraries(void);
 
@@ -40,6 +41,7 @@ int __cdecl main(void)
 	TestKicadSchemPassives();
 	TestKicadSchemDecode();
 	TestKicadSchemPower();
+	TestKicadSchemFaults();
 
 	MemoryKill();
 	TypeConverterKill();

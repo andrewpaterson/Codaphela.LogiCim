@@ -565,21 +565,28 @@ void CLogicimWindowContent::QueueMoveSubcircuit(ELogicimRenameFrom eFrom)
 
 bool CLogicimWindowContent::CanMoveSubcircuit(ELogicimRenameFrom eFrom)
 {
-	CCircuitViews*	pcCircuits;
+	CCircuitView*	pcCircuit;
+
+	pcCircuit = GetTargetCircuit(eFrom);
+	return (pcCircuit != NULL) && (mpLogicimCircuit->GetEditor()->GetCircuits()->GetMain(pcCircuit->GetFile()) != pcCircuit);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The circuit Rename Subcircuit would rename from the same place, NULL for
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+CCircuitView* CLogicimWindowContent::GetTargetCircuit(ELogicimRenameFrom eFrom)
+{
 	CCircuitView*	pcCircuit;
 	CChars			szKey;
-	bool			bCan;
 
 	szKey.Init();
-	bCan = GetRenameTarget(eFrom, &szKey);
-	if (bCan)
-	{
-		pcCircuits = mpLogicimCircuit->GetEditor()->GetCircuits();
-		pcCircuit = pcCircuits->Get(szKey.Text());
-		bCan = pcCircuits->GetMain(pcCircuit->GetFile()) != pcCircuit;
-	}
+	pcCircuit = GetRenameTarget(eFrom, &szKey) ? mpLogicimCircuit->GetEditor()->GetCircuits()->Get(szKey.Text()) : NULL;
 	szKey.Kill();
-	return bCan;
+	return pcCircuit;
 }
 
 
@@ -626,19 +633,10 @@ bool CLogicimWindowContent::RemoveInclude(const char* szKey)
 
 bool CLogicimWindowContent::CanRemoveInclude(ELogicimRenameFrom eFrom)
 {
-	CCircuitViews*	pcCircuits;
-	CChars			szKey;
-	bool			bCan;
+	CCircuitView*	pcCircuit;
 
-	szKey.Init();
-	bCan = GetRenameTarget(eFrom, &szKey);
-	if (bCan)
-	{
-		pcCircuits = mpLogicimCircuit->GetEditor()->GetCircuits();
-		bCan = pcCircuits->CanRemoveInclude(pcCircuits->Get(szKey.Text())->GetFile());
-	}
-	szKey.Kill();
-	return bCan;
+	pcCircuit = GetTargetCircuit(eFrom);
+	return (pcCircuit != NULL) && mpLogicimCircuit->GetEditor()->GetCircuits()->CanRemoveInclude(pcCircuit->GetFile());
 }
 
 

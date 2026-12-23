@@ -38,23 +38,9 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "LogicimLib/ComponentShapes.h"
 #include "KicadSchemLogicimConverter.h"
 #include "KicadSchemBoards.h"
+#include "KicadSchemBoardSymbols.h"
 #include "KicadSchemLogicimConverterInternal.h"
 #include "KicadSchemSupplyNames.h"
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the symbol is a connector (a "J"), as a board's edge connector
-// is.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsKicadSchemConnector(CKicadSchemSymbol* pcSymbol)
-{
-	const char*	szReference;
-
-	szReference = pcSymbol->GetReference();
-	return (szReference != NULL) && ((szReference[0] == 'J') || (szReference[0] == 'j')) && (szReference[1] >= '0') && (szReference[1] <= '9');
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -115,26 +101,12 @@ ERotation CKicadSchemLogicimConverter::GetBoardPinFacing(CKicadSchemSymbol* pcSy
 //////////////////////////////////////////////////////////////////////////
 CKicadSchemBoardConnector* CKicadSchemLogicimConverter::AddBoardConnector(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol)
 {
-	size						i;
-	CKicadSchemBoardConnector*	pcConnector;
-	CKicadSchemLibPin*			pcPin;
-	SFloat64Vec2				sPlace;
-
 	if (mpcBoard == NULL)
 	{
 		return NULL;
 	}
 
-	pcConnector = mpcBoard->AddConnector(pcSymbol->GetReference(), pcSymbol->NumUnitPins(pcLibSymbol));
-	for (i = 0; i < pcLibSymbol->NumPins(); i++)
-	{
-		pcPin = pcLibSymbol->GetPin(i);
-		if (pcSymbol->IsUnitPin(pcPin) && mpcFile->GetPinPosition(&sPlace, pcSymbol, pcPin))
-		{
-			pcConnector->AddPlace(pcPin->GetNumber(), &sPlace);
-		}
-	}
-	return pcConnector;
+	return AddKicadSchemBoardConnector(mpcFile, pcSymbol, pcLibSymbol, mpcBoard);
 }
 
 
@@ -409,51 +381,16 @@ const char* CKicadSchemLogicimConverter::GetBoardField(CKicadSchemSymbol* pcSymb
 	const char*				szValue;
 	CKicadSchemLibSymbol*	pcLibrarySymbol;
 
-	szValue = pcSymbol->GetProperties()->GetValue(szName);
-	if (StrEmpty(szValue) && (pcLibSymbol != NULL))
-	{
-		szValue = pcLibSymbol->GetProperties()->GetValue(szName);
-	}
-	if (StrEmpty(szValue) && (mpcBoardSource != NULL))
+	szValue = GetKicadSchemField(pcSymbol, pcLibSymbol, szName);
+	if ((szValue == NULL) && (mpcBoardSource != NULL))
 	{
 		pcLibrarySymbol = mpcBoardSource->GetLibrarySymbol(pcSymbol->GetLibId(), GetSchematicPath());
 		if (pcLibrarySymbol != NULL)
 		{
-			szValue = pcLibrarySymbol->GetProperties()->GetValue(szName);
+			szValue = GetKicadSchemField(NULL, pcLibrarySymbol, szName);
 		}
 	}
-	return StrEmpty(szValue) ? NULL : szValue;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the reference is a board's symbol's: B and a number, or B? of
-// one not yet given a number.  Every board's symbol in the HCP65's
-// libraries is so and nothing else is: it's how a board's symbol that
-// doesn't name its schematic is known for one.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsKicadSchemBoardReference(const char* szReference)
-{
-	const char*	sz;
-
-	if (StrEmpty(szReference) || (szReference[0] != 'B') || (szReference[1] == '\0'))
-	{
-		return false;
-	}
-	if (StringCompare(&szReference[1], "?") == 0)
-	{
-		return true;
-	}
-	for (sz = &szReference[1]; *sz != '\0'; sz++)
-	{
-		if ((*sz < '0') || (*sz > '9'))
-		{
-			return false;
-		}
-	}
-	return true;
+	return szValue;
 }
 
 

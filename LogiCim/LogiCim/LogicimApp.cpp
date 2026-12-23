@@ -271,6 +271,9 @@ bool CLogicimApp::Check(const char* szSteps)
 // load:<file>, save:<file> and import:<file> do what Load Project, Save
 // Project and Import KiCad Schematic do with the file chosen, and new
 // what New Project does (without asking to save the changes).
+// faults: what Check for Faults lists, as simtree; faultselect:<n> clicks its
+// nth node (from 0).  checkfolder:<folder>:<file> does what Check Folder for
+// Faults does with the folder and the text file chosen.
 // convertagain and convertfolder:<folder> do what Convert Again from KiCad
 // and Convert Folder Again from KiCad, with the folder chosen, do.
 // cancelimport:<file> is import: with its dialog's Cancel clicked.  files:
@@ -361,6 +364,19 @@ bool CLogicimApp::CheckStep(const char* szStep)
 	else if (StringCompare(szStep, "history") == 0)
 	{
 		PrintHistory();
+	}
+	else if (StringCompare(szStep, "faults") == 0)
+	{
+		mpContent->CheckForFaults();
+		PrintTree("Faults", mpContent->GetFaultTree());
+	}
+	else if (strncmp(szStep, "faultselect:", 12) == 0)
+	{
+		printf("Fault node %s: %s\n", &szStep[12], SelectTreeNode(mpContent->GetFaultTree(), &szStep[12]) ? "selected" : "none");
+	}
+	else if (strncmp(szStep, "checkfolder:", 12) == 0)
+	{
+		CheckFolderStep(&szStep[12]);
 	}
 	else if (StringCompare(szStep, "subcircuits") == 0)
 	{
@@ -621,6 +637,29 @@ void CLogicimApp::AddFileStep(const char* szStep)
 	bAdded = mpContent->AddSubcircuitFromFile(szStep, &szReason);
 	printf("Add file %s: %s\n", szStep, bAdded ? "added" : szReason.Text());
 	szReason.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szStep is <folder>:<file>, the folder's faults written to the file as Check
+// Folder for Faults does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::CheckFolderStep(const char* szStep)
+{
+	const char*	szColon;
+	CChars		szFolder;
+
+	szColon = strchr(szStep, ':');
+	if (szColon == NULL)
+	{
+		printf("Check folder %s: no file\n", szStep);
+		return;
+	}
+	szFolder.Init(szStep, 0, (size)(szColon - szStep));
+	printf("Check folder %s: %s\n", szFolder.Text(), mpContent->CheckFolder(szFolder.Text(), &szColon[1]) ? "written" : "not written");
+	szFolder.Kill();
 }
 
 

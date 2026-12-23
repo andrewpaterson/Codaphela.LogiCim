@@ -75,7 +75,22 @@
     <ClCompile Include="KicadSchemSupplyNames.cpp">
       <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
+    <ClCompile Include="KicadSchemBoardSymbols.cpp">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClCompile>
+    <ClCompile Include="KicadSchemDesign.cpp">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClCompile>
+    <ClCompile Include="KicadSchemFaultFinder.cpp">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClCompile>
+    <ClCompile Include="KicadSchemFaults.cpp">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClCompile>
     <ClCompile Include="KicadSchemPassives.cpp">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClCompile>
+    <ClCompile Include="KicadSchemSupplyCheck.cpp">
       <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLogicPins.cpp">
@@ -122,7 +137,22 @@
     <ClInclude Include="KicadSchemSupplyNames.h">
       <Filter>Source\Logicim\Parts</Filter>
     </ClInclude>
+    <ClInclude Include="KicadSchemBoardSymbols.h">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClInclude>
+    <ClInclude Include="KicadSchemDesign.h">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClInclude>
+    <ClInclude Include="KicadSchemFaultFinder.h">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClInclude>
+    <ClInclude Include="KicadSchemFaults.h">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClInclude>
     <ClInclude Include="KicadSchemPassives.h">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClInclude>
+    <ClInclude Include="KicadSchemSupplyCheck.h">
       <Filter>Source\Logicim\Parts</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLogicPins.h">

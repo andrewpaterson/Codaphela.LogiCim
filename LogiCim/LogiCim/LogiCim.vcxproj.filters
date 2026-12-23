@@ -57,6 +57,9 @@
     <ClCompile Include="LogicimSettings.cpp">
       <Filter>Source\App</Filter>
     </ClCompile>
+    <ClCompile Include="LogicimFaults.cpp">
+      <Filter>Source\Navigation</Filter>
+    </ClCompile>
     <ClCompile Include="LogicimGoTo.cpp">
       <Filter>Source\Navigation</Filter>
     </ClCompile>
@@ -79,6 +82,9 @@
       <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowContentDialogs.cpp">
+      <Filter>Source\Window</Filter>
+    </ClCompile>
+    <ClCompile Include="LogicimWindowContentFaults.cpp">
       <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="LogicimWindowContentLayout.cpp">
@@ -109,6 +115,9 @@
     </ClInclude>
     <ClInclude Include="LogicimSettings.h">
       <Filter>Source\App</Filter>
+    </ClInclude>
+    <ClInclude Include="LogicimFaults.h">
+      <Filter>Source\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="LogicimGoTo.h">
       <Filter>Source\Navigation</Filter>

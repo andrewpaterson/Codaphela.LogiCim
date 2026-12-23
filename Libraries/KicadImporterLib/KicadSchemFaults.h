@@ -1,0 +1,109 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela KicadImporterLib
+
+Codaphela KicadImporterLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela KicadImporterLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __KICAD_SCHEM_FAULTS_H__
+#define __KICAD_SCHEM_FAULTS_H__
+#include "BaseLib/Chars.h"
+#include "BaseLib/ArrayChars.h"
+#include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/ArrayTemplatePtr.h"
+
+
+//The most places of a fault that a list names; the rest are counted.
+#define KICAD_SCHEM_FAULT_PLACES_SHOWN	4
+
+
+class CKicadSchemDesign;
+class CKicadSchemSymbol;
+struct SKicadSchemDesignPin;
+
+
+//A fault in the wiring of a schematic, by the check that finds it.
+enum EKicadSchemFault
+{
+	KSF_NoSupply,  //A chip's supply or ground pin that nothing supplies.
+	KSF_WrongSupply,  //A chip's supply pin on a ground, or its ground pin on a supply.
+	KSF_SuppliesJoined,  //Supplies of two voltages, or a supply and a ground, are one net.
+	KSF_TwoSources,  //Two regulators' outputs are one net.
+	KSF_Count
+};
+
+
+//Where a schematic's fault is: the design it was found in and the place of the schematic there, "B3/B2" (see
+//SKicadSchemPlace).
+struct SKicadSchemFaultPlace
+{
+	CChars	szDesign;  //The design's schematic.
+	CChars	szPath;
+
+	void	AppendText(CChars* pszText);
+};
+
+
+//A fault of a schematic, at the pin of the part it's told of.  One found at several of the places its schematic is in is
+//one fault.
+struct SKicadSchemFault
+{
+	EKicadSchemFault						eFault;
+	CChars									szSchematic;
+	CChars									szReference;
+	CChars									szSymbol;  //The part's symbol's id in the schematic.
+	CChars									szPin;  //The pin's number.
+	CChars									szText;  //What's wrong.
+	CArrayTemplate<SKicadSchemFaultPlace>	asPlaces;
+
+	void	Init(EKicadSchemFault eFault, const char* szSchematic, CKicadSchemSymbol* pcSymbol, const char* szPin, const char* szText);
+	void	Kill(void);
+};
+
+
+//The faults found in one design or many (see CheckKicadSchemDesign).  A board that several designs have, or one has
+//several times, is checked at each place, as what's joined to it differs, and a fault is told with the places it's
+//found at, unless that's every one: then it's the schematic's own.
+class CKicadSchemFaults
+{
+protected:
+	CArrayTemplatePtr<SKicadSchemFault>	mapsFaults;
+	CArrayChars							maszSchematics;  //Each place checked, by its schematic.
+	size								muiDesigns;
+
+public:
+	void				Init(void);
+	void				Kill(void);
+
+	void				StartDesign(CKicadSchemDesign* pcDesign);
+	void				Add(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign, SKicadSchemDesignPin* psPin, const char* szText);
+	void				Sort(void);
+
+	size				NumDesigns(void) const;
+	size				NumFaults(void) const;
+	SKicadSchemFault*	GetFault(size uiIndex);
+	bool				IsEverywhere(SKicadSchemFault* psFault);
+	void				GetText(SKicadSchemFault* psFault, CChars* pszText);
+	void				GetPlacesText(SKicadSchemFault* psFault, CChars* pszText, size uiMost);
+	void				GetReport(CChars* pszText);
+};
+
+
+const char*	GetKicadSchemFaultName(EKicadSchemFault eFault);
+
+
+#endif // __KICAD_SCHEM_FAULTS_H__
+

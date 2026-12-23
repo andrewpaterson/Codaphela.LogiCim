@@ -10,11 +10,11 @@ Logicim's, in IntelliJ IDEA's dark style.  It runs on Windows (GDI) and Linux (X
 flip), a dock holding the circuit between a view stripe on the left and an add stripe on the right, and the status
 bar.  It holds a [`CLogicimCircuit`], which is the editor ([`CCircuitEditor`]) and the project in it.
 
-The dock's panes are the HCP65 IDE's ([Docking](../libraries/windowlib/docking.md)): the circuit is the one
-document, which can't be closed, with Subcircuits on its left and Simulation below it, each movable, floatable,
-auto hidden or hidden.  Window, Reset Window Layout puts them back.  The status bar shows the circuit edited, the
-simulation and the path into it on the left; what undo has to say; and the pointer's grid position and the zoom on
-the right.
+The dock's panes are the HCP65 IDE's ([Docking](../libraries/windowlib/docking.md)): the circuit is the one document,
+which can't be closed, with Subcircuits on its left and Simulation and Faults below it, each movable, floatable, auto
+hidden or hidden.  Window, Reset Window Layout puts them back.  The status bar shows the circuit edited, the
+simulation and the path into it on the left; what undo has to say; and the pointer's grid position and the zoom on the
+right.
 
 [`CCircuitCanvas`] passes the pointer, buttons and keys to the editor in grid space, zooms with the wheel and pans
 with button three; [`CCircuitCanvasDraw`] draws the background, grid and circuit through the geometry map.  The
@@ -187,13 +187,24 @@ window: it simulates the board's address decode ([`CKicadSchemLogicimDecode`], s
 [KiCad import](design.md#kicad-import)) and prints each chip select's address ranges in each mode, a line each.  The
 website's build checks the HCP65's memory map pages against the HCP65 MPU Address Decode board's.
 
+## Faults
+
+Check, Check for Faults checks the schematics the project was converted from
+([Checking the wiring](design.md#checking-the-wiring)) and lists their faults in the Faults tool window, each under
+its schematic, with the places it is at if it isn't at all of them ([`CLogicimWindowContent::ListFaults`]).  A click
+on a fault goes to its part, in the board it is on.  If the Faults tool window can be seen as a project is loaded, the
+project is checked then.
+
+Check, Check Folder for Faults checks the schematic of every LogiCim file under a folder, those changed in LogiCim
+too, and writes the faults to a text file.  It ends with the schematics that couldn't be read.  All 139 of the HCP65's
+boards take under two seconds (2026-12-23).
+
 ## Checks
 
-[`LogiCim/Checks/LogicimChecks.py`] runs LogiCim with steps in `#!text LOGICIM_CHECK` ([`CLogicimApp::Check`]),
-which it runs once the window is set up, without showing it, and checks what they print: the panes, the trees,
-places, tabs, Back and Forward, Go To, the keymap, making and renaming a subcircuit, closing with changes, the dock
-layout.  A scripted run uses none of the user's files unless their variables name them: the user's own aren't what's
-checked.
+[`LogiCim/Checks/LogicimChecks.py`] runs LogiCim with steps in `#!text LOGICIM_CHECK` ([`CLogicimApp::Check`]), which
+it runs once the window is set up, without showing it, and checks what they print: the panes, the trees, places, tabs,
+Back and Forward, Go To, the keymap, making and renaming a subcircuit, closing with changes, faults, the dock layout.
+A scripted run uses none of the user's files unless their variables name them: the user's own aren't what's checked.
 
 [`LogiCim/Checks/BoardSurvey.py`] imports each of the HCP65's boards that draws boards, the schematics under
 `HCP65/Kicad/Computer` in the repository beside this one, and fails a board whose import says a board drawn on it

@@ -1,0 +1,364 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela KicadImporterLib
+
+Codaphela KicadImporterLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela KicadImporterLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/FileCompare.h"
+#include "BaseLib/StringHelper.h"
+#include "KicadSchemBoardFiles.h"
+#include "KicadSchemDesign.h"
+#include "KicadSchemFaults.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* GetKicadSchemFaultName(EKicadSchemFault eFault)
+{
+	static const char*	aszNames[KSF_Count] = { "No supply", "Wrong supply", "Supplies joined", "Two sources" };
+
+	return aszNames[eFault];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemFault::Init(EKicadSchemFault eTheFault, const char* szTheSchematic, CKicadSchemSymbol* pcSymbol, const char* szThePin, const char* szTheText)
+{
+	eFault = eTheFault;
+	szSchematic.Init(szTheSchematic);
+	szReference.Init(pcSymbol->GetReference());
+	szSymbol.Init(pcSymbol->GetUuid());
+	szPin.Init(szThePin);
+	szText.Init(szTheText);
+	asPlaces.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemFault::Kill(void)
+{
+	size	i;
+
+	for (i = 0; i < asPlaces.NumElements(); i++)
+	{
+		asPlaces.Get(i)->szPath.Kill();
+		asPlaces.Get(i)->szDesign.Kill();
+	}
+	asPlaces.Kill();
+	szText.Kill();
+	szPin.Kill();
+	szSymbol.Kill();
+	szReference.Kill();
+	szSchematic.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "Audio Board B3/B2": the design's board, and the boards down to the place.
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemFaultPlace::AppendText(CChars* pszText)
+{
+	CChars	szName;
+
+	GetKicadSchemBoardName(szDesign.Text(), &szName);
+	pszText->Append(szName);
+	szName.Kill();
+	if (!szPath.Empty())
+	{
+		pszText->Append(' ');
+		pszText->Append(szPath);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::Init(void)
+{
+	mapsFaults.Init();
+	maszSchematics.Init();
+	muiDesigns = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::Kill(void)
+{
+	size	i;
+
+	maszSchematics.Kill();
+	for (i = 0; i < mapsFaults.NumElements(); i++)
+	{
+		mapsFaults.GetPtr(i)->Kill();
+		free(mapsFaults.GetPtr(i));
+	}
+	mapsFaults.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The places of the design are checked: called once for each design, before
+// its faults are added.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::StartDesign(CKicadSchemDesign* pcDesign)
+{
+	size	i;
+
+	muiDesigns++;
+	for (i = 0; i < pcDesign->NumPlaces(); i++)
+	{
+		maszSchematics.Add(pcDesign->GetPlace(i)->GetSchematic());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A fault of the pin's schematic, at the pin's place in the design.  What's
+// told of it is what was where it was found first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::Add(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign, SKicadSchemDesignPin* psPin, const char* szText)
+{
+	SKicadSchemPlace*		psPlace;
+	SKicadSchemFault*		psFault;
+	SKicadSchemFaultPlace*	psFaultPlace;
+	const char*				szReference;
+	size					i;
+
+	psPlace = pcDesign->GetPlace(psPin->uiPlace);
+	szReference = psPin->pcSymbol->GetReference();
+	psFault = NULL;
+	for (i = 0; (i < mapsFaults.NumElements()) && (psFault == NULL); i++)
+	{
+		psFault = mapsFaults.GetPtr(i);
+		if ((psFault->eFault != eFault) || !psFault->szReference.Equals(szReference) || !psFault->szPin.Equals(psPin->pcPin->GetNumber()) || (CompareFileNamesNTFS(psFault->szSchematic.Text(), psPlace->GetSchematic()) != 0))
+		{
+			psFault = NULL;
+		}
+	}
+	if (psFault == NULL)
+	{
+		psFault = NewMalloc<SKicadSchemFault>();
+		psFault->Init(eFault, psPlace->GetSchematic(), psPin->pcSymbol, psPin->pcPin->GetNumber(), szText);
+		mapsFaults.Add(psFault);
+	}
+	psFaultPlace = psFault->asPlaces.Add();
+	psFaultPlace->szDesign.Init(pcDesign->GetSchematic());
+	psFaultPlace->szPath.Init(psPlace->szPath.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Compares two references or pin numbers, "IC7" before "IC10": what's before
+// their numbers and then the numbers.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareKicadSchemNumbered(const char* szText1, const char* szText2)
+{
+	size	i;
+	size	uiLength1;
+	size	uiLength2;
+
+	for (i = 0; (szText1[i] != '\0') && (szText1[i] == szText2[i]) && ((szText1[i] < '0') || (szText1[i] > '9')); i++)
+	{
+	}
+	uiLength1 = strspn(&szText1[i], "0123456789");
+	uiLength2 = strspn(&szText2[i], "0123456789");
+	if (uiLength1 != uiLength2)
+	{
+		return (uiLength1 < uiLength2) ? -1 : 1;
+	}
+	return StringCompare(&szText1[i], &szText2[i]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareKicadSchemFaults(const void* pvFault1, const void* pvFault2)
+{
+	SKicadSchemFault*	psFault1;
+	SKicadSchemFault*	psFault2;
+	CChars				szName1;
+	CChars				szName2;
+	int					iResult;
+
+	psFault1 = *(SKicadSchemFault**)pvFault1;
+	psFault2 = *(SKicadSchemFault**)pvFault2;
+	GetKicadSchemBoardName(psFault1->szSchematic.Text(), &szName1);
+	GetKicadSchemBoardName(psFault2->szSchematic.Text(), &szName2);
+	iResult = StringCompare(szName1.Text(), szName2.Text());
+	szName2.Kill();
+	szName1.Kill();
+	iResult = (iResult != 0) ? iResult : StringCompare(psFault1->szSchematic.Text(), psFault2->szSchematic.Text());
+	iResult = (iResult != 0) ? iResult : CompareKicadSchemNumbered(psFault1->szReference.Text(), psFault2->szReference.Text());
+	iResult = (iResult != 0) ? iResult : CompareKicadSchemNumbered(psFault1->szPin.Text(), psFault2->szPin.Text());
+	return (iResult != 0) ? iResult : (int)psFault1->eFault - (int)psFault2->eFault;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// By the board's name, then the part's reference and the pin.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::Sort(void) { mapsFaults.QuickSort(CompareKicadSchemFaults); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CKicadSchemFaults::NumDesigns(void) const { return muiDesigns; }
+size CKicadSchemFaults::NumFaults(void) const { return mapsFaults.NumElements(); }
+SKicadSchemFault* CKicadSchemFaults::GetFault(size uiIndex) { return mapsFaults.SafeGetPtr(uiIndex); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the fault is at every place its schematic was checked at.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemFaults::IsEverywhere(SKicadSchemFault* psFault)
+{
+	size	uiPlaces;
+	size	i;
+
+	uiPlaces = 0;
+	for (i = 0; i < maszSchematics.NumElements(); i++)
+	{
+		uiPlaces += (CompareFileNamesNTFS(maszSchematics.GetText(i), psFault->szSchematic.Text()) == 0) ? 1 : 0;
+	}
+	return psFault->asPlaces.NumElements() >= uiPlaces;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "IC7 pin 14: nothing supplies its 3V", appended to pszText.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::GetText(SKicadSchemFault* psFault, CChars* pszText)
+{
+	pszText->Append(psFault->szReference);
+	pszText->Append(" pin ");
+	pszText->Append(psFault->szPin);
+	pszText->Append(": ");
+	pszText->Append(psFault->szText);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the fault is, "Audio Board B3/B2, Graphics Board", at most uiMost
+// of them and how many more, appended to pszText.  Nothing if it's
+// everywhere its schematic is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::GetPlacesText(SKicadSchemFault* psFault, CChars* pszText, size uiMost)
+{
+	size	i;
+
+	if (IsEverywhere(psFault))
+	{
+		return;
+	}
+	for (i = 0; (i < psFault->asPlaces.NumElements()) && (i < uiMost); i++)
+	{
+		if (i > 0)
+		{
+			pszText->Append(", ");
+		}
+		psFault->asPlaces.Get(i)->AppendText(pszText);
+	}
+	if (psFault->asPlaces.NumElements() > uiMost)
+	{
+		pszText->Append(" and ");
+		pszText->Append(psFault->asPlaces.NumElements() - uiMost);
+		pszText->Append(" more");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The faults as a text file has them, appended to pszText: each schematic
+// that has any, by its name, and under it a line for each.  They must have
+// been sorted.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::GetReport(CChars* pszText)
+{
+	SKicadSchemFault*	psFault;
+	CChars				szPlaces;
+	CChars				szName;
+	size				i;
+
+	pszText->Append("Boards checked: ");
+	pszText->Append(muiDesigns);
+	pszText->AppendNewLine();
+	pszText->Append("Faults: ");
+	pszText->Append(mapsFaults.NumElements());
+	pszText->AppendNewLine();
+	for (i = 0; i < mapsFaults.NumElements(); i++)
+	{
+		psFault = mapsFaults.GetPtr(i);
+		if ((i == 0) || (CompareFileNamesNTFS(mapsFaults.GetPtr(i - 1)->szSchematic.Text(), psFault->szSchematic.Text()) != 0))
+		{
+			pszText->AppendNewLine();
+			GetKicadSchemBoardName(psFault->szSchematic.Text(), &szName);
+			pszText->Append(szName);
+			szName.Kill();
+			pszText->AppendNewLine();
+		}
+		pszText->Append("  ");
+		pszText->Append(GetKicadSchemFaultName(psFault->eFault));
+		pszText->Append(", ");
+		GetText(psFault, pszText);
+		szPlaces.Init();
+		GetPlacesText(psFault, &szPlaces, KICAD_SCHEM_FAULT_PLACES_SHOWN);
+		if (!szPlaces.Empty())
+		{
+			pszText->Append(" (on ");
+			pszText->Append(szPlaces);
+			pszText->Append(')');
+		}
+		szPlaces.Kill();
+		pszText->AppendNewLine();
+	}
+}
+

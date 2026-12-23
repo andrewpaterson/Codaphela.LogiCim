@@ -605,11 +605,29 @@ bool CKicadSchemBoard::NumberDip(size uiNumSymbolPins)
 //////////////////////////////////////////////////////////////////////////
 CPinView* CKicadSchemBoard::GetSymbolPin(const char* szSymbolPinNumber)
 {
+	CKicadSchemBoardConnector*	pcConnector;
+	const char*					szNumber;
+
+	pcConnector = GetSymbolConnector(szSymbolPinNumber, &szNumber);
+	return (pcConnector != NULL) ? pcConnector->GetPin(szNumber) : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The connector that the symbol's pin with the number is a pin of, and in
+// pszNumber its number there, as the board's pins were numbered.  NULL if
+// they weren't, or if the symbol's pin isn't one of them.
+//
+//////////////////////////////////////////////////////////////////////////
+CKicadSchemBoardConnector* CKicadSchemBoard::GetSymbolConnector(const char* szSymbolPinNumber, const char** pszNumber)
+{
 	int32	iNumber;
 
 	if (meNumbering == KSBN_Connector)
 	{
-		return mapcNumbered.GetPtr(0)->GetPin(szSymbolPinNumber);
+		*pszNumber = szSymbolPinNumber;
+		return mapcNumbered.GetPtr(0);
 	}
 
 	//The symbol's pins are numbered from 1.
@@ -617,7 +635,8 @@ CPinView* CKicadSchemBoard::GetSymbolPin(const char* szSymbolPinNumber)
 	{
 		return NULL;
 	}
-	return mapcNumbered.GetPtr((size)iNumber - 1)->GetPin(maszNumbered.GetText((size)iNumber - 1));
+	*pszNumber = maszNumbered.GetText((size)iNumber - 1);
+	return mapcNumbered.GetPtr((size)iNumber - 1);
 }
 
 

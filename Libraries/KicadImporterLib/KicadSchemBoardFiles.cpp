@@ -360,6 +360,36 @@ void FindBoardsToConvert(const char* szFolder, CArrayChars* paszSchematics, CArr
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The schematics that the LogiCim files under the folder, and in the folders
+// in it, were converted from, whether they're there or not, and whether the
+// files were edited since or not.
+//
+//////////////////////////////////////////////////////////////////////////
+void FindBoardSchematics(const char* szFolder, CArrayChars* paszSchematics)
+{
+	CFileUtil		cFileUtil;
+	CArrayChars		aszFiles;
+	CCircuitViews	cCircuits;
+	size			i;
+
+	aszFiles.Init();
+	cFileUtil.FindFilesWithExtension(szFolder, "xml", &aszFiles, true, false);
+	aszFiles.QuickSort();
+	for (i = 0; i < aszFiles.NumElements(); i++)
+	{
+		cCircuits.Init();
+		if (IsConvertedBoardFile(aszFiles.GetText(i)) && LoadCircuitsFile(&cCircuits, NULL, NULL, NULL, aszFiles.GetText(i)))
+		{
+			paszSchematics->Add(cCircuits.GetOwnFile()->sSource.szSchematic.Text());
+		}
+		cCircuits.Kill();
+	}
+	aszFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Writes the files converted, each in place of the one that's there, of
 // which it keeps what CCircuitViews::KeepReplaced says.  How many it wrote;
 // those it couldn't are added to paszNotWritten.

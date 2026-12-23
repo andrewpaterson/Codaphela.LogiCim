@@ -558,6 +558,33 @@ Each output's active addresses are written as ranges, a line each.  A range that
 decode some address lines (a register decoded by A0 to A3 alone, repeating every 16 bytes) is one line, with how far
 apart the repeats are and where they end (`LogiCim --decode`, [LogiCim Application](app.md#kicad-import)).
 
+## Checking the wiring
+
+The checks read the KiCad schematics, not the circuits converted from them, so what they tell is what KiCad has now.
+
+[`CKicadSchemDesign`] is a schematic with everything drawn on it: the boards, by their connectors' pins, and the
+sheets, by their labels.  Each use of a board is a place, named by the references down to it (`#!text B3/B2`), and a
+net is every pin that is joined, whichever places they are at.  A part is known by its reference's letters
+([`GetKicadSchemPart`]).  A connector is outside the design, where anything may be joined to it, unless it is the
+connector its board is joined by.
+
+[`CheckKicadSchematics`] checks each schematic that none of the others draws, as those that are drawn are checked
+where they are.  A board drawn in several places has the fault in some of them or in all: in all, it is the schematic's
+own, and is told once; in some, it is told with the places ([`CKicadSchemFaults`]).
+
+[`CKicadSchemSupplyCheck`] finds the faults of the supplies.  Beads, inductors, fuses, diodes and switches make one
+rail of what they join, and a connector, a transistor or a regulator's output supplies it.
+
+| Fault | Is |
+|---|---|
+| No supply | a chip's supply or ground pin on a rail that nothing supplies |
+| Wrong supply | a supply pin on a ground, or a ground pin on a supply |
+| Supplies joined | supplies of two voltages on one net |
+| Two sources | two regulators' outputs on one net |
+
+A fault keeps the uuid of its KiCad symbol, by which [`FindFaultPart`] finds the part in the project, or by its
+reference if the project was converted before the symbol was drawn again.
+
 ## Tests
 
 | Test | Covers |
@@ -570,7 +597,8 @@ apart the repeats are and where they end (`LogiCim --decode`, [LogiCim Applicati
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing (a blocked connection and its place, a port that is shut in, a port on another's port), and editing with undo |
 | [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps; memories with and without their files; a W65C816S, an LTC6903 and oscillators; the bus switches; the counters, shift register and FIFO; one schematic drawn as two sheets, its values from the sheets' fields, simulated through both |
-| [`TestKicadImporterLib/TestKicadSchemBoardFiles.cpp`] | a file for each board: made, used again, its missing includes, changes in KiCad, converted again with undo, a folder converted again; the importer's version |
+| [`TestKicadImporterLib/TestKicadSchemBoardFiles.cpp`] | a file for each board: made, used again, its missing includes, changes in KiCad, converted again with undo, a folder converted again; the part a fault is of; the importer's version |
+| [`TestKicadImporterLib/TestKicadSchemFaults.cpp`] | small schematics written by the test: nets through boards and sheets, each fault of the supplies, and a fault told with its places |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
 | [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 and its software reset; a small sheet's 74LVC4245 between 5V and 3.3V, with a part numbered from 1 and one with a power unit |
 | [`TestKicadImporterLib/TestKicadSchemDecode.cpp`] | the decode of a small board (a series resistor, a pull up, a GND label) and of the HCP65 MPU Address Decode board |

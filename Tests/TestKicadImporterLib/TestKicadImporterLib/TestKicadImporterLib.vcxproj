@@ -79,11 +79,14 @@
     <ClCompile Include="TestKicadSchemBoardFiles.cpp" />
     <ClCompile Include="TestKicadSchemDecode.cpp" />
     <ClCompile Include="TestKicadSchemPower.cpp" />
+    <ClCompile Include="TestKicadSchemFaults.cpp" />
+    <ClCompile Include="TestKicadSchemMaker.cpp" />
     <ClCompile Include="TestKicadSymbolLibraries.cpp" />
     <ClCompile Include="TestKicadSchemPassives.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="TestKicadSchemBoard.h" />
+    <ClInclude Include="TestKicadSchemMaker.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\CommonLibraries\Libraries\BaseLib\BaseLib.vcxproj">

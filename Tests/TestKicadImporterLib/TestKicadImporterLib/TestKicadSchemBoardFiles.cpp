@@ -11,10 +11,12 @@
 #include "BaseLib/TextFile.h"
 #include "LogicimLib/CircuitFile.h"
 #include "LogicimLib/CircuitEditor.h"
+#include "LogicimLib/InstancePath.h"
 #include "LogicimLib/SubcircuitInstanceView.h"
 #include "KicadLib/KicadPathVariables.h"
 #include "KicadImporterLib/KicadSchemBoards.h"
 #include "KicadImporterLib/KicadSchemBoardFiles.h"
+#include "KicadImporterLib/KicadSchemFaultFinder.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
 #include "TestKicadSchemBoard.h"
@@ -539,6 +541,7 @@ static void TestBoardFilesFolder(void)
 	CArrayChars				aszFiles;
 	CArrayChars				aszEdited;
 	CArrayChars				aszGone;
+	CArrayChars				aszAll;
 	CArrayChars				aszNotWritten;
 	CArrayProjectFilePtr	apsConverted;
 	CFileUtil				cFileUtil;
@@ -571,6 +574,16 @@ static void TestBoardFilesFolder(void)
 	AssertTrue(aszEdited.Get(0)->EndsWith("Edited.xml"));
 	AssertSize(1, aszGone.NumElements());
 	AssertTrue(aszGone.Get(0)->EndsWith("Gone.xml"));
+
+	//All four boards' schematics are to be checked for faults.
+	aszAll.Init();
+	FindBoardSchematics(BOARD_FILES_LOGICIM, &aszAll);
+	AssertSize(4, aszAll.NumElements());
+	AssertTrue(aszAll.Get(0)->EndsWith("Edited.kicad_sch"));
+	AssertTrue(aszAll.Get(1)->EndsWith("Gone.kicad_sch"));
+	AssertTrue(aszAll.Get(2)->EndsWith("Main.kicad_sch"));
+	AssertTrue(aszAll.Get(3)->EndsWith("Power and Reset.kicad_sch"));
+	aszAll.Kill();
 
 	//The same schematics make the same files, both in one run and the board alone.  A project's own says what it included
 	//too, which only saving the project writes.
@@ -653,6 +666,98 @@ static void TestKicadSchemImporterVersion(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The part the fault is of, "path index name" and the circuit the path is
+// from, or nothing if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertFaultPart(const char* szExpected, SBoardFilesTest* psTest, CCircuitView* pcTop, SKicadSchemFault* psFault, const char* szDesign, const char* szPath)
+{
+	SKicadSchemFaultPlace			sPlace;
+	SKicadSchemFaultPart			sPart;
+	CArrayCircuitInstanceViewPtr	apcPath;
+	CCircuitView*					pcCircuit;
+	CChars							szText;
+
+	sPlace.szDesign.Init();
+	GetBoardFilesPath(&sPlace.szDesign, szDesign);
+	sPlace.szPath.Init(szPath);
+	szText.Init();
+	sPart.Init();
+	if (FindFaultPart(&psTest->cCircuits, pcTop, psFault, &sPlace, &sPart))
+	{
+		apcPath.Init();
+		pcCircuit = FindInstancePath(sPart.pcFrom, sPart.szPath.Text(), &apcPath);
+		apcPath.Kill();
+		szText.Append(sPart.pcFrom->GetTypeName());
+		szText.Append(" [");
+		szText.Append(sPart.szPath);
+		szText.Append("] ");
+		szText.Append(pcCircuit->GetComponent(sPart.uiComponent)->GetName());
+	}
+	AssertString(szExpected, szText.Text());
+	sPart.Kill();
+	szText.Kill();
+	sPlace.szPath.Kill();
+	sPlace.szDesign.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A fault's part is found in the project's circuits by its symbol, or by its
+// reference if no part has that, in the instance of its board that it's at;
+// from the circuit simulated if the fault's board is in it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBoardFilesFaultPart(void)
+{
+	SBoardFilesTest		sTest;
+	SKicadSchemFault	sFault;
+	CCircuitView*		pcMain;
+	CCircuitView*		pcReset;
+	CComponentView*		pcPart;
+	CArrayChars			aszSchematics;
+	CChars				szPath;
+
+	sTest.Init();
+	MakeTestBoards();
+	szPath.Init();
+	pcMain = sTest.cImporter.Import(GetBoardFilesPath(&szPath, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch"));
+	AssertNotNull(pcMain);
+	pcReset = pcMain->FindInstance("B2")->GetCircuitInstanceView()->GetInstanceCircuitView();
+	pcPart = pcReset->FindComponent("IC3");
+	AssertNotNull(pcPart);
+
+	aszSchematics.Init();
+	GetProjectSchematics(&sTest.cCircuits, &aszSchematics);
+	AssertSize(2, aszSchematics.NumElements());
+	aszSchematics.Kill();
+
+	sFault.szReference.Init("Renamed");
+	sFault.szSymbol.Init(pcPart->GetSchematicSymbol());
+	AssertFaultPart("Main [1:B2] IC3", &sTest, pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B2");
+	AssertFaultPart("Power and Reset [] IC3", &sTest, pcReset, &sFault, BOARD_FILES_KICAD _FS_ "Reset" _FS_ "Power and Reset.kicad_sch", "");
+	AssertFaultPart("", &sTest, pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B1/B9");
+	sFault.szReference.Kill();
+	sFault.szSymbol.Kill();
+
+	sFault.szReference.Init("IC3");
+	sFault.szSymbol.Init("Another");
+	AssertFaultPart("Main [1:B2] IC3", &sTest, pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B2");
+	AssertFaultPart("", &sTest, pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B9");
+	AssertFaultPart("", &sTest, pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Gone" _FS_ "Gone.kicad_sch", "");
+	sFault.szReference.Kill();
+	sFault.szReference.Init("IC99");
+	AssertFaultPart("", &sTest, pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B2");
+	sFault.szSymbol.Kill();
+	sFault.szReference.Kill();
+	szPath.Kill();
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemBoardFiles(void)
@@ -667,6 +772,7 @@ void TestKicadSchemBoardFiles(void)
 	TestBoardFilesChanged();
 	TestBoardFilesConvertedAgain();
 	TestBoardFilesFolder();
+	TestBoardFilesFaultPart();
 	TestKicadSchemImporterVersion();
 
 	DataMemoryKill();

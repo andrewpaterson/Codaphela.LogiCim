@@ -197,6 +197,10 @@ void CLogicimWindowContent::ShowDialog(ELogicimDialog eDialog)
 	{
 		ConvertAgain();
 	}
+	else if (eDialog == LDG_CheckFolder)
+	{
+		ShowCheckFolderDialog();
+	}
 	else if (eDialog == LDG_ConvertFolder)
 	{
 		if (AskToSaveProject())
@@ -1044,7 +1048,7 @@ void CLogicimWindowContent::ReadSettings(void)
 	if (!mszLayoutFile.Empty() && cFileUtil.Exists(mszLayoutFile.Text()) && !mpDock->LoadLayout(mszLayoutFile.Text()))
 	{
 		gcLogger.Warning2(__METHOD__, " Layout [", mszLayoutFile.Text(), "] couldn't be read: the tool windows start where they do.", NULL);
-		mpDock->ResetLayout();
+		ResetLayout();
 	}
 }
 
@@ -1230,12 +1234,17 @@ bool CLogicimWindowContent::ApplyChooserEdits(const char* szEdits)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Window, Reset Window Layout: the tool windows back where they start.
+// Window, Reset Window Layout: the tool windows back where they start,
+// Simulation in front of Faults.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::ResetLayout(void)
 {
+	Ptr<CDockPane>	pPane;
+
 	mpDock->ResetLayout();
+	pPane = mpDock->GetPane(LOGICIM_SIMULATION_PANE);
+	pPane->GetGroup()->SelectPane(pPane);
 }
 
 

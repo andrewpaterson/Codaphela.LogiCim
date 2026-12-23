@@ -54,6 +54,12 @@
     <ClCompile Include="TestKicadSchemPower.cpp">
       <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
+    <ClCompile Include="TestKicadSchemFaults.cpp">
+      <Filter>Source\Logicim\Converter</Filter>
+    </ClCompile>
+    <ClCompile Include="TestKicadSchemMaker.cpp">
+      <Filter>Source\Logicim\Converter</Filter>
+    </ClCompile>
     <ClCompile Include="TestKicadSymbolLibraries.cpp">
       <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
@@ -63,6 +69,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="TestKicadSchemBoard.h">
+      <Filter>Source\Logicim\Converter</Filter>
+    </ClInclude>
+    <ClInclude Include="TestKicadSchemMaker.h">
       <Filter>Source\Logicim\Converter</Filter>
     </ClInclude>
   </ItemGroup>

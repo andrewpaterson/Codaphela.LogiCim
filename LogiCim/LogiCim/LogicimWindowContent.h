@@ -47,6 +47,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/SettingsDialog.h"
 #include "WindowLib/KeymapPage.h"
 #include "WindowLib/TreeContainer.h"
+#include "LogicimFaults.h"
 #include "LogicimGoTo.h"
 #include "WindowLib/RevealingUndo.h"
 #include "LogicimNavigationHistory.h"
@@ -123,6 +124,7 @@ class CLogicimWindowContent;
 #define LOGICIM_CIRCUIT_PANE		"Circuit"
 #define LOGICIM_SUBCIRCUITS_PANE	"Subcircuits"
 #define LOGICIM_SIMULATION_PANE		"Simulation"
+#define LOGICIM_FAULTS_PANE			"Faults"
 #define LOGICIM_PLACE_SUBCIRCUIT	"Place.Subcircuit."  //Before a subcircuit's type name, its Place command's name.
 #define LOGICIM_CIRCUIT_CONTEXT		"Circuit"  //The keys over the circuit canvas, where bare letters place and turn components.
 
@@ -190,6 +192,7 @@ protected:
 	Ptr<CTreeContainer>		mpSubcircuitTree;  //The circuits nothing uses, each with the circuits it uses under it.
 	CChars					mszSubcircuitShape;  //The circuits it shows, to tell when they change.
 	Ptr<CTreeContainer>		mpSimulationTree;  //The circuit simulated and the instances in it, nested.
+	Ptr<CTreeContainer>		mpFaultTree;  //The faults of the project's schematics, each under its schematic.
 	CArrayChars				maszSimulationPaths;  //Each of its nodes' instance path, by the node's data.
 	CChars					mszSimulationShape;  //The instances it shows, to tell when they change.
 	bool					mbListingSubcircuits;  //While the tree is being remade, so its selection isn't an edit.
@@ -230,6 +233,8 @@ protected:
 	CChars							mszChooserSelected;  //The component last chosen.
 	CLogicimNavigationHistory		mcHistory;
 	CLogicimGoTo					mcGoTo;  //What Go To finds.
+	CLogicimFaults					mcFaults;  //What the Faults tool window lists,
+	CChars							mszFaultsProject;  //and the project it's of: its file, and the schematic it was converted from.
 	CRevealingUndo					mcUndo;  //Undo that shows a change out of view before undoing it.
 	bool							mbUndoStep;  //The undo being pressed is Ctrl+Alt+Z's (or redo's), a step at a time.
 	Ptr<CGoToDialog>				mpGoToDialog;  //While it's shown.  //The places Back and Forward go to.
@@ -267,6 +272,8 @@ public:
 	bool				CanConvertAgain(void);
 	bool				ConvertAgain(void);
 	bool				ConvertFolder(const char* szFolder);
+	void				CheckForFaults(void);
+	bool				CheckFolder(const char* szFolder, const char* szFilename);
 	bool				SaveLayout(void);
 	void				AddKeyContexts(CComponentInput* pcInput);
 	void				ReadKeymap(void);
@@ -330,6 +337,7 @@ public:
 	CLogicimNavigationHistory*	GetHistory(void);
 	Ptr<CTreeContainer>	GetSimulationTree(void) const;
 	Ptr<CTreeContainer>	GetSubcircuitTree(void) const;
+	Ptr<CTreeContainer>	GetFaultTree(void) const;
 	bool				ActivateSimulationNode(const char* szPath);
 	void				ListSubcircuits(void);
 	void				FollowSubcircuitCommands(void);
@@ -445,6 +453,7 @@ protected:
 	bool					CanMoveMenuSubcircuit(void);
 	bool					CanMoveTabSubcircuit(void);
 	bool					CanMoveSubcircuit(ELogicimRenameFrom eFrom);
+	CCircuitView*			GetTargetCircuit(ELogicimRenameFrom eFrom);
 	void					ShowMoveSubcircuitDialog(void);
 	void					ShowAddSubcircuitFromFileDialog(void);
 	void					ChooseSubcircuitFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen);
@@ -452,6 +461,14 @@ protected:
 	void					FollowRenamedCircuit(void);
 	void					RenamePlaces(const char* szKey, const char* szNewKey);
 	void					SubcircuitMenuItemClicked(CMenuItem* pcItem);
+	bool					CanCheckForFaults(void);
+	void					FollowProjectFaults(void);
+	void					ListFaults(void);
+	int64					GetFaultNodeData(size uiFault, size uiPlace);
+	void					FaultSelected(void);
+	void					ShowFaults(void);
+	void					RequestCheckFolder(void);
+	void					ShowCheckFolderDialog(void);
 	void					ShowMessage(const char* szTitle, const char* szMessage, const char* szItems = NULL);
 	void					ShowNewSimulationDialog(void);
 	void					ShowSelectZoomDialog(void);

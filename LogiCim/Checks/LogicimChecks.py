@@ -28,9 +28,10 @@ CHECKS = [
 	('menus-and-buttons', 'menus,buttons',
 		[r'^Menu File: New Project \[File\.NewProject\] Load Project \[File\.LoadProject\] Save Project \[File\.SaveProject\] Recent Projects \[none\] Clear Recent Projects \[File\.ClearRecentProjects\] Import KiCad Schematic\.\.\. \[File\.ImportKicadSchematic\] Convert Again from KiCad \[File\.ConvertAgain\] Convert Folder Again from KiCad\.\.\. \[File\.ConvertFolderAgain\] Settings\.\.\. \[File\.Settings\] Exit \[File\.Exit\]$',
 		 r'^Menu Edit: Undo \[Edit\.Undo\] Redo \[Edit\.Redo\] ',
-		 r'^Menu View: .* Subcircuits \[View\.Subcircuits\] Simulation Tree \[View\.SimulationTree\] Back \[View\.Back\] Forward \[View\.Forward\] Go To\.\.\. \[View\.GoTo\]$',
+		 r'^Menu View: .* Subcircuits \[View\.Subcircuits\] Simulation Tree \[View\.SimulationTree\] Faults \[View\.Faults\] Back \[View\.Back\] Forward \[View\.Forward\] Go To\.\.\. \[View\.GoTo\]$',
 		 r'^Menu Simulation: ',
 		 r'^Menu Place: ',
+		 r'^Menu Check: Check for Faults \[Check\.Faults\] Check Folder for Faults\.\.\. \[Check\.FolderFaults\]$',
 		 r'^Menu Window: New Tab \[Window\.NewTab\] Reset Window Layout \[Window\.ResetLayout\]$',
 		 r'^Buttons: [1-9][0-9]* with a command, 0 without$'],
 		[r'(?<!Recent Projects )\[none\]']),	#Recent Projects opens its submenu; every other item runs a command.
@@ -434,6 +435,42 @@ def CheckProjectChanges(szExecutable):
 		shutil.rmtree(szDirectory, ignore_errors=True)
 
 
+#Check, Check for Faults lists the faults in the wiring of the project's schematics, read from KiCad as they are now, each
+#under its schematic; clicking one goes to its part in the board it's on.  Check Folder for Faults writes a text file.
+def CheckFaults(szExecutable):
+	szDirectory = tempfile.mkdtemp(prefix='LogicimChecks')
+	try:
+		szInput = os.path.join(LOGICIM_DIR, '..', '..', 'Tests', 'TestKicadImporterLib', 'TestKicadImporterLib', 'Input')
+		szReset = os.path.join(szDirectory, 'Kicad', 'Reset', 'Power and Reset.kicad_sch')
+		szMain = os.path.join(szDirectory, 'Kicad', 'Main', 'Main.kicad_sch')
+		os.makedirs(os.path.dirname(szReset))
+		os.makedirs(os.path.dirname(szMain))
+		szText = open(os.path.join(szInput, 'Power and Reset.kicad_sch')).read()
+		shutil.copy(os.path.join(szInput, 'Power and Reset.kicad_sch'), szReset)
+		with open(szMain, 'w') as cFile:
+			cFile.write(open(os.path.join(szInput, 'Kicad', 'Library', 'Two Headers', 'Two Headers.kicad_sch')).read().replace('${_658_COMPUTER_}/', '../Reset/'))
+		szMainFile = os.path.join(szDirectory, 'LogiCim', 'Main', 'Main.xml')
+		szFaults = os.path.join(szDirectory, 'Faults.txt')
+		asEnv = {'LOGICIM_SETTINGS': os.path.join(szDirectory, 'Settings.xml'), 'LOGICIM_RECENT': os.path.join(szDirectory, 'RecentProjects.xml')}
+		bPassed = Check(szExecutable, 'faults-none', ','.join(['faults', 'import:' + szMain, 'save:' + szMainFile, 'faults']),
+			[r'^Faults tree: 1$', r'^Faults node: Not checked', r'^Import .*: imported$', r'^Save .*: saved$', r'^Faults tree: 1$', r'^Faults node: No faults'],
+			[r'Unknown check step', r'ERROR'], asEnv)
+		#One of the labels that join the chips to the 3.3V regulator renamed: nothing supplies IC7.
+		with open(szReset, 'w') as cFile:
+			cFile.write(szText.replace('(label "3.3V"', '(label "Cut"', 1))
+		bPassed = Check(szExecutable, 'faults', ','.join(['load:' + szMainFile, 'faults', 'faultselect:1', 'place', 'checkfolder:' + os.path.join(szDirectory, 'LogiCim') + ':' + szFaults,
+														   'checkfolder:' + os.path.join(szDirectory, 'Kicad') + ':' + szFaults + '2']),
+			[r'^Load .*: loaded$', r'^Faults node: \+Power and Reset$', r'^Faults node:   .*IC7 pin 5: nothing supplies its 3V$', r'^Fault node 1: selected$', r'^Place: Main .*B1 \(Power and Reset\)$',
+			 r'^Faults: 1, in 1 boards with the boards on them\.$', r'^Check folder .*LogiCim: written$', r'^No LogiCim file under the folder was converted from KiCad\.$', r'^Check folder .*Kicad: not written$'],
+			[r'Unknown check step', r'ERROR'], asEnv) and bPassed
+		if not os.path.exists(szFaults) or ('No supply, IC7 pin 5' not in open(szFaults).read()):
+			print('FAIL faults\n    the text file doesn\'t have the fault')
+			bPassed = False
+		return bPassed
+	finally:
+		shutil.rmtree(szDirectory, ignore_errors=True)
+
+
 #The tool windows are dock panes around the circuit, the one document; their layout is kept in LOGICIM_LAYOUT and read
 #back the next time, and Reset Window Layout puts them back.  A scripted run without LOGICIM_LAYOUT keeps none.
 def CheckDockLayout(szExecutable):
@@ -442,7 +479,7 @@ def CheckDockLayout(szExecutable):
 		szLayout = os.path.join(szDirectory, 'Layout.xml')
 		asEnv = {'LOGICIM_LAYOUT': szLayout, 'LOGICIM_SETTINGS': os.path.join(szDirectory, 'Settings.xml'), 'LOGICIM_RECENT': os.path.join(szDirectory, 'RecentProjects.xml')}
 		bPassed = Check(szExecutable, 'dock-layout', 'panes,hide:Simulation,panes,savelayout',
-			[r'^Panes: 3$', r'^Pane Circuit \[Main\]: shown$', r'^Pane Subcircuits \[Subcircuits\]: shown$', r'^Pane Simulation \[Simulation\]: shown$',
+			[r'^Panes: 4$', r'^Pane Circuit \[Main\]: shown$', r'^Pane Subcircuits \[Subcircuits\]: shown$', r'^Pane Simulation \[Simulation\]: shown$', r'^Pane Faults \[Faults\]: hidden$',
 			 r'^Hid Simulation$', r'^Pane Simulation \[Simulation\]: hidden$', r'^Layout: saved$'],
 			[r'Unknown check step', r'No pane'], asEnv)
 		if not os.path.exists(szLayout):
@@ -458,7 +495,7 @@ def CheckDockLayout(szExecutable):
 		szText = open(szLayout).read().replace('"Simulation"', '"Simulations"')
 		open(szLayout, 'w').write(szText)
 		bPassed = Check(szExecutable, 'dock-layout-old', 'panes',
-			[r'^Panes: 3$', r'^Pane Simulation \[Simulation\]: shown$'], [r'ERROR'], asEnv) and bPassed
+			[r'^Panes: 4$', r'^Pane Simulation \[Simulation\]: shown$'], [r'ERROR'], asEnv) and bPassed
 		if os.path.exists(szLayout):
 			os.remove(szLayout)
 		bPassed = Check(szExecutable, 'dock-layout-scripted', 'hide:Subcircuits,savelayout',
@@ -779,6 +816,9 @@ def main():
 			iFailed += 1
 	if (not aszNames) or ('cancelled-import' in aszNames):
 		if not CheckCancelledImport(szExecutable):
+			iFailed += 1
+	if (not aszNames) or ('faults' in aszNames):
+		if not CheckFaults(szExecutable):
 			iFailed += 1
 	if (not aszNames) or ('board-files' in aszNames):
 		if not CheckBoardFiles(szExecutable):

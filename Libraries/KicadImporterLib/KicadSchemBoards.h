@@ -177,6 +177,7 @@ public:
 	CKicadSchemBoardConnector*	FindConnector(const char* szReference, size uiLength);
 	bool						NumberPins(size uiNumSymbolPins, const char* szPinout = NULL);
 	CPinView*					GetSymbolPin(const char* szSymbolPinNumber);
+	CKicadSchemBoardConnector*	GetSymbolConnector(const char* szSymbolPinNumber, const char** pszNumber);
 	EKicadSchemBoardNumbering	GetNumbering(void) const;
 	void						GetPinout(CChars* pszPinout);
 	void						GetConnectorsText(CChars* pszText);

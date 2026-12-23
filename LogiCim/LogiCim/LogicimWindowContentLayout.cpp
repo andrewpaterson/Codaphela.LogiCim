@@ -198,6 +198,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateMenuBar(void)
 	ELogicimAction	aeEdit[] = { LA_Undo, LA_Redo, LA_Separator, LA_Cut, LA_Copy, LA_Paste, LA_Duplicate, LA_Delete, LA_Separator, LA_RotateLeft, LA_RotateRight, LA_FlipHorizontally, LA_FlipVertically, LA_Separator, LA_EditProperties };
 	ELogicimAction	aeSimulation[] = { LA_NewSimulation, LA_Separator, LA_ResetSimulation, LA_RunSimulation, LA_PauseSimulation, LA_Separator, LA_DefaultSpeed, LA_IncreaseSpeed, LA_DecreaseSpeed };
 	ELogicimAction	aePlace[] = { LA_AddComponent, LA_AddTrace, LA_AddSplitter, LA_AddTunnel, LA_AddConnection, LA_AddPower, LA_AddLabel, LA_AddSubcircuit, LA_Separator, LA_NewSubcircuit, LA_AddSubcircuitFromFile };
+	Ptr<CMenuContainer>	pCheckMenu;
 	Ptr<CMenuContainer>	pWindowMenu;
 	Ptr<CMenuContainer>	pSimulationMenu;
 	Ptr<CMenuContainer>	pEditMenu;
@@ -218,6 +219,9 @@ Ptr<CComponent> CLogicimWindowContent::CreateMenuBar(void)
 	pSimulationMenu->AddItem(mpCommands->Find("Simulation.PowerUpHalfSupply"));
 	pSimulationMenu->AddItem(mpCommands->Find("Simulation.NextPowerUpSeed"));
 	CreateMenu("Place", aePlace, sizeof(aePlace) / sizeof(ELogicimAction));
+	pCheckMenu = mpMenuBar->CreateMenu("Check");
+	pCheckMenu->AddItem(mpCommands->Find("Check.Faults"));
+	pCheckMenu->AddItem(mpCommands->Find("Check.FolderFaults"));
 	pWindowMenu = mpMenuBar->CreateMenu("Window");
 	pWindowMenu->AddItem(mpCommands->Find("Window.NewTab"));
 	pWindowMenu->AddItem(mpCommands->Find("Window.ResetLayout"));
@@ -342,6 +346,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	Ptr<CGridContainer>		pCentre;
 	Ptr<CComponent>			pSubcircuits;
 	Ptr<CComponent>			pSimulation;
+	Ptr<CComponent>			pFaults;
 
 	pEditor = OTMalloc<CGridContainer>(mpWindow);
 	pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -355,6 +360,10 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	mpSimulationTree = CreateTree();
 	mpSimulationTree->GetActivationEvent()->Add(this, &CLogicimWindowContent::SimulationNodeActivated);
 	pSimulation = CreateToolWindow(mpSimulationTree);
+	mpFaultTree = CreateTree();
+	mpFaultTree->GetSelectionEvent()->Add(this, &CLogicimWindowContent::FaultSelected);
+	pFaults = CreateToolWindow(mpFaultTree);
+	ListFaults();
 
 	//The trees' menus are opened on a node, which their own action finds before the menu's opens.
 	OTMallocHeld<CMenuContainer>(mpTreeMenu, mpWindow, mpTheme);
@@ -379,6 +388,9 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	mpDock->AddPane(LOGICIM_SUBCIRCUITS_PANE, "Subcircuits", Ptr<CImageCel>(), pSubcircuits, DPK_Tool, &sPlace);
 	sPlace.BesideWell(DS_Bottom, 150);
 	mpDock->AddPane(LOGICIM_SIMULATION_PANE, "Simulation", Ptr<CImageCel>(), pSimulation, DPK_Tool, &sPlace);
+	sPlace.WithPane(LOGICIM_SIMULATION_PANE);
+	mpDock->AddPane(LOGICIM_FAULTS_PANE, "Faults", Ptr<CImageCel>(), pFaults, DPK_Tool, &sPlace);
+	ResetLayout();
 
 	pCentre = OTMalloc<CGridContainer>(mpWindow);
 	pCentre->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -408,6 +420,7 @@ Ptr<CMenuContainer> CLogicimWindowContent::CreateViewMenu(const char* szText)
 	pMenu->AddSeparator();
 	pMenu->AddItem(mpCommands->Find("View.Subcircuits"));
 	pMenu->AddItem(mpCommands->Find("View.SimulationTree"));
+	pMenu->AddItem(mpCommands->Find("View.Faults"));
 	pMenu->AddSeparator();
 	pMenu->AddItem(mpCommands->Find("View.Back"));
 	pMenu->AddItem(mpCommands->Find("View.Forward"));
@@ -418,7 +431,7 @@ Ptr<CMenuContainer> CLogicimWindowContent::CreateViewMenu(const char* szText)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// View, Subcircuits and Simulation Tree: the tool window shown, wherever it
+// View, Subcircuits, Simulation Tree and Faults: the tool window shown, wherever it
 // was, and made active.
 //
 //////////////////////////////////////////////////////////////////////////
