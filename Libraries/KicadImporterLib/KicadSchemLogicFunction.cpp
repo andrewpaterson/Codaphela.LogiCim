@@ -21,6 +21,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include <stdlib.h>
 #include "BaseLib/StringHelper.h"
 #include "LogicimLib/Logic74Parts.h"
+#include "KicadSchemSupplyNames.h"
 #include "KicadSchemLogicFunction.h"
 
 
@@ -100,16 +101,6 @@ static SKicadSchemLogicPartFunction gasKicadSchemLogicPartFunctions[] =
 	{ "332", KSLF_Or },
 	{ "7266", KSLF_Xnor },
 };
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsKicadSchemDigit(char c)
-{
-	return (c >= '0') && (c <= '9');
-}
 
 
 //////////////////////////////////////////////////////////////////////////

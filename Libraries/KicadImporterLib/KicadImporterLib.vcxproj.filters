@@ -90,6 +90,9 @@
     <ClCompile Include="KicadSchemDriverCheck.cpp">
       <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
+    <ClCompile Include="KicadSchemNameCheck.cpp">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClCompile>
     <ClCompile Include="KicadSchemFaults.cpp">
       <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
@@ -156,6 +159,9 @@
       <Filter>Source\Logicim\Parts</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemDriverCheck.h">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClInclude>
+    <ClInclude Include="KicadSchemNameCheck.h">
       <Filter>Source\Logicim\Parts</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemFaults.h">

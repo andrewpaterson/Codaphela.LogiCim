@@ -21,7 +21,6 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #ifndef __KICAD_SCHEM_DRIVER_CHECK_H__
 #define __KICAD_SCHEM_DRIVER_CHECK_H__
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/UnionFind.h"
 #include "KicadSchemDesign.h"
 #include "KicadSchemFaults.h"
 #include "KicadSchemSupplyCheck.h"
@@ -46,13 +45,6 @@ enum EKicadSchemTie
 };
 
 
-//A resistor, or one of a network's: the nets of its two ends.
-struct SKicadSchemDriveResistor
-{
-	size	auiNets[2];
-};
-
-
 struct SKicadSchemDrivePin
 {
 	SKicadSchemDesignPin*	psPin;
@@ -74,7 +66,6 @@ protected:
 	CKicadSchemSupplyCheck*					mpcSupplies;
 	CKicadSchemFaults*						mpcFaults;
 	CArrayTemplate<SKicadSchemDrivePin>		masPins;  //The chips', each chip's together.
-	CArrayTemplate<SKicadSchemDriveResistor>	masResistors;
 	CArrayTemplate<EKicadSchemTie>			maeTies;  //Each net's.
 
 public:
@@ -84,7 +75,6 @@ public:
 
 protected:
 	void				FindPins(void);
-	void				FindResistors(void);
 	void				FindTies(void);
 	void				FindTiesByResistors(void);
 	void				FindControls(void);

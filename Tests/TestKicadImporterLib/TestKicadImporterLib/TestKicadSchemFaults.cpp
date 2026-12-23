@@ -361,6 +361,85 @@ static void TestKicadSchemMachineNets(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A signal that a board has on another pin than its symbol, or than the net
+// named after it, is a fault, and so is one it needs on a pin the symbol calls
+// N.C.  Other names for the same thing, a signal it only gives, and one name
+// with more to it aren't.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemSignals(void)
+{
+	const char*	szChild;
+
+	szChild = "J1 Edge; pas P 1 ~{ReadLow}; pas P 2 Ready; pas P 3 ~{Reset}; pas P 4 CLK; pas P 5 Spare; pas P 6 ~{Reset}_{5V}\n"
+		"IC1 Gate; in A 1 ~{ReadLow}; in B 2 CLK; in C 3 ~{Reset}; out Y 4 Ready\nIC2 Gate; in A 1 CLK; out Y 2 Spare\nIC3 Gate; in A 1 CLK; out Y 2 ~{Reset}_{5V}\n";
+	WriteFaultsSchematic("Child", szChild);
+	WriteFaultsSchematic("Good", "J1 In; pas P 1 RL; pas P 2 K; pas P 3 R3\n"
+		"B1 Child Schematic=Child.kicad_sch; pas ~{Read_Low} 1 RL; pas RDY 2 Q; pas ~{Reset} 3 R3; pas CLOCK 4 K; pas N.C. 5 -; pas ~{Reset}_{5V} 6 ~{Reset}\nIC1 Gate; in A 1 Q; in B 2 ~{Reset}; out Y 3 -\n");
+	AssertFaults("Boards checked: 1\nFaults: 0\n", "Child,Good");
+
+	WriteFaultsSchematic("Child", szChild);
+	WriteFaultsSchematic("Symbol", "J1 In; pas P 1 RL; pas P 2 K; pas P 3 R3\n"
+		"B1 Child Schematic=Child.kicad_sch; pas Ready 1 RL; pas ~{Read_Low} 2 Q; pas ~{Reset} 3 R3; pas N.C. 4 -; pas N.C. 5 -; pas ~{Reset}_{5V} 6 -\nIC1 Gate; in A 1 Q; out Y 2 -\n");
+	WriteFaultsSchematic("Nets", "J1 In; pas P 1 Ready; pas P 2 K; pas P 3 R3\n"
+		"B1 Child Schematic=Child.kicad_sch; pas L 1 Ready; pas R 2 Q; pas ~{Reset} 3 R3; pas CLK 4 K; pas N.C. 5 -; pas ~{Reset}_{5V} 6 -\nIC1 Gate; in A 1 Q; out Y 2 -\n");
+	AssertFaults("Boards checked: 2\nFaults: 4\n\n"
+		"Child\n  Not driven, IC1 pin 2: nothing drives or pulls its B, nor 2 more pins on the same net (on Symbol B1)\n\n"
+		"Nets\n  Signal on another pin, B1 pin 2: the other board has its Ready here, and the net of that name is on pin 1\n\n"
+		"Symbol\n  Signal on another pin, B1 pin 1: the other board has its ~{ReadLow} here, which the symbol has on pin 2, one of 2 that are on other pins\n"
+		"  Signal left open, B1 pin 4: the board needs CLK here, and the symbol calls the pin N.C.\n", "Child,Nets,Symbol");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bus that is turned round and back again is right, and one that comes back
+// as another in the opposite order, or with bits exchanged, isn't: through
+// buffers, latches, multiplexers and resistors, but not an adder.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemBuses(void)
+{
+	WriteFaultsSchematic("Buffer", "J1 Edge; pas P 1 D0_{IN}; pas P 2 D1_{IN}; pas P 3 D2_{IN}; pas P 4 D3_{IN}; pas P 5 D0; pas P 6 D1; pas P 7 D2; pas P 8 D3; pas P 9 5V; pas P 10 GND\n"
+		"IC1 74LVC245; in DIR 1 5V; in ~{OE} 19 GND; tri A0 2 D3_{IN}; tri A1 3 D2_{IN}; tri A2 4 D1_{IN}; tri A3 5 D0_{IN}; tri B0 6 D3; tri B1 7 D2; tri B2 8 D1; tri B3 9 D0\n");
+	WriteFaultsSchematic("Good", "J1 In; pas P 1 DD0; pas P 2 DD1; pas P 3 DD2; pas P 4 DD3; pas P 5 5V; pas P 6 GND\nJ2 Out; pas P 1 D0; pas P 2 D1; pas P 3 D2; pas P 4 D3\n"
+		"B1 Buffer Schematic=Buffer.kicad_sch; pas D0_{IN} 1 DD3; pas D1_{IN} 2 DD2; pas D2_{IN} 3 DD1; pas D3_{IN} 4 DD0; pas D0 5 D3; pas D1 6 D2; pas D2 7 D1; pas D3 8 D0; pas 5V 9 5V; pas GND 10 GND\n");
+	WriteFaultsSchematic("Turned", "J1 In; pas P 1 DD0; pas P 2 DD1; pas P 3 DD2; pas P 4 DD3; pas P 5 5V; pas P 6 GND\nJ2 Out; pas P 1 D0_{5V}; pas P 2 D1_{5V}; pas P 3 D2_{5V}; pas P 4 D3_{5V}\n"
+		"B1 Buffer Schematic=Buffer.kicad_sch; pas D0_{IN} 1 DD0; pas D1_{IN} 2 DD1; pas D2_{IN} 3 DD2; pas D3_{IN} 4 DD3; pas D0 5 D3_{5V}; pas D1 6 D2_{5V}; pas D2 7 D1_{5V}; pas D3 8 D0_{5V}; pas 5V 9 5V; pas GND 10 GND\n");
+	AssertFaults("Boards checked: 2\nFaults: 1\n\nTurned\n  Bits out of order, B1 pin 1: DD0 comes back as D3_{5V}, one of 4 bits of the bus that are out of order\n", "Buffer,Good,Turned");
+
+	//Q is turned round by IC1 and back by IC2, and IC3 is an adder.
+	WriteFaultsSchematic("Good", "J1 In; pas P 1 D0; pas P 2 D1; pas P 3 D2; pas P 4 5V; pas P 5 GND; pas P 6 CP; pas P 7 S0; pas P 8 S1; pas P 9 S2\nJ2 Out; pas P 1 OP0; pas P 2 OP1; pas P 3 OP2\n"
+		"IC1 74LVC574; in CP 1 CP; in ~{OE} 2 GND; in D0 3 D2; in D1 4 D1; in D2 5 D0; tri Q0 6 Q0; tri Q1 7 Q1; tri Q2 8 Q2\n"
+		"IC2 74LVC574; in CP 1 CP; in ~{OE} 2 GND; in D0 3 Q0; in D1 4 Q1; in D2 5 Q2; tri Q0 6 OP2; tri Q1 7 OP1; tri Q2 8 OP0\n"
+		"IC3 74HC283; in A0 1 D0; in A1 2 D1; in A2 3 D2; in B0 4 S2; in B1 5 S1; in B2 6 S0\n");
+	WriteFaultsSchematic("Mux", "J1 In; pas P 1 A3; pas P 2 A4; pas P 3 A5; pas P 4 V3; pas P 5 V4; pas P 6 V5; pas P 7 S; pas P 8 GND; pas P 9 A2; pas P 10 V2\nJ2 Out; pas P 1 M0; pas P 2 M1; pas P 3 M2; pas P 4 M3\n"
+		"IC1 74LVC257; in S 1 S; in ~{OE} 2 GND; in 1I0 3 A2; in 1I1 4 V2; tri 1Y 5 M0; in 2I0 6 A3; in 2I1 7 V4; tri 2Y 8 M1; in 3I0 9 A4; in 3I1 10 V3; tri 3Y 11 M2; in 4I0 12 A5; in 4I1 13 V5; tri 4Y 14 M3\n");
+	AssertFaults("Boards checked: 2\nFaults: 2\n\nMux\n"
+		"  Bits out of order, IC1 pin 6: A3 comes back as V4, one of 2 bits of the bus that are out of order\n"
+		"  Bits out of order, IC1 pin 10: V3 comes back as M2, one of 2 bits of the bus that are out of order\n", "Good,Mux");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bus turned round on its way to a board that has another the right way
+// round is out of order, but not if all the board's are turned.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemBusTurnedAlone(void)
+{
+	WriteFaultsSchematic("Control", "J1 Edge; pas P 1 H0; pas P 2 H1; pas P 3 H2; pas P 4 A0; pas P 5 A1; pas P 6 A2\nIC1 Rom; in A0 1 A0; in A1 2 A1; in A2 3 A2; tri D0 4 H0; tri D1 5 H1; tri D2 6 H2\n");
+	WriteFaultsSchematic("Alone", "J1 In; pas P 1 HD0; pas P 2 HD1; pas P 3 HD2; pas P 4 A0; pas P 5 A1; pas P 6 A2\n"
+		"B1 Control Schematic=Control.kicad_sch; pas H0 1 HD2; pas H1 2 HD1; pas H2 3 HD0; pas A0 4 A0; pas A1 5 A1; pas A2 6 A2\n");
+	WriteFaultsSchematic("All", "J1 In; pas P 1 HD0; pas P 2 HD1; pas P 3 HD2; pas P 4 A0; pas P 5 A1; pas P 6 A2\n"
+		"B1 Control Schematic=Control.kicad_sch; pas H0 1 HD2; pas H1 2 HD1; pas H2 3 HD0; pas A0 4 A2; pas A1 5 A1; pas A2 6 A0\n");
+	AssertFaults("Boards checked: 2\nFaults: 1\n\nAlone\n  Bits out of order, B1 pin 3: HD0 is the other board's H2, one of 2 bits of the bus that are out of order\n", "Control,Alone,All");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemFaults(void)
@@ -374,6 +453,9 @@ void TestKicadSchemFaults(void)
 	TestKicadSchemInputs();
 	TestKicadSchemOutputs();
 	TestKicadSchemMachineNets();
+	TestKicadSchemSignals();
+	TestKicadSchemBuses();
+	TestKicadSchemBusTurnedAlone();
 
 	TestStatistics();
 }

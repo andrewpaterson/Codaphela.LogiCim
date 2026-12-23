@@ -45,6 +45,9 @@ enum EKicadSchemFault
 	KSF_NotDriven,  //A chip's input that nothing can drive or pull.
 	KSF_OutputsJoined,  //Two outputs that are always on are one net.
 	KSF_OutputOnSupply,  //An output that's always on is on a supply or a ground.
+	KSF_SignalMoved,  //A signal that crosses to another board on a pin the other side has something else on.
+	KSF_SignalOpen,  //A signal a board needs, on a pin the other side leaves open.
+	KSF_BitsOutOfOrder,  //A bus whose bits come back in another order than they left.
 	KSF_Count
 };
 

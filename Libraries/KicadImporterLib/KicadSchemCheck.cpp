@@ -18,9 +18,10 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/MapStringInt.h"
+#include "BaseLib/HashMapString.h"
 #include "BaseLib/PointerFunctions.h"
 #include "KicadSchemDriverCheck.h"
+#include "KicadSchemNameCheck.h"
 #include "KicadSchemSupplyCheck.h"
 #include "KicadSchemCheck.h"
 
@@ -34,12 +35,16 @@ void CheckKicadSchemDesign(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFau
 {
 	CKicadSchemSupplyCheck	cSupplies;
 	CKicadSchemDriverCheck	cDrivers;
+	CKicadSchemNameCheck	cNames;
 
 	pcFaults->StartDesign(pcDesign);
 	cSupplies.Init(pcDesign, pcFaults);
 	cSupplies.Check();
 	cDrivers.Init(pcDesign, &cSupplies, pcFaults);
 	cDrivers.Check();
+	cNames.Init(pcDesign, &cSupplies, pcFaults);
+	cNames.Check();
+	cNames.Kill();
 	cDrivers.Kill();
 	cSupplies.Kill();
 }
@@ -49,15 +54,15 @@ void CheckKicadSchemDesign(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFau
 //
 // Checks each machine, and each schematic, by its full path, that none of the
 // others draws and no machine has, with all that it draws: a board alone would
-// lack what it's given where it's used.  The faults are sorted.  False if one couldn't be read, its path
-// added to paszNotRead; the others are checked.
+// lack what it's given where it's used.  The faults are sorted.  False if one
+// couldn't be read, its path added to paszNotRead; the others are checked.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CheckKicadSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CKicadSchemReads* pcReads, CKicadSchemFaults* pcFaults, CArrayChars* paszNotRead)
 {
 	CArrayTemplatePtr<CKicadSchemDesign>	apcDesigns;
 	CKicadSchemDesign*						pcDesign;
-	CMapStringInt							mcDrawn;
+	CHashMapString<bool>					mcDrawn;
 	const char*								szName;
 	bool									bMachine;
 	size									i;
@@ -78,13 +83,13 @@ bool CheckKicadSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* 
 		}
 		for (j = 1; j < pcDesign->NumPlaces(); j++)
 		{
-			mcDrawn.Put(pcDesign->GetPlace(j)->GetSchematic(), 1);
+			*mcDrawn.Put(pcDesign->GetPlace(j)->GetSchematic()) = true;
 		}
 	}
 	for (i = 0; i < apcDesigns.NumElements(); i++)
 	{
 		pcDesign = apcDesigns.GetPtr(i);
-		if ((pcDesign->NumPlaces() > 0) && !mcDrawn.HasKey(pcDesign->GetSchematic()))
+		if ((pcDesign->NumPlaces() > 0) && (mcDrawn.Get(pcDesign->GetSchematic()) == NULL))
 		{
 			CheckKicadSchemDesign(pcDesign, pcFaults);
 		}

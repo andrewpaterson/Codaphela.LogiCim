@@ -19,8 +19,9 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/UnionFind.h"
 #include "KicadSchemBoardFiles.h"
-#include "KicadSchemPassives.h"
+#include "KicadSchemSupplyNames.h"
 #include "KicadSchemDriverCheck.h"
 
 
@@ -34,13 +35,6 @@ enum EKicadSchemControl
 	KSC_Write,  //A memory's WE: its outputs are off.
 	KSC_Direction,  //A transceiver's DIR.
 };
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsKicadSchemDigit(char c) { return (c >= '0') && (c <= '9'); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -173,7 +167,6 @@ void CKicadSchemDriverCheck::Init(CKicadSchemDesign* pcDesign, CKicadSchemSupply
 	mpcSupplies = pcSupplies;
 	mpcFaults = pcFaults;
 	masPins.Init();
-	masResistors.Init();
 	maeTies.Init();
 }
 
@@ -185,7 +178,6 @@ void CKicadSchemDriverCheck::Init(CKicadSchemDesign* pcDesign, CKicadSchemSupply
 void CKicadSchemDriverCheck::Kill(void)
 {
 	maeTies.Kill();
-	masResistors.Kill();
 	masPins.Kill();
 }
 
@@ -198,7 +190,6 @@ void CKicadSchemDriverCheck::Kill(void)
 void CKicadSchemDriverCheck::Check(void)
 {
 	FindPins();
-	FindResistors();
 	FindTies();
 	FindControls();
 	CheckInputs();
@@ -256,39 +247,6 @@ void CKicadSchemDriverCheck::FindPins(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CKicadSchemDriverCheck::FindResistors(void)
-{
-	CArrayKicadSchemPassiveElement	asElements;
-	SKicadSchemPassiveElement*		psElement;
-	SKicadSchemDriveResistor*		psResistor;
-	SKicadSchemPlace*				psPlace;
-	size							uiPlace;
-	size							i;
-
-	for (uiPlace = 0; uiPlace < mpcDesign->NumPlaces(); uiPlace++)
-	{
-		psPlace = mpcDesign->GetPlace(uiPlace);
-		asElements.Init();
-		GetKicadSchemPassiveElements(&psPlace->psRead->cFile, &psPlace->psRead->cNetlist, true, &asElements);
-		for (i = 0; i < asElements.NumElements(); i++)
-		{
-			psElement = asElements.Get(i);
-			if ((psElement->apcNets[0] != NULL) && (psElement->apcNets[1] != NULL))
-			{
-				psResistor = masResistors.Add();
-				psResistor->auiNets[0] = mpcDesign->FindNet(uiPlace, psElement->apcNets[0]);
-				psResistor->auiNets[1] = mpcDesign->FindNet(uiPlace, psElement->apcNets[1]);
-			}
-		}
-		asElements.Kill();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CKicadSchemDriverCheck::FindTies(void)
 {
 	size	i;
@@ -336,12 +294,12 @@ void CKicadSchemDriverCheck::FindTiesByResistors(void)
 	{
 		*abDriven.Get(masPins.Get(i)->psPin->uiNet) |= masPins.Get(i)->eDrive >= KSDR_Sometimes;
 	}
-	for (i = 0; i < masResistors.NumElements(); i++)
+	for (i = 0; i < mpcDesign->NumResistors(); i++)
 	{
 		for (j = 0; j < 2; j++)
 		{
-			uiNet = masResistors.Get(i)->auiNets[j];
-			eSupply = *aeSupplies.Get(masResistors.Get(i)->auiNets[1 - j]);
+			uiNet = mpcDesign->GetResistor(i)->auiNets[j];
+			eSupply = *aeSupplies.Get(mpcDesign->GetResistor(i)->auiNets[1 - j]);
 			if (!*abDriven.Get(uiNet) && (eSupply != KST_None))
 			{
 				*abBothWays.Get(uiNet) |= (*maeTies.Get(uiNet) != KST_None) && (*maeTies.Get(uiNet) != eSupply);
@@ -516,9 +474,9 @@ void CKicadSchemDriverCheck::CheckInputs(void)
 
 	cGroups.Init();
 	mpcDesign->JoinAcross(aeParts, sizeof(aeParts) / sizeof(EKicadSchemPart), &cGroups);
-	for (i = 0; i < masResistors.NumElements(); i++)
+	for (i = 0; i < mpcDesign->NumResistors(); i++)
 	{
-		cGroups.Join(masResistors.Get(i)->auiNets[0], masResistors.Get(i)->auiNets[1]);
+		cGroups.Join(mpcDesign->GetResistor(i)->auiNets[0], mpcDesign->GetResistor(i)->auiNets[1]);
 	}
 
 	abDriven.Init();

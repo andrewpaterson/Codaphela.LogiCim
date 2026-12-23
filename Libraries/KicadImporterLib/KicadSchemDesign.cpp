@@ -379,6 +379,8 @@ void CKicadSchemDesign::Init(CKicadSchemReads* pcReads)
 	mcParents.Init();
 	masPins.Init();
 	masNets.Init();
+	masJoins.Init();
+	masResistors.Init();
 	mauiNets.Init();
 }
 
@@ -392,6 +394,8 @@ void CKicadSchemDesign::Kill(void)
 	size	i;
 
 	mauiNets.Kill();
+	masResistors.Kill();
+	masJoins.Kill();
 	for (i = 0; i < masNets.NumElements(); i++)
 	{
 		masNets.Get(i)->auiPlaces.Kill();
@@ -427,6 +431,7 @@ bool CKicadSchemDesign::Build(const char* szSchematic)
 	}
 	AddPlace(psRead, "", ARRAY_ELEMENT_NOT_FOUND, NULL);
 	MakeNets();
+	FindResistors();
 	return true;
 }
 
@@ -471,6 +476,7 @@ bool CKicadSchemDesign::Build(SKicadSchemMachine* psMachine)
 	}
 	aiPlaces.Kill();
 	MakeNets();
+	FindResistors();
 	return bResult;
 }
 
@@ -484,22 +490,23 @@ bool CKicadSchemDesign::Build(SKicadSchemMachine* psMachine)
 void CKicadSchemDesign::JoinPlug(size uiPlace1, const char* szConnector1, size uiPlace2, const char* szConnector2)
 {
 	SKicadSchemDesignPin*	psPin;
-	bool					bFirst;
+	CKicadSchemNet*			pcNet;
 	size					i;
 
 	for (i = 0; i < masPins.NumElements(); i++)
 	{
 		psPin = masPins.Get(i);
 		//noinspection HelperBypassed: IsSamePath compares paths; these are names.
-		bFirst = (psPin->uiPlace == uiPlace1) && (StringCompare(psPin->pcSymbol->GetReference(), szConnector1) == 0);
-		if (bFirst)
+		if ((psPin->uiPlace == uiPlace1) && (StringCompare(psPin->pcSymbol->GetReference(), szConnector1) == 0))
 		{
-			JoinNets(uiPlace1, psPin->pcNet, uiPlace2, mapsPlaces.GetPtr(uiPlace2)->psRead->cNetlist.GetPinNet(szConnector2, psPin->pcPin->GetNumber()));
+			pcNet = mapsPlaces.GetPtr(uiPlace2)->psRead->cNetlist.GetPinNet(szConnector2, psPin->pcPin->GetNumber());
+			JoinNets(uiPlace1, psPin->pcNet, uiPlace2, pcNet);
+			AddJoin(psPin, uiPlace2, pcNet);
 		}
 		//noinspection HelperBypassed: IsSamePath compares paths; these are names.
-		if (bFirst || ((psPin->uiPlace == uiPlace2) && (StringCompare(psPin->pcSymbol->GetReference(), szConnector2) == 0)))
+		else if ((psPin->uiPlace == uiPlace2) && (StringCompare(psPin->pcSymbol->GetReference(), szConnector2) == 0))
 		{
-			psPin->ePart = KSP_Joined;
+			AddJoin(psPin, uiPlace1, mapsPlaces.GetPtr(uiPlace1)->psRead->cNetlist.GetPinNet(szConnector1, psPin->pcPin->GetNumber()));
 		}
 	}
 }
@@ -671,6 +678,7 @@ void CKicadSchemDesign::AddBoard(size uiPlace, CKicadSchemSymbol* pcSymbol, CKic
 	SKicadSchemRead*			psRead;
 	SKicadSchemPlace*			psPlace;
 	CKicadSchemBoardConnector*	pcConnector;
+	CKicadSchemNet*				pcNet;
 	size						uiBoard;
 	size						uiNumPins;
 	size						i;
@@ -699,7 +707,9 @@ void CKicadSchemDesign::AddBoard(size uiPlace, CKicadSchemSymbol* pcSymbol, CKic
 			pcConnector = psRead->cBoard.GetSymbolConnector(masPins.Get(i)->pcPin->GetNumber(), &szNumber);
 			if (pcConnector != NULL)
 			{
-				JoinNets(uiPlace, masPins.Get(i)->pcNet, uiBoard, psRead->cNetlist.GetPinNet(pcConnector->GetReference(), szNumber));
+				pcNet = psRead->cNetlist.GetPinNet(pcConnector->GetReference(), szNumber);
+				JoinNets(uiPlace, masPins.Get(i)->pcNet, uiBoard, pcNet);
+				AddJoin(masPins.Get(i), uiBoard, pcNet);
 				if (!psPlace->aszJoined.Contains(pcConnector->GetReference()))
 				{
 					psPlace->aszJoined.Add(pcConnector->GetReference());
@@ -827,6 +837,22 @@ void CKicadSchemDesign::JoinNets(size uiPlace1, CKicadSchemNet* pcNet1, size uiP
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemDesign::AddJoin(SKicadSchemDesignPin* psPin, size uiOther, CKicadSchemNet* pcOtherNet)
+{
+	SKicadSchemJoin*	psJoin;
+
+	psJoin = masJoins.Add();
+	psPin->ePart = KSP_Joined;
+	psJoin->sPin = *psPin;
+	psJoin->uiOther = uiOther;
+	psJoin->pcOtherNet = pcOtherNet;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Makes the design's nets of the places' that are joined, and puts each
 // one's pins together, leaving out those that only join places and the
 // others of a pin that all the units of a symbol have.
@@ -875,6 +901,11 @@ void CKicadSchemDesign::MakeNets(void)
 		psPin = masPins.Get(i);
 		psPin->uiNet = *mauiNets.Get(mcParents.Find(psPin->uiNet));
 		masNets.Get(psPin->uiNet)->uiNumPins += (psPin->ePart != KSP_Joined) ? 1 : 0;
+	}
+	for (i = 0; i < masJoins.NumElements(); i++)
+	{
+		psPin = &masJoins.Get(i)->sPin;
+		psPin->uiNet = *mauiNets.Get(mcParents.Find(psPin->uiNet));
 	}
 	for (i = 0; i < mauiNets.NumElements(); i++)
 	{
@@ -926,6 +957,41 @@ void CKicadSchemDesign::MakeNets(void)
 	asPins.Resize(uiPin);
 	masPins.Kill();
 	masPins = asPins;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemDesign::FindResistors(void)
+{
+	CArrayKicadSchemPassiveElement	asElements;
+	SKicadSchemPassiveElement*		psElement;
+	SKicadSchemDesignResistor*		psResistor;
+	SKicadSchemPlace*				psPlace;
+	size							uiPlace;
+	size							i;
+
+	for (uiPlace = 0; uiPlace < mapsPlaces.NumElements(); uiPlace++)
+	{
+		psPlace = mapsPlaces.GetPtr(uiPlace);
+		asElements.Init();
+		GetKicadSchemPassiveElements(&psPlace->psRead->cFile, &psPlace->psRead->cNetlist, true, &asElements);
+		for (i = 0; i < asElements.NumElements(); i++)
+		{
+			psElement = asElements.Get(i);
+			if ((psElement->apcNets[0] != NULL) && (psElement->apcNets[1] != NULL))
+			{
+				psResistor = masResistors.Add();
+				psResistor->uiPlace = uiPlace;
+				psResistor->auiNets[0] = FindNet(uiPlace, psElement->apcNets[0]);
+				psResistor->auiNets[1] = FindNet(uiPlace, psElement->apcNets[1]);
+				psResistor->bBussed = psElement->bBussed;
+			}
+		}
+		asElements.Kill();
+	}
 }
 
 
@@ -1008,6 +1074,10 @@ size CKicadSchemDesign::NumPlaces(void) const { return mapsPlaces.NumElements();
 SKicadSchemPlace* CKicadSchemDesign::GetPlace(size uiIndex) { return mapsPlaces.SafeGetPtr(uiIndex); }
 size CKicadSchemDesign::NumNets(void) const { return masNets.NumElements(); }
 SKicadSchemDesignNet* CKicadSchemDesign::GetNet(size uiIndex) { return masNets.SafeGet(uiIndex); }
+size CKicadSchemDesign::NumJoins(void) { return masJoins.NumElements(); }
+SKicadSchemJoin* CKicadSchemDesign::GetJoin(size uiIndex) { return masJoins.Get(uiIndex); }
+size CKicadSchemDesign::NumResistors(void) { return masResistors.NumElements(); }
+SKicadSchemDesignResistor* CKicadSchemDesign::GetResistor(size uiIndex) { return masResistors.Get(uiIndex); }
 size CKicadSchemDesign::NumPins(void) { return masPins.NumElements(); }
 SKicadSchemDesignPin* CKicadSchemDesign::GetNetPin(size uiNet, size uiIndex) { return masPins.Get(masNets.Get(uiNet)->uiFirstPin + uiIndex); }
 

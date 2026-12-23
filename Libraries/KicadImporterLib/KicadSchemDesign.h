@@ -145,6 +145,24 @@ struct SKicadSchemDesignPin
 };
 
 
+//Where a pin of a symbol that stands for a board is joined to the board, or a connector's to the one plugged into it.
+struct SKicadSchemJoin
+{
+	SKicadSchemDesignPin	sPin;  //KSP_Joined.  Its uiNet is the design's.
+	size					uiOther;  //The place it's joined to,
+	CKicadSchemNet*			pcOtherNet;  //and the net there, NULL if the pin is on nothing.
+};
+
+
+//A resistor, or one of a network's: the nets of its two ends.
+struct SKicadSchemDesignResistor
+{
+	size	uiPlace;
+	size	auiNets[2];
+	bool	bBussed;  //It has an end that is all the network's.
+};
+
+
 //A net of the design: nets of its places' schematics that are joined, and their pins, which are together in the
 //design's.  The pins that only join two places aren't among them.
 struct SKicadSchemDesignNet
@@ -174,6 +192,8 @@ protected:
 	CUnionFind								mcParents;
 	CArrayTemplate<SKicadSchemDesignPin>	masPins;
 	CArrayTemplate<SKicadSchemDesignNet>	masNets;
+	CArrayTemplate<SKicadSchemJoin>			masJoins;
+	CArrayTemplate<SKicadSchemDesignResistor>	masResistors;
 	CArrayTemplate<size>					mauiNets;  //The design's net that each of the places' nets is in.
 
 public:
@@ -190,6 +210,10 @@ public:
 	SKicadSchemDesignNet*	GetNet(size uiIndex);
 	size					NumPins(void);
 	SKicadSchemDesignPin*	GetNetPin(size uiNet, size uiIndex);
+	size					NumJoins(void);
+	SKicadSchemJoin*		GetJoin(size uiIndex);
+	size					NumResistors(void);
+	SKicadSchemDesignResistor*	GetResistor(size uiIndex);
 	size					FindNet(size uiPlace, CKicadSchemNet* pcNet);
 	void					JoinAcross(EKicadSchemPart* aeParts, size uiNumParts, CUnionFind* pcGroups);
 
@@ -203,7 +227,9 @@ protected:
 	void					JoinNets(size uiPlace1, CKicadSchemNet* pcNet1, size uiPlace2, CKicadSchemNet* pcNet2);
 	void					AddPins(size uiPlace, size uiFirstPin);
 	bool					IsDrawnIn(size uiPlace, const char* szSchematic);
+	void					AddJoin(SKicadSchemDesignPin* psPin, size uiOther, CKicadSchemNet* pcOtherNet);
 	void					MakeNets(void);
+	void					FindResistors(void);
 };
 
 

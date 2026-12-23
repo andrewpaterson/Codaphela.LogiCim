@@ -27,6 +27,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 //What KiCad's names say about supplies: grounds and voltages, the power pins of logic parts, the nets of supplies,
 //voltage regulators' pins and power flags, the symbols that are left out, and the labels that are supplies.
+bool	IsKicadSchemDigit(char c);
 bool	IsKicadSchemGroundName(const char* szName);
 float32	GetKicadSchemSupplyVoltage(const char* szName);
 bool	HasKicadSchemVoltage(const char* szText);
