@@ -20,6 +20,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "BaseLib/Logger.h"
 #include "BaseLib/FileUtil.h"
 #include "StandardLib/Objects.h"
@@ -172,6 +173,7 @@ void CLogicimWindowContent::Init(void)
 	mszLayoutFile.Init();
 	mszKeymapFile.Init();
 	mszChooserSelected.Init();
+	memset(&msDialogLook, 0, sizeof(SDialogLook));
 	OTMallocHeld<CLogicimCircuit>(mpLogicimCircuit);
 	mcGoTo.Init(&mpLogicimCircuit);
 	mcUndo.Init(this);
