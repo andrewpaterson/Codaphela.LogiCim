@@ -717,6 +717,7 @@ bool CLogicimCircuit::LoadCircuits(CCircuitViews* pcCircuits, CCircuitView* pcTo
 CCircuitEditor* CLogicimCircuit::GetEditor(void) { return &mpEditor; }
 CCircuitColours* CLogicimCircuit::GetColours(void) { return &mcColours; }
 CCircuitFonts* CLogicimCircuit::GetFonts(void) { return mpEditor->GetFonts(); }
+CFamilyVoltageConfigurationStore* CLogicimCircuit::GetFamilies(void) { return &mcFamilies; }
 
 
 //////////////////////////////////////////////////////////////////////////

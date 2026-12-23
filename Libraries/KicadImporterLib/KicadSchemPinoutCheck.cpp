@@ -19,7 +19,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
-#include "MicroprocessorLib/PartPinouts.h"
+#include "MicroprocessorLib/PartDatasheets.h"
 #include "KicadSchemFaults.h"
 #include "KicadSchemSupplyNames.h"
 #include "KicadSchemPinoutCheck.h"
@@ -100,7 +100,6 @@ static int CompareKicadSchemPartPins(const void* pvPin1, const void* pvPin2)
 //////////////////////////////////////////////////////////////////////////
 //
 //
-//
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemPinoutCheck::Init(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFaults)
 {
@@ -110,7 +109,6 @@ void CKicadSchemPinoutCheck::Init(CKicadSchemDesign* pcDesign, CKicadSchemFaults
 
 
 //////////////////////////////////////////////////////////////////////////
-//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -175,15 +173,15 @@ void CKicadSchemPinoutCheck::Check(void)
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemPinoutCheck::CheckPart(SKicadSchemDesignPin* psPins, size uiNumPins)
 {
-	const SPartPinout*		psPinout;
+	const SPartDatasheet*		psDatasheet;
 	SKicadSchemDesignPin*	psWrong;
 	CChars					szNames;
 	CChars					szText;
 	size					uiWrong;
 	size					i;
 
-	psPinout = FindPartPinout(GetKicadSchemPartNumber(psPins->pcSymbol));
-	if (psPinout == NULL)
+	psDatasheet = FindPartDatasheet(GetKicadSchemPartNumber(psPins->pcSymbol));
+	if (psDatasheet == NULL)
 	{
 		if (IsNeeded(psPins, uiNumPins))
 		{
@@ -197,11 +195,11 @@ void CKicadSchemPinoutCheck::CheckPart(SKicadSchemDesignPin* psPins, size uiNumP
 	szText.Init();
 	for (i = 0; i < uiNumPins; i++)
 	{
-		if (!psPinout->GetPin(psPins[i].pcPin->GetNumber(), &szNames))
+		if (!psDatasheet->GetPin(psPins[i].pcPin->GetNumber(), &szNames))
 		{
 			continue;
 		}
-		if (!IsPinRight(psPinout, &psPins[i], szNames.Text()))
+		if (!IsPinRight(psDatasheet, &psPins[i], szNames.Text()))
 		{
 			uiWrong++;
 			if (psWrong == NULL)
@@ -210,7 +208,7 @@ void CKicadSchemPinoutCheck::CheckPart(SKicadSchemDesignPin* psPins, size uiNumP
 				szText.Append("its symbol calls the pin ");
 				szText.Append(psWrong->pcPin->GetName());
 				szText.Append(", and the ");
-				szText.Append(psPinout->szPart);
+				szText.Append(psDatasheet->szPart);
 				szText.Append("'s datasheet ");
 				szNames.Remove(strcspn(szNames.Text(), "|"), szNames.Length());
 				szText.Append(&szNames);
@@ -276,7 +274,7 @@ bool CKicadSchemPinoutCheck::IsNeeded(SKicadSchemDesignPin* psPins, size uiNumPi
 // looked at if the part has two pins that differ by it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CKicadSchemPinoutCheck::IsPinRight(const SPartPinout* psPinout, SKicadSchemDesignPin* psPin, const char* szNames)
+bool CKicadSchemPinoutCheck::IsPinRight(const SPartDatasheet* psDatasheet, SKicadSchemDesignPin* psPin, const char* szNames)
 {
 	CArrayChars	aszNames;
 	CChars		szText;
@@ -304,7 +302,7 @@ bool CKicadSchemPinoutCheck::IsPinRight(const SPartPinout* psPinout, SKicadSchem
 		szBarred.Append(szName);
 		if (szPlain.Equals(szPlainName))
 		{
-			bRight |= (szName[0] == '~') ? bBar : (!bBar || !psPinout->HasPin(szBarred.Text()));
+			bRight |= (szName[0] == '~') ? bBar : (!bBar || !psDatasheet->HasPin(szBarred.Text()));
 		}
 		else if (IsKicadSchemNoConnectName(szName))
 		{

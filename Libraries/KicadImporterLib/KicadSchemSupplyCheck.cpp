@@ -20,6 +20,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include "BaseLib/StringHelper.h"
+#include "MicroprocessorLib/Voltage.h"
 #include "KicadSchemSupplyNames.h"
 #include "KicadSchemSupplyCheck.h"
 
@@ -83,6 +84,7 @@ void CKicadSchemSupplyCheck::Init(CKicadSchemDesign* pcDesign, CKicadSchemFaults
 	masSupplies.Init();
 	mcRails.Init();
 	mabSupplied.Init();
+	mafVoltages.Init();
 }
 
 
@@ -92,6 +94,7 @@ void CKicadSchemSupplyCheck::Init(CKicadSchemDesign* pcDesign, CKicadSchemFaults
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemSupplyCheck::Kill(void)
 {
+	mafVoltages.Kill();
 	mabSupplied.Kill();
 	mcRails.Kill();
 	masSupplies.Kill();
@@ -226,12 +229,49 @@ void CKicadSchemSupplyCheck::JoinRails(void)
 	for (uiNet = 0; uiNet < mpcDesign->NumNets(); uiNet++)
 	{
 		*mabSupplied.Add() = false;
+		*mafVoltages.Add() = NoVoltage();
 	}
 	for (uiNet = 0; uiNet < mpcDesign->NumNets(); uiNet++)
 	{
 		//noinspection HelperBypassed: it is set here, which IsSupplied only reads.
 		*mabSupplied.Get(mcRails.Find(uiNet)) |= masSupplies.Get(uiNet)->bSupplied;
 	}
+	FindVoltages();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each rail's voltage, by its nets' names.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemSupplyCheck::FindVoltages(void)
+{
+	SKicadSchemNetSupply*	psSupply;
+	float32*				pfVoltage;
+	CArrayTemplate<bool>	abTwo;
+	size					uiNet;
+
+	abTwo.Init();
+	for (uiNet = 0; uiNet < mpcDesign->NumNets(); uiNet++)
+	{
+		*abTwo.Add() = false;
+	}
+	for (uiNet = 0; uiNet < mpcDesign->NumNets(); uiNet++)
+	{
+		psSupply = masSupplies.Get(uiNet);
+		if (psSupply->bVoltage)
+		{
+			pfVoltage = mafVoltages.Get(mcRails.Find(uiNet));
+			*abTwo.Get(mcRails.Find(uiNet)) |= psSupply->bTwoVoltages || (IsVoltage(*pfVoltage) && (*pfVoltage != psSupply->fVoltage));
+			*pfVoltage = psSupply->fVoltage;
+		}
+	}
+	for (uiNet = 0; uiNet < mpcDesign->NumNets(); uiNet++)
+	{
+		*mafVoltages.Get(uiNet) = *abTwo.Get(uiNet) ? NoVoltage() : *mafVoltages.Get(uiNet);
+	}
+	abTwo.Kill();
 }
 
 
@@ -275,6 +315,14 @@ void CKicadSchemSupplyCheck::CheckRails(void)
 bool CKicadSchemSupplyCheck::IsGround(size uiNet) { return masSupplies.Get(uiNet)->bGround; }
 bool CKicadSchemSupplyCheck::IsSupply(size uiNet) { return masSupplies.Get(uiNet)->bVoltage; }
 bool CKicadSchemSupplyCheck::IsSupplied(size uiNet) { return *mabSupplied.Get(mcRails.Find(uiNet)); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The voltage of the rail the net is on, NaN if it isn't known.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CKicadSchemSupplyCheck::GetVoltage(size uiNet) { return *mafVoltages.Get(mcRails.Find(uiNet)); }
 
 
 //////////////////////////////////////////////////////////////////////////

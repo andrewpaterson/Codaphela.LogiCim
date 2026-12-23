@@ -67,7 +67,7 @@ void CLogicimFaults::Clear(void)
 // none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimFaults::Check(CCircuitViews* pcCircuits, const char* szProject)
+bool CLogicimFaults::Check(CCircuitViews* pcCircuits, const char* szProject, CFamilyVoltageConfigurationStore* pcFamilies)
 {
 	CArrayChars				aszSchematics;
 	CArrayKicadSchemMachine	asMachines;
@@ -78,7 +78,7 @@ bool CLogicimFaults::Check(CCircuitViews* pcCircuits, const char* szProject)
 	GetProjectSchematics(pcCircuits, &aszSchematics);
 	GetProjectMachine(pcCircuits, szProject, &asMachines);
 	bAny = aszSchematics.NumElements() > 0;
-	CheckSchematics(&aszSchematics, &asMachines);
+	CheckSchematics(&aszSchematics, &asMachines, pcFamilies);
 	aszSchematics.Kill();
 	return bAny;
 }
@@ -91,7 +91,7 @@ bool CLogicimFaults::Check(CCircuitViews* pcCircuits, const char* szProject)
 // there are none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimFaults::CheckFolder(const char* szFolder, CChars* pszReport)
+bool CLogicimFaults::CheckFolder(const char* szFolder, CFamilyVoltageConfigurationStore* pcFamilies, CChars* pszReport)
 {
 	CArrayChars				aszSchematics;
 	CArrayKicadSchemMachine	asMachines;
@@ -101,7 +101,7 @@ bool CLogicimFaults::CheckFolder(const char* szFolder, CChars* pszReport)
 	asMachines.Init();
 	FindFolderSchematics(szFolder, &aszSchematics, &asMachines);
 	bAny = aszSchematics.NumElements() > 0;
-	CheckSchematics(&aszSchematics, &asMachines);
+	CheckSchematics(&aszSchematics, &asMachines, pcFamilies);
 	aszSchematics.Kill();
 	mcFaults.GetReport(pszReport);
 	AppendKicadSchemList(pszReport, "Schematics that couldn't be read", &maszNotRead, MAX_SIZE);
@@ -114,7 +114,7 @@ bool CLogicimFaults::CheckFolder(const char* szFolder, CChars* pszReport)
 // Checks the schematics and the machines, which are killed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines)
+void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CFamilyVoltageConfigurationStore* pcFamilies)
 {
 	CKicadPathVariables		cVariables;
 	CKicadSymbolLibraries	cLibraries;
@@ -127,7 +127,7 @@ void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSch
 	cLibraries.Init(&cVariables);
 	cLibraries.LoadGlobalTable();
 	cReads.Init(&cVariables, &cLibraries);
-	CheckKicadSchematics(paszSchematics, pasMachines, &cReads, &mcFaults, &maszNotRead);
+	CheckKicadSchematics(paszSchematics, pasMachines, &cReads, pcFamilies, &mcFaults, &maszNotRead);
 	cReads.Kill();
 	for (i = 0; i < pasMachines->NumElements(); i++)
 	{

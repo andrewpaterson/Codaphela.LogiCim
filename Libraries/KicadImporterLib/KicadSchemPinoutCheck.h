@@ -24,10 +24,10 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 
 class CKicadSchemFaults;
-struct SPartPinout;
+struct SPartDatasheet;
 
 
-//The pins of each chip's and socket's symbol against its part's datasheet (see SPartPinout).  A symbol whose pin has
+//The pins of each chip's and socket's symbol against its part's datasheet (see SPartDatasheet).  A symbol whose pin has
 //another name than the datasheet's is a fault, told once for each part number a schematic has.  One whose part has no
 //pinout here is listed instead (CKicadSchemFaults::AddNoPinout).
 class CKicadSchemPinoutCheck
@@ -44,7 +44,7 @@ public:
 protected:
 	void	CheckPart(SKicadSchemDesignPin* psPins, size uiNumPins);
 	bool	IsNeeded(SKicadSchemDesignPin* psPins, size uiNumPins);
-	bool	IsPinRight(const SPartPinout* psPinout, SKicadSchemDesignPin* psPin, const char* szNames);
+	bool	IsPinRight(const SPartDatasheet* psDatasheet, SKicadSchemDesignPin* psPin, const char* szNames);
 };
 
 

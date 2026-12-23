@@ -199,6 +199,14 @@ void CKicadSchemDriverCheck::Check(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+size CKicadSchemDriverCheck::NumPins(void) const { return masPins.NumElements(); }
+SKicadSchemDrivePin* CKicadSchemDriverCheck::GetPin(size uiIndex) { return masPins.Get(uiIndex); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each chip's pins together, in order of their numbers.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -589,7 +597,6 @@ void CKicadSchemDriverCheck::CheckOutput(size uiPin, SKicadSchemDesignPin** ppsF
 {
 	SKicadSchemDesignPin*	psPin;
 	CChars					szText;
-	CChars					szBoard;
 
 	psPin = masPins.Get(uiPin)->psPin;
 	szText.Init("its ");
@@ -609,16 +616,7 @@ void CKicadSchemDriverCheck::CheckOutput(size uiPin, SKicadSchemDesignPin** ppsF
 	else
 	{
 		szText.Append(" is joined to ");
-		szText.Append((*ppsFirst)->pcSymbol->GetReference());
-		szText.Append(" pin ");
-		szText.Append((*ppsFirst)->pcPin->GetNumber());
-		if ((*ppsFirst)->uiPlace != psPin->uiPlace)
-		{
-			GetKicadSchemBoardName(mpcDesign->GetPlace((*ppsFirst)->uiPlace)->GetSchematic(), &szBoard);
-			szText.Append((mpcDesign->GetPlace((*ppsFirst)->uiPlace)->psRead == mpcDesign->GetPlace(psPin->uiPlace)->psRead) ? " of another " : " of ");
-			szText.Append(szBoard);
-			szBoard.Kill();
-		}
+		mpcDesign->AppendPin(*ppsFirst, psPin->uiPlace, &szText);
 		szText.Append(", and both are always on");
 		mpcFaults->Add(KSF_OutputsJoined, mpcDesign, psPin, szText.Text());
 	}

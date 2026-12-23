@@ -28,6 +28,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "KicadSchemBoardSymbols.h"
 #include "KicadSchemPassives.h"
 #include "KicadSchemSupplyNames.h"
+#include "KicadSchemBoardFiles.h"
 #include "KicadSchemDesign.h"
 
 
@@ -988,6 +989,7 @@ void CKicadSchemDesign::FindResistors(void)
 				psResistor->auiNets[0] = FindNet(uiPlace, psElement->apcNets[0]);
 				psResistor->auiNets[1] = FindNet(uiPlace, psElement->apcNets[1]);
 				psResistor->bBussed = psElement->bBussed;
+				psResistor->fOhms = psElement->fValue;
 			}
 		}
 		asElements.Kill();
@@ -1026,6 +1028,29 @@ int CompareKicadSchemPinSymbols(const void* pvPin1, const void* pvPin2)
 		return (psPin1->uiPlace < psPin2->uiPlace) ? -1 : 1;
 	}
 	return StringCompare(psPin1->pcSymbol->GetReference(), psPin2->pcSymbol->GetReference());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pin as it's told of from uiFromPlace, "IC4 pin 4", with its board if that's
+// another.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemDesign::AppendPin(SKicadSchemDesignPin* psPin, size uiFromPlace, CChars* pszText)
+{
+	CChars	szBoard;
+
+	pszText->Append(psPin->pcSymbol->GetReference());
+	pszText->Append(" pin ");
+	pszText->Append(psPin->pcPin->GetNumber());
+	if (psPin->uiPlace != uiFromPlace)
+	{
+		GetKicadSchemBoardName(GetPlace(psPin->uiPlace)->GetSchematic(), &szBoard);
+		pszText->Append((GetPlace(psPin->uiPlace)->psRead == GetPlace(uiFromPlace)->psRead) ? " of another " : " of ");
+		pszText->Append(szBoard);
+		szBoard.Kill();
+	}
 }
 
 

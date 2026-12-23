@@ -73,6 +73,9 @@ public:
 	void			Kill(void);
 	void			Check(void);
 
+	size					NumPins(void) const;
+	SKicadSchemDrivePin*	GetPin(size uiIndex);  //By chip.
+
 protected:
 	void				FindPins(void);
 	void				FindTies(void);

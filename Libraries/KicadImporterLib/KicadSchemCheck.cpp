@@ -21,6 +21,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/HashMapString.h"
 #include "BaseLib/PointerFunctions.h"
 #include "KicadSchemDriverCheck.h"
+#include "KicadSchemLevelCheck.h"
 #include "KicadSchemNameCheck.h"
 #include "KicadSchemPinoutCheck.h"
 #include "KicadSchemSupplyCheck.h"
@@ -29,14 +30,16 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every check of the wiring, each fault it finds added to pcFaults.
+// Every check of the wiring, each fault it finds added to pcFaults.  The 74
+// series' levels aren't known if pcFamilies is NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-void CheckKicadSchemDesign(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFaults)
+void CheckKicadSchemDesign(CKicadSchemDesign* pcDesign, CFamilyVoltageConfigurationStore* pcFamilies, CKicadSchemFaults* pcFaults)
 {
 	CKicadSchemSupplyCheck	cSupplies;
 	CKicadSchemDriverCheck	cDrivers;
 	CKicadSchemNameCheck	cNames;
+	CKicadSchemLevelCheck	cLevels;
 	CKicadSchemPinoutCheck	cPinouts;
 
 	pcFaults->StartDesign(pcDesign);
@@ -46,9 +49,12 @@ void CheckKicadSchemDesign(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFau
 	cDrivers.Check();
 	cNames.Init(pcDesign, &cSupplies, pcFaults);
 	cNames.Check();
+	cLevels.Init(pcDesign, &cSupplies, &cDrivers, pcFamilies, pcFaults);
+	cLevels.Check();
 	cPinouts.Init(pcDesign, pcFaults);
 	cPinouts.Check();
 	cPinouts.Kill();
+	cLevels.Kill();
 	cNames.Kill();
 	cDrivers.Kill();
 	cSupplies.Kill();
@@ -63,7 +69,7 @@ void CheckKicadSchemDesign(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFau
 // couldn't be read, its path added to paszNotRead; the others are checked.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CheckKicadSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CKicadSchemReads* pcReads, CKicadSchemFaults* pcFaults, CArrayChars* paszNotRead)
+bool CheckKicadSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CKicadSchemReads* pcReads, CFamilyVoltageConfigurationStore* pcFamilies, CKicadSchemFaults* pcFaults, CArrayChars* paszNotRead)
 {
 	CArrayTemplatePtr<CKicadSchemDesign>	apcDesigns;
 	CKicadSchemDesign*						pcDesign;
@@ -96,7 +102,7 @@ bool CheckKicadSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* 
 		pcDesign = apcDesigns.GetPtr(i);
 		if ((pcDesign->NumPlaces() > 0) && (mcDrawn.Get(pcDesign->GetSchematic()) == NULL))
 		{
-			CheckKicadSchemDesign(pcDesign, pcFaults);
+			CheckKicadSchemDesign(pcDesign, pcFamilies, pcFaults);
 		}
 		pcDesign->Kill();
 		free(pcDesign);

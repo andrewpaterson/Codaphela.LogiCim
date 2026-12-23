@@ -27,6 +27,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CCircuitViews;
+class CFamilyVoltageConfigurationStore;
 
 
 //The faults in the wiring of the project's schematics (see CheckKicadSchematics), as they were when last checked.  The
@@ -42,12 +43,12 @@ public:
 	void				Kill(void);
 
 	void				Clear(void);
-	bool				Check(CCircuitViews* pcCircuits, const char* szProject);
-	bool				CheckFolder(const char* szFolder, CChars* pszReport);
+	bool				Check(CCircuitViews* pcCircuits, const char* szProject, CFamilyVoltageConfigurationStore* pcFamilies);
+	bool				CheckFolder(const char* szFolder, CFamilyVoltageConfigurationStore* pcFamilies, CChars* pszReport);
 	CKicadSchemFaults*	GetFaults(void);
 
 protected:
-	void				CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines);
+	void				CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CFamilyVoltageConfigurationStore* pcFamilies);
 };
 
 

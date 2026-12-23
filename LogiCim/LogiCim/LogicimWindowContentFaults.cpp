@@ -50,7 +50,7 @@ static SFileChooserType gasFaultFileTypes[] =
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::CheckForFaults(void)
 {
-	mcFaults.Check(mpLogicimCircuit->GetEditor()->GetCircuits(), mpLogicimCircuit->GetFilename());
+	mcFaults.Check(mpLogicimCircuit->GetEditor()->GetCircuits(), mpLogicimCircuit->GetFilename(), mpLogicimCircuit->GetFamilies());
 	ListFaults();
 	ShowToolWindow(LOGICIM_FAULTS_PANE);
 }
@@ -102,7 +102,7 @@ void CLogicimWindowContent::FollowProjectFaults(void)
 		pPane = mpDock->GetPane(LOGICIM_FAULTS_PANE);
 		if (mpDock->IsPaneVisible(pPane) && CanCheckForFaults())
 		{
-			mcFaults.Check(pcCircuits, mpLogicimCircuit->GetFilename());
+			mcFaults.Check(pcCircuits, mpLogicimCircuit->GetFilename(), mpLogicimCircuit->GetFamilies());
 		}
 		ListFaults();
 	}
@@ -295,7 +295,7 @@ bool CLogicimWindowContent::CheckFolder(const char* szFolder, const char* szFile
 	cFaults.Init();
 	szReport.Init();
 	szText.Init();
-	if (!cFaults.CheckFolder(szFolder, &szReport))
+	if (!cFaults.CheckFolder(szFolder, mpLogicimCircuit->GetFamilies(), &szReport))
 	{
 		szText.Append("No LogiCim file under the folder was converted from KiCad.");
 		bResult = false;

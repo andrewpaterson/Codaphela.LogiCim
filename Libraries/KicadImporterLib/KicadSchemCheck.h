@@ -24,9 +24,12 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "KicadSchemFaults.h"
 
 
+class CFamilyVoltageConfigurationStore;
+
+
 //The checks of schematics' wiring, all of them, with nothing simulated.
-void	CheckKicadSchemDesign(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFaults);
-bool	CheckKicadSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CKicadSchemReads* pcReads, CKicadSchemFaults* pcFaults, CArrayChars* paszNotRead);
+void	CheckKicadSchemDesign(CKicadSchemDesign* pcDesign, CFamilyVoltageConfigurationStore* pcFamilies, CKicadSchemFaults* pcFaults);
+bool	CheckKicadSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CKicadSchemReads* pcReads, CFamilyVoltageConfigurationStore* pcFamilies, CKicadSchemFaults* pcFaults, CArrayChars* paszNotRead);
 
 
 #endif // __KICAD_SCHEM_CHECK_H__

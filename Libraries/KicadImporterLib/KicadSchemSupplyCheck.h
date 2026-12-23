@@ -50,6 +50,7 @@ protected:
 	CArrayTemplate<SKicadSchemNetSupply>	masSupplies;  //Each net's.
 	CUnionFind								mcRails;  //Nets one supply is on.
 	CArrayTemplate<bool>					mabSupplied;  //Each rail's, by its net in mcRails.
+	CArrayTemplate<float32>					mafVoltages;  //Each rail's, NaN if its nets' names don't say, or disagree.
 
 public:
 	void	Init(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFaults);
@@ -59,12 +60,14 @@ public:
 	bool	IsGround(size uiNet);
 	bool	IsSupply(size uiNet);
 	bool	IsSupplied(size uiNet);
+	float32	GetVoltage(size uiNet);
 
 protected:
 	void	FindSupplies(void);
 	void	FindNames(size uiNet);
 	void	FindSources(size uiNet);
 	void	JoinRails(void);
+	void	FindVoltages(void);
 	void	CheckRails(void);
 	void	CheckNet(size uiNet);
 	void	AddFault(EKicadSchemFault eFault, SKicadSchemDesignPin* psPin, const char* szBefore, const char* szName, const char* szAfter);

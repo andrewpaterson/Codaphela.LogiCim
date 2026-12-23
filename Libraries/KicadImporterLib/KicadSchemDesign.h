@@ -160,6 +160,7 @@ struct SKicadSchemDesignResistor
 	size	uiPlace;
 	size	auiNets[2];
 	bool	bBussed;  //It has an end that is all the network's.
+	float64	fOhms;  //NaN if its value can't be read.
 };
 
 
@@ -215,6 +216,7 @@ public:
 	size					NumResistors(void);
 	SKicadSchemDesignResistor*	GetResistor(size uiIndex);
 	size					FindNet(size uiPlace, CKicadSchemNet* pcNet);
+	void					AppendPin(SKicadSchemDesignPin* psPin, size uiFromPlace, CChars* pszText);
 	void					JoinAcross(EKicadSchemPart* aeParts, size uiNumParts, CUnionFind* pcGroups);
 
 protected:

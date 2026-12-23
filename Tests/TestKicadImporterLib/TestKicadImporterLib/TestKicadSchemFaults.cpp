@@ -1,5 +1,6 @@
 #include "BaseLib/FileUtil.h"
 #include "KicadLib/KicadPathVariables.h"
+#include "MicroprocessorLib/FamilyVoltageConfigurationStore.h"
 #include "KicadImporterLib/KicadSchemCheck.h"
 #include "KicadImporterLib/KicadSchemDesign.h"
 #include "KicadImporterLib/KicadSchemFaults.h"
@@ -16,16 +17,20 @@ struct SKicadSchemFaultsTest
 	CKicadPathVariables	cVariables;
 	CKicadSchemReads	cReads;
 	CKicadSchemFaults	cFaults;
+	CFamilyVoltageConfigurationStore	cFamilies;
 
 	void Init(void)
 	{
 		cVariables.Init();
 		cReads.Init(&cVariables, NULL);
 		cFaults.Init();
+		cFamilies.Init();
+		AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
 	}
 
 	void Kill(void)
 	{
+		cFamilies.Kill();
 		cFaults.Kill();
 		cReads.Kill();
 		cVariables.Kill();
@@ -59,7 +64,7 @@ struct SKicadSchemFaultsTest
 		}
 		aszNotRead.Init();
 		asMachines.Init();
-		AssertTrue(CheckKicadSchematics(&aszPaths, &asMachines, &cReads, &cFaults, &aszNotRead));
+		AssertTrue(CheckKicadSchematics(&aszPaths, &asMachines, &cReads, &cFamilies, &cFaults, &aszNotRead));
 		asMachines.Kill();
 		aszNotRead.Kill();
 		aszPaths.Kill();
@@ -349,7 +354,7 @@ static void TestKicadSchemMachineNets(void)
 	AssertString("Card 1", cDesign.GetPlace(1)->szPath.Text());
 	AssertFalse(cDesign.GetPlace(1)->IsSheet());
 	cFaults.Init();
-	CheckKicadSchemDesign(&cDesign, &cFaults);
+	CheckKicadSchemDesign(&cDesign, &sTest.cFamilies, &cFaults);
 	cFaults.Sort();
 	szReport.Init();
 	cFaults.GetReport(&szReport);
@@ -472,6 +477,42 @@ static void TestKicadSchemPinouts(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Highs between parts of different supplies.  An ABT's high is about 3.6V at
+// most, whatever its supply; a small resistor passes a high on, and a bus
+// switch no more than 4V of one.  A pull-up doesn't raise an output's high, and
+// one on a connector's net may be only half of its termination.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemLevels(void)
+{
+	WriteFaultsSchematic("Good", "J1 In; pas 1 1 A; pas 2 2 5V; pas 3 3 GND; pas 4 4 3.3V; pas 5 5 1.6V; pas 6 6 T\n"
+		"IC1 74LVC1G04GV,125; in A 2 A; pin GND 3 GND; out Y 4 N; pin 3V 5 3.3V\n"
+		"IC2 SN74AHCT132PWR; in 1A 1 N; in 1B 2 T; out 1Y 3 M; pin GND 7 GND; pin 5V 14 5V\n"
+		"IC3 74LVC1G04GV,125; in A 2 P; pin GND 3 GND; out Y 4 -; pin 3V 5 3.3V\n"
+		"IC4 SN74ABT245BDBR; in DIR 1 5V; tri A0 2 N; pin GND 10 GND; tri B0 18 Q; in ~{OE} 19 GND; pin 5V 20 5V\n"
+		"IC5 SST39VF010-70-4I-NHE; in A0 12 Q; tri DQ0 13 N2; pin GND 16 GND; in ~{CE} 22 C; pin 3V 32 3.3V\n"
+		"R1 20; pas ~ 1 M; pas ~ 2 P\nR2 10k; pas ~ 1 C; pas ~ 2 3.3V\nR3 100; pas ~ 1 T; pas ~ 2 1.6V\n");
+	WriteFaultsSchematic("Bad", "J1 In; pas 1 1 A; pas 2 2 5V; pas 3 3 GND; pas 4 4 3.3V\n"
+		"IC1 74LVC1G04GV,125; in A 2 A; pin GND 3 GND; out Y 4 N; pin 3V 5 3.3V\n"
+		"IC2 74LVC1G04GV,125; in A 2 N; pin GND 3 GND; out Y 4 -; pin 3V 5 5V\n"
+		"IC3 MAX9010EXT+T; pas OUT 1 -; pas GND 2 GND; pas IN+ 3 A; pas IN- 4 A; pas VCC 5 3.3V; pas VCC 6 3.3V\n"
+		"IC4 SN74AHCT132PWR; in 1A 1 A; in 1B 2 A; out 1Y 3 M; pin GND 7 GND; pin 5V 14 5V\n"
+		"IC5 SST39VF010-70-4I-NHE; in A0 12 P; tri DQ0 13 -; pin GND 16 GND; in ~{CE} 22 C; pin 3V 32 3.3V\n"
+		"IC6 SN74CBT3244CPWR; in ~{1OE} 1 GND; pas 1A1 2 M; pin GND 10 GND; pas 1B1 18 S; in ~{2OE} 19 5V; pin 5V 20 5V\n"
+		"IC7 SST39VF010-70-4I-NHE; in A0 12 S; tri DQ0 13 -; pin GND 16 GND; pin 3V 32 3.3V\n"
+		"IC8 W65C816S6TQG-14; bi RDY 3 3.3V; pin GND 1 GND; pin VCC 9 5V\n"
+		"R1 20; pas ~ 1 M; pas ~ 2 P\nR2 10k; pas ~ 1 C; pas ~ 2 5V\nR3 10k; pas ~ 1 N; pas ~ 2 5V\n");
+	AssertFaults("Boards checked: 2\nFaults: 5\n\nBad\n"
+		"  High too low, IC2 pin 2: its A needs 3.5V for a high, and IC1 pin 4 gives it 3.1V\n"
+		"  Supply out of range, IC3 pin 5: its VCC is on 3.3V, and a MAX9010 takes 4.5V to 5.5V\n"
+		"  High too high, IC5 pin 12: its A0 takes 3.3V at most, and IC4 pin 3 gives it 5V, one of 2 pins\n"
+		"  High too high, IC7 pin 12: its A0 takes 3.3V at most, and IC4 pin 3 gives it 4V\n"
+		"  High too low, IC8 pin 3: its RDY needs 4V for a high, and a supply gives it 3.3V\n", "Good,Bad");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemFaults(void)
@@ -489,6 +530,7 @@ void TestKicadSchemFaults(void)
 	TestKicadSchemBuses();
 	TestKicadSchemBusTurnedAlone();
 	TestKicadSchemPinouts();
+	TestKicadSchemLevels();
 
 	TestStatistics();
 }
