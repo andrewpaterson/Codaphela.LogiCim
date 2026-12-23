@@ -19,6 +19,7 @@
 #include "LogicimLib/ClockView.h"
 #include "LogicimLib/LabelView.h"
 #include "LogicimLib/TunnelView.h"
+#include "LogicimLib/PlugView.h"
 #include "LogicimLib/W65C816View.h"
 #include "LogicimLib/65C64View.h"
 #include "LogicimLib/OscilloscopeView.h"
@@ -59,6 +60,8 @@ void AddEveryCircuitFileView(CCircuitView* pcCircuit)
 	COscilloscopeView*	pcScope;
 	CSplitterView*		pcSplitter;
 	CTunnelView*		pcTunnel;
+	CPlugView*			pcPlug;
+	SPlugEnd			asEnds[NUM_PLUG_ENDS];
 	CLabelView*			pcLabel;
 	C65C64View*			pc65C64;
 	SSplitterParams		sSplitter;
@@ -142,6 +145,14 @@ void AddEveryCircuitFileView(CCircuitView* pcCircuit)
 	pcLabel = NewMalloc<CLabelView>();
 	pcLabel->Init(-40, 0, ROT_West, "Note", TA_Centre, true, false, true, &sFloatBox);
 	pcCircuit->Add(pcLabel);
+	sFloatBox.Init(SFloat64Vec2(-4.5, -1.5), SFloat64Vec2(4.5, 1.5));
+	asEnds[0].Init("Card", "J1");
+	asEnds[1].Init("Main: 2", "DEV3");
+	pcPlug = NewMalloc<CPlugView>();
+	pcPlug->Init(-40, 10, ROT_East, "", asEnds, &sFloatBox);
+	pcCircuit->Add(pcPlug);
+	asEnds[0].Kill();
+	asEnds[1].Kill();
 	pc65C64 = NewMalloc<C65C64View>();
 	pc65C64->Init(70, 30, ROT_East, "CPU", "LVC", false);
 	pcCircuit->Add(pc65C64);
@@ -183,6 +194,7 @@ void TestCircuitFileXML(void)
     <Splitter name=\"\" x=\"10\" y=\"6\" rotation=\"North\" mirrored=\"true\" bitWidth=\"8\" fanOut=\"2\" gridSpacing=\"2\" appearance=\"left_handed\" endOffset=\"-1\" splitIndices=\"0 0 0 0 1 1 1 1\"/>\n\
     <Tunnel name=\"Bus\" x=\"14\" y=\"6\" rotation=\"North\" doubleSided=\"false\" left=\"0\" top=\"-0.75\" right=\"3.25\" bottom=\"0.75\"/>\n\
     <Label name=\"Note\" x=\"-40\" y=\"0\" rotation=\"West\" alignment=\"center\" bold=\"true\" fill=\"false\" border=\"true\" left=\"-0.25\" top=\"-0.5\" right=\"2.25\" bottom=\"0.5\"/>\n\
+    <Plug name=\"\" x=\"-40\" y=\"10\" rotation=\"East\" board1=\"Card\" connector1=\"J1\" board2=\"Main: 2\" connector2=\"DEV3\" left=\"-4.5\" top=\"-1.5\" right=\"4.5\" bottom=\"1.5\"/>\n\
     <MPU65C64 name=\"CPU\" x=\"70\" y=\"30\" rotation=\"East\" family=\"LVC\" explicitPowerPorts=\"false\"/>\n\
     <Trace x0=\"-8\" y0=\"6\" x1=\"-4\" y1=\"6\"/>\n\
     <Trace x0=\"-4\" y0=\"6\" x1=\"-4\" y1=\"7\"/>\n\
@@ -210,7 +222,7 @@ void TestCircuitFileFactory(void)
 	size				i;
 	CComponentView*		pcView;
 
-	AssertSize(40, NumComponentViewTypes());
+	AssertSize(41, NumComponentViewTypes());
 	for (i = 0; i < NumComponentViewTypes(); i++)
 	{
 		pcView = NewComponentView(GetComponentViewXMLName(i));

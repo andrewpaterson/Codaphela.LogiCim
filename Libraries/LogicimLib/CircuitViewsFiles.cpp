@@ -30,6 +30,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/XMLWriter.h"
 #include "MicroprocessorLib/StateXMLFields.h"
 #include "SubcircuitInstanceView.h"
+#include "PlugView.h"
 #include "CircuitFile.h"
 #include "CircuitViews.h"
 
@@ -1042,7 +1043,49 @@ bool CCircuitViews::LoadXML(CMarkupTag* pcCircuitsTag, const char* szFilename)
 	{
 		return gcLogger.Error2(__METHOD__, " ", maszMessages.Tail()->Text(), NULL);
 	}
-	return SetInstanceCircuitViews();
+	if (!SetInstanceCircuitViews())
+	{
+		return false;
+	}
+	CheckPlugs();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A message for each plug in the project's own circuits that doesn't join its
+// two connectors pin for pin.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::CheckPlugs(void)
+{
+	size			i;
+	size			j;
+	CCircuitView*	pcCircuit;
+	CPlugView*		pcPlug;
+	CChars			szPlug;
+	CChars			szFault;
+
+	for (i = 0; i < NumCircuits(); i++)
+	{
+		pcCircuit = Get(i);
+		for (j = 0; pcCircuit->GetFile()->IsOwn() && (j < pcCircuit->NumComponents()); j++)
+		{
+			pcPlug = pcCircuit->GetComponent(j)->GetPlugView();
+			szFault.Init();
+			if ((pcPlug != NULL) && pcPlug->AppendFault(pcCircuit, &szFault))
+			{
+				szPlug.Init();
+				pcPlug->GetEnd(0)->Append(&szPlug);
+				szPlug.Append(" to ");
+				pcPlug->GetEnd(1)->Append(&szPlug);
+				AddMessage(&maszMessages, "The plug from ", szPlug.Text(), " doesn't fit: ", szFault.Text(), ".");
+				szPlug.Kill();
+			}
+			szFault.Kill();
+		}
+	}
 }
 
 

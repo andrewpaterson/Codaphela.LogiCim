@@ -100,7 +100,8 @@ float32 GetKicadSchemSupplyVoltage(const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the text has a digit, so it can say a voltage.
+// Whether the text says a voltage: a number and a V, as "3.3VOut", "+3V3"
+// and "6VIn" do.  A number alone, "~{NMI2}", isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
 bool HasKicadSchemVoltage(const char* szText)
@@ -109,7 +110,7 @@ bool HasKicadSchemVoltage(const char* szText)
 
 	for (i = 0; (szText != NULL) && (szText[i] != '\0'); i++)
 	{
-		if ((szText[i] >= '0') && (szText[i] <= '9'))
+		if ((szText[i] >= '0') && (szText[i] <= '9') && ((szText[i + 1] == 'V') || (szText[i + 1] == 'v')))
 		{
 			return true;
 		}

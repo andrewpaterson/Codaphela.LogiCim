@@ -34,6 +34,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "KicadLib/KicadSymbolLibraries.h"
 #include "KicadSchemLogicimConverter.h"
 #include "KicadSchemBoards.h"
+#include "KicadSchemBoardFiles.h"
 
 
 struct SKicadSchemBoardConversion
@@ -114,12 +115,12 @@ void CKicadSchemBoardConnector::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The connector's pin szNumber became the circuit pin, unless it already
-// has one.
+// has one.  A pin with no number can't be found, so isn't kept.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemBoardConnector::AddPin(const char* szNumber, CPinView* pcPin)
 {
-	if (mcPins.Get(szNumber) == NULL)
+	if ((szNumber != NULL) && (mcPins.Get(szNumber) == NULL))
 	{
 		mcPins.Put(szNumber, &pcPin);
 	}
@@ -128,14 +129,15 @@ void CKicadSchemBoardConnector::AddPin(const char* szNumber, CPinView* pcPin)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// NULL if the connector's pin has no circuit pin.
+// NULL if the connector's pin has no circuit pin, as for no number: a pin of
+// a KiCad symbol needn't have one.
 //
 //////////////////////////////////////////////////////////////////////////
 CPinView* CKicadSchemBoardConnector::GetPin(const char* szNumber)
 {
 	CPinView**	ppcPin;
 
-	ppcPin = mcPins.Get(szNumber);
+	ppcPin = (szNumber != NULL) ? mcPins.Get(szNumber) : NULL;
 	return (ppcPin != NULL) ? *ppcPin : NULL;
 }
 

@@ -32,6 +32,7 @@ are MicroprocessorLib's ([Logic Simulation](../libraries/microprocessorlib/logic
 | [`CRCFilterView`], [`CAnalogComparatorView`] | an RC element (a resistor into a capacitor to ground, a diode across the resistor if it has one, its time constant shown; no power) and an analog comparator, a MAX9010 |
 | [`CSplitterView`], [`CTunnelView`], [`CLabelView`] | wiring that makes no component, and text |
 | [`CSubcircuitInstanceView`] | an instance of another circuit of the project, or of an included file's main circuit |
+| [`CPlugView`] | two boards plugged together by their connectors ([Machines and plugs](#machines-and-plugs)) |
 
 A wire is a [`CTraceView`]: one straight horizontal or vertical piece between grid points, kept as Logicim keeps
 them, merged along each other and split where one ends on another or on a port.
@@ -179,6 +180,31 @@ which views are simulated where, so the project is loaded again with it moved, a
 
 A file has nothing of the projects that include it: what its circuits' signals and memories hold in one is saved with
 that project's simulation.
+
+## Machines and plugs
+
+A machine is a project that includes boards and plugs them together.  A plug ([`CPlugView`]) names two boards beside it
+and a connector on each, and joins each pin of the one to the pin of the same number of the other, so two boards take a
+plug for each connector rather than a wire for each of its 98 pins.  It is drawn as a box with its two ends, "Memory
+Board: J1" over "Mainboard Small: DEV17", and a thick line to each board.
+
+What a plug can go to on a board ([`GetBoardConnectors`]) is either of:
+
+- a connector it was converted from KiCad with.  Its pins are the board's own, and each circuit pin says which connector
+  pins it stands for;
+- a socket on it: an instance of a subcircuit that is only pins, named by their numbers, which is what an edge
+  connector's symbol is imported as ([`IsSocket`]).  Its pins aren't the board's, so a mainboard's instance doesn't
+  have every line of every socket on it.
+
+[`CCircuitWiring`] joins a plug's pins as it joins an instance's pins with their insides, in the level of the board, or
+of the socket in it.  A connector's pin that is on a supply has no circuit pin and joins nothing: each board has
+supplies of its own.
+
+A plug whose board, connector or a pin of it isn't there joins what is left, and says so when the project is loaded
+([`CPlugView::AppendFault`]).  A board given another name keeps its plugs, unless another board has the name it had
+([`CCircuitEditor::FollowBoardName`]).
+
+The computer's machines are in `HCP65/LogiCim/Machines`.
 
 ## Drawing
 
@@ -536,6 +562,7 @@ apart the repeats are and where they end (`LogiCim --decode`, [LogiCim Applicati
 | [`TestLogicimLib/TestCircuitFile.cpp`], [`TestLogicimLib/TestSimulationState.cpp`] | every view type round trip; a ring oscillator, one through an RC element, and a W65C816 saved mid-run run on identically once loaded; both processors' cores round trip; pulls on their own supply and on a rail |
 | [`TestLogicimLib/TestMemoryView.cpp`], [`TestLogicimLib/TestChipBlockView.cpp`] | the memories, their contents' files and what is saved of them; a W65C816 with and without a layout, a clock's enable, a 74LVC1GX04 and an LTC6903 |
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
+| [`TestLogicimLib/TestPlugs.cpp`] | a card plugged into one of a board's two sockets: signals both ways, undo, saved and loaded; what a plug can go to, why one doesn't fit, and a board renamed |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing (a blocked connection and its place, a port that is shut in, a port on another's port), and editing with undo |
 | [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps; memories with and without their files; a W65C816S, an LTC6903 and oscillators; the bus switches; the counters, shift register and FIFO; one schematic drawn as two sheets, its values from the sheets' fields, simulated through both |

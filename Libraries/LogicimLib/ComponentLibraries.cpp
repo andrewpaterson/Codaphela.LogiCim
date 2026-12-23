@@ -120,6 +120,7 @@ static SComponentLibraryEntry gasWiring[] =
 	{ "Pin", "Pin", "A subcircuit's connection to the circuit holding an instance of it.", "pin port subcircuit io" },
 	{ "Splitter", "Splitter", "Splits a bus into narrower buses and joins them again.", "splitter bus join split" },
 	{ "Tunnel", "Tunnel", "Joins its wire to every other tunnel of the same name.", "tunnel label net name" },
+	{ "Plug", "Plug", "Plugs one board's connector into another's, joining the pins of the same numbers.", "plug connector socket slot board machine" },
 };
 
 
@@ -150,7 +151,7 @@ static SComponentLibrary gasComponentLibraries[] =
 	LIBRARY("Arithmetic", "Adders and comparators.", gasArithmetic),
 	LIBRARY("Analog", "RC filters and analog comparators.", gasAnalog),
 	LIBRARY("Instruments", "Probes and oscilloscopes.", gasInstruments),
-	LIBRARY("Wiring", "Pins, splitters and tunnels.", gasWiring),
+	LIBRARY("Wiring", "Pins, splitters, tunnels and plugs.", gasWiring),
 	LIBRARY("Microprocessors", "Microprocessors.", gasMicroprocessors),
 	LIBRARY("Decorative", "Things that are only drawn.", gasDecorative),
 };

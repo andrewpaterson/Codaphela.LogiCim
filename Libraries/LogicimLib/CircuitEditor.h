@@ -325,6 +325,7 @@ public:
 
 protected:
 	CComponentView*		NewFromProperties(CComponentView* pcComponent, CComponentProperties* pcProperties, ERotation eRotation, bool bMirrored);
+	void				FollowBoardName(const char* szOldName, CComponentView* pcBoard);
 	void				DestroyInSimulations(CComponentView* pcComponent);
 	void				CreateNewComponents(CArrayComponentViewPtr* papcComponents);
 	void				TakeAnchorLines(bool bChanged, CArrayTraceLine* pasAnchorLines);

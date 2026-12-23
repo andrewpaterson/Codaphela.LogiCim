@@ -263,6 +263,7 @@ void GetKicadSchemChangesText(CCircuitViews* pcCircuits, CChars* pszText, size u
 // folder can hold any XML.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: what is alike is reading a text file, a line of CTextFile each.
 static bool IsConvertedBoardFile(const char* szFile)
 {
 	CTextFile	cFile;

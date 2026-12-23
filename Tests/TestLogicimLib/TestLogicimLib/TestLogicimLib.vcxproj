@@ -87,6 +87,7 @@
     <ClCompile Include="TestSubcircuits.cpp" />
     <ClCompile Include="TestCircuitEditor.cpp" />
     <ClCompile Include="TestIncludedFiles.cpp" />
+    <ClCompile Include="TestPlugs.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="TestLogicimRender.h" />

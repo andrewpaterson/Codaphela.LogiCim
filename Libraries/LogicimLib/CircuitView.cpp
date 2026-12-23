@@ -29,6 +29,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ComponentViewFactory.h"
 #include "CircuitWiring.h"
 #include "SubcircuitInstanceView.h"
+#include "PlugView.h"
 #include "CircuitView.h"
 
 
@@ -1126,6 +1127,13 @@ void CCircuitView::Paint(CCircuitPainter* pcPainter)
 	for (i = 0; i < mapcTraces.NumElements(); i++)
 	{
 		mapcTraces.GetPtr(i)->Paint(pcPainter);
+	}
+	for (i = 0; i < mapcComponents.NumElements(); i++)
+	{
+		if (mapcComponents.GetPtr(i)->GetPlugView() != NULL)
+		{
+			mapcComponents.GetPtr(i)->GetPlugView()->PaintLeads(pcPainter, this);
+		}
 	}
 	for (i = 0; i < mapcComponents.NumElements(); i++)
 	{

@@ -118,6 +118,7 @@ public:
 	CViewPath*		GetTopPath(CCircuitView* pcCircuit);
 
 	bool			SetInstanceCircuitViews(void);
+	void			CheckPlugs(void);
 	void			GetInstancesOutOfDate(CCircuitView* pcCircuit, CArrayComponentViewPtr* papcInstances);
 	void			UpdateInstances(void);
 

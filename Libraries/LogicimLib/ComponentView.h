@@ -48,6 +48,7 @@ class CFamilyVoltageConfigurationStore;
 class CComponentStateXML;
 class CIntegratedCircuitView;
 class CComponentView;
+class CPlugView;
 
 
 //The component a view made in one circuit simulation of one view path, and the supplies made to power it implicitly
@@ -97,7 +98,8 @@ typedef CArrayTemplate<SPortBitJoin>	CArrayPortBitJoin;
 //A view that makes no component (a label or a tunnel) says so with MakesComponent.  A view with a connection name
 //(a tunnel) joins its port views to those of every view with the same name.  A view can join bits of its port views
 //onto the same traces (GetBitJoins), as a splitter does.  An instance of a subcircuit is a circuit instance view
-//(GetCircuitInstanceView) too: the views of its subcircuit are on the path through it.
+//(GetCircuitInstanceView) too: the views of its subcircuit are on the path through it.  A plug (GetPlugView) joins the
+//connectors of two of them.
 //Design page: Docs/logicim/design.md
 class CComponentView : public CConstructable
 {
@@ -126,6 +128,7 @@ public:
 	virtual void					GetBitJoins(CArrayPortBitJoin* pasJoins);
 	virtual CCircuitInstanceView*	GetCircuitInstanceView(void);
 	virtual CIntegratedCircuitView*	GetIntegratedCircuitView(void);
+	virtual CPlugView*				GetPlugView(void);
 	virtual CComponentView*			NewNextUnit(void);
 	virtual void					Paint(CCircuitPainter* pcPainter);
 

@@ -40,6 +40,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WirePullEdit.h"
 #include "TraceAutoConnector.h"
 #include "SubcircuitInstanceView.h"
+#include "PlugView.h"
 #include "CircuitEditor.h"
 #include "CircuitEditorInternal.h"
 
@@ -448,6 +449,7 @@ CComponentView* CCircuitEditor::SetProperties(CComponentView* pcComponent, CComp
 	bSelected = mcSelection.Contains(pcComponent);
 	mcSelection.Remove(pcComponent);
 	mpcCircuit->Replace(pcComponent, pcNew);
+	FollowBoardName(pcComponent->GetName(), pcNew);
 	SafeKill(pcComponent);
 	if (bSelected)
 	{
@@ -476,6 +478,39 @@ CComponentView* CCircuitEditor::SetProperties(CComponentView* pcComponent, CComp
 	UpdateHover();
 	PushUndo(false);
 	return pcNew;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Has the plugs on the board that was named szOldName be on it by the name it
+// has now, unless another board still has that name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitEditor::FollowBoardName(const char* szOldName, CComponentView* pcBoard)
+{
+	size			i;
+	CComponentView*	pcComponent;
+
+	if ((pcBoard->GetCircuitInstanceView() == NULL) || (StringCompare(szOldName, pcBoard->GetName()) == 0))
+	{
+		return;
+	}
+	for (i = 0; i < mpcCircuit->NumComponents(); i++)
+	{
+		pcComponent = mpcCircuit->GetComponent(i);
+		if ((pcComponent->GetCircuitInstanceView() != NULL) && (StringCompare(pcComponent->GetName(), szOldName) == 0))
+		{
+			return;
+		}
+	}
+	for (i = 0; i < mpcCircuit->NumComponents(); i++)
+	{
+		if (mpcCircuit->GetComponent(i)->GetPlugView() != NULL)
+		{
+			mpcCircuit->GetComponent(i)->GetPlugView()->FollowBoardName(szOldName, pcBoard->GetName(), &mpFonts);
+		}
+	}
 }
 
 

@@ -161,6 +161,12 @@ void TestKicadSchemLogicimNames(void)
 	AssertFloat(3.3f, GetKicadSchemSupplyVoltage("3.3V"), 4);
 	AssertFloat(12.0f, GetKicadSchemSupplyVoltage("12VOut"), 4);
 	AssertFloat(5.0f, GetKicadSchemSupplyVoltage("VCC"), 4);
+	AssertTrue(HasKicadSchemVoltage("3.3VOut"));
+	AssertTrue(HasKicadSchemVoltage("+3V3"));
+	AssertTrue(HasKicadSchemVoltage("/12V_{0}"));
+	AssertFalse(HasKicadSchemVoltage("VOUT"));
+	AssertFalse(HasKicadSchemVoltage("~{NMI2}"));
+	AssertFalse(HasKicadSchemVoltage(NULL));
 
 	//Labels named as supplies, and the ordinary nets named like them on the Pico boards.
 	AssertTrue(IsKicadSchemSupplyLabel("GND"));

@@ -26,11 +26,10 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "BaseLib/Float64Vec2.h"
-#include "BaseLib/MapStringTemplate.h"
+#include "BaseLib/HashMapString.h"
 #include "LogicimLib/ValueView.h"
 #include "LogicimLib/CircuitSource.h"
 #include "LogicimLib/ProjectFile.h"
-#include "KicadSchemBoardFiles.h"
 #include "KicadSchemImportProgress.h"
 #include "KicadSchemLogicimCounts.h"
 
@@ -72,7 +71,7 @@ class CFamilyVoltageConfigurationStore;
 class CKicadSchemBoardConnector : public CCircuitConnector
 {
 protected:
-	CMapStringTemplate<CPinView*>	mcPins;  //By the connector's pin number.
+	CHashMapString<CPinView*>	mcPins;  //By the connector's pin number.
 
 public:
 	void		Init(const char* szReference, size uiNumPins);

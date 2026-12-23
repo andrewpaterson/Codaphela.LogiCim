@@ -27,6 +27,9 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/Port.h"
 #include "CircuitView.h"
 #include "CircuitWiring.h"
+#include "BoardConnectors.h"
+#include "PlugView.h"
+#include "ValueView.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -232,6 +235,10 @@ bool CCircuitWiring::JoinNodes(CViewPath* pcViewPath)
 	{
 		JoinPins(masLevels.Get(i));
 	}
+	for (i = 0; i < masLevels.NumElements(); i++)
+	{
+		JoinPlugs(i);
+	}
 	bResult &= FindNets();
 	return bResult;
 }
@@ -398,6 +405,114 @@ void CCircuitWiring::JoinPins(SWiringLevel* psLevel)
 		}
 	}
 	asJoins.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For each plug in the level's circuit, joins the pins of the same numbers of
+// the two connectors it plugs together.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitWiring::JoinPlugs(size uiLevel)
+{
+	CCircuitView*	pcCircuit;
+	CPlugView*		pcPlug;
+	CArrayChars		aaszNumbers[NUM_PLUG_ENDS];
+	CArrayInt		aaiNodes[NUM_PLUG_ENDS];
+	size			i;
+	size			j;
+	size			uiOther;
+
+	pcCircuit = masLevels.Get(uiLevel)->pcCircuit;
+	for (i = 0; i < pcCircuit->NumComponents(); i++)
+	{
+		pcPlug = pcCircuit->GetComponent(i)->GetPlugView();
+		if (pcPlug == NULL)
+		{
+			continue;
+		}
+		for (j = 0; j < NUM_PLUG_ENDS; j++)
+		{
+			aaszNumbers[j].Init();
+			aaiNodes[j].Init();
+			GetPlugEndNodes(uiLevel, pcPlug, j, &aaszNumbers[j], &aaiNodes[j]);
+		}
+		for (j = 0; j < aaszNumbers[0].NumElements(); j++)
+		{
+			uiOther = aaszNumbers[1].GetIndex(aaszNumbers[0].GetText(j));
+			if (uiOther != ARRAY_ELEMENT_NOT_FOUND)
+			{
+				mcParents.JoinToFirst((size)aaiNodes[0].GetValue(j), (size)aaiNodes[1].GetValue(uiOther));
+			}
+		}
+		for (j = 0; j < NUM_PLUG_ENDS; j++)
+		{
+			aaszNumbers[j].Kill();
+			aaiNodes[j].Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The numbers of the pins of the connector at the end of a plug in the level,
+// and the node of each: the port view of the board's own pin, or of the
+// socket's.  Those joined to nothing in the board are left out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitWiring::GetPlugEndNodes(size uiLevel, CPlugView* pcPlug, size uiEnd, CArrayChars* paszNumbers, CArrayInt* paiNodes)
+{
+	size				uiBoard;
+	size				uiPinLevel;
+	CArrayConnectorPin	asPins;
+	SConnectorPin*		psPin;
+	size				i;
+	int					iNode;
+
+	uiBoard = FindChildLevel(uiLevel, pcPlug->FindBoard(masLevels.Get(uiLevel)->pcCircuit, uiEnd));
+	if (uiBoard == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return;
+	}
+	asPins.Init();
+	GetConnectorPins(masLevels.Get(uiBoard)->pcCircuit, pcPlug->GetEnd(uiEnd)->szConnector.Text(), &asPins);
+	for (i = 0; i < asPins.NumElements(); i++)
+	{
+		psPin = asPins.Get(i);
+		uiPinLevel = (psPin->pcSocket != NULL) ? FindChildLevel(uiBoard, psPin->pcSocket) : uiBoard;
+		if ((psPin->pcPin != NULL) && (uiPinLevel != ARRAY_ELEMENT_NOT_FOUND))
+		{
+			iNode = GetPortViewNode(masLevels.Get(uiPinLevel), psPin->pcPin->GetPortView((size)0));
+			if (iNode != -1)
+			{
+				paszNumbers->Add(psPin->szNumber.Text());
+				paiNodes->Add(iNode);
+			}
+		}
+	}
+	KillConnectorPins(&asPins);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The level of the instance in the level's circuit.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCircuitWiring::FindChildLevel(size uiLevel, CCircuitInstanceView* pcInstanceView)
+{
+	size	i;
+
+	for (i = uiLevel + 1; (pcInstanceView != NULL) && (i < masLevels.NumElements()); i++)
+	{
+		if ((masLevels.Get(i)->iParent == (int)uiLevel) && (masLevels.Get(i)->pcInstanceView == pcInstanceView))
+		{
+			return i;
+		}
+	}
+	return ARRAY_ELEMENT_NOT_FOUND;
 }
 
 

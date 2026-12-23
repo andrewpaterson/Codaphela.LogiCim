@@ -30,7 +30,7 @@ class CCircuitViews;
 
 //Raised whenever a schematic would be converted to other circuits than it was, so that the files converted before are
 //known to be out of date (see SCircuitSource::iMadeWith).  TestKicadSchemImporterVersion fails until it is.
-#define KICAD_SCHEM_IMPORTER_VERSION	1
+#define KICAD_SCHEM_IMPORTER_VERSION	2
 
 //A board's schematic is in a folder of the first name and its LogiCim file in one of the second beside it, in the same
 //folders under it: "HCP65/Kicad/Computer/Audio/Audio Clock/Audio Clock.kicad_sch" is converted to

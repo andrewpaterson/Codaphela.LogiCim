@@ -134,6 +134,10 @@ Place, Add Subcircuit from File includes another project's file ([Included files
 its main circuit to the pointer to be placed ([`CLogicimWindowContent::AddSubcircuitFromFile`]).  Included while in an
 included circuit, it is that circuit's file that includes it.
 
+A machine is made of boards added this way and a Plug, from the Wiring library, for each two connectors.  A plug placed is
+between nothing until its From and To properties are chosen, from every connector of every board in the circuit
+([Machines and plugs](design.md#machines-and-plugs)).
+
 Edit, Move Subcircuit to its Own File, also in the Subcircuits tree's menu and a tab's, does the opposite
 ([`CLogicimWindowContent::MoveSubcircuitToFile`]).  It takes the circuits the subcircuit uses with it, and a copy of any
 that something else in the project uses as well.  The file is written when the project is saved.  A file's main circuit

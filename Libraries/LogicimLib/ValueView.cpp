@@ -573,6 +573,7 @@ void CPinView::AddConnectorPin(const char* szReference, const char* szNumber)
 }
 
 
+//noinspection NearDuplicate: a loop over names; what it compares is its own.
 bool CPinView::IsConnectorPin(const char* szReference, const char* szNumber)
 {
 	size		i;
@@ -583,6 +584,7 @@ bool CPinView::IsConnectorPin(const char* szReference, const char* szNumber)
 	for (i = 0; i < maszConnectorPins.NumElements(); i++)
 	{
 		sz = maszConnectorPins.GetText(i);
+		//noinspection HelperBypassed: IsSamePath compares paths, whose case doesn't matter on Windows.
 		if ((strncmp(sz, szReference, uiLength) == 0) && (sz[uiLength] == ' ') && (StringCompare(&sz[uiLength + 1], szNumber) == 0))
 		{
 			return true;

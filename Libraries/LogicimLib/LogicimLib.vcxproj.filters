@@ -108,6 +108,9 @@
     <ClCompile Include="TunnelView.cpp">
       <Filter>Source\Components\Wiring</Filter>
     </ClCompile>
+    <ClCompile Include="PlugView.cpp">
+      <Filter>Source\Components\Wiring</Filter>
+    </ClCompile>
     <ClCompile Include="ChipBlockView.cpp">
       <Filter>Source\Components\Chips</Filter>
     </ClCompile>
@@ -178,6 +181,9 @@
       <Filter>Source\Circuit</Filter>
     </ClCompile>
     <ClCompile Include="CircuitSource.cpp">
+      <Filter>Source\Circuit</Filter>
+    </ClCompile>
+    <ClCompile Include="BoardConnectors.cpp">
       <Filter>Source\Circuit</Filter>
     </ClCompile>
     <ClCompile Include="SubcircuitInstanceView.cpp">
@@ -329,6 +335,9 @@
     <ClInclude Include="TunnelView.h">
       <Filter>Source\Components\Wiring</Filter>
     </ClInclude>
+    <ClInclude Include="PlugView.h">
+      <Filter>Source\Components\Wiring</Filter>
+    </ClInclude>
     <ClInclude Include="ChipBlockView.h">
       <Filter>Source\Components\Chips</Filter>
     </ClInclude>
@@ -399,6 +408,9 @@
       <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="CircuitSource.h">
+      <Filter>Source\Circuit</Filter>
+    </ClInclude>
+    <ClInclude Include="BoardConnectors.h">
       <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="SubcircuitInstanceView.h">

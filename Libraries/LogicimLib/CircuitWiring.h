@@ -21,6 +21,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __CIRCUIT_WIRING_H__
 #define __CIRCUIT_WIRING_H__
 #include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayChars.h"
 #include "BaseLib/UnionFind.h"
 #include "ComponentView.h"
 #include "TraceView.h"
@@ -74,7 +75,8 @@ typedef CArrayTemplate<SWiringNodeNet>	CArrayWiringNodeNet;
 //view of the pin inside its subcircuit, are joined into nets, each a bus as wide as its widest port view.  Then the
 //bits of the nets that components join (a splitter joins each bit of its bus to a bit of one of its ends) are
 //joined, and each set of joined bits gets one trace.  So a signal through a subcircuit's pin is one trace on both
-//sides of it.  A hidden port view (a chip's power pin on its named rail, see CPortView::SetHidden) joins only the port
+//sides of it.  A plug joins the pins of two instances' connectors, which can be inside the instances (see CPlugView).  A
+//hidden port view (a chip's power pin on its named rail, see CPortView::SetHidden) joins only the port
 //views of its connection name: the rail's tunnels and supplies, and the other chips' pins on it.
 //
 //Rewire wires a running simulation again after its circuits have been edited.  The simulation must be of the path's
@@ -112,6 +114,9 @@ protected:
 	bool	AddLevels(CViewPath* pcViewPath, int iParent, CCircuitInstanceView* pcInstanceView);
 	void	JoinLevel(SWiringLevel* psLevel);
 	void	JoinPins(SWiringLevel* psLevel);
+	void	JoinPlugs(size uiLevel);
+	void	GetPlugEndNodes(size uiLevel, CPlugView* pcPlug, size uiEnd, CArrayChars* paszNumbers, CArrayInt* paiNodes);
+	size	FindChildLevel(size uiLevel, CCircuitInstanceView* pcInstanceView);
 	bool	FindNets(void);
 	void	FindBits(void);
 	void	ReuseBitTraces(CArrayTraceViewTracePtr* papcBitTraces);

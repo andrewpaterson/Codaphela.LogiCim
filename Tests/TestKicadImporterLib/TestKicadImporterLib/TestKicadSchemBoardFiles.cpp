@@ -4,7 +4,6 @@
 #include "BaseLib/DataMemory.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayInt.h"
-#include "BaseLib/Jobs.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/UnionFind.h"
 #include "StandardLib/Objects.h"
@@ -15,6 +14,7 @@
 #include "LogicimLib/SubcircuitInstanceView.h"
 #include "KicadLib/KicadPathVariables.h"
 #include "KicadImporterLib/KicadSchemBoards.h"
+#include "KicadImporterLib/KicadSchemBoardFiles.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
 #include "TestKicadSchemBoard.h"
@@ -25,7 +25,7 @@
 #define BOARD_FILES_LOGICIM	BOARD_FILES _FS_ "LogiCim"
 
 //What importing the test schematics made (Input/Logicim) when KICAD_SCHEM_IMPORTER_VERSION was last raised.
-#define IMPORTED_VERSION	1
+#define IMPORTED_VERSION	2
 #define IMPORTED_HASH		0xF2A4E38E45E42E6DULL
 
 
@@ -646,6 +646,7 @@ static void TestKicadSchemImporterVersion(void)
 	AssertString(szExpected.Text(), szHash.Text());
 	szHash.Kill();
 	szExpected.Kill();
+	//noinspection TautologicalAssert: it fails when only the importer's version is raised, so that IMPORTED_HASH is looked at too.
 	AssertInt(IMPORTED_VERSION, KICAD_SCHEM_IMPORTER_VERSION);
 }
 
