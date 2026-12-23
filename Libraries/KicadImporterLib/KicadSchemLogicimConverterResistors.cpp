@@ -44,7 +44,8 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 // charges (see GetLoadSide, GetNetCapacitance).  One whose value can't be
 // read is joined, warned of.  A joined group of nets is named by one of
 // them (NameNetGroups) and the resistor's pins get its tunnels, so it's
-// drawn and wired as one net.
+// drawn and wired as one net.  A net tie is a resistor of next to nothing:
+// it joins its nets, or holds one at a supply.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimConverter::JoinSeriesResistors(void)
@@ -71,6 +72,7 @@ void CKicadSchemLogicimConverter::JoinSeriesResistors(void)
 	asJoined.Init();
 	asPulls.Init();
 	GetKicadSchemPassiveElements(mpcFile, mpcNetlist, true, &asResistors);
+	GetKicadSchemNetTieElements(mpcFile, mpcNetlist, &asResistors);
 	for (i = 0; i < asResistors.NumElements(); i++)
 	{
 		psResistor = asResistors.Get(i);

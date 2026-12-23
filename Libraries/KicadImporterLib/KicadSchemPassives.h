@@ -25,6 +25,10 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "KicadLib/KicadSchemNetlist.h"
 
 
+//In ohms: a wire's, as a pull to a supply has to have one.
+#define KICAD_SCHEM_NET_TIE_RESISTANCE	0.01
+
+
 //A resistor's or capacitor's element: its two pins and their nets.  A resistor or capacitor is one element; an
 //isolated network is an element for each pair of its pins with the same name (a resistor network's "R1" on pins 1
 //and 8), or with only numbers, across the package (a CA0612's pins 1 and 8); a bussed network (a 4609X, a 4816P-1) an element from each pin to its common pin, apcPins[1], which is
@@ -48,12 +52,16 @@ typedef CArrayTemplate<SKicadSchemPassiveElement>	CArrayKicadSchemPassiveElement
 //CAY16-221J4LF, 4609X-101-103LF or 4816P-1-222LF resistor network, a CA0612KRX7R9BB100 capacitor network: two digits
 //and a power of ten, in ohms and picofarads).  Diodes by "D" ("D1"), each diode an element from its anode, pin A (A1
 //in a pair, as a BAW101's), to its cathode, K (K1).
+//
+//A net tie, "NT1", is a wire between two nets: an element from its first pin to each other, of KICAD_SCHEM_NET_TIE_RESISTANCE.
 bool	IsKicadSchemResistor(CKicadSchemSymbol* pcSymbol);
+bool	IsKicadSchemNetTie(CKicadSchemSymbol* pcSymbol);
 bool	IsKicadSchemCapacitor(CKicadSchemSymbol* pcSymbol);
 bool	IsKicadSchemDiode(CKicadSchemSymbol* pcSymbol);
 float64	GetKicadSchemResistance(const char* szValue);
 float64	GetKicadSchemCapacitance(const char* szValue);
 void	GetKicadSchemPassiveElements(CKicadSchemFile* pcFile, CKicadSchemNetlist* pcNetlist, bool bResistors, CArrayKicadSchemPassiveElement* pasElements);
+void	GetKicadSchemNetTieElements(CKicadSchemFile* pcFile, CKicadSchemNetlist* pcNetlist, CArrayKicadSchemPassiveElement* pasElements);
 void	GetKicadSchemDiodeElements(CKicadSchemFile* pcFile, CKicadSchemNetlist* pcNetlist, CArrayKicadSchemPassiveElement* pasElements);
 CKicadSchemNet*	GetKicadSchemPinNet(CKicadSchemNetlist* pcNetlist, CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin);
 void	GetKicadSchemPassiveElementName(CChars* psz, SKicadSchemPassiveElement* psElement);

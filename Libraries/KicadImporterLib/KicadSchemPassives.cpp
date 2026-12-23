@@ -111,6 +111,19 @@ bool IsKicadSchemCapacitor(CKicadSchemSymbol* pcSymbol)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+bool IsKicadSchemNetTie(CKicadSchemSymbol* pcSymbol)
+{
+	const char*	szReference;
+
+	szReference = pcSymbol->GetReference();
+	return (szReference != NULL) && (ToUpper(szReference[0]) == 'N') && (ToUpper(szReference[1]) == 'T') && (szReference[2] >= '0') && (szReference[2] <= '9');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool IsKicadSchemDiode(CKicadSchemSymbol* pcSymbol)
 {
 	const char*	szReference;
@@ -373,6 +386,30 @@ void GetKicadSchemPassiveElements(CKicadSchemFile* pcFile, CKicadSchemNetlist* p
 	apcPins.Kill();
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The sheet's net ties, each an element from its first pin to each of the
+// others.
+//
+//////////////////////////////////////////////////////////////////////////
+void GetKicadSchemNetTieElements(CKicadSchemFile* pcFile, CKicadSchemNetlist* pcNetlist, CArrayKicadSchemPassiveElement* pasElements)
+{
+	CKicadSchemSymbol*		pcSymbol;
+	CKicadSchemLibSymbol*	pcLibSymbol;
+	size					i;
+	size					j;
+
+	for (i = 0; i < pcFile->NumSymbols(); i++)
+	{
+		pcSymbol = pcFile->GetSymbol(i);
+		pcLibSymbol = pcFile->GetLibSymbol(pcSymbol);
+		for (j = 1; (pcLibSymbol != NULL) && IsKicadSchemNetTie(pcSymbol) && (j < pcLibSymbol->NumPins()); j++)
+		{
+			AddKicadSchemPassiveElement(pcNetlist, pcSymbol, pcLibSymbol->GetPin(0), pcLibSymbol->GetPin(j), KICAD_SCHEM_NET_TIE_RESISTANCE, false, pasElements);
+		}
+	}
+}
 
 
 //////////////////////////////////////////////////////////////////////////

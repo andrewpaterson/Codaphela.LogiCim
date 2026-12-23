@@ -29,7 +29,7 @@
 #define BOARD_FILES_LOGICIM	BOARD_FILES _FS_ "LogiCim"
 
 //KICAD_SCHEM_IMPORTER_VERSION and what importing the test schematics made with it (Input/Logicim).
-#define IMPORTED_HASH		0xF2A4E38E45E42E6FULL
+#define IMPORTED_HASH		0x0E6FD4A192E66934ULL
 
 
 //Circuits and an importer of them, with files.

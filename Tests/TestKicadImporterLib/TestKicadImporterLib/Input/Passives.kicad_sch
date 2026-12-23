@@ -894,6 +894,93 @@
 			)
 		)
 	)
+	(label "T"
+		(at 30.48 142.24 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "db8685b0-ff2a-474b-a279-e97bea6560a6")
+	)
+	(label "T_{s}"
+		(at 35.56 142.24 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "3249bcee-12d1-4fea-9bc7-e2a8d31207fc")
+	)
+	(symbol
+		(lib_id "HCP65:R_0805")
+		(at 30.48 142.24 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "c26ab342-fbcd-4036-902e-aa709c772044")
+		(property "Reference" "NT1"
+			(at 33.02 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "NetTie_2"
+			(at 33.02 144.78 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 30.48 142.24 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 30.48 142.24 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 30.48 142.24 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "dce965f3-7c63-41d2-9246-d5bd722451f4")
+		)
+		(pin "2"
+			(uuid "46419ded-dcd2-48e6-84ca-f4956fe8ad71")
+		)
+		(instances
+			(project "Passives"
+				(path "/6dc4eaad-9647-56ac-af66-49d0f274c434"
+					(reference "NT1")
+					(unit 1)
+				)
+			)
+		)
+	)
 	(label "A_{s}"
 		(at 50.8 30.48 0)
 		(effects

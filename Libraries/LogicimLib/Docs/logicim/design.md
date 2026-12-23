@@ -378,7 +378,8 @@ symbols is asked for.  An entry whose path uses a variable that isn't set is pas
 A resistor between two nets that aren't supplies (a series termination, a network's element) joins them into one net
 ([`CKicadSchemLogicimConverter::JoinSeriesResistors`]).  Its labels' tunnels, and one at each of the resistor's pins,
 take the name of its label-named net: the connector's side first, else the driven side's
-([`CKicadSchemLogicimModel::GetNetName`]).  A resistor whose value can't be read joins, with a warning.
+([`CKicadSchemLogicimModel::GetNetName`]).  A resistor whose value can't be read joins, with a warning.  A net tie is a resistor of
+next to nothing ([`GetKicadSchemNetTieElements`]): it joins its nets, or holds one at a supply.
 
 A series resistor doesn't join its nets when it makes an RC filter of 1ns or more with what it drives.  That becomes
 an RC element from the driven side to the other, where the resistor is
