@@ -110,6 +110,7 @@ public:
 
 	void				SaveXML(CXMLWriter* pcWriter);
 	bool				LoadXML(CMarkupTag* pcCircuitTag);
+	void				ChangeFilePaths(const char* szFilename, bool bRelative);
 
 	void				Paint(CCircuitPainter* pcPainter);
 	bool				GetBoundingBox(SFloat64Bounds* psBox);

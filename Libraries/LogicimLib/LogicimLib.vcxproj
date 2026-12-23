@@ -26,6 +26,8 @@
     <ClCompile Include="CircuitGrid.cpp" />
     <ClCompile Include="CircuitPainter.cpp" />
     <ClCompile Include="ClockView.cpp" />
+    <ClCompile Include="MemoryParts.cpp" />
+    <ClCompile Include="MemoryView.cpp" />
     <ClCompile Include="ResetSupervisorView.cpp" />
     <ClCompile Include="RegulatorView.cpp" />
     <ClCompile Include="RCFilterView.cpp" />
@@ -93,6 +95,8 @@
     <ClInclude Include="CircuitGrid.h" />
     <ClInclude Include="CircuitPainter.h" />
     <ClInclude Include="ClockView.h" />
+    <ClInclude Include="MemoryParts.h" />
+    <ClInclude Include="MemoryView.h" />
     <ClInclude Include="ResetSupervisorView.h" />
     <ClInclude Include="RegulatorView.h" />
     <ClInclude Include="RCFilterView.h" />

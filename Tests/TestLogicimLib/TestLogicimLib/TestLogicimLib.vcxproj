@@ -78,6 +78,7 @@
     <ClCompile Include="TestWiring.cpp" />
     <ClCompile Include="TestTraceAutoConnector.cpp" />
     <ClCompile Include="TestLogic74Views.cpp" />
+    <ClCompile Include="TestMemoryView.cpp" />
     <ClCompile Include="TestGateViews.cpp" />
     <ClCompile Include="TestLogicimRender.cpp" />
     <ClCompile Include="TestSimulationState.cpp" />

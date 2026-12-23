@@ -13,6 +13,7 @@
 #include "LogicimLib/CircuitFonts.h"
 #include "LogicimLib/TunnelView.h"
 #include "LogicimLib/SubcircuitInstanceView.h"
+#include "LogicimLib/MemoryView.h"
 #include "KicadLib/KicadSchemSubnetGraph.h"
 #include "KicadLib/KicadPathVariables.h"
 #include "KicadLib/KicadSymbolLibraries.h"
@@ -878,7 +879,7 @@ void TestKicadSchemLogicimConvert(void)
 	AssertKicadSchemLogicimConverts("Main Memory Small Enable", 2, 1, NULL, NULL, 2, 0, 25);
 	//Its connector's labels are on the nets its buses' splitters join to its boards, so each splitter needs a track for
 	//each of them between it and its board's pins (CKicadSchemLogicimPlacer::CountSplitterTees).
-	AssertKicadSchemLogicimConverts("Default Board", 0, 3, NULL, NULL, 3, 2, 90);
+	AssertKicadSchemLogicimConverts("Default Board", 0, 2, NULL, NULL, 3, 4, 90);
 	//Its two chips are on the same two buses, that only labels make: a tunnel at each port, and a splitter off each bus
 	//for its board pins.
 	AssertKicadSchemLogicimConverts("Register 8bit with IO", 0, 0, NULL, NULL, 2, 2, 26);
@@ -1412,6 +1413,21 @@ void TestKicadSchemLogicimBoards(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertKicadSchemBoardFault(EKicadSchemBoardFault eExpected, const char* szExpected, CKicadSchemBoardImporter* pcImporter, size uiIndex)
+{
+	AssertTrue(uiIndex < pcImporter->NumFaults());
+	if (uiIndex < pcImporter->NumFaults())
+	{
+		AssertInt(eExpected, pcImporter->GetFault(uiIndex));
+		AssertString(szExpected, pcImporter->GetFaultText(uiIndex));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The Audio Board drawn with symbols that have no Schematic property, as
 // the real boards' schematics are: each board's schematic is its symbol's
 // in the HCP65 library, which the library table finds, and the circuits
@@ -1445,10 +1461,11 @@ void TestKicadSchemLogicimBoardsFromLibrary(void)
 	AssertNull(cImporter.End());
 	AssertSize(1, cImporter.NumBoards());
 	AssertSize(0, cImporter.GetBoard((size)0)->GetCounts()->uiBoards);
-	AssertSize(16, cImporter.GetBoard((size)0)->GetCounts()->uiPlaceholders);
+	AssertSize(15, cImporter.GetBoard((size)0)->GetCounts()->uiPlaceholders);
 
-	//Each of its fifteen board symbols is kept as one that names no schematic; its flash chip, a placeholder too, isn't.
-	AssertSize(15, cImporter.NumFaults());
+	//Each of its fifteen board symbols is kept as one that names no schematic, and its flash chip as one with no contents.
+	AssertSize(16, cImporter.NumFaults());
+	AssertSize(1, cImporter.NumFaults(KSBF_NoContents));
 	AssertSize(15, cImporter.NumFaults(KSBF_NoSchematic));
 	AssertInt(KSBF_NoSchematic, cImporter.GetFault(0));
 	szFaults.Init();
@@ -1458,6 +1475,7 @@ void TestKicadSchemLogicimBoardsFromLibrary(void)
 	szExpected.Append("\n    ");
 	szExpected.Append(cImporter.GetFaultText(1));
 	szExpected.Append("\n    and 13 more\n");
+	szExpected.Append("Memories with no contents' file, a flash's bytes all $FF: 1\n    IC2 (Microchip:SST39VF010-70-4I-NHE) on Audio Board: no Contents field\n");
 	AssertString(szExpected.Text(), szFaults.Text());
 	AssertTrue(szExpected.Contains(" (HCP65:"));
 	AssertTrue(szExpected.Contains(") on Audio Board\n"));
@@ -1475,13 +1493,10 @@ void TestKicadSchemLogicimBoardsFromLibrary(void)
 	AssertString("Audio Board", pcTop->GetTypeName());
 	AssertSize(13, cImporter.NumBoards());
 	AssertSize(15, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiBoards);
-	AssertSize(1, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
+	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
 	AssertSize(1, cLibraries.NumLibrariesRead());
-	AssertSize(0, cImporter.NumFaults());
-	szFaults.Init();
-	cImporter.GetFaultsText(&szFaults, 2);
-	AssertString("", szFaults.Text());
-	szFaults.Kill();
+	AssertSize(1, cImporter.NumFaults());
+	AssertKicadSchemBoardFault(KSBF_NoContents, "IC2 (Microchip:SST39VF010-70-4I-NHE) on Audio Board: no Contents field", &cImporter, 0);
 	cFileUtil.MakeDir("Output");
 	AssertTrue(SaveCircuitsFile(&cCircuits, pcTop, NULL, "Output" _FS_ "Audio Board Library.xml"));
 	AssertFile("Input" _FS_ "Logicim" _FS_ "Audio Board.xml", "Output" _FS_ "Audio Board Library.xml");
@@ -1510,21 +1525,6 @@ void TestKicadSchemLogicimBoardsFromLibrary(void)
 	ORoot()->RemoveAll();
 	ObjectsFlush();
 	ObjectsKill(false);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static void AssertKicadSchemBoardFault(EKicadSchemBoardFault eExpected, const char* szExpected, CKicadSchemBoardImporter* pcImporter, size uiIndex)
-{
-	AssertTrue(uiIndex < pcImporter->NumFaults());
-	if (uiIndex < pcImporter->NumFaults())
-	{
-		AssertInt(eExpected, pcImporter->GetFault(uiIndex));
-		AssertString(szExpected, pcImporter->GetFaultText(uiIndex));
-	}
 }
 
 
@@ -1682,6 +1682,71 @@ void TestKicadSchemLogicimFamilyFaults(void)
 	AssertSize(2, cImporter.NumFaults());
 	AssertKicadSchemBoardFault(KSBF_NoTimings, "U1 (Test:74AC02) on Families: AC", &cImporter, 0);
 	AssertKicadSchemBoardFault(KSBF_NoTimings, "U3 (Test:7408) on Families: no family in its name", &cImporter, 1);
+	cImporter.Kill();
+	cCircuits.Kill();
+	cVariables.Kill();
+
+	ORoot()->Remove(pFonts);
+	pFonts = NULL;
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A memory's Contents field names its file, from the schematic's folder.  A
+// flash without the field, and any memory whose file isn't there, is a
+// fault; an SRAM without it isn't.  A symbol's data, below it, is on the
+// right, and its address where the sheet has it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemLogicimMemories(void)
+{
+	Ptr<CCircuitFonts>			pFonts;
+	CKicadPathVariables			cVariables;
+	CCircuitViews				cCircuits;
+	CKicadSchemBoardImporter	cImporter;
+	CCircuitView*				pcTop;
+	CMemoryView*				pcMemory;
+	CFileUtil					cFileUtil;
+	SLogConfig					sLogConfig;
+
+	ObjectsInit();
+	pFonts = LoadCircuitFonts(KICAD_SCHEM_LOGICIM_FONTS, CCO_Unknown);
+	ORoot()->Add(pFonts);
+	InitKicadSchemTestVariables(&cVariables);
+
+	cCircuits.Init();
+	cImporter.Init(&cCircuits, &pFonts, &cVariables);
+	sLogConfig = gcLogger.SetSilent();
+	pcTop = cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Memories/Memories.kicad_sch");
+	gcLogger.SetConfig(&sLogConfig);
+	AssertNotNull(pcTop);
+	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
+	AssertSize(5, pcTop->NumComponents());
+
+	pcMemory = (CMemoryView*)FindKicadSchemLogicimComponent(pcTop, "IC1");
+	AssertNotNull(pcMemory);
+	AssertString("SST39VF010-70-4I-NHE", pcMemory->GetPartNumber());
+	AssertTrue(cFileUtil.IsAbsolutePath(pcMemory->GetContents()));
+	AssertTrue(cFileUtil.Exists(pcMemory->GetContents()));
+	AssertInt(ROT_East, pcMemory->GetRotation());
+	AssertTrue(pcMemory->GetPortView("A16")->GetGridPosition().x < pcMemory->GetPosition().x);
+	AssertTrue(pcMemory->GetPortView("A16")->GetGridPosition().y < pcMemory->GetPortView("A0")->GetGridPosition().y);
+	AssertTrue(pcMemory->GetPortView("D0")->GetGridPosition().x > pcMemory->GetPosition().x);
+	AssertTrue(pcMemory->GetPortView("D7")->GetGridPosition().y < pcMemory->GetPortView("D0")->GetGridPosition().y);
+
+	AssertString("", ((CMemoryView*)FindKicadSchemLogicimComponent(pcTop, "IC2"))->GetContents());
+	AssertFalse(cFileUtil.Exists(((CMemoryView*)FindKicadSchemLogicimComponent(pcTop, "IC3"))->GetContents()));
+	AssertString("IS61C256AL-12", ((CMemoryView*)FindKicadSchemLogicimComponent(pcTop, "IC4"))->GetPart()->szPartNumber);
+	AssertString("", ((CMemoryView*)FindKicadSchemLogicimComponent(pcTop, "IC5"))->GetContents());
+
+	AssertSize(3, cImporter.NumFaults());
+	AssertKicadSchemBoardFault(KSBF_NoContents, "IC2 (Test:SST39VF010-70-4I-NHE) on Memories: no Contents field", &cImporter, 0);
+	AssertKicadSchemBoardFault(KSBF_NoContents, "IC3 (Test:SST39VF010-70-4I-NHE) on Memories: Nothing.bin", &cImporter, 1);
+	AssertKicadSchemBoardFault(KSBF_NoContents, "IC5 (Test:SST39VF010-70-4I-NHE) on Memories: ${_NOT_SET_}/Flash.bin", &cImporter, 2);
 	cImporter.Kill();
 	cCircuits.Kill();
 	cVariables.Kill();
@@ -2164,6 +2229,7 @@ void TestKicadSchemLogicim(void)
 	TestKicadSchemLogicimPinoutField();
 	TestKicadSchemLogicimBoardFaults();
 	TestKicadSchemLogicimFamilyFaults();
+	TestKicadSchemLogicimMemories();
 	TestKicadSchemLogicimBoardsJobs();
 	TestKicadSchemLogicimBoardsCancelled();
 

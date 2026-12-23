@@ -165,6 +165,17 @@ bool CComponentView::LoadXMLAfterInit(CMarkupTag* pcTag)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The paths of the files the view has (a memory's contents) made relative
+// to the folder, to be saved in it, or full from it.  Most have none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CComponentView::ChangeFilePaths(const char* szDirectory, bool bRelative)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The properties every view of a kind has that its InitFromProperties'
 // Init sets to their defaults (other than mirrored, which isn't a
 // property).  Called on a view InitFromProperties has initialised.

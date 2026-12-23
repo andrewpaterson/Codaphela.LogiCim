@@ -38,18 +38,6 @@ struct SLogic74XML
 };
 
 
-//How a package is drawn: its pin spacing, its pin layout (see CLogicBlockView) or NULL, and whether a part with buses has
-//a pin for each bit instead.  Init is one placed in Logicim's.
-struct SLogic74PackageLayout
-{
-	int				iPinSpacing;
-	const char*		szPinLayout;
-	bool			bSinglePins;
-
-	void	Init(void) { iPinSpacing = 1; szPinLayout = NULL; bSinglePins = false; }
-};
-
-
 //A whole real 74 series part (see SLogic74Part) drawn as one block, its part type saved with it.  A part of gates is a
 //box with its gates drawn inside one above the other, each gate's inputs out to the left of the box and its output out
 //to the right, named as the part's pins are ("1A", "1B" and "1Y").  Its description ("Quad 2-Input NAND") is at the
@@ -67,11 +55,10 @@ CONSTRUCTABLE(CLogic74PackageView);
 protected:
 	CChars				mszPartType;
 	SLogic74PartType	msType;
-	CChars				mszPinLayout;
 
 public:
 	//noinspection LongParameterList: every IC view's Init has the first six; the rest that could be grouped are in psLayout.
-			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, SLogic74PackageLayout* psLayout = NULL);
+			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, SLogicBlockLayout* psLayout = NULL);
 	virtual void					Kill(void);
 
 	virtual const char*				GetType(void);
@@ -86,8 +73,6 @@ public:
 	virtual const char*				GetPartType(void) const;
 			SLogic74Part*			GetPart(void) const;
 			int						GetUnitCount(void) const;
-			const char*				GetPinLayout(void) const;
-			bool					HasSinglePins(void) const;
 			void					GetPartNumber(CChars* psz);
 			void					GetDescription(CChars* psz);
 
@@ -96,7 +81,7 @@ public:
 protected:
 	virtual	void					SaveXMLAttributes(CXMLWriter* pcWriter);
 	virtual	void					GetBlockPins(CArrayLogicBlockPin* pasPins) override;
-			bool					IsBlockWithBuses(void) const;
+	virtual	bool					CanHaveBuses(void) const override;
 			void					CreateGates(void);
 			void					CreatePartBlock(void);
 			void					AddGateShapes(EGateFunction eFunction, float64 y, int iInputCount, int32 iInputX, int32 iOutputX);

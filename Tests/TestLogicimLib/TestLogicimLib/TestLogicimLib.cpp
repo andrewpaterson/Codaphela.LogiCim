@@ -17,6 +17,7 @@ void TestCircuitGrid(void);
 void TestWiring(void);
 void TestTraceAutoConnector(void);
 void TestLogic74Views(void);
+void TestMemoryView(void);
 void TestViewPaths(void);
 void TestSubcircuits(void);
 void TestCircuitEditor(void);
@@ -42,6 +43,7 @@ int __cdecl main(void)
 	TestWiring();
 	TestTraceAutoConnector();
 	TestLogic74Views();
+	TestMemoryView();
 	TestViewPaths();
 	TestSubcircuits();
 	TestCircuitEditor();

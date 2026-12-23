@@ -320,9 +320,10 @@ void GetKicadSchemPinLabel(const char* szName, CChars* pszLabel, bool* pbNegated
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The other names a pin's label goes by, from the list of them or a bus switch's channel letter
-// after the name ("I0A", "YA", "EA") is the channel's number before it
-// ("1I0", "1Y", "1E").  False if there's no other name.
+// The other names a pin's label goes by, from the list of them; a memory's
+// data ("DQ0") is "D0"; or a bus switch's channel letter after the name
+// ("I0A", "YA", "EA") is the channel's number before it ("1I0", "1Y",
+// "1E").  False if there's no other name.
 //
 //////////////////////////////////////////////////////////////////////////
 bool GetKicadSchemPinLabelAlias(const char* szLabel, CChars* pszAlias)
@@ -339,6 +340,13 @@ bool GetKicadSchemPinLabelAlias(const char* szLabel, CChars* pszAlias)
 			pszAlias->Set(gasKicadSchemPinLabelAliases[i].szAlias);
 			return true;
 		}
+	}
+	if ((szLabel[0] == 'D') && (szLabel[1] == 'Q') && (szLabel[2] >= '0') && (szLabel[2] <= '9'))
+	{
+		pszAlias->Clear();
+		pszAlias->Append('D');
+		pszAlias->Append(&szLabel[2]);
+		return true;
 	}
 	uiLength = StrLen(szLabel);
 	if ((uiLength >= 2) && ((szLabel[0] == 'I') || (szLabel[0] == 'Y') || (szLabel[0] == 'E')))

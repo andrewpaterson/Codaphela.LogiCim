@@ -58,7 +58,9 @@ bool CCircuitEditor::Save(const char* szFilename)
 	DiscardEdit();
 
 	cWriter.Init();
+	mpcCircuits->ChangeFilePaths(szFilename, true);
 	SaveXML(&cWriter);
+	mpcCircuits->ChangeFilePaths(szFilename, false);
 	bResult = cWriter.Write(szFilename);
 	cWriter.Kill();
 	if (!bResult)
@@ -425,6 +427,7 @@ bool CCircuitEditor::LoadXML(CMarkupTag* pcRoot, const char* szSource)
 	pcCircuits = NewMalloc<CCircuitViews>();
 	pcCircuits->Init();
 	bResult = pcCircuits->LoadXML(pcRoot->GetTag("Circuits"));
+	pcCircuits->ChangeFilePaths(szSource, false);  //An undo's are full already.
 
 	sEditor.Init();
 	apcPath.Init();

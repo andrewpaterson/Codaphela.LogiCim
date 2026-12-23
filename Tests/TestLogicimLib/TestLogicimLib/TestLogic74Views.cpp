@@ -61,7 +61,7 @@ static CLogic74PackageView* NewLogic74TestPackage(const char* szPartType)
 static CLogic74PackageView* NewLogic74SpacedPackage(int32 x, const char* szPartType, const char* szPinLayout, bool bSinglePins)
 {
 	CLogic74PackageView*	pcPackage;
-	SLogic74PackageLayout	sLayout;
+	SLogicBlockLayout	sLayout;
 
 	sLayout.iPinSpacing = 2;
 	sLayout.szPinLayout = szPinLayout;

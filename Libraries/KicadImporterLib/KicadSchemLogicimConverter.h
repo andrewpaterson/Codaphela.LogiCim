@@ -24,6 +24,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/ArrayChars.h"
 #include "LogicimLib/CircuitViews.h"
 #include "LogicimLib/RCFilterView.h"
+#include "LogicimLib/MemoryParts.h"
 #include "KicadLib/KicadSchemNetlist.h"
 #include "KicadSchemImportProgress.h"
 #include "KicadSchemLogicFunction.h"
@@ -92,8 +93,9 @@ enum EKicadSchemPowerPin
 };
 
 
-//A symbol's logic part as its name says: a real 74 series part (see Parse74Part) or the function of its gates or flip
-//flops (KSLF_None if it isn't parsed as one), with its family ("LVC") and part type ("74LVC00").
+//A symbol's logic part as its name says: a real 74 series part (see Parse74Part), the function of its gates or flip
+//flops (KSLF_None if it isn't parsed as one), or a memory (see ParseMemoryPart), with its family ("LVC") and part type
+//("74LVC00").
 struct SKicadSchemLogicPart
 {
 	CKicadSchemSymbol*			pcSymbol;
@@ -103,11 +105,14 @@ struct SKicadSchemLogicPart
 	bool						bUnknownFamily;  //There are no timings for the family its name says, which is
 	CChars						szUnknownFamily;  //szUnknownFamily: szFamily is LVC.
 	CChars						szPartType;
+	SMemoryPart*				psMemory;  //NULL if it isn't a memory.
+	CChars						szContents;  //A memory's contents' file, its full path, or empty.
 
 	void	Init(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	void	Kill(void);
 	bool	Parse74Part(void);
 	bool	ParseFunction(void);
+	bool	ParseMemoryPart(void);
 	void	UseKnownFamily(void);
 };
 
@@ -281,6 +286,9 @@ protected:
 	void							AddRegulatedNets(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, float32 fVoltage, CKicadSchemLibPin* pcInput, CKicadSchemLibPin* pcGroundPin);
 	bool							AddLogicParts(SKicadSchemLogicPart* psPart);
 	bool							AddLogic74Block(SKicadSchemLogicPart* psPart);
+	bool							AddMemory(SKicadSchemLogicPart* psPart);
+	void							FindMemoryContents(SKicadSchemLogicPart* psPart);
+	bool							AddLogicBlock(SKicadSchemLogicPart* psPart, bool bUnit, int iUnit, bool bBuses);
 	void							AddLogic74BlockView(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CComponentView* pcView, bool bUnit);
 	bool							IsPowerUnit(SKicadSchemLogicPart* psPart);
 	bool							AddLogic74BusPort(SKicadSchemLogicPart* psPart, CPortView* pcPortView, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CArrayPortViewPtr* papcPorts, SKicadSchemLogicBusPorts* psPorts);

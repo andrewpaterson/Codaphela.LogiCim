@@ -137,6 +137,7 @@ public:
 			bool					LoadXMLMirrored(CMarkupTag* pcTag);
 	virtual bool					LoadXMLAfterInit(CMarkupTag* pcTag);
 	virtual void					InitAfterProperties(CComponentProperties* pcProperties);
+	virtual void					ChangeFilePaths(const char* szDirectory, bool bRelative);
 	virtual CComponentStateXML*		GetComponentStateXML(void) const;
 
 			void					DisconnectComponent(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation);

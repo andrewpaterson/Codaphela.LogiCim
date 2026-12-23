@@ -53,6 +53,10 @@ class CFamilyVoltageConfigurationStore;
 //symbol's pins, pin 1 first, as runs of a connector's pins, "J2 1-9, J1 1-9, J3 8-1, J4 1".
 #define KICAD_SCHEM_BOARD_PINOUT_PROPERTY		"Pinout"
 
+//The field of a memory's symbol that names the file of its contents, a flash's program, as Schematic names a schematic:
+//"../../../OpcodeLED/Output/JKPNML_0.bin".  The bytes from address zero.
+#define KICAD_SCHEM_MEMORY_CONTENTS_PROPERTY	"Contents"
+
 
 //One of a board's connectors ("J1") and the circuit's pins its pins became, by the connector's pin numbers (see
 //CKicadSchemLogicimConverter::AddBoardPins).  A pin on a supply's net, or on no net, has no circuit pin.  Two of the
@@ -189,6 +193,7 @@ enum EKicadSchemBoardFault
 	KSBF_NotNumbered,  //Its board's connectors don't fit its pins by any rule: none of its pins is joined.
 	KSBF_Pinout,  //Its Pinout field doesn't fit its board's connectors: none of its pins is joined.
 	KSBF_NoTimings,  //Not a board: a 74 series chip of a family there are no timings for, which has LVC's.
+	KSBF_NoContents,  //Not a board: a flash with no Contents field, which reads $FF, or a memory whose contents' file isn't there.
 	KSBF_Count
 };
 
@@ -210,6 +215,10 @@ public:
 	//The board's symbol with the reference, drawn in the schematic szDrawnIn, isn't whole in what's made, and why.
 	//szDetail, which may be NULL, is what it was that didn't fit.
 	virtual void					AddFault(EKicadSchemBoardFault eFault, const char* szDrawnIn, const char* szReference, const char* szLibraryId, const char* szDetail) = 0;
+
+	//The full path of a file a symbol's field names, found as a board's schematic is.  False, with nothing to kill, if it
+	//uses a path variable that isn't set.
+	virtual bool					ResolvePath(const char* szPath, const char* szDrawnIn, CChars* pszFullPath) = 0;
 };
 
 
@@ -272,6 +281,7 @@ public:
 	CKicadSchemBoard*		GetBoard(const char* szSchematic, const char* szDrawnIn, EKicadSchemBoardFault* peFault) override;
 	CKicadSchemLibSymbol*	GetLibrarySymbol(const char* szLibraryId, const char* szDrawnIn, const char** pszNotFound = NULL) override;
 	void					AddFault(EKicadSchemBoardFault eFault, const char* szDrawnIn, const char* szReference, const char* szLibraryId, const char* szDetail) override;
+	bool					ResolvePath(const char* szPath, const char* szDrawnIn, CChars* pszFullPath) override;
 
 	size				NumBoards(void) const;
 	CKicadSchemBoard*	GetBoard(size uiIndex);

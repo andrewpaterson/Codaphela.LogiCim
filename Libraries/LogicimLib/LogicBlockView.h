@@ -31,6 +31,11 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #define LOGIC_BLOCK_MAX_PIN_SPACING	4
 #define LOGIC_BLOCK_MAX_LAYOUT_ROW	1000
 
+//The box's edges and the room above and below its pins for its titles.
+#define LOGIC_BLOCK_LEFT			-5
+#define LOGIC_BLOCK_RIGHT			5
+#define LOGIC_BLOCK_MARGIN			3
+
 
 //The generic chips drawn as a block of labelled pins.
 enum ELogicBlockKind
@@ -47,6 +52,7 @@ enum ELogicBlockKind
 	LBK_FlipFlops,
 	LBK_ResetRegister,
 	LBK_LatchedTransceiver,
+	LBK_Memory,
 	LBK_NumKinds
 };
 
@@ -63,11 +69,11 @@ enum ELogicBlockFlag
 	LBF_HighEnables				= 0x040,	//A bus buffer's enables are active high, as a 74LVC126's are.
 	LBF_ClockOnly				= 0x080,	//Flip flops without a set, reset and inverted output, as a 74LVC1G79.
 	LBF_TwoSupplies				= 0x100,	//A transceiver's B side is powered from a second VCC, as a 74LVC4245's is.
-	LBF_Buses					= 0x200,	//A register's, bus buffer's or transceiver's sides are each one port as wide as the group, not a port a bit.
+	LBF_Buses					= 0x200,	//A register's, bus buffer's or transceiver's sides, or a memory's address and data, are each one port as wide, not a port a bit.
 };
 
 
-//What sizes a block's chip: iBits is the bits of each group (a multiplexer's select bits, a decoder's address bits)
+//What sizes a block's chip: iBits is the bits of each group (a multiplexer's select bits, a decoder's or memory's address bits)
 //and iGroups the groups (a multiplexer's channels).  A bus buffer has iEnables enables a group and a decoder iEnables
 //in all, the first iLowEnables active low; a multiplexer and a bus transceiver have an enable, or none if it's 0.
 struct SLogicBlockParams
@@ -101,6 +107,20 @@ struct SLogicBlockPin
 typedef CArrayTemplate<SLogicBlockPin>	CArrayLogicBlockPin;
 
 
+//How a real part's block is drawn: its pin spacing, its pin layout (see CLogicBlockView) or NULL, and whether a part with
+//buses has a pin for each bit instead.  Init is one placed in Logicim's.  LoadXML's is as it was saved
+//(CLogicBlockView::SaveXMLLayout): one saved before its part had buses has no singlePins, and has them single.
+struct SLogicBlockLayout
+{
+	int				iPinSpacing;
+	const char*		szPinLayout;
+	bool			bSinglePins;
+
+	void	Init(void) { iPinSpacing = 1; szPinLayout = NULL; bSinglePins = false; }
+	void	LoadXML(CMarkupTag* pcTag);
+};
+
+
 //A generic chip drawn as a box of labelled pins, inputs and controls down its left and outputs down its right a grid
 //unit apart (or iPinSpacing), and its title at the top: a register, latch, bus buffer, bus transceiver, multiplexer, decoder, adder or
 //equality comparator of any size (see SLogicBlockParams).  Each kind is saved as its own element ("Register") and is
@@ -116,9 +136,11 @@ CONSTRUCTABLE(CLogicBlockView);
 protected:
 	ELogicBlockKind		meKind;
 	SLogicBlockParams	msParams;
+	CChars				mszPinLayout;
 
 public:
 			void						Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, ELogicBlockKind eKind, SLogicBlockParams* psParams);
+	virtual void						Kill(void) override;
 
 	virtual const char*					GetType(void);
 	virtual const char*					GetXMLName(void) const;
@@ -131,6 +153,8 @@ public:
 
 			ELogicBlockKind				GetKind(void) const;
 			const SLogicBlockParams*	GetParams(void) const;
+			const char*					GetPinLayout(void) const;
+			bool						HasSinglePins(void) const;
 	virtual	bool						HasTwoSupplies(void) const override;
 			CPortView*					GetPortViewByLabel(const char* szLabel, bool bInverted);
 
@@ -145,6 +169,11 @@ public:
 
 protected:
 	virtual	void						SaveXMLAttributes(CXMLWriter* pcWriter);
+	virtual	bool						CanHaveBuses(void) const;
+			void						SaveXMLLayout(CXMLWriter* pcWriter);
+			void						AddLayoutProperties(CComponentProperties* pcProperties);
+			void						GetLayoutFromProperties(CComponentProperties* pcProperties, SLogicBlockLayout* psLayout);
+			void						CreatePartBlock(const char* szDescription, const char* szPartNumber);
 			CPortView*					CreateBusPortView(SPortViewCreator* psCreator, int iBits, int32 x, int32 y, ERotation eInvertFacing);
 			void						GetSpacedPins(CArrayLogicBlockPin* pasPins, int iSpacing);
 	virtual	void						GetBlockPins(CArrayLogicBlockPin* pasPins);

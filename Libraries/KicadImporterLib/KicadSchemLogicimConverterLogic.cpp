@@ -21,6 +21,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include <math.h>
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/PointerFunctions.h"
 #include "MicroprocessorLib/FamilyVoltageConfigurationStore.h"
@@ -28,6 +29,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "LogicimLib/OrGateView.h"
 #include "LogicimLib/BufferView.h"
 #include "LogicimLib/Logic74View.h"
+#include "LogicimLib/MemoryView.h"
 #include "LogicimLib/FlipFlopView.h"
 #include "LogicimLib/PowerSourceView.h"
 #include "LogicimLib/TunnelView.h"
@@ -91,6 +93,8 @@ void SKicadSchemLogicPart::Init(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbo
 	szFamily.Init();
 	szUnknownFamily.Init();
 	szPartType.Init();
+	psMemory = NULL;
+	szContents.Init();
 }
 
 
@@ -100,6 +104,7 @@ void SKicadSchemLogicPart::Init(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbo
 //////////////////////////////////////////////////////////////////////////
 void SKicadSchemLogicPart::Kill(void)
 {
+	szContents.Kill();
 	szPartType.Kill();
 	szUnknownFamily.Kill();
 	szFamily.Kill();
@@ -147,6 +152,33 @@ bool SKicadSchemLogicPart::ParseFunction(void)
 		return false;
 	}
 	UseKnownFamily();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the symbol's value, or else its library symbol's name, is a
+// memory's part number ("SST39VF010-70-4I-NHE"), kept as the part type.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SKicadSchemLogicPart::ParseMemoryPart(void)
+{
+	const char*	szPartNumber;
+
+	szPartNumber = pcSymbol->GetValue();
+	psMemory = FindMemoryPart(szPartNumber);
+	if (psMemory == NULL)
+	{
+		szPartNumber = pcLibSymbol->GetName();
+		psMemory = FindMemoryPart(szPartNumber);
+	}
+	if (psMemory == NULL)
+	{
+		return false;
+	}
+	szPartType.Set(szPartNumber);
+	szFamily.Set(DEFAULT_FAMILY);
 	return true;
 }
 
@@ -649,16 +681,17 @@ bool CKicadSchemLogicimConverter::AddLogic74Part(SKicadSchemLogicPart* psPart, S
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A package (or unit) view of the part turned eRotation, a package's pins
-// single, as KiCad's are, and where szPinLayout (see CLogicBlockView) has
-// them if it isn't NULL.
+// A package (or unit) view of the part, or a memory's, turned eRotation, a
+// package's pins single, as KiCad's are, and where szPinLayout (see
+// CLogicBlockView) has them if it isn't NULL.
 //
 //////////////////////////////////////////////////////////////////////////
 static CComponentView* NewKicadSchemLogic74View(SKicadSchemLogicPart* psPart, ERotation eRotation, bool bUnit, int iUnit, const char* szPinLayout = NULL, bool bSinglePins = true)
 {
 	CLogic74PackageView*	pcPackage;
 	CLogic74UnitView*		pcUnit;
-	SLogic74PackageLayout	sLayout;
+	CMemoryView*			pcMemory;
+	SLogicBlockLayout		sLayout;
 
 	if (bUnit)
 	{
@@ -669,6 +702,12 @@ static CComponentView* NewKicadSchemLogic74View(SKicadSchemLogicPart* psPart, ER
 	sLayout.iPinSpacing = KICAD_SCHEM_LOGICIM_PIN_SPACING;
 	sLayout.szPinLayout = szPinLayout;
 	sLayout.bSinglePins = bSinglePins;
+	if (psPart->psMemory != NULL)
+	{
+		pcMemory = NewMalloc<CMemoryView>();
+		pcMemory->Init(0, 0, eRotation, psPart->pcSymbol->GetReference(), psPart->szFamily.Text(), false, psPart->szPartType.Text(), psPart->szContents.Text(), &sLayout);
+		return pcMemory;
+	}
 	pcPackage = NewMalloc<CLogic74PackageView>();
 	pcPackage->Init(0, 0, eRotation, psPart->pcSymbol->GetReference(), psPart->szFamily.Text(), false, psPart->szPartType.Text(), &sLayout);
 	return pcPackage;
@@ -893,29 +932,152 @@ static ERotation GetKicadSchemUnturned(ERotation eRotation)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A symbol's pins with its turn undone (pasUnturned), mirrored and turned
+// over as the sheet has them, and which are above or below it instead of on
+// a side of it.
+//
+//////////////////////////////////////////////////////////////////////////
+struct SKicadSchemPinSides
+{
+	CArrayFloat64Vec2*	pasUnturned;
+	CArrayInt			aiUpright;  //1 for a pin above or below.
+	SFloat64Bounds		sBounds;
+	bool				bUprightRight;  //The side with no pins, for the ones above or below.
+	bool				bUprightBelow;
+
+	void	Init(CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPins);
+	void	Kill(void);
+	bool	IsUpright(size uiPin);
+	bool	IsRight(size uiPin);
+	bool	FindUprightSide(void);
+	int		GetRow(size uiPin);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemPinSides::Init(CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPins)
+{
+	size	i;
+
+	pasUnturned = pasPins;
+	aiUpright.Init();
+	sBounds.Init();
+	bUprightRight = false;
+	bUprightBelow = false;
+	for (i = 0; i < pasPins->NumElements(); i++)
+	{
+		aiUpright.Add(GetKicadSchemQuarterTurns(papcPins->GetPtr(i)->GetAngle()) % 2);
+		sBounds.Include(pasPins->Get(i)->x, pasPins->Get(i)->y);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemPinSides::Kill(void)
+{
+	aiUpright.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool SKicadSchemPinSides::IsUpright(size uiPin) { return aiUpright.GetValue(uiPin) != 0; }
+bool SKicadSchemPinSides::IsRight(size uiPin) { return IsUpright(uiPin) ? bUprightRight : (pasUnturned->Get(uiPin)->x > (sBounds.sMinimum.x + sBounds.sMaximum.x) / 2); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A block has no pins above or below it: a symbol that has (a memory's data
+// is below it) has them up the side with none.  False if both sides have
+// pins, or neither, or they're both above and below.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SKicadSchemPinSides::FindUprightSide(void)
+{
+	size	i;
+	size	uiLeft;
+	size	uiRight;
+	size	uiAbove;
+	size	uiBelow;
+
+	uiLeft = 0;
+	uiRight = 0;
+	uiAbove = 0;
+	uiBelow = 0;
+	for (i = 0; i < aiUpright.NumElements(); i++)
+	{
+		if (!IsUpright(i))
+		{
+			uiRight += IsRight(i) ? 1 : 0;
+			uiLeft += IsRight(i) ? 0 : 1;
+		}
+		else if (pasUnturned->Get(i)->y > (sBounds.sMinimum.y + sBounds.sMaximum.y) / 2)
+		{
+			uiBelow++;
+		}
+		else
+		{
+			uiAbove++;
+		}
+	}
+	bUprightRight = (uiRight == 0);
+	bUprightBelow = (uiBelow != 0);
+	return ((uiAbove + uiBelow) == 0) || (((uiLeft == 0) != (uiRight == 0)) && ((uiAbove == 0) || (uiBelow == 0)));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pin's row down its side.  Those from above or below keep their order
+// round the symbol, so their wires don't cross.
+//
+//////////////////////////////////////////////////////////////////////////
+int SKicadSchemPinSides::GetRow(size uiPin)
+{
+	float64	fDown;
+
+	if (!IsUpright(uiPin))
+	{
+		fDown = pasUnturned->Get(uiPin)->y - sBounds.sMinimum.y;
+	}
+	else if (bUprightRight == bUprightBelow)
+	{
+		fDown = sBounds.sMaximum.x - pasUnturned->Get(uiPin)->x;
+	}
+	else
+	{
+		fDown = pasUnturned->Get(uiPin)->x - sBounds.sMinimum.x;
+	}
+	return (int)floor(fDown / KICAD_SCHEM_LOGICIM_GRID * KICAD_SCHEM_LOGICIM_SCALE + 0.5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The pin layout (see CLogicBlockView) that has the pins named paszNames
-// where the sheet has them, pasPositions, and the rotation of the part it's for: East for a symbol
-// that isn't turned on its side, however it's turned over or mirrored, so
-// it reads as it does on the sheet.  False if the symbol has any of the
-// pins above or below it, which a block can't.
+// where the sheet has them, pasPositions, and the rotation of the part it's
+// for: East for a symbol that isn't turned on its side, however it's turned
+// over or mirrored, so it reads as it does on the sheet.  False if the
+// symbol has pins above or below it that can't go up a side of it (see
+// SKicadSchemPinSides::FindUprightSide).
 //
 //////////////////////////////////////////////////////////////////////////
 static bool GetKicadSchemLogic74PinLayout(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CArrayChars* paszNames, CChars* pszPinLayout, ERotation* peRotation)
 {
 	CArrayFloat64Vec2	asUnturned;
+	SKicadSchemPinSides	sSides;
 	SFloat64Vec2		sPosition;
-	SFloat64Bounds		sBounds;
 	ERotation			eRotation;
 	size				i;
-	int					iRow;
-
-	for (i = 0; i < papcPins->NumElements(); i++)
-	{
-		if ((GetKicadSchemQuarterTurns(papcPins->GetPtr(i)->GetAngle()) % 2) != 0)
-		{
-			return false;
-		}
-	}
+	bool				bFits;
 
 	eRotation = GetKicadSchemRotation(ROT_East, psPart->pcSymbol->GetAngle());
 	if (IsRotationEastWest(eRotation))
@@ -923,23 +1085,22 @@ static bool GetKicadSchemLogic74PinLayout(SKicadSchemLogicPart* psPart, CArrayTe
 		eRotation = ROT_East;
 	}
 	asUnturned.Init();
-	sBounds.Init();
 	for (i = 0; i < pasPositions->NumElements(); i++)
 	{
 		sPosition = *pasPositions->Get(i);
 		RotatePoint(GetKicadSchemUnturned(eRotation), &sPosition);
 		asUnturned.Add(&sPosition);
-		sBounds.Include(sPosition.x, sPosition.y);
 	}
-	for (i = 0; i < asUnturned.NumElements(); i++)
+	sSides.Init(papcPins, &asUnturned);
+	bFits = sSides.FindUprightSide();
+	for (i = 0; bFits && (i < asUnturned.NumElements()); i++)
 	{
-		sPosition = *asUnturned.Get(i);
-		iRow = (int)floor((sPosition.y - sBounds.sMinimum.y) / KICAD_SCHEM_LOGICIM_GRID * KICAD_SCHEM_LOGICIM_SCALE + 0.5);
-		CLogicBlockView::AppendPinLayout(pszPinLayout, paszNames->Get(i)->Text(), sPosition.x > (sBounds.sMinimum.x + sBounds.sMaximum.x) / 2, iRow);
+		CLogicBlockView::AppendPinLayout(pszPinLayout, paszNames->Get(i)->Text(), sSides.IsRight(i), sSides.GetRow(i));
 	}
+	sSides.Kill();
 	asUnturned.Kill();
 	*peRotation = eRotation;
-	return true;
+	return bFits;
 }
 
 
@@ -988,36 +1149,99 @@ static bool GetKicadSchemLogic74Turn(SKicadSchemLogicPart* psPart, CArrayTemplat
 //
 // A real 74 series part that isn't gates (see SLogic74Part): a package of
 // the whole part, or a unit of a part KiCad draws as units (a 74LVC74's
-// flip flop).  Each KiCad pin is on the port its name labels (see
-// GetKicadSchemPinLabel), and the view has its pins where the sheet does
-// (see GetKicadSchemLogic74Turn), or its buses if they fit (see
-// AddLogic74Buses).  False (and nothing added) if a logic pin has no port.
+// flip flop).  False (and nothing added) if a logic pin has no port.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CKicadSchemLogicimConverter::AddLogic74Block(SKicadSchemLogicPart* psPart)
 {
-	SLogic74PartType						sType;
-	CArrayTemplatePtr<CKicadSchemLibPin>	apcPins;
-	CArrayFloat64Vec2						asPositions;
-	bool									bUnit;
-	int										iUnit;
-	bool									bMapped;
-	ERotation								eRotation;
-	CChars									szPinLayout;
+	SLogic74PartType	sType;
+	bool				bUnit;
 
 	if (!FindLogic74Part(&sType, psPart->szPartType.Text()) || (sType.psPart->eKind != L74K_Block))
 	{
 		return false;
 	}
 	bUnit = (psPart->pcLibSymbol->NumUnits() > 1) && (sType.iUnitCount > 1);
-	iUnit = bUnit ? psPart->pcSymbol->GetUnit() - 1 : 0;
+	return AddLogicBlock(psPart, bUnit, bUnit ? psPart->pcSymbol->GetUnit() - 1 : 0, !bUnit && sType.psPart->sParams.Has(LBF_Buses));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A memory (see SMemoryPart) with its contents.  False (and nothing added)
+// if a logic pin has no port.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemLogicimConverter::AddMemory(SKicadSchemLogicPart* psPart)
+{
+	FindMemoryContents(psPart);
+	return AddLogicBlock(psPart, false, 0, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file of the symbol's Contents field, found as a board's schematic is.
+// The board source, if there is one, is told of a file that isn't there and
+// of a flash without the field, which reads $FF.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimConverter::FindMemoryContents(SKicadSchemLogicPart* psPart)
+{
+	const char*	szContents;
+	CChars		szFullPath;
+	CFileUtil	cFileUtil;
+
+	if (mpcBoardSource == NULL)
+	{
+		return;
+	}
+	szContents = GetBoardField(psPart->pcSymbol, psPart->pcLibSymbol, KICAD_SCHEM_MEMORY_CONTENTS_PROPERTY);
+	if (szContents == NULL)
+	{
+		if (psPart->psMemory->bFlash)
+		{
+			AddBoardFault(psPart->pcSymbol, KSBF_NoContents, "no Contents field");
+		}
+		return;
+	}
+	if (!mpcBoardSource->ResolvePath(szContents, GetSchematicPath(), &szFullPath))
+	{
+		AddBoardFault(psPart->pcSymbol, KSBF_NoContents, szContents);
+		return;
+	}
+	if (!cFileUtil.Exists(szFullPath.Text()))
+	{
+		AddBoardFault(psPart->pcSymbol, KSBF_NoContents, szContents);
+	}
+	psPart->szContents.Set(&szFullPath);
+	szFullPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 74 series part's or a memory's block.  Each KiCad pin is on the port its
+// name labels (see GetKicadSchemPinLabel), and the view has its pins where
+// the sheet does (see GetKicadSchemLogic74Turn), or its buses if it has any
+// and they fit (see AddLogic74Buses).  False (and nothing added) if a logic
+// pin has no port.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemLogicimConverter::AddLogicBlock(SKicadSchemLogicPart* psPart, bool bUnit, int iUnit, bool bBuses)
+{
+	CArrayTemplatePtr<CKicadSchemLibPin>	apcPins;
+	CArrayFloat64Vec2						asPositions;
+	bool									bMapped;
+	ERotation								eRotation;
+	CChars									szPinLayout;
 
 	apcPins.Init();
 	asPositions.Init();
 	CollectLogic74Pins(psPart, &apcPins, &asPositions);
 	szPinLayout.Init();
 	bMapped = GetKicadSchemLogic74Turn(psPart, &apcPins, &asPositions, bUnit, iUnit, &eRotation, &szPinLayout);
-	if (bMapped && (bUnit || !sType.psPart->sParams.Has(LBF_Buses) || !AddLogic74Buses(psPart, &apcPins, &asPositions)))
+	if (bMapped && (!bBuses || !AddLogic74Buses(psPart, &apcPins, &asPositions)))
 	{
 		AddLogic74BlockView(psPart, &apcPins, &asPositions, NewKicadSchemLogic74View(psPart, eRotation, bUnit, iUnit, szPinLayout.Text()), bUnit);
 	}
@@ -1164,6 +1388,7 @@ bool CKicadSchemLogicimConverter::AddLogic74Buses(SKicadSchemLogicPart* psPart, 
 	pcBuses = NewKicadSchemLogic74View(psPart, ROT_East, false, 0, NULL, false);
 	apcSinglePorts.Init();
 	sPorts.Init();
+	//noinspection DuplicatedCode: maps the pins and adds the ports; the others only make and kill two views as it does.
 	bFits = MapKicadSchemLogic74Pins(pcSingles, psPart->pcLibSymbol, papcPins, &apcSinglePorts, false);
 	for (i = 0; (i < pcBuses->NumPortViews()) && bFits; i++)
 	{

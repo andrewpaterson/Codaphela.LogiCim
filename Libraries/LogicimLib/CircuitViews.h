@@ -67,6 +67,7 @@ public:
 
 	void			SaveXML(CXMLWriter* pcWriter);
 	bool			LoadXML(CMarkupTag* pcCircuitsTag);
+	void			ChangeFilePaths(const char* szFilename, bool bRelative);
 
 	void			SetPowerUp(EPowerUpState ePowerUpState, uint32 uiSeed);
 	EPowerUpState	GetPowerUpState(void) const;

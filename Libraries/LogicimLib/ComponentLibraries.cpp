@@ -65,6 +65,7 @@ static SComponentLibraryEntry gasMemory[] =
 	{ "Counter", "Up Counter", "Counts up on the clock's rising edge, with reset, load and a terminal count.", "counter binary register" },
 	{ "Register", "Register", "Takes its data on the clock's rising edge and drives it while its output enable is low.", "register flip flop edge three state octal" },
 	{ "Latch", "Latch", "Follows its data while latch enable is high, holds it when it goes low, and drives it while its output enable is low.", "latch transparent three state octal" },
+	{ "Memory", "Memory", "An SRAM or a flash, its part and the file of its contents chosen in its properties.", "memory sram ram flash rom eprom" },
 };
 
 

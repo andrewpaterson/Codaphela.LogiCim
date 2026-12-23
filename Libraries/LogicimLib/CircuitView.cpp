@@ -20,6 +20,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/PointerFunctions.h"
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
 #include "BaseLib/StringHelper.h"
@@ -834,6 +835,31 @@ int32 CCircuitView::GetPinPositions(EPinAlignment eSide)
 //////////////////////////////////////////////////////////////////////////
 void CCircuitView::SetPlaceKeys(const char* szKeys) { mszPlaceKeys.Set(StrEmpty(szKeys) ? "" : szKeys); }
 const char* CCircuitView::GetPlaceKeys(void) const { return mszPlaceKeys.Text(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The paths of the files the views have, full while the circuit is used,
+// made relative to the folder of the file it's saved in and full again (see
+// CComponentView::ChangeFilePaths).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitView::ChangeFilePaths(const char* szFilename, bool bRelative)
+{
+	CFileUtil	cFileUtil;
+	CChars		szDirectory;
+	size		i;
+
+	szDirectory.Init(szFilename);
+	cFileUtil.FixSeparators(&szDirectory);
+	cFileUtil.FullPath(&szDirectory);
+	cFileUtil.RemoveLastFromPath(&szDirectory);
+	for (i = 0; i < NumComponents(); i++)
+	{
+		GetComponent(i)->ChangeFilePaths(szDirectory.Text(), bRelative);
+	}
+	szDirectory.Kill();
+}
 
 
 //////////////////////////////////////////////////////////////////////////

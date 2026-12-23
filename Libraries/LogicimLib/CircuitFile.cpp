@@ -110,7 +110,9 @@ bool SaveCircuitFile(CCircuitView* pcCircuit, CViewPath* pcViewPath, CCircuitSim
 	CXMLWriter	cWriter;
 
 	cWriter.Init();
+	pcCircuit->ChangeFilePaths(szFilename, true);
 	SaveCircuitXML(pcCircuit, pcViewPath, pcSimulation, &cWriter);
+	pcCircuit->ChangeFilePaths(szFilename, false);
 	return WriteCircuitDocument(&cWriter, szFilename, __METHOD__);
 }
 
@@ -266,6 +268,7 @@ bool LoadCircuitFile(CCircuitView* pcCircuit, CViewPath* pcViewPath, CCircuitSim
 	}
 
 	bResult = pcCircuit->LoadXML(pcRoot->GetTag("Circuit"));
+	pcCircuit->ChangeFilePaths(szFilename, false);
 	if (bResult && (pcSimulation != NULL))
 	{
 		bResult = LoadCircuitFileSimulation(pcRoot, pcCircuit, pcViewPath, pcSimulation, pcFamilies);
@@ -304,7 +307,9 @@ bool SaveCircuitsFile(CCircuitViews* pcCircuits, CCircuitView* pcTop, CCircuitSi
 	CXMLWriter	cWriter;
 
 	cWriter.Init();
+	pcCircuits->ChangeFilePaths(szFilename, true);
 	SaveCircuitsXML(pcCircuits, pcTop, pcSimulation, &cWriter);
+	pcCircuits->ChangeFilePaths(szFilename, false);
 	return WriteCircuitDocument(&cWriter, szFilename, __METHOD__);
 }
 
@@ -333,6 +338,7 @@ bool LoadCircuitsFile(CCircuitViews* pcCircuits, const char* szTop, CCircuitSimu
 	}
 
 	bResult = pcCircuits->LoadXML(pcRoot->GetTag("Circuits"));
+	pcCircuits->ChangeFilePaths(szFilename, false);
 	if (bResult && (pcSimulation != NULL))
 	{
 		pcTop = pcCircuits->Get(szTop);

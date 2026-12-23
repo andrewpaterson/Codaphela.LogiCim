@@ -32,21 +32,19 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/Comparator.h"
 #include "MicroprocessorLib/Counter.h"
 #include "MicroprocessorLib/FlipFlopArray.h"
+#include "MicroprocessorLib/MemoryChip.h"
 #include "ComponentProperties.h"
 #include "CircuitTextMarkupParser.h"
 #include "ComponentPlacement.h"
 #include "LogicBlockView.h"
 
 
-//The box's edges and the room above and below its pins for its titles.
-#define LOGIC_BLOCK_LEFT		-5
-#define LOGIC_BLOCK_RIGHT		5
-#define LOGIC_BLOCK_MARGIN		3
 #define LOGIC_BLOCK_MAX_ROLES	8
 
 
 //Each kind's element name and title.  The counter, flip flops and register with a master reset are only parts' (see
-//CLogic74PackageView): the generic counter and flip flop are CCounterView and CDTypeFlipFlopView.
+//CLogic74PackageView): the generic counter and flip flop are CCounterView and CDTypeFlipFlopView.  A memory is only
+//CMemoryView's.
 struct SLogicBlockKind
 {
 	const char*		szXMLName;
@@ -68,6 +66,7 @@ static SLogicBlockKind gasLogicBlockKinds[LBK_NumKinds] =
 	{ NULL,					"Flip Flops" },
 	{ NULL,					"Register" },
 	{ NULL,					"Latched Transceiver" },
+	{ NULL,					"Memory" },
 };
 
 
@@ -477,6 +476,38 @@ static void GetFlipFlopPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The address down the left; the data down the right, then the active low
+// chip, output and write enables.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetMemoryPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
+{
+	int			i;
+	int			iAddressPorts;
+	int			iDataPorts;
+	const char*	aszEnables[] = { "CE", "OE", "WE" };
+
+	iAddressPorts = psParams->Has(LBF_Buses) ? 1 : psParams->iBits;
+	for (i = 0; i < iAddressPorts; i++)
+	{
+		AddLogicBlockGroupPin(pasPins, 0, 1, "A", i, iAddressPorts, false, i);
+	}
+	pasPins->Tail()->iBits = psParams->iBits / iAddressPorts;
+	iDataPorts = psParams->Has(LBF_Buses) ? 1 : MEMORY_CHIP_DATA_BITS;
+	for (i = 0; i < iDataPorts; i++)
+	{
+		AddLogicBlockGroupPin(pasPins, 0, 1, "D", i, iDataPorts, true, i);
+	}
+	pasPins->Tail()->iBits = MEMORY_CHIP_DATA_BITS / iDataPorts;
+	for (i = 0; i < 3; i++)
+	{
+		AddLogicBlockGroupPin(pasPins, 0, 1, aszEnables[i], 0, 1, true, iDataPorts + 1 + i, true);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The pins a block of the kind has, labelled and on its chip's ports.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -496,6 +527,7 @@ void CLogicBlockView::GetPins(ELogicBlockKind eKind, SLogicBlockParams* psParams
 	case LBK_FlipFlops:			GetFlipFlopPins(psParams, pasPins);			break;
 	case LBK_ResetRegister:		GetRegisterPins(psParams, false, true, pasPins);	break;
 	case LBK_LatchedTransceiver:	GetLatchedTransceiverPins(psParams, pasPins);	break;
+	case LBK_Memory:			GetMemoryPins(psParams, pasPins);			break;
 	default:					break;
 	}
 }
@@ -503,7 +535,8 @@ void CLogicBlockView::GetPins(ELogicBlockKind eKind, SLogicBlockParams* psParams
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The generic chip of the kind and size, with its pins.
+// The generic chip of the kind and size, with its pins.  A memory isn't
+// made here: it needs its part's times (see CMemoryView).
 //
 //////////////////////////////////////////////////////////////////////////
 CIntegratedCircuit* CLogicBlockView::CreateChip(ELogicBlockKind eKind, SLogicBlockParams* psParams, CSubcircuitSimulation* pcSimulation, const char* szName, CFamilyVoltageConfiguration* pcFamily)
@@ -634,6 +667,9 @@ void CLogicBlockView::ClampParams(ELogicBlockKind eKind, SLogicBlockParams* psPa
 	case LBK_Counter:
 		psParams->iBits = ClampLogicBlockInt(psParams->iBits, 1, 31);
 		break;
+	case LBK_Memory:
+		psParams->iBits = ClampLogicBlockInt(psParams->iBits, 1, MEMORY_CHIP_MAX_ADDRESS);
+		break;
 	case LBK_BusBuffer:
 		psParams->iEnables = ClampLogicBlockInt(psParams->iEnables, 1, BUS_BUFFER_MAX_ENABLES);
 		psParams->iBits = ClampLogicBlockInt(psParams->iBits, 1, LOGIC_BLOCK_MAX_BITS);
@@ -661,6 +697,7 @@ void CLogicBlockView::ClampParams(ELogicBlockKind eKind, SLogicBlockParams* psPa
 void CLogicBlockView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, ELogicBlockKind eKind, SLogicBlockParams* psParams)
 {
 	CIntegratedCircuitView::Init(x, y, eRotation, szName, szFamily, bExplicitPowerPorts);
+	mszPinLayout.Init();
 	meKind = eKind;
 	msParams = *psParams;
 	ClampParams(meKind, &msParams);
@@ -668,6 +705,17 @@ void CLogicBlockView::Init(int32 x, int32 y, ERotation eRotation, const char* sz
 	CreateBlock(GetKindTitle(meKind), NULL, NULL);
 	CreatePowerPortViews();
 	CalculateBounds();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicBlockView::Kill(void)
+{
+	mszPinLayout.Kill();
+	CIntegratedCircuitView::Kill();
 }
 
 
@@ -1025,8 +1073,96 @@ const char* CLogicBlockView::GetType(void) { return GetKindTitle(GetBlockKind())
 const char* CLogicBlockView::GetXMLName(void) const { return GetKindXMLName(GetBlockKind()); }
 ELogicBlockKind CLogicBlockView::GetBlockKind(void) const { return meKind; }
 ELogicBlockKind CLogicBlockView::GetKind(void) const { return meKind; }
+const char* CLogicBlockView::GetPinLayout(void) const { return mszPinLayout.Text(); }
+bool CLogicBlockView::CanHaveBuses(void) const { return false; }
+bool CLogicBlockView::HasSinglePins(void) const { return CanHaveBuses() && !msParams.Has(LBF_Buses); }
 const SLogicBlockParams* CLogicBlockView::GetParams(void) const { return &msParams; }
 bool CLogicBlockView::HasTwoSupplies(void) const { return msParams.Has(LBF_TwoSupplies); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The block of a real part with its pins where mszPinLayout has them, its
+// description at the top and its part number at the bottom.  A layout that
+// isn't one of its pins is dropped.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicBlockView::CreatePartBlock(const char* szDescription, const char* szPartNumber)
+{
+	if (!CreateBlock(szDescription, szPartNumber, mszPinLayout.Text()))
+	{
+		mszPinLayout.Set("");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicBlockView::SaveXMLLayout(CXMLWriter* pcWriter)
+{
+	if (msParams.iPinSpacing > 1)
+	{
+		pcWriter->Attribute("pinSpacing", (int32)msParams.iPinSpacing);
+	}
+	if (CanHaveBuses() && msParams.Has(LBF_Buses))
+	{
+		pcWriter->Attribute("singlePins", false);
+	}
+	if (!mszPinLayout.Empty())
+	{
+		pcWriter->Attribute("pinLayout", mszPinLayout.Text());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SLogicBlockLayout::LoadXML(CMarkupTag* pcTag)
+{
+	if (!pcTag->GetInt32Attribute("pinSpacing", &iPinSpacing))
+	{
+		iPinSpacing = 1;
+	}
+	szPinLayout = pcTag->GetStringAttribute("pinLayout");
+	if (!pcTag->GetBoolAttribute("singlePins", &bSinglePins))
+	{
+		bSinglePins = true;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicBlockView::AddLayoutProperties(CComponentProperties* pcProperties)
+{
+	pcProperties->AddInteger("pinSpacing", (msParams.iPinSpacing >= 1) ? msParams.iPinSpacing : 1, 1, LOGIC_BLOCK_MAX_PIN_SPACING);
+	if (CanHaveBuses())
+	{
+		pcProperties->AddBoolean("singlePins", HasSinglePins());
+	}
+	if (!mszPinLayout.Empty())
+	{
+		pcProperties->AddText("pinLayout", mszPinLayout.Text());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicBlockView::GetLayoutFromProperties(CComponentProperties* pcProperties, SLogicBlockLayout* psLayout)
+{
+	psLayout->iPinSpacing = (int)pcProperties->GetInteger("pinSpacing", msParams.iPinSpacing);
+	psLayout->szPinLayout = pcProperties->GetText("pinLayout", "");
+	psLayout->bSinglePins = pcProperties->GetBoolean("singlePins", false);
+}
 
 
 //////////////////////////////////////////////////////////////////////////

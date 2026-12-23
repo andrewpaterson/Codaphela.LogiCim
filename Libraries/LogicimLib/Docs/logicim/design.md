@@ -21,6 +21,7 @@ are MicroprocessorLib's ([Logic Simulation](../libraries/microprocessorlib/logic
 | [`CAndGateView`], [`COrGateView`] (and XOR with its flag), [`CBufferView`], their NAND, NOR, XNOR and inverter kinds | Logicim's gates, any number of inputs of any width |
 | [`CLogic74PackageView`], [`CLogic74UnitView`] | a real 74 series part whole, or one of its units, from the table in [`Logic74Parts.h`] |
 | [`CLogicBlockView`]'s kinds: [`CRegisterView`], [`CLatchView`], [`CMultiplexerView`], [`CDecoderView`], [`CAdderView`] ... | generic chips drawn as a box of labelled pins |
+| [`CMemoryView`] | a real SRAM or flash, from the table in [`MemoryParts.h`], with the file of its contents |
 | [`CDTypeFlipFlopView`], [`CCounterView`], [`CClockView`], [`CConstantView`], [`CProbeView`], [`COscilloscopeView`] | Logicim's chips and instruments |
 | [`CW65C816View`], [`C65C64View`] | the processors, with their registers and flags shown live |
 | [`CPositivePowerView`], [`CGroundView`], [`CPinView`] | supplies (on at start or not, a rise time), and a subcircuit's pins |
@@ -42,6 +43,19 @@ reference).  The editor's choosers list what can be placed from the libraries in
 [`ComponentLibraries.h`].  A chip's family is its part's ([`CIntegratedCircuitView::GetPartType`],
 [`CFamilyVoltageConfigurationStore::GetPart`]): a Schmitt trigger 74 series part, a 74LVC14 or 74LVC1G17, reads its
 inputs at its VT- and VT+.
+
+### Memories
+
+A [`CMemoryView`] is an SRAM or a flash known by its part number and speed, whatever its package
+([`FindMemoryPart`]), with its datasheet's size, times and levels.  Its address and data are each one port, or a pin
+for each bit by its Single Pins property.  A datasheet gives no output slew, so it is LVC's.  How it behaves is
+[`CMemoryChip`]'s.
+
+Its contents are a file, its Contents property, read each time it is simulated.  A file that can't be read is an error,
+and the memory is as it would be with none: a flash is all $FF, an SRAM what it powers up as.  The view keeps the file's
+full path, so undo and a circuit saved somewhere else find it; a saved circuit has it from its own folder, so a project
+can be moved ([`CComponentView::ChangeFilePaths`]).  A saved simulation has only the bytes written since, never the
+file's.
 
 ### Bounding boxes and text
 
@@ -236,6 +250,7 @@ KicadImporterLib makes LogiCim circuits from KiCad schematics read by CommonLibr
 
 - a real 74 series part: a 74 series package or units, as KiCad draws it; a unit with only its power pins on it, as
   a 74LVC16373's third is, is no component;
+- a memory there is a model for: one, with its contents;
 - any other 74 series gate or flip flop: generic ones;
 - a power symbol: a supply;
 - a board's edge connector: the circuit's pins;
@@ -243,11 +258,13 @@ KicadImporterLib makes LogiCim circuits from KiCad schematics read by CommonLibr
 
 Power flags, test points and the like are left out, and resistors and capacitors aren't drawn.
 
-A 74 series package that isn't gates has its pins on the sides and in the order the schematic's symbol has them, with
+A 74 series package that isn't gates, or a memory, has its pins on the sides and in the order the schematic's symbol has them, with
 the same gaps, so an imported chip reads as it does in KiCad.  The symbol decides rather than the part, as one part's
 symbols differ: a 74LVC245's has its A side on the left or on the right.  The package keeps them as its pin layout
 ([`CLogicBlockView`]), saved as its `pinLayout`.  A package placed in LogiCim has none, and its kind's own order.
-Power pins aren't drawn, and a symbol with pins above or below it keeps the kind's order.
+Power pins aren't drawn.  A block has no pins above or below it, so a symbol with some there and a side with none, as a
+memory's data is below it, has them up that side in their order round the symbol, which keeps their wires from
+crossing ([`SKicadSchemPinSides`]).  Any other symbol with pins above or below it keeps the kind's order.
 
 A symbol's pins are matched to the package's by their labels.  A symbol that numbers its bits from 1 where the
 package's are from 0 (a 74LCX540's A1 to A8) has each one lower ([`GetKicadSchemZeroBasedLabel`]), and a 74LVC543's
@@ -373,11 +390,16 @@ A board whose pins can't be numbered is drawn with none of its pins joined, rath
 with no connector is a placeholder.  [`CKicadSchemBoard::GetPinout`] gives the numbering as text, in the field's
 form.
 
+A memory's Contents field names the file of its contents, a flash's program, and is found as the Schematic field is:
+from the schematic's folder, or by a KiCad path variable ([`CKicadSchemBoardSource::ResolvePath`]).  It is only a field
+for LogiCim: KiCad does nothing with it.
+
 The importer keeps what it couldn't make whole ([`CKicadSchemBoardImporter::NumFaults`],
 [`EKicadSchemBoardFault`]): each board's symbol left a placeholder, because it names no schematic, its library wasn't
 found to ask, its schematic isn't there or couldn't be read, it's drawn on itself or its board has no connector; and
 each drawn with none of its pins joined, because its connectors or its Pinout field don't fit its pins.  A 74 series
-chip whose family has no row in PropagationTimes.csv is one too, as it's simulated with LVC's timing.  Each is
+chip whose family has no row in PropagationTimes.csv is one too, as it's simulated with LVC's timing, and so is a flash
+with no contents' file, or any memory whose file isn't there.  Each is
 kept with its symbol, the board it's drawn on and what didn't fit, and
 [`CKicadSchemBoardImporter::GetFaultsText`] gives them as lines, the first few of each kind and a count of the rest.
 A board's symbol that names no schematic is known by its reference, B and a number, which every board's symbol in

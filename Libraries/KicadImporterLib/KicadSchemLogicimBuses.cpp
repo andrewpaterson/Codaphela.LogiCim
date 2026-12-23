@@ -1270,7 +1270,6 @@ void CKicadSchemLogicimBuses::AddBusPort(SKicadSchemLogicimBusPort* psPort, CArr
 
 	psPort->uiFirstLine = mapcPortLines.NumElements();
 	psPort->sPinPosition = *psPinPosition;
-	psPort->uiItem = uiItem;
 	for (i = 0; i < papcLines->NumElements(); i++)
 	{
 		mapcPortLines.Add(papcLines->GetPtr(i));

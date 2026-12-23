@@ -81,6 +81,12 @@
     <ClCompile Include="ClockView.cpp">
       <Filter>Source\Components\Sequential</Filter>
     </ClCompile>
+    <ClCompile Include="MemoryParts.cpp">
+      <Filter>Source\Components\Power</Filter>
+    </ClCompile>
+    <ClCompile Include="MemoryView.cpp">
+      <Filter>Source\Components\Power</Filter>
+    </ClCompile>
     <ClCompile Include="ResetSupervisorView.cpp">
       <Filter>Source\Components\Power</Filter>
     </ClCompile>
@@ -277,6 +283,12 @@
     </ClInclude>
     <ClInclude Include="ClockView.h">
       <Filter>Source\Components\Sequential</Filter>
+    </ClInclude>
+    <ClInclude Include="MemoryParts.h">
+      <Filter>Source\Components\Power</Filter>
+    </ClInclude>
+    <ClInclude Include="MemoryView.h">
+      <Filter>Source\Components\Power</Filter>
     </ClInclude>
     <ClInclude Include="ResetSupervisorView.h">
       <Filter>Source\Components\Power</Filter>

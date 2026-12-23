@@ -99,7 +99,6 @@ struct SKicadSchemLogicimBusPort
 	SFloat64Vec2		sBusPoint;
 	SFloat64Vec2		sPinPosition;
 	CPortView*			pcPortView;
-	size				uiItem;
 	CKicadSchemSubnet*	pcSubnet;  //What the port is wired on, if it isn't the bus.
 };
 

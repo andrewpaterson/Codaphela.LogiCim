@@ -960,6 +960,7 @@ void CKicadSchemBoardImporter::GetFaultsText(CChars* pszText, size uiMostOfEach)
 		"Boards whose connectors don't fit their symbol's pins, drawn with no pin joined",
 		"Boards whose Pinout field doesn't fit their connectors, drawn with no pin joined",
 		"Chips of a logic family with no timings, given LVC's",
+		"Memories with no contents' file, a flash's bytes all $FF",
 	};
 	int		iFault;
 	size	i;
@@ -1196,6 +1197,16 @@ CCircuitView* CKicadSchemBoardImporter::End(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemBoardImporter::ResolvePath(const char* szPath, const char* szDrawnIn, CChars* pszFullPath)
+{
+	return mpcVariables->Resolve(szPath, szDrawnIn, pszFullPath);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A board already made isn't made again, nor one that failed.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1207,7 +1218,7 @@ CKicadSchemBoard* CKicadSchemBoardImporter::GetBoard(const char* szSchematic, co
 	CFileUtil			cFileUtil;
 
 	*peFault = KSBF_NoFile;
-	if (!mpcVariables->Resolve(szSchematic, szDrawnIn, &szFullPath))
+	if (!ResolvePath(szSchematic, szDrawnIn, &szFullPath))
 	{
 		return NULL;
 	}
