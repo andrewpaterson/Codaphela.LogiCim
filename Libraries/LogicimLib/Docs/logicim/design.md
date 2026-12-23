@@ -401,3 +401,12 @@ The reference images of the first views were checked against Java Logicim's own 
 - The circuit canvas is drawn whole every paint: drawing less needs change tracking in LogicimLib
   ([Drawing and Speed](../libraries/windowlib/drawing.md#not-done)).
 - KiCad's hierarchical sheets are left out of an import, and placeholder circuits have no logic until it's drawn.
+- An imported wire between pins in one column (the resets of chips stacked one above the other) steps sideways on its way
+  down: HCP65 Device Reset's `#!text ~{Reset}` does twice between each two of its 74LVC273s.  The bend the router is hinted is a
+  fraction of the way across from one pin to the other.  Pins in one column have no way across, so
+  [`CKicadSchemSubnetGraph::GetBendFraction`] gives a half, which the router takes as the middle of the chips, and the
+  wire steps towards it wherever it can.  With no hint for such a connection the wire is one straight line and the
+  board still wires completely (tried on that board only, 2026-12-23); every schematic is to be laid out again after
+  the change.
+- An imported wire doesn't follow KiCad's: only its first bend is kept, as a hint.  Following KiCad's own path, and
+  routing only where it's blocked, would also put the wire above where KiCad has it, away from the chips.
