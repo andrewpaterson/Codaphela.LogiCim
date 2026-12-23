@@ -451,6 +451,18 @@ void CSubcircuitInstanceView::Init(int32 x, int32 y, ERotation eRotation, const 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Its subcircuit is pcCopy from now on, a copy of the one it has, so its
+// box and pins stay.  Not while it's simulated.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSubcircuitInstanceView::ChangeToCopy(CCircuitView* pcCopy)
+{
+	mpcInstanceCircuitView = pcCopy;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An instance of the subcircuit named szTypeName, which has no pins or
 // shapes until the subcircuit is set.
 //

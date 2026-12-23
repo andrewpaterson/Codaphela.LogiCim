@@ -104,6 +104,7 @@ public:
 	virtual void					Kill(void);
 
 			bool					SetInstanceCircuitView(CCircuitView* pcInstanceCircuitView);
+	void							ChangeToCopy(CCircuitView* pcCopy);
 
 	virtual const char*				GetType(void);
 	virtual void					AppendPartName(CChars* pszDest);

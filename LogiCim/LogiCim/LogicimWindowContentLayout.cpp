@@ -196,7 +196,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateMenuBar(void)
 {
 	ELogicimAction	aeEdit[] = { LA_Undo, LA_Redo, LA_Separator, LA_Cut, LA_Copy, LA_Paste, LA_Duplicate, LA_Delete, LA_Separator, LA_RotateLeft, LA_RotateRight, LA_FlipHorizontally, LA_FlipVertically, LA_Separator, LA_EditProperties };
 	ELogicimAction	aeSimulation[] = { LA_NewSimulation, LA_Separator, LA_ResetSimulation, LA_RunSimulation, LA_PauseSimulation, LA_Separator, LA_DefaultSpeed, LA_IncreaseSpeed, LA_DecreaseSpeed };
-	ELogicimAction	aePlace[] = { LA_AddComponent, LA_AddTrace, LA_AddSplitter, LA_AddTunnel, LA_AddConnection, LA_AddPower, LA_AddLabel, LA_AddSubcircuit, LA_Separator, LA_NewSubcircuit };
+	ELogicimAction	aePlace[] = { LA_AddComponent, LA_AddTrace, LA_AddSplitter, LA_AddTunnel, LA_AddConnection, LA_AddPower, LA_AddLabel, LA_AddSubcircuit, LA_Separator, LA_NewSubcircuit, LA_AddSubcircuitFromFile };
 	Ptr<CMenuContainer>	pWindowMenu;
 	Ptr<CMenuContainer>	pSimulationMenu;
 	Ptr<CMenuContainer>	pEditMenu;
@@ -205,6 +205,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateMenuBar(void)
 	CreateFileMenu("File");
 	pEditMenu = CreateMenu("Edit", aeEdit, sizeof(aeEdit) / sizeof(ELogicimAction));
 	pEditMenu->AddItem(mpCommands->Find("Edit.RenameSubcircuit"));
+	pEditMenu->AddItem(mpCommands->Find("Edit.MoveSubcircuitToFile"));
 	CreateViewMenu("View");
 	pSimulationMenu = CreateMenu("Simulation", aeSimulation, sizeof(aeSimulation) / sizeof(ELogicimAction));
 	pSimulationMenu->AddSeparator();
@@ -363,6 +364,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	mpSubcircuitMenu->AddItem("Open in New Tab")->GetClickEvent()->Add(this, &CLogicimWindowContent::SubcircuitMenuItemClicked);
 	mpSubcircuitMenu->AddSeparator();
 	mpSubcircuitMenu->AddItem(mpCommands->Find("Subcircuits.RenameSubcircuit"));
+	mpSubcircuitMenu->AddItem(mpCommands->Find("Subcircuits.MoveSubcircuitToFile"));
 	mpSubcircuitTree->AddInputAction(CIC_ContextMenu, this, &CLogicimWindowContent::SubcircuitTreeMenuAction);
 	mpSubcircuitTree->SetContextMenu(mpSubcircuitMenu);
 

@@ -86,6 +86,7 @@ enum ELogicimAction
 	LA_AddLabel,
 	LA_AddSubcircuit,
 	LA_NewSubcircuit,
+	LA_AddSubcircuitFromFile,
 	LA_EditProperties,
 	LA_Undo,
 	LA_Redo,
@@ -202,7 +203,7 @@ protected:
 	Ptr<CMenuContainer>		mpTreeMenu;  //The Simulation tree's menu: Open in New Tab.
 	Ptr<CMenuContainer>		mpSubcircuitMenu;  //The Subcircuits tree's menu: Open in New Tab and Rename Subcircuit.
 	SCircuitPlace			msTreeMenuPlace;  //The node the trees' menu was opened on.
-	CChars					mszRenaming;  //The key of the subcircuit Rename Subcircuit's dialog renames.
+	CChars					mszRenaming;  //The key of the subcircuit that Rename Subcircuit's dialog renames, or Move Subcircuit to its Own File's moves.
 	Ptr<CTextField>			mpRenameName;  //Its Name, while it's shown.
 	Ptr<CLabel>				mpRenameReason;  //Why the name won't do, under it.
 	CArrayChars				maszCircuitNamesBefore;  //The circuits' names before an undo, a redo or a rename (see RecordCircuitNames).
@@ -335,6 +336,8 @@ public:
 	void				SetSubcircuitMenuNode(int32 iNode);
 	bool				FocusPart(const char* szPart);
 	bool				NewSubcircuit(const char* szName, CChars* pszReason);
+	bool				AddSubcircuitFromFile(const char* szFilename, CChars* pszReason);
+	bool				MoveSubcircuitToFile(const char* szKey, const char* szFilename, CChars* pszReason);
 	void				DocumentMenuCreated(Ptr<CMenuContainer> pMenu) override;
 
 protected:
@@ -420,6 +423,17 @@ protected:
 	void					QueueRenameSubcircuit(ELogicimRenameFrom eFrom);
 	void					ShowRenameSubcircuitDialog(void);
 	bool					ApproveRenameSubcircuit(void);
+	void					MoveFocussedSubcircuit(void);
+	void					MoveMenuSubcircuit(void);
+	void					MoveTabSubcircuit(void);
+	void					QueueMoveSubcircuit(ELogicimRenameFrom eFrom);
+	bool					CanMoveFocussedSubcircuit(void);
+	bool					CanMoveMenuSubcircuit(void);
+	bool					CanMoveTabSubcircuit(void);
+	bool					CanMoveSubcircuit(ELogicimRenameFrom eFrom);
+	void					ShowMoveSubcircuitDialog(void);
+	void					ShowAddSubcircuitFromFileDialog(void);
+	void					ChooseSubcircuitFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen);
 	void					RecordCircuitNames(void);
 	void					FollowRenamedCircuit(void);
 	void					RenamePlaces(const char* szKey, const char* szNewKey);
@@ -445,7 +459,6 @@ protected:
 
 
 CCircuitView*	GetInstanceCircuit(CComponentView* pcComponent);
-bool			CircuitUsesDirectly(CCircuitView* pcCircuit, CCircuitView* pcUsed);
 bool			IsCircuitUsed(CCircuitViews* pcCircuits, CCircuitView* pcCircuit);
 int32			GetTreeNodeAt(Ptr<CTreeContainer> pTree, SComponentInputEvent* psEvent);
 Ptr<CCommand>	FindLogicimPlaceCommand(CCommandSet* pcCommands, const char* szName, bool bSubcircuit);

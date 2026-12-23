@@ -112,7 +112,7 @@ Moving isn't a change to undo.  Undo and redo go through WindowLib's [`CRevealin
 editor is is undone at once; one made elsewhere is shown by the first press, the status bar saying "Ctrl+Z again to
 undo the change in Gate in U3", and undone by the second.
 
-## Making and renaming subcircuits
+## Making, renaming and moving subcircuits
 
 Place, New Subcircuit makes an empty subcircuit with the name given and edits it, simulated on its own.  Making it
 is a change in the project, made in the new subcircuit, so undo takes it away at once ([`CCircuitEditor::NewCircuit`]).
@@ -130,12 +130,20 @@ laid out again for it, their wires routed to where their pins have gone, as when
 ([Circuits, paths and simulations](design.md#circuits-paths-and-simulations)).  A wire that ends on nothing, or on
 another of the instances, comes off.
 
+Place, Add Subcircuit from File includes another project's file ([Included files](design.md#included-files)) and gives
+its main circuit to the pointer to be placed ([`CLogicimWindowContent::AddSubcircuitFromFile`]).  Included while in an
+included circuit, it is that circuit's file that includes it.
+
+Edit, Move Subcircuit to its Own File, also in the Subcircuits tree's menu and a tab's, does the opposite
+([`CLogicimWindowContent::MoveSubcircuitToFile`]).  It takes the circuits the subcircuit uses with it, and a copy of any
+that something else in the project uses as well.  The file is written when the project is saved.  A file's main circuit
+can't be moved out of it.
+
 The tabs, Back and Forward's places and the subcircuit's Place command are outside the project, so the window
-renames them itself ([`CLogicimWindowContent::RenameSubcircuit`]).  The Place command keeps the project's keys, so
-the subcircuit's shortcuts follow it.  Undo can't put back names outside the project.  So before an undo, a redo or
-a rename the window keeps the circuits' names ([`CLogicimWindowContent::RecordCircuitNames`]).  If afterwards the
-circuits are the same in number and order but for one name, the places are renamed to match, before the tabs check
-their circuits are still there ([`CLogicimWindowContent::FollowRenamedCircuit`]).  The editor does the same for the
+follows a circuit renamed or moved itself.  The Place command keeps the project's keys, so the subcircuit's shortcuts
+follow it.  Undo can't put back names outside the project either.  So before any of these the window keeps the
+circuits' keys ([`CLogicimWindowContent::RecordCircuitNames`]), and after it asks what each is now
+([`CCircuitViews::FollowKey`]), before the tabs check their circuits are still there.  The editor does the same for the
 place it undoes to ([`CCircuitEditor::Undo`]).
 
 ## KiCad import

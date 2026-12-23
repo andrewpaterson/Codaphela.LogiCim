@@ -677,6 +677,18 @@ def CheckIncludedFiles(szExecutable):
 		if bPassed and (('Divider' in open(szSaved).read()) or ('<Include file="Boards/Clock.xml"/>' not in open(szSaved).read())):
 			print('FAIL included-files\n    the project hasn\'t only the included file\'s path')
 			bPassed = False
+		#Moved out of the project and added to it: a tab on what moves follows it, there and back by undo.
+		szMoved = os.path.join(szDirectory, 'Moved', 'Board.xml')
+		bPassed = Check(szExecutable, 'move-to-file', ','.join(['load:../Checks/Nested.xml', 'newtab:Board:', 'activatetab:0', 'movetofile:Main:' + szMoved, 'movetofile:Board:' + szMoved, 'subcircuits',
+																 'tabs', 'command:Edit.Undo', 'tabs', 'command:Edit.Redo', 'tabs', 'addfile:' + szMoved, 'addfile:' + szBoard,
+																 'subcircuits', 'save:' + szSaved, 'title']),
+			[r"^Move Main to .*: Main is the project's main circuit, which stays in its file\.$", r'^Move Board to .*: moved$', r'^Subcircuits node: \+Main \*$', r'^Subcircuits node:   Board$',
+			 r'^Subcircuits node:     Gate$', r'^Tab 1: Board \[Board\.xml\] \[.*Board\.xml\|Board\]$', r'^Tab 1: Board \[Board\]$', r'^Tab 1: Board \[Board\.xml\] \[.*Board\.xml\|Board\]$',
+			 r'^Add file .*Board\.xml: added$', r'^Add file .*Clock\.xml: added$', r'^Subcircuits node:   Clock$', r'^Save .*: saved$'],
+			[r'Unknown check step', r'ERROR'], asEnv) and bPassed
+		if bPassed and not (('type="Gate"' in open(szMoved).read()) and ('<Circuit type="Gate"' not in open(szSaved).read()) and ('<Include file="Moved/Board.xml"/>' in open(szSaved).read())):
+			print('FAIL move-to-file\n    the subcircuit isn\'t in its own file')
+			bPassed = False
 		os.remove(szBoard)
 		return Check(szExecutable, 'included-file-missing', ','.join(['load:' + szProject, 'simtree', 'save:' + szSaved, 'modified']),
 			[r'^Load messages:$', r"^.*Clock\.xml wasn't found: what is placed from it is empty until it is\.$", r'^Load .*: loaded$', r'^Simulation tree: 2$',

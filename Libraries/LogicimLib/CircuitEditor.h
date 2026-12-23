@@ -270,6 +270,7 @@ public:
 	bool				Load(const char* szFilename);
 	void				GetChangedFiles(CArrayProjectFilePtr* papsChanged, CArrayProjectFilePtr* papsOnDisk);
 	CCircuitView*		IncludeFile(const char* szFilename, const char* szProjectFilename);
+	CCircuitView*		MoveCircuitToFile(const char* szKey, const char* szFilename);
 	void				SaveXML(CXMLWriter* pcWriter, const char* szFilename = NULL);
 	bool				LoadXML(CMarkupTag* pcRoot, const char* szFilename);
 	void				PushUndo(bool bSelectionOnly);
@@ -370,7 +371,7 @@ protected:
 	void				UpdateInstancePins(void);
 	void				KillProject(bool bFreeing = false);
 	bool				LoadUndo(size uiIndex);
-	size				FindCircuitIndex(const char* szKey);
+	bool				LoadProjectXML(CMarkupTag* pcRoot, const char* szFilename, const char* szMovedKey, const char* szMovedFilename);
 	void				SaveTabsXML(CXMLWriter* pcWriter, const char* szFilename);
 	void				SaveCircuitKeyXML(CXMLWriter* pcWriter, const char* szKey, const char* szFilename);
 	bool				IsFileChanged(SProjectFile* psFile, bool* pbOnDisk);

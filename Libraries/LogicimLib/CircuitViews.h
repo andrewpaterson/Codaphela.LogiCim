@@ -93,6 +93,10 @@ public:
 	bool			FileIncludes(SProjectFile* psFile, const char* szFullPath);
 	void			GetIncludes(SProjectFile* psFile, CArrayChars* paszPaths);
 	bool			CanPlace(CCircuitView* pcSubcircuit, CCircuitView* pcCircuit);
+	bool			CanMoveToFile(const char* szKey, const char* szFilename, const char* szProjectFilename, CChars* pszReason);
+	SProjectFile*	MoveToFile(CCircuitView* pcCircuit, const char* szFilename);
+	const char*		FollowKey(CArrayChars* paszKeysBefore, const char* szKey);
+	void			GetKeys(CArrayChars* paszKeys);
 	void			SetInstanceFile(CComponentView* pcInstance, CCircuitView* pcCircuit);
 	CArrayChars*	GetMessages(void);
 	bool			AreFilesAsSaved(void) const;
@@ -127,12 +131,16 @@ protected:
 	void			MakeMissingCircuit(SProjectFile* psFile);
 	CCircuitView*	FindInstanceCircuitView(CSubcircuitInstanceView* pcInstance, SProjectFile* psFile);
 	void			KillCircuits(SProjectFile* psFile);
+	void			GetMovedCircuits(CCircuitView* pcCircuit, CArrayCircuitViewPtr* papcMoved, CArrayCircuitViewPtr* papcCopied);
+	void			ChangeFile(CCircuitView* pcCircuit, SProjectFile* psFile);
+	CCircuitView*	CopyToFile(CCircuitView* pcCircuit, SProjectFile* psFile);
 	uint64			HashIncludedCircuits(void);
 	bool			FileIncludes(SProjectFile* psFile, const char* szFullPath, CArrayChars* paszVisited);
 };
 
 
 bool	CircuitUses(CCircuitView* pcCircuit, CCircuitView* pcSubcircuit);
+bool	CircuitUsesDirectly(CCircuitView* pcCircuit, CCircuitView* pcSubcircuit);
 
 
 #endif // __CIRCUIT_VIEWS_H__

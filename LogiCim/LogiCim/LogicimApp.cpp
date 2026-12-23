@@ -379,6 +379,14 @@ bool CLogicimApp::CheckStep(const char* szStep)
 	{
 		RenameStep(&szStep[7]);
 	}
+	else if (strncmp(szStep, "addfile:", 8) == 0)
+	{
+		AddFileStep(&szStep[8]);
+	}
+	else if (strncmp(szStep, "movetofile:", 11) == 0)
+	{
+		MoveToFileStep(&szStep[11]);
+	}
 	else if (strncmp(szStep, "newsubcircuit:", 14) == 0)
 	{
 		NewSubcircuitStep(&szStep[14]);
@@ -581,6 +589,51 @@ void CLogicimApp::RenameStep(const char* szStep)
 	}
 	szReason.Kill();
 	szTypeName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Add Subcircuit from File of the file szStep.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::AddFileStep(const char* szStep)
+{
+	CChars	szReason;
+	bool	bAdded;
+
+	szReason.Init();
+	bAdded = mpContent->AddSubcircuitFromFile(szStep, &szReason);
+	printf("Add file %s: %s\n", szStep, bAdded ? "added" : szReason.Text());
+	szReason.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szStep is <subcircuit>:<file>, moved to it as Move Subcircuit to its Own
+// File does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::MoveToFileStep(const char* szStep)
+{
+	const char*	szColon;
+	CChars		szKey;
+	CChars		szReason;
+	bool		bMoved;
+
+	szColon = strchr(szStep, ':');
+	if (szColon == NULL)
+	{
+		printf("Move %s: no file\n", szStep);
+		return;
+	}
+	szKey.Init(szStep, 0, (size)(szColon - szStep));
+	szReason.Init();
+	bMoved = mpContent->MoveSubcircuitToFile(szKey.Text(), &szColon[1], &szReason);
+	printf("Move %s to %s: %s\n", szKey.Text(), &szColon[1], bMoved ? "moved" : szReason.Text());
+	szReason.Kill();
+	szKey.Kill();
 }
 
 

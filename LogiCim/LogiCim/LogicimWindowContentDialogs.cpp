@@ -141,6 +141,14 @@ void CLogicimWindowContent::ShowDialog(ELogicimDialog eDialog)
 	{
 		ShowRenameSubcircuitDialog();
 	}
+	else if (eDialog == LDG_AddSubcircuitFromFile)
+	{
+		ShowAddSubcircuitFromFileDialog();
+	}
+	else if (eDialog == LDG_MoveSubcircuitToFile)
+	{
+		ShowMoveSubcircuitDialog();
+	}
 	else if (eDialog == LDG_NewSimulation)
 	{
 		ShowNewSimulationDialog();
@@ -598,6 +606,142 @@ bool CLogicimWindowContent::ShowProjectDialog(bool bSave)
 	}
 	mpFileChooser = NULL;
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file chosen with Logicim's file chooser, starting on szStart, into
+// pszChosen (initialised), empty if it was cancelled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::ChooseSubcircuitFile(const char* szTitle, bool bSave, const char* szStart, CChars* pszChosen)
+{
+	OTMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, szTitle, bSave, szStart, gasProjectFileTypes, sizeof(gasProjectFileTypes) / sizeof(SFileChooserType), mapIcons.Get(LA_LoadProject), mpFileIcon);
+	if (mpFileChooser->Show())
+	{
+		pszChosen->Set(mpFileChooser->GetChosen());
+	}
+	mpFileChooser = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Add Subcircuit from File: the project file chosen is included and its
+// main circuit follows the pointer to be placed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::ShowAddSubcircuitFromFileDialog(void)
+{
+	CChars	szFilename;
+	CChars	szReason;
+
+	szFilename.Init();
+	ChooseSubcircuitFile("Add Subcircuit from File", false, GetProjectDialogStart(true), &szFilename);
+	szReason.Init();
+	if (!szFilename.Empty())
+	{
+		AddSubcircuitFromFile(szFilename.Text(), &szReason);
+		if (!szReason.Empty())
+		{
+			ShowMessage("Add Subcircuit from File", szReason.Text());
+		}
+	}
+	szReason.Kill();
+	szFilename.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Has the file of the circuit edited include the file, and places its main
+// circuit (see PlaceComponent).  False if it can't be; why, or what is
+// missing from one that can, in pszReason (initialised).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::AddSubcircuitFromFile(const char* szFilename, CChars* pszReason)
+{
+	CCircuitEditor*	pcEditor;
+	CCircuitView*	pcCircuit;
+	CArrayChars*	paszMessages;
+	size			i;
+
+	pcEditor = mpLogicimCircuit->GetEditor();
+	pcCircuit = pcEditor->IncludeFile(szFilename, mpLogicimCircuit->GetFilename());
+	paszMessages = pcEditor->GetCircuits()->GetMessages();
+	for (i = 0; i < paszMessages->NumElements(); i++)
+	{
+		pszReason->Append((i > 0) ? "  " : "");
+		pszReason->Append(paszMessages->GetText(i));
+	}
+	if (pcCircuit != NULL)
+	{
+		PlaceComponent(pcCircuit->GetKey(), true);
+	}
+	UpdateInfo();
+	return pcCircuit != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Move Subcircuit to its Own File: asks for the file, offering one of the
+// subcircuit's name beside the project's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::ShowMoveSubcircuitDialog(void)
+{
+	CChars		szStart;
+	CChars		szFilename;
+	CChars		szReason;
+	CFileUtil	cFileUtil;
+
+	szStart.Init(GetProjectDialogStart(true));
+	if (!szStart.Empty())
+	{
+		cFileUtil.RemoveLastFromPath(&szStart);
+		szStart.Append(FILE_SEPARATOR);
+	}
+	szStart.Append(mpLogicimCircuit->GetEditor()->GetCircuits()->Get(mszRenaming.Text())->GetTypeName());
+	szStart.Append(".xml");
+	szFilename.Init();
+	ChooseSubcircuitFile("Move Subcircuit to its Own File", true, szStart.Text(), &szFilename);
+	szStart.Kill();
+	szReason.Init();
+	if (!szFilename.Empty() && !MoveSubcircuitToFile(mszRenaming.Text(), szFilename.Text(), &szReason))
+	{
+		ShowMessage("Move Subcircuit to its Own File", szReason.Text());
+	}
+	szReason.Kill();
+	szFilename.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Moves the subcircuit of the key to the file, which the next save of the
+// project writes (CCircuitEditor::MoveCircuitToFile), its tabs with it.
+// False if it can't be, with why in pszReason (initialised).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::MoveSubcircuitToFile(const char* szKey, const char* szFilename, CChars* pszReason)
+{
+	CCircuitEditor*	pcEditor;
+
+	pcEditor = mpLogicimCircuit->GetEditor();
+	if (!pcEditor->GetCircuits()->CanMoveToFile(szKey, szFilename, mpLogicimCircuit->GetFilename(), pszReason))
+	{
+		return false;
+	}
+	RecordCircuitNames();
+	if (pcEditor->MoveCircuitToFile(szKey, szFilename) == NULL)
+	{
+		pszReason->Append("The subcircuit couldn't be moved.");
+		return false;
+	}
+	UpdateInfo();
+	return true;
 }
 
 

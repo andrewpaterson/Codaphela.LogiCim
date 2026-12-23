@@ -421,3 +421,27 @@ bool CircuitUses(CCircuitView* pcCircuit, CCircuitView* pcSubcircuit)
 	}
 	return false;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the circuit has an instance of the subcircuit in it (not in its
+// subcircuits).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CircuitUsesDirectly(CCircuitView* pcCircuit, CCircuitView* pcSubcircuit)
+{
+	size					i;
+	CCircuitInstanceView*	pcInstanceView;
+
+	for (i = 0; i < pcCircuit->NumComponents(); i++)
+	{
+		pcInstanceView = pcCircuit->GetComponent(i)->GetCircuitInstanceView();
+		if ((pcInstanceView != NULL) && (pcInstanceView->GetInstanceCircuitView() == pcSubcircuit))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+

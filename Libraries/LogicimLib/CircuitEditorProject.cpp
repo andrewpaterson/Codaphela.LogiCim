@@ -458,6 +458,19 @@ static void FollowChangedFiles(CCircuitViews* pcCircuits, SCircuitEditorXML* psE
 //////////////////////////////////////////////////////////////////////////
 bool CCircuitEditor::LoadXML(CMarkupTag* pcRoot, const char* szFilename)
 {
+	return LoadProjectXML(pcRoot, szFilename, NULL, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As LoadXML, and with szMovedKey, moves that circuit to the file
+// szMovedFilename (CCircuitViews::MoveToFile) once the circuits are read,
+// before any of them is simulated.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitEditor::LoadProjectXML(CMarkupTag* pcRoot, const char* szFilename, const char* szMovedKey, const char* szMovedFilename)
+{
 	const char*								szSource;
 	CMarkupTag*								pcEditorTag;
 	SCircuitEditorXML						sEditor;
@@ -495,6 +508,11 @@ bool CCircuitEditor::LoadXML(CMarkupTag* pcRoot, const char* szFilename)
 		{
 			bResult = gcLogger.Error2(__METHOD__, " [", szSource, "] has no circuit to edit.", NULL);
 		}
+	}
+
+	if (bResult && (szMovedKey != NULL))
+	{
+		bResult = pcCircuits->MoveToFile(pcCircuits->Get(szMovedKey), szMovedFilename) != NULL;
 	}
 
 	//The path into the instance entered: each instance's index in the circuit before it.
@@ -612,31 +630,10 @@ void CCircuitEditor::TellProjectChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The index of the circuit of the key among the project's,
-// ARRAY_ELEMENT_NOT_FOUND if there's none.
-//
-//////////////////////////////////////////////////////////////////////////
-size CCircuitEditor::FindCircuitIndex(const char* szKey)
-{
-	size	i;
-
-	for (i = 0; i < mpcCircuits->NumCircuits(); i++)
-	{
-		if (StringCompare(mpcCircuits->Get(i)->GetKey(), szKey) == 0)
-		{
-			return i;
-		}
-	}
-	return ARRAY_ELEMENT_NOT_FOUND;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Ctrl+Z goes back to before the last change that wasn't only to the
 // selection; bStep (Ctrl+Alt+Z) goes back one change, whatever it was.
 // The editor is then where the change undone was made (see
-// GetUndoPlace), its circuit by its old name if the change renamed it.
+// GetUndoPlace), wherever its circuit was if the change renamed or moved it.
 // An edit in progress is discarded first.  False if there's nothing to
 // undo or the snapshot couldn't be loaded, when nothing changes.
 //
@@ -646,25 +643,26 @@ bool CCircuitEditor::Undo(bool bStep)
 	size			uiIndex;
 	SCircuitPlace	sPlace;
 	bool			bResult;
-	size			uiCircuit;
-	size			uiCircuits;
+	CArrayChars		aszKeys;
+	const char*		szKey;
 
 	uiIndex = mcUndo.FindUndo(bStep);
 	sPlace.Init();
 	bResult = (uiIndex != ARRAY_ELEMENT_NOT_FOUND) && ReadUndoPlace(uiIndex + 1, &sPlace);
-	uiCircuit = FindCircuitIndex(sPlace.szCircuit.Text());
-	uiCircuits = mpcCircuits->NumCircuits();
+	aszKeys.Init();
+	mpcCircuits->GetKeys(&aszKeys);
 	bResult = bResult && LoadUndo(uiIndex);
 	if (bResult)
 	{
-		//A rename keeps the circuits in their order, so the circuit renamed is the one where it was.
-		if ((mpcCircuits->Get(sPlace.szCircuit.Text()) == NULL) && (uiCircuit != ARRAY_ELEMENT_NOT_FOUND) && (mpcCircuits->NumCircuits() == uiCircuits))
+		szKey = mpcCircuits->FollowKey(&aszKeys, sPlace.szCircuit.Text());
+		if (szKey != NULL)
 		{
-			sPlace.szCircuit.Set(mpcCircuits->Get(uiCircuit)->GetKey());
+			sPlace.szCircuit.Set(szKey);
 		}
 		EnterPlace(&sPlace);
 		TellProjectChanged();
 	}
+	aszKeys.Kill();
 	sPlace.Kill();
 	return bResult;
 }

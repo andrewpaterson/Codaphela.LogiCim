@@ -338,27 +338,6 @@ Ptr<CTreeContainer> CLogicimWindowContent::GetSimulationTree(void) const { retur
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcCircuit has an instance of pcUsed in it (not in its
-// subcircuits).
-//
-//////////////////////////////////////////////////////////////////////////
-bool CircuitUsesDirectly(CCircuitView* pcCircuit, CCircuitView* pcUsed)
-{
-	size	i;
-
-	for (i = 0; i < pcCircuit->NumComponents(); i++)
-	{
-		if (GetInstanceCircuit(pcCircuit->GetComponent(i)) == pcUsed)
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether any of the project's circuits has an instance of pcCircuit.
 //
 //////////////////////////////////////////////////////////////////////////

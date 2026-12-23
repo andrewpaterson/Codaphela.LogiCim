@@ -87,6 +87,7 @@ SLogicimActionDesc gasLogicimActions[NUM_LOGICIM_ACTIONS] =
 	{ "Place.Label", "Add Label", NULL, CIC_Ignored, "add_label", LDG_None, "Label" },
 	{ "Place.Subcircuit", "Add Subcircuit", NULL, CIC_Ignored, "module", LDG_None, NULL },
 	{ "Place.NewSubcircuit", "New Subcircuit...", NULL, CIC_Ignored, "new_footprint", LDG_NewSubcircuit, NULL },
+	{ "Place.SubcircuitFromFile", "Add Subcircuit from File...", NULL, CIC_Ignored, NULL, LDG_AddSubcircuitFromFile, NULL },
 	{ "Edit.Properties", "Properties...", NULL, CIC_Ignored, "edit", LDG_Properties, NULL },
 	{ "Edit.Undo", "Undo", NULL, CIC_Undo, "undo", LDG_None, NULL },
 	{ "Edit.Redo", "Redo", NULL, CIC_Redo, "redo", LDG_None, NULL },
@@ -669,6 +670,9 @@ void CLogicimWindowContent::AddCommands(void)
 	mpCommands->Add("Edit.RenameSubcircuit", "Rename Subcircuit...", "Shift+F6", Ptr<CImageCel>(), this, &CLogicimWindowContent::RenameFocussedSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanRenameFocussedSubcircuit);
 	mpCommands->Add("Subcircuits.RenameSubcircuit", "Rename Subcircuit...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RenameMenuSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanRenameMenuSubcircuit);
 	mpCommands->Add("Document.RenameSubcircuit", "Rename Subcircuit...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RenameTabSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanRenameTabSubcircuit);
+	mpCommands->Add("Edit.MoveSubcircuitToFile", "Move Subcircuit to its Own File...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::MoveFocussedSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanMoveFocussedSubcircuit);
+	mpCommands->Add("Subcircuits.MoveSubcircuitToFile", "Move Subcircuit to its Own File...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::MoveMenuSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanMoveMenuSubcircuit);
+	mpCommands->Add("Document.MoveSubcircuitToFile", "Move Subcircuit to its Own File...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::MoveTabSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanMoveTabSubcircuit);
 	AddPlaceCommands();
 	AddCircuitKeys();
 }

@@ -174,6 +174,9 @@ whose circuits aren't as the files have them, and then the project's own.  A fil
 it was read is only written if the caller says so ([`CCircuitEditor::GetChangedFiles`]).  Undo's snapshots hold the
 circuits of every file, so undo works across them, and undoing past a save makes the file one to write again.
 
+A subcircuit is moved to a file of its own by [`CCircuitEditor::MoveCircuitToFile`].  Which circuits a file has decides
+which views are simulated where, so the project is loaded again with it moved, as an undo is, and simulates on.
+
 A file has nothing of the projects that include it: what its circuits' signals and memories hold in one is saved with
 that project's simulation.
 

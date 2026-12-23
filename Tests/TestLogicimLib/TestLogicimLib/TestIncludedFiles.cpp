@@ -746,6 +746,149 @@ void TestIncludedFilePaths(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Moved to a file of its own, a subcircuit takes those it uses with it,
+// and a copy of one that something else in the project uses too.  The
+// project includes the file, which Save writes, and simulates on from
+// where it was.  Undo brings them back, to where they were edited.  The
+// file opens on its own.  What can't be moved says why.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIncludedFileMoved(void)
+{
+	SEditorTest				sTest;
+	Ptr<CCircuitEditor>		pEditor;
+	CCircuitEditor*			pcEditor;
+	CCircuitViews*			pcCircuits;
+	CCircuitView*			pcBoard;
+	CChars					szReason;
+	CChars					szKey;
+	CChars					szText;
+	CFileUtil				cFileUtil;
+	SLogConfig				sLogConfig;
+	int64					iTime;
+
+	sTest.Init(true);
+	cFileUtil.MakeDir("Output");
+	pcEditor = &sTest.pEditor;
+	AssertNotNull(pcEditor->AddCircuit("Main"));
+	AssertTrue(pcEditor->Simulate("Main"));
+	AddEditorInverterSubcircuit(pcEditor, &sTest.pFonts);
+	AssertTrue(pcEditor->RenameCircuit("Inverter", "Shared"));
+	AssertNotNull(pcEditor->NewCircuit("Cell"));
+	PlaceTestInstance(pcEditor, "Shared", 0, 0);
+	AssertNotNull(pcEditor->NewCircuit("Board"));
+	PlaceTestInstance(pcEditor, "Cell", 0, 0);
+	PlaceTestInstance(pcEditor, "Shared", 40, 0);
+	AssertTrue(pcEditor->Simulate("Main"));
+	PlaceTestInstance(pcEditor, "Board", 0, 0);
+	PlaceTestInstance(pcEditor, "Shared", 0, 40);
+	pcEditor->GetSimulation()->RunToTime(1000);
+	iTime = pcEditor->GetSimulation()->GetTime();
+	pcCircuits = pcEditor->GetCircuits();
+	AssertSize(4, pcCircuits->NumCircuits());
+
+	szReason.Init();
+	AssertFalse(pcCircuits->CanMoveToFile("Gone", INVERTER_FILE, "", &szReason));
+	AssertString("There is no subcircuit called Gone.", szReason.Text());
+	szReason.Clear();
+	AssertFalse(pcCircuits->CanMoveToFile("Main", INVERTER_FILE, "", &szReason));
+	AssertString("Main is the project's main circuit, which stays in its file.", szReason.Text());
+	szReason.Clear();
+	AssertFalse(pcCircuits->CanMoveToFile("Board", MACHINE_FILE, MACHINE_FILE, &szReason));
+	AssertString("That file is one of the project's already.", szReason.Text());
+	szReason.Clear();
+	AssertTrue(pcCircuits->CanMoveToFile("Board", DOUBLE_FILE, MACHINE_FILE, &szReason));
+	AssertString("", szReason.Text());
+
+	pcBoard = pcEditor->MoveCircuitToFile("Board", DOUBLE_FILE);
+	pcCircuits = pcEditor->GetCircuits();
+	szKey.Init();
+	AssertString(MakeTestKey(&szKey, DOUBLE_FILE, "Board"), pcBoard->GetKey());
+	AssertSize(2, pcCircuits->NumFiles());
+	AssertSize(5, pcCircuits->NumCircuits());
+	AssertNotNull(pcCircuits->Get("Main"));
+	AssertNotNull(pcCircuits->Get("Shared"));
+	AssertNull(pcCircuits->Get("Cell"));
+	AssertPointer(pcBoard, GetTestInstance(pcCircuits->Get("Main"), 0)->GetInstanceCircuitView());
+	AssertPointer(pcCircuits->Get("Shared"), GetTestInstance(pcCircuits->Get("Main"), 1)->GetInstanceCircuitView());
+	AssertString(MakeTestKey(&szKey, DOUBLE_FILE, "Shared"), GetTestInstance(pcBoard, 1)->GetInstanceCircuitView()->GetKey());
+	AssertString("", GetTestInstance(pcBoard, 1)->GetFile());
+	AssertPointer(pcCircuits->Get(szKey.Text()), GetTestInstance(GetTestInstance(pcBoard, 0)->GetInstanceCircuitView(), 0)->GetInstanceCircuitView());
+	AssertLong(iTime, pcEditor->GetSimulation()->GetTime());
+	AssertFalse(pcCircuits->CanMoveToFile(pcBoard->GetKey(), INVERTER_FILE, "", &szReason));
+	AssertString("Board is in a file of its own already.", szReason.Text());
+	szReason.Kill();
+
+	//Its folder isn't there until it's saved.
+	AssertFalse(cFileUtil.Exists(DOUBLE_FILE));
+	AssertChangedFiles(1, 0, pcEditor);
+	AssertTrue(pcEditor->Save(MACHINE_FILE));
+	AssertChangedFiles(0, 0, pcEditor);
+	ReadTestFile(MACHINE_FILE, &szText);
+	AssertTrue(szText.Contains("<Include file=\"Boards/Double/Double.xml\"/>"));
+	AssertFalse(szText.Contains("Cell"));
+	szText.Kill();
+	pEditor = NewTestEditor(&sTest);
+	AssertTrue(pEditor->Load(DOUBLE_FILE));
+	AssertString("Board", pEditor->GetCircuit()->GetKey());
+	AssertSize(3, pEditor->GetCircuits()->NumCircuits());
+	KillTestEditor(pEditor);
+
+	//Changed in its own file, undone back into the project's and redone out of it.
+	AssertTrue(pcEditor->EnterInstance(GetTestInstance(pcEditor->GetCircuit(), 0)));
+	PlaceTestInstance(pcEditor, MakeTestKey(&szKey, DOUBLE_FILE, "Cell"), 0, 80);
+	AssertTrue(pcEditor->Undo());
+	AssertString(MakeTestKey(&szKey, DOUBLE_FILE, "Board"), pcEditor->GetCircuit()->GetKey());
+	AssertTrue(pcEditor->Undo());
+	AssertSize(1, pcEditor->GetCircuits()->NumFiles());
+	AssertSize(4, pcEditor->GetCircuits()->NumCircuits());
+	AssertTrue(pcEditor->Redo());
+	AssertSize(2, pcEditor->GetCircuits()->NumFiles());
+	AssertNotNull(pcEditor->GetCircuits()->Get(szKey.Text()));
+
+	//No fault in what the editor can't do.
+	gcLogger.GetConfig(&sLogConfig);
+	gcLogger.SetSilent();
+	AssertNull(pcEditor->MoveCircuitToFile("Gone", INVERTER_FILE));
+	gcLogger.SetConfig(&sLogConfig);
+
+	szKey.Kill();
+	KillTestFiles();
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Circuits keep their places after a change to their keys: the same key,
+// a circuit moved to another file, one renamed, and one that's gone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIncludedFileFollowKey(void)
+{
+	CCircuitViews	cCircuits;
+	CArrayChars		aszBefore;
+
+	cCircuits.Init();
+	cCircuits.Add("Main");
+	cCircuits.Add("Board");
+	aszBefore.Init();
+	aszBefore.Add("Main");
+	aszBefore.Add("Gate");
+	AssertString("Main", cCircuits.FollowKey(&aszBefore, "Main"));
+	AssertString("Board", cCircuits.FollowKey(&aszBefore, "Gate"));
+	AssertNull(cCircuits.FollowKey(&aszBefore, "Other"));
+	aszBefore.Get(1)->Set("/Boards/Board.xml|Board");
+	AssertString("Board", cCircuits.FollowKey(&aszBefore, "/Boards/Board.xml|Board"));
+	aszBefore.Add("Gate");
+	AssertNull(cCircuits.FollowKey(&aszBefore, "Gate"));
+	aszBefore.Kill();
+	cCircuits.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIncludedFiles(void)
@@ -761,6 +904,8 @@ void TestIncludedFiles(void)
 	TestIncludedFileSave();
 	TestIncludedFileChanged();
 	TestIncludedFilePaths();
+	TestIncludedFileMoved();
+	TestIncludedFileFollowKey();
 
 	DataMemoryKill();
 	DataIOKill();

@@ -337,6 +337,267 @@ void CCircuitViews::RemoveFilesFrom(size uiFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the circuit of the key can be moved to a file of its own (see
+// MoveToFile), szProjectFilename being the project's, empty if it has
+// none.  If it can't, pszReason (initialised) is given why.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitViews::CanMoveToFile(const char* szKey, const char* szFilename, const char* szProjectFilename, CChars* pszReason)
+{
+	CCircuitView*	pcCircuit;
+	CChars			szPath;
+	CChars			szProjectPath;
+
+	pcCircuit = Get(szKey);
+	if (pcCircuit == NULL)
+	{
+		pszReason->Append("There is no subcircuit called ");
+		pszReason->Append(szKey);
+		pszReason->Append('.');
+		return false;
+	}
+	if (GetMain(pcCircuit->GetFile()) == pcCircuit)
+	{
+		pszReason->Append(pcCircuit->GetTypeName());
+		pszReason->Append(pcCircuit->GetFile()->IsOwn() ? " is the project's main circuit, which stays in its file." : " is in a file of its own already.");
+		return false;
+	}
+	GetFullPath(&szPath, szFilename);
+	GetFullPath(&szProjectPath, szProjectFilename);
+	if (szPath.Empty() || (FindFile(szPath.Text()) != NULL) || IsSamePath(szPath.Text(), szProjectPath.Text()))
+	{
+		pszReason->Append(szPath.Empty() ? "The file needs a name." : "That file is one of the project's already.");
+	}
+	szProjectPath.Kill();
+	szPath.Kill();
+	return pszReason->Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Moves the circuit to a file of its own, whose main circuit it is, with
+// those of its file that it uses: the file it was in includes it, and its
+// instances there are of that file.  A circuit it uses that something else
+// in the old file does too stays there, and the new file has a copy.  Not
+// while anything is simulated; CanMoveToFile first.  The file isn't written.
+//
+//////////////////////////////////////////////////////////////////////////
+SProjectFile* CCircuitViews::MoveToFile(CCircuitView* pcCircuit, const char* szFilename)
+{
+	CArrayCircuitViewPtr		apcMoved;
+	CArrayCircuitViewPtr		apcCopied;
+	CChars						szPath;
+	SProjectFile*				psOld;
+	SProjectFile*				psNew;
+	CCircuitView*				pcCopy;
+	CSubcircuitInstanceView*	pcInstance;
+	size						i;
+	size						j;
+
+	apcMoved.Init();
+	apcCopied.Init();
+	GetMovedCircuits(pcCircuit, &apcMoved, &apcCopied);
+
+	psOld = pcCircuit->GetFile();
+	GetFullPath(&szPath, szFilename);
+	psNew = AddFile(szPath.Text());
+	psNew->uiContents = HashFileContents(szPath.Text());
+	psOld->aszIncludes.AddIfUnique(szPath.Text());
+	szPath.Kill();
+	for (i = 0; i < apcMoved.NumElements(); i++)
+	{
+		ChangeFile(apcMoved.GetPtr(i), psNew);
+	}
+	for (i = 0; i < apcCopied.NumElements(); i++)
+	{
+		pcCopy = CopyToFile(apcCopied.GetPtr(i), psNew);
+		if (pcCopy == NULL)
+		{
+			psNew = NULL;
+			break;
+		}
+	}
+
+	//The moved circuits' instances are of the copies, and the old file's instances of the new one's main circuit.
+	for (i = 0; (psNew != NULL) && (i < mapcCircuits.NumElements()); i++)
+	{
+		for (j = 0; j < mapcCircuits.GetPtr(i)->NumComponents(); j++)
+		{
+			if (mapcCircuits.GetPtr(i)->GetComponent(j)->GetCircuitInstanceView() != NULL)
+			{
+				pcInstance = (CSubcircuitInstanceView*)mapcCircuits.GetPtr(i)->GetComponent(j);
+				if ((mapcCircuits.GetPtr(i)->GetFile() == psNew) && (apcCopied.Find(pcInstance->GetInstanceCircuitView()) != ARRAY_ELEMENT_NOT_FOUND))
+				{
+					pcInstance->ChangeToCopy(Get(psNew, pcInstance->GetTypeName()));
+				}
+				else if ((mapcCircuits.GetPtr(i)->GetFile() == psOld) && (pcInstance->GetInstanceCircuitView() == pcCircuit))
+				{
+					pcInstance->SetFile(psNew->szPath.Text());
+				}
+			}
+		}
+	}
+	apcCopied.Kill();
+	apcMoved.Kill();
+	return ((psNew != NULL) && SetInstanceCircuitViews()) ? psNew : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The circuit and those of its file it uses, into initialised arrays: those
+// that move with it, it first, and those that stay as well, being the
+// file's main circuit or used by one that stays.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::GetMovedCircuits(CCircuitView* pcCircuit, CArrayCircuitViewPtr* papcMoved, CArrayCircuitViewPtr* papcCopied)
+{
+	size			i;
+	size			j;
+	CCircuitView*	pcOther;
+	bool			bStays;
+	bool			bAny;
+
+	papcMoved->Add(pcCircuit);
+	for (i = 0; i < mapcCircuits.NumElements(); i++)
+	{
+		pcOther = mapcCircuits.GetPtr(i);
+		if ((pcOther != pcCircuit) && (pcOther->GetFile() == pcCircuit->GetFile()) && CircuitUses(pcCircuit, pcOther))
+		{
+			papcMoved->Add(pcOther);
+		}
+	}
+	bAny = true;
+	while (bAny)
+	{
+		bAny = false;
+		for (i = papcMoved->NumElements(); i > 1; i--)
+		{
+			pcOther = papcMoved->GetPtr(i - 1);
+			bStays = (GetMain(pcOther->GetFile()) == pcOther);
+			for (j = 0; (j < mapcCircuits.NumElements()) && !bStays; j++)
+			{
+				bStays = (mapcCircuits.GetPtr(j)->GetFile() == pcOther->GetFile()) && (papcMoved->Find(mapcCircuits.GetPtr(j)) == ARRAY_ELEMENT_NOT_FOUND) && CircuitUsesDirectly(mapcCircuits.GetPtr(j), pcOther);
+			}
+			if (bStays)
+			{
+				papcMoved->RemoveAt(i - 1);
+				papcCopied->Add(pcOther);
+				bAny = true;
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Puts the circuit in the file, after its others.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::ChangeFile(CCircuitView* pcCircuit, SProjectFile* psFile)
+{
+	mapcCircuits.RemoveAt(mapcCircuits.Find(pcCircuit));
+	pcCircuit->SetFile(psFile);
+	mapcCircuits.Add(pcCircuit);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy of the circuit in the file, its instances still without their
+// subcircuits.
+//
+//////////////////////////////////////////////////////////////////////////
+CCircuitView* CCircuitViews::CopyToFile(CCircuitView* pcCircuit, SProjectFile* psFile)
+{
+	CXMLWriter		cWriter;
+	CMarkup			cMarkup;
+	CMarkupTag*		pcRoot;
+	CCircuitView*	pcCopy;
+
+	cWriter.Init();
+	SaveCircuitXML(pcCircuit, &cWriter);
+	cMarkup.Init();
+	pcRoot = ReadCircuitTextRoot(&cMarkup, cWriter.GetText(), pcCircuit->GetTypeName(), "Circuit");
+	pcCopy = (pcRoot != NULL) ? Add(pcCircuit->GetTypeName(), psFile) : NULL;
+	if ((pcCopy != NULL) && !pcCopy->LoadXML(pcRoot->GetTag("Circuit")))
+	{
+		pcCopy = NULL;
+	}
+	cMarkup.Kill();
+	cWriter.Kill();
+	return pcCopy;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every circuit's key, in order, into an initialised array.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::GetKeys(CArrayChars* paszKeys)
+{
+	size	i;
+
+	for (i = 0; i < mapcCircuits.NumElements(); i++)
+	{
+		paszKeys->Add(mapcCircuits.GetPtr(i)->GetKey());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The key now of the circuit that was szKey when GetKeys gave
+// paszKeysBefore, after a change that renamed a circuit or moved some to
+// another file, or an undo or redo of one.  A circuit moved keeps its name,
+// and one renamed its place in the order.  NULL if it's gone.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CCircuitViews::FollowKey(CArrayChars* paszKeysBefore, const char* szKey)
+{
+	size			i;
+	const char*		szTypeName;
+	CCircuitView*	pcFound;
+	CCircuitView*	pcRenamed;
+	size			uiFound;
+	size			uiDiffering;
+
+	if (Get(szKey) != NULL)
+	{
+		return Get(szKey)->GetKey();
+	}
+	szTypeName = strrchr(szKey, CIRCUIT_KEY_SEPARATOR);
+	szTypeName = (szTypeName != NULL) ? &szTypeName[1] : szKey;
+	pcFound = NULL;
+	uiFound = 0;
+	pcRenamed = NULL;
+	uiDiffering = 0;
+	for (i = 0; i < mapcCircuits.NumElements(); i++)
+	{
+		if ((StringCompare(mapcCircuits.GetPtr(i)->GetTypeName(), szTypeName) == 0) && !paszKeysBefore->Contains(mapcCircuits.GetPtr(i)->GetKey()))
+		{
+			pcFound = mapcCircuits.GetPtr(i);
+			uiFound++;
+		}
+		if ((i < paszKeysBefore->NumElements()) && !paszKeysBefore->Get(i)->Equals(mapcCircuits.GetPtr(i)->GetKey()))
+		{
+			uiDiffering++;
+			pcRenamed = paszKeysBefore->Get(i)->Equals(szKey) ? mapcCircuits.GetPtr(i) : pcRenamed;
+		}
+	}
+	if (uiFound == 1)
+	{
+		return pcFound->GetKey();
+	}
+	return ((uiDiffering == 1) && (pcRenamed != NULL) && (paszKeysBefore->NumElements() == mapcCircuits.NumElements())) ? pcRenamed->GetKey() : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The file's circuits, and their top paths.  They're not simulated, nor
 // in others' circuits.
 //

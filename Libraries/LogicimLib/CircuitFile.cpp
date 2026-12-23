@@ -323,7 +323,9 @@ bool SaveCircuitsFile(CCircuitViews* pcCircuits, CCircuitView* pcTop, CCircuitSi
 bool SaveProjectFile(CCircuitViews* pcCircuits, SProjectFile* psFile)
 {
 	CXMLWriter	cWriter;
+	CFileUtil	cFileUtil;
 
+	cFileUtil.TouchDir(psFile->szPath.Text(), true);
 	cWriter.Init();
 	BeginCircuitDocument(&cWriter);
 	pcCircuits->SaveFileXML(psFile, &cWriter);

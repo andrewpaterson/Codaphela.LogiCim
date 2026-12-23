@@ -186,6 +186,62 @@ CCircuitView* CCircuitEditor::IncludeFile(const char* szFilename, const char* sz
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Moves the circuit to a file of its own with those it uses (see
+// CCircuitViews::MoveToFile), which Save will write: a change undo takes
+// back.  The project is loaded again with it moved, as an undo is, its
+// simulation going on.  NULL if it can't be, which CCircuitViews::
+// CanMoveToFile says beforehand.
+//
+//////////////////////////////////////////////////////////////////////////
+CCircuitView* CCircuitEditor::MoveCircuitToFile(const char* szKey, const char* szFilename)
+{
+	CXMLWriter		cWriter;
+	CMarkup			cMarkup;
+	CMarkupTag*		pcRoot;
+	CChars			szPath;
+	CArrayChars		aszKeys;
+	const char*		szFollowed;
+	size			i;
+	bool			bResult;
+
+	DiscardEdit();
+	aszKeys.Init();
+	mpcCircuits->GetKeys(&aszKeys);
+	cWriter.Init();
+	SaveXML(&cWriter);
+	cMarkup.Init();
+	pcRoot = ReadCircuitTextRoot(&cMarkup, cWriter.GetText(), "the project", "Circuits");
+	bResult = aszKeys.Contains(szKey) && (pcRoot != NULL) && LoadProjectXML(pcRoot, NULL, szKey, szFilename);
+	cMarkup.Kill();
+	cWriter.Kill();
+	if (!bResult)
+	{
+		aszKeys.Kill();
+		return NULL;
+	}
+	for (i = 0; i < masTabs.NumElements(); i++)
+	{
+		szFollowed = mpcCircuits->FollowKey(&aszKeys, masTabs.Get(i)->szCircuit.Text());
+		if (szFollowed != NULL)
+		{
+			masTabs.Get(i)->szCircuit.Set(szFollowed);
+		}
+	}
+	aszKeys.Kill();
+	PushUndo(false);
+	GetFullPath(&szPath, szFilename);
+	i = mpcCircuits->NumFiles() - 1;
+	while (!IsSamePath(mpcCircuits->GetFile(i)->szPath.Text(), szPath.Text()))
+	{
+		i--;
+	}
+	szPath.Kill();
+	return mpcCircuits->GetMain(mpcCircuits->GetFile(i));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The circuit of the key as attributes: its type name, circuit, and if it's
 // an included file's, file, relative to szFilename's folder or in full if
 // that's NULL.  A circuit the project hasn't any more is written by its

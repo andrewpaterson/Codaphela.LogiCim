@@ -553,14 +553,59 @@ bool CLogicimWindowContent::CanRenameTabSubcircuit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The documents' tab menu gets Rename Subcircuit, for the tab it's opened
-// on (see CDockManager::GetMenuPane).
+// Move Subcircuit to its Own File, of the subcircuit Rename Subcircuit
+// would rename from the same place.  A file's main circuit can't be moved.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::MoveFocussedSubcircuit(void) { QueueMoveSubcircuit(LRF_Focus); }
+void CLogicimWindowContent::MoveMenuSubcircuit(void) { QueueMoveSubcircuit(LRF_SubcircuitMenu); }
+void CLogicimWindowContent::MoveTabSubcircuit(void) { QueueMoveSubcircuit(LRF_TabMenu); }
+bool CLogicimWindowContent::CanMoveFocussedSubcircuit(void) { return CanMoveSubcircuit(LRF_Focus); }
+bool CLogicimWindowContent::CanMoveMenuSubcircuit(void) { return CanMoveSubcircuit(LRF_SubcircuitMenu); }
+bool CLogicimWindowContent::CanMoveTabSubcircuit(void) { return CanMoveSubcircuit(LRF_TabMenu); }
+
+
+void CLogicimWindowContent::QueueMoveSubcircuit(ELogicimRenameFrom eFrom)
+{
+	mszRenaming.Clear();
+	if (GetRenameTarget(eFrom, &mszRenaming))
+	{
+		PostDialog(LDG_MoveSubcircuitToFile);
+	}
+}
+
+
+bool CLogicimWindowContent::CanMoveSubcircuit(ELogicimRenameFrom eFrom)
+{
+	CCircuitViews*	pcCircuits;
+	CCircuitView*	pcCircuit;
+	CChars			szKey;
+	bool			bCan;
+
+	szKey.Init();
+	bCan = GetRenameTarget(eFrom, &szKey);
+	if (bCan)
+	{
+		pcCircuits = mpLogicimCircuit->GetEditor()->GetCircuits();
+		pcCircuit = pcCircuits->Get(szKey.Text());
+		bCan = pcCircuits->GetMain(pcCircuit->GetFile()) != pcCircuit;
+	}
+	szKey.Kill();
+	return bCan;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The documents' tab menu gets Rename Subcircuit, and Move Subcircuit to
+// its Own File, for the tab it's opened on (see CDockManager::GetMenuPane).
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::DocumentMenuCreated(Ptr<CMenuContainer> pMenu)
 {
 	pMenu->AddSeparator();
 	pMenu->AddItem(mpCommands->Find("Document.RenameSubcircuit"));
+	pMenu->AddItem(mpCommands->Find("Document.MoveSubcircuitToFile"));
 }
 
 
@@ -650,23 +695,19 @@ bool CLogicimWindowContent::RenameSubcircuit(const char* szKey, const char* szNe
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Keeps the circuits' keys as they are, before an undo, a redo or a
-// rename, for the next UpdateInfo to see which was renamed
-// (FollowRenamedCircuit) before the tabs follow the circuits: the tabs
-// and Back and Forward's places are outside the project, so undo can't
-// put back their names.
+// Keeps the circuits' keys as they are, before an undo, a redo, a rename
+// or a move to a file, for the next UpdateInfo to see which circuits have
+// others (FollowRenamedCircuit) before the tabs follow the circuits: the
+// tabs and Back and Forward's places are outside the project, so undo
+// can't put back their keys.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::RecordCircuitNames(void)
 {
-	CCircuitViews*	pcCircuits;
-	size			i;
-
 	maszCircuitNamesBefore.ReInit();
-	pcCircuits = mpLogicimCircuit->GetEditor()->GetCircuits();
-	for (i = 0; (pcCircuits != NULL) && (i < pcCircuits->NumCircuits()); i++)
+	if (mpLogicimCircuit->GetEditor()->GetCircuits() != NULL)
 	{
-		maszCircuitNamesBefore.Add(pcCircuits->Get(i)->GetKey());
+		mpLogicimCircuit->GetEditor()->GetCircuits()->GetKeys(&maszCircuitNamesBefore);
 	}
 	mbCircuitNamesRecorded = true;
 }
@@ -674,17 +715,16 @@ void CLogicimWindowContent::RecordCircuitNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// If the circuits recorded are the same in number and order but for one
-// name, it was renamed (or its rename undone): the places in it are
-// renamed too, so its tabs stay open and Back and Forward still go there.
+// The places in circuits recorded whose keys are others now
+// (CCircuitViews::FollowKey) follow them, so their tabs stay open and Back
+// and Forward still go there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::FollowRenamedCircuit(void)
 {
 	CCircuitViews*	pcCircuits;
 	size			i;
-	size			uiRenamed;
-	size			uiDiffering;
+	const char*		szKey;
 
 	if (!mbCircuitNamesRecorded)
 	{
@@ -692,21 +732,12 @@ void CLogicimWindowContent::FollowRenamedCircuit(void)
 	}
 	mbCircuitNamesRecorded = false;
 	pcCircuits = mpLogicimCircuit->GetEditor()->GetCircuits();
-	if ((pcCircuits != NULL) && (pcCircuits->NumCircuits() == maszCircuitNamesBefore.NumElements()))
+	for (i = 0; (pcCircuits != NULL) && (i < maszCircuitNamesBefore.NumElements()); i++)
 	{
-		uiDiffering = 0;
-		uiRenamed = 0;
-		for (i = 0; i < pcCircuits->NumCircuits(); i++)
+		szKey = pcCircuits->FollowKey(&maszCircuitNamesBefore, maszCircuitNamesBefore.GetText(i));
+		if ((szKey != NULL) && !maszCircuitNamesBefore.Get(i)->Equals(szKey))
 		{
-			if (!maszCircuitNamesBefore.Get(i)->Equals(pcCircuits->Get(i)->GetKey()))
-			{
-				uiDiffering++;
-				uiRenamed = i;
-			}
-		}
-		if (uiDiffering == 1)
-		{
-			RenamePlaces(maszCircuitNamesBefore.GetText(uiRenamed), pcCircuits->Get(uiRenamed)->GetKey());
+			RenamePlaces(maszCircuitNamesBefore.GetText(i), szKey);
 		}
 	}
 	maszCircuitNamesBefore.ReInit();
