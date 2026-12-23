@@ -588,23 +588,162 @@ void CLogicBlockView::Init(int32 x, int32 y, ERotation eRotation, const char* sz
 	ClampParams(meKind, &msParams);
 
 	CreatePowerPortViews();
-	CreateBlock(GetKindTitle(meKind), NULL);
+	CreateBlock(GetKindTitle(meKind), NULL, NULL);
 	CalculateBounds();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The box, its pins a grid unit apart about the position, and its title
-// inside its top (and subtitle inside its bottom).
+// One more pin on the end of a pin layout (see the class).
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogicBlockView::CreateBlock(const char* szTitle, const char* szSubtitle)
+void CLogicBlockView::AppendPinLayout(CChars* pszPinLayout, const char* szPortName, bool bRight, int iRow)
+{
+	if (!pszPinLayout->Empty())
+	{
+		pszPinLayout->Append(',');
+	}
+	pszPinLayout->Append(szPortName);
+	pszPinLayout->Append(bRight ? "=R" : "=L");
+	pszPinLayout->Append((int32)iRow);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Puts the pin a layout's entry ("D0=L4") names where it says.  False if
+// the entry isn't one, or there's no such pin.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool PlaceLogicBlockPin(CArrayLogicBlockPin* pasPins, CArrayInt* paiPlaced, CChars* pszEntry)
+{
+	size			i;
+	size			uiEquals;
+	const char*		szPlace;
+	int				iRow;
+	SLogicBlockPin*	psPin;
+
+	uiEquals = pszEntry->Find('=');
+	if ((uiEquals == ARRAY_ELEMENT_NOT_FOUND) || (pszEntry->Length() < uiEquals + 3))
+	{
+		return false;
+	}
+	szPlace = pszEntry->Text(uiEquals + 1);
+	if (((szPlace[0] != 'L') && (szPlace[0] != 'R')) || (szPlace[1] < '0') || (szPlace[1] > '9'))
+	{
+		return false;
+	}
+	iRow = atoi(&szPlace[1]);
+	if (iRow > LOGIC_BLOCK_MAX_LAYOUT_ROW)
+	{
+		return false;
+	}
+
+	for (i = 0; i < pasPins->NumElements(); i++)
+	{
+		psPin = pasPins->Get(i);
+		if ((StrLen(psPin->szPortName) == uiEquals) && (strncmp(psPin->szPortName, pszEntry->Text(), uiEquals) == 0))
+		{
+			psPin->bRight = (szPlace[0] == 'R');
+			psPin->iRow = iRow;
+			paiPlaced->SetValue(i, 1);
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Puts the pins, their rows in grid units, where the layout has them, and
+// any it doesn't have below those, as far from each other as they were.
+// False if the layout isn't one of these pins: the pins are then of no use.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool ApplyLogicBlockPinLayout(CArrayLogicBlockPin* pasPins, const char* szPinLayout, int iSpacing)
+{
+	CChars			szLayout;
+	CArrayChars		aszEntries;
+	CArrayInt		aiPlaced;
+	size			i;
+	bool			bValid;
+	int				iLast;
+	int				iFirstLeft;
+
+	aiPlaced.Init();
+	for (i = 0; i < pasPins->NumElements(); i++)
+	{
+		aiPlaced.Add(0);
+	}
+	szLayout.Init(szPinLayout);
+	aszEntries.Init();
+	szLayout.Split(&aszEntries, ',');
+	bValid = true;
+	for (i = 0; bValid && (i < aszEntries.NumElements()); i++)
+	{
+		bValid = PlaceLogicBlockPin(pasPins, &aiPlaced, aszEntries.Get(i));
+	}
+	aszEntries.Kill();
+	szLayout.Kill();
+
+	iLast = 0;
+	iFirstLeft = INT_MAX;
+	for (i = 0; i < pasPins->NumElements(); i++)
+	{
+		if (aiPlaced.GetValue(i) != 0)
+		{
+			iLast = (pasPins->Get(i)->iRow > iLast) ? pasPins->Get(i)->iRow : iLast;
+		}
+		else
+		{
+			iFirstLeft = (pasPins->Get(i)->iRow < iFirstLeft) ? pasPins->Get(i)->iRow : iFirstLeft;
+		}
+	}
+	for (i = 0; i < pasPins->NumElements(); i++)
+	{
+		if (aiPlaced.GetValue(i) == 0)
+		{
+			pasPins->Get(i)->iRow += iLast + 2 * iSpacing - iFirstLeft;
+		}
+	}
+	aiPlaced.Kill();
+	return bValid;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The block's pins as its kind has them, their rows in grid units.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicBlockView::GetBlockPins(CArrayLogicBlockPin* pasPins, int iSpacing)
+{
+	size	i;
+
+	GetPins(meKind, &msParams, pasPins);
+	for (i = 0; i < pasPins->NumElements(); i++)
+	{
+		pasPins->Get(i)->iRow *= iSpacing;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box, its pins a grid unit apart (or where szPinLayout, if it's not
+// empty, has them) about the position, and its title inside its top (and
+// subtitle inside its bottom).  False if the layout isn't one of its pins,
+// which are then drawn as if there were none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicBlockView::CreateBlock(const char* szTitle, const char* szSubtitle, const char* szPinLayout)
 {
 	CArrayLogicBlockPin		asPins;
 	size					i;
 	SLogicBlockPin*			psPin;
-	int						iRows;
+	int						iLast;
 	int32					iFirst;
 	float64					fTop;
 	float64					fBottom;
@@ -612,21 +751,30 @@ void CLogicBlockView::CreateBlock(const char* szTitle, const char* szSubtitle)
 	CPortView*				pcPortView;
 	int32					y;
 	int32					iSpacing;
+	bool					bLayout;
 
 	iSpacing = (msParams.iPinSpacing >= 1) ? msParams.iPinSpacing : 1;
 	asPins.Init();
-	GetPins(meKind, &msParams, &asPins);
-	iRows = 1;
+	GetBlockPins(&asPins, iSpacing);
+	bLayout = StrEmpty(szPinLayout) || ApplyLogicBlockPinLayout(&asPins, szPinLayout, iSpacing);
+	if (!bLayout)
+	{
+		asPins.Kill();
+		asPins.Init();
+		GetBlockPins(&asPins, iSpacing);
+	}
+	iLast = 0;
 	for (i = 0; i < asPins.NumElements(); i++)
 	{
-		if (asPins.Get(i)->iRow + 1 > iRows)
+		if (asPins.Get(i)->iRow > iLast)
 		{
-			iRows = asPins.Get(i)->iRow + 1;
+			iLast = asPins.Get(i)->iRow;
 		}
 	}
-	iFirst = -(iRows - 1) / 2;
-	fTop = iSpacing * iFirst - LOGIC_BLOCK_MARGIN;
-	fBottom = iSpacing * (iFirst + iRows - 1) + LOGIC_BLOCK_MARGIN;
+	//On the pins' grid.
+	iFirst = -(iLast / iSpacing / 2) * iSpacing;
+	fTop = iFirst - LOGIC_BLOCK_MARGIN;
+	fBottom = iFirst + iLast + LOGIC_BLOCK_MARGIN;
 	mcShapes.AddRectangle(LOGIC_BLOCK_LEFT, fTop, LOGIC_BLOCK_RIGHT, fBottom, true, true);
 
 	for (i = 0; i < asPins.NumElements(); i++)
@@ -637,7 +785,7 @@ void CLogicBlockView::CreateBlock(const char* szTitle, const char* szSubtitle)
 		sCreator.iPortCount = 1;
 		sCreator.bClock = psPin->bClock;
 		sCreator.bInverted = psPin->bInverted;
-		y = iSpacing * (iFirst + psPin->iRow);
+		y = iFirst + psPin->iRow;
 		if (psPin->bRight)
 		{
 			pcPortView = CreateLabelledPortView(&sCreator, LOGIC_BLOCK_RIGHT, y, ROT_East);
@@ -659,6 +807,7 @@ void CLogicBlockView::CreateBlock(const char* szTitle, const char* szSubtitle)
 	{
 		mcShapes.AddText((LOGIC_BLOCK_LEFT + LOGIC_BLOCK_RIGHT) / 2.0, fBottom - 1.2, szSubtitle, CF_SansSerifBold, LOGIC_BLOCK_FONT_SIZE, TA_Centre);
 	}
+	return bLayout;
 }
 
 

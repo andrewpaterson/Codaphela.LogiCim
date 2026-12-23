@@ -135,7 +135,7 @@ typedef CArrayTemplate<SKicadSchemLogicimRegulated>		CArrayKicadSchemLogicimRegu
 //has it: each unit of a part drawn as units (a 74LVC00's "_Multi" symbol) is a 74 series unit, and a part drawn whole is
 //a 74 series package, both named as the part.  A gate part's pins are found by their names ("1A", "1B" and "1Y"; "A"
 //and "Y" on a single gate part, which is a unit) or, if they have no names, by their types; any other part's pins by
-//the labels of its package's pins (see AddLogic74Block).  A 74 series gate or flip flop that isn't a part there's a row
+//the labels of its package's pins, which are drawn where the symbol has them (see AddLogic74Block).  A 74 series gate or flip flop that isn't a part there's a row
 //for becomes a generic gate (or D flip flop) for each of its gates.  A power symbol becomes a ground or a positive
 //supply of its voltage ("+3V3" is 3.3V), and a net a label names as a supply ("GND", "3.3V", "VCC"; see
 //IsKicadSchemSupplyLabel) gets one beside the label (see AddSupplyLabels), but not a negative one ("-5V").  Power pins aren't drawn: a part whose VCC

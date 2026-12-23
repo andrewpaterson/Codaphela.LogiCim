@@ -45,15 +45,18 @@ struct SLogic74XML
 //generic chip is (see CLogicBlockView), its pins labelled as the part's are ("D0", "CP", "OE"), with its description
 //and part number.  It's simulated as one generic chip: a part of gates as a gate array, any other as its block's chip.
 //A part type there's no row for draws an empty box and can't be simulated.
+//
+//A block's pins can have a pin layout (see CLogicBlockView): a KiCad import's are where the schematic's symbol has them.
 class CLogic74PackageView : public CLogicBlockView
 {
 CONSTRUCTABLE(CLogic74PackageView);
 protected:
 	CChars				mszPartType;
 	SLogic74PartType	msType;
+	CChars				mszPinLayout;
 
 public:
-			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, int iPinSpacing = 1);
+			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, int iPinSpacing = 1, const char* szPinLayout = NULL);
 	virtual void					Kill(void);
 
 	virtual const char*				GetType(void);
@@ -68,6 +71,7 @@ public:
 	virtual const char*				GetPartType(void) const;
 			SLogic74Part*			GetPart(void) const;
 			int						GetUnitCount(void) const;
+			const char*				GetPinLayout(void) const;
 			void					GetPartNumber(CChars* psz);
 			void					GetDescription(CChars* psz);
 

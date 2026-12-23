@@ -475,6 +475,91 @@ void TestLogic74ResetRegister(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The port is at (x, y).
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertLogic74Port(int32 x, int32 y, CLogic74PackageView* pcPackage, const char* szPort)
+{
+	SInt32Vec2	sPort;
+
+	AssertNotNull(pcPackage->GetPortView(szPort));
+	sPort = pcPackage->GetPortView(szPort)->GetGridPosition();
+	AssertInt(x, sPort.x);
+	AssertInt(y, sPort.y);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A package with a pin layout has its pins where the layout does, any it
+// leaves out below them, and keeps it when it's saved.  A layout that
+// isn't one of the part's pins is dropped.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogic74PinLayout(void)
+{
+	CCircuitView			cSaved;
+	CCircuitView			cLoaded;
+	CLogic74PackageView*	pcPackage;
+	CFileUtil				cFileUtil;
+	size					i;
+	const char				szLayout[] = "MR=L0,CP=L2,D0=L4,D1=L6,D2=L8,D3=L10,D4=L12,D5=L14,D6=L16,D7=L18,Q0=R4,Q1=R6,Q2=R8,Q3=R10,Q4=R12,Q5=R14,Q6=R16,Q7=R18";
+	const char*				aszWrong[] = { "OE=L0,CP=L2", "MR=L0,", "MR", "MR=X0", "MR=L", "MR=L-2", "MR=L99999", "M=L0", "MR2=L0" };
+
+	cSaved.Init();
+	pcPackage = NewMalloc<CLogic74PackageView>();
+	pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, "273", 2, szLayout);
+	cSaved.Add(pcPackage);
+
+	//Without one, its clock and reset are below its data.
+	pcPackage = NewMalloc<CLogic74PackageView>();
+	pcPackage->Init(40, 0, ROT_East, "U2", "LVC", false, "273", 2);
+	AssertString("", pcPackage->GetPinLayout());
+	AssertTrue(pcPackage->GetPortView("CP")->GetGridPosition().y > pcPackage->GetPortView("D7")->GetGridPosition().y);
+	cSaved.Add(pcPackage);
+
+	//Half of a dual part: the other half is below it.
+	pcPackage = NewMalloc<CLogic74PackageView>();
+	pcPackage->Init(80, 0, ROT_East, "U3", "LVC", false, "139", 2, "1E=L0,1A1=L2,1A0=L4,1Y0=R2,1Y1=R4,1Y2=R6,1Y3=R8");
+	AssertInt(pcPackage->GetPortView("1E")->GetGridPosition().y + 2, pcPackage->GetPortView("1A1")->GetGridPosition().y);
+	AssertInt(pcPackage->GetPortView("1Y3")->GetGridPosition().y + 4, pcPackage->GetPortView("2A0")->GetGridPosition().y);
+	AssertInt(pcPackage->GetPortView("1Y3")->GetGridPosition().y + 4, pcPackage->GetPortView("2Y0")->GetGridPosition().y);
+	cSaved.Add(pcPackage);
+
+	cFileUtil.MakeDir("Output");
+	AssertTrue(SaveCircuitFile(&cSaved, "Output" _FS_ "Logic74PinLayout.xml"));
+	cLoaded.Init();
+	AssertTrue(LoadCircuitFile(&cLoaded, "Output" _FS_ "Logic74PinLayout.xml"));
+	AssertSize(3, cLoaded.NumComponents());
+	pcPackage = (CLogic74PackageView*)cLoaded.GetComponent(0);
+	AssertString(szLayout, pcPackage->GetPinLayout());
+	AssertTrue(pcPackage->GetPortView("MR")->IsInverting());
+	//The master reset's port is out past its bubble.
+	AssertInt(-8, pcPackage->GetPortView("MR")->GetGridPosition().y);
+	AssertLogic74Port(-5, -6, pcPackage, "CP");
+	AssertLogic74Port(-5, -4, pcPackage, "D0");
+	AssertLogic74Port(-5, 10, pcPackage, "D7");
+	AssertLogic74Port(5, -4, pcPackage, "Q0");
+	AssertLogic74Port(5, 10, pcPackage, "Q7");
+	AssertString("", ((CLogic74PackageView*)cLoaded.GetComponent(1))->GetPinLayout());
+	cLoaded.Kill();
+	cSaved.Kill();
+	cFileUtil.Delete("Output" _FS_ "Logic74PinLayout.xml");
+
+	for (i = 0; i < sizeof(aszWrong) / sizeof(const char*); i++)
+	{
+		pcPackage = NewMalloc<CLogic74PackageView>();
+		pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, "273", 2, aszWrong[i]);
+		AssertString("", pcPackage->GetPinLayout());
+		AssertSize(18, pcPackage->NumPortViews());
+		AssertTrue(pcPackage->GetPortView("MR")->GetGridPosition().y > pcPackage->GetPortView("D7")->GetGridPosition().y);
+		SafeKill(pcPackage);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The smallest gap between the y of the view's ports on one side (x below
 // its position, or above it), facing East.  0 if it has fewer than two.
 //
@@ -609,6 +694,7 @@ void TestLogic74Views(void)
 	TestLogic74ViewsRender();
 	TestLogic74BlocksRender();
 	TestLogic74ResetRegister();
+	TestLogic74PinLayout();
 
 	DataMemoryKill();
 	DataIOKill();

@@ -757,6 +757,8 @@ void TestKicadSchemLogicimConvert(void)
 	AssertKicadSchemLogicimElements("HCP65 MPU NMI", "Logic74Package", 6);
 	AssertKicadSchemLogicimElements("HCP65 Device Reset", "Logic74Package", 5);
 	AssertKicadSchemLogicimAttributes("HCP65 Device Reset", "partType=\"273\"", 3);
+	//Their pins are where the symbol has them: the reset and clock above the data.
+	AssertKicadSchemLogicimAttributes("HCP65 Device Reset", "pinLayout=\"CP=L2,D0=L4,D1=L6,D2=L8,D3=L10,D4=L12,D5=L14,D6=L16,D7=L18,Q0=R4,Q1=R6,Q2=R8,Q3=R10,Q4=R12,Q5=R14,Q6=R16,Q7=R18,MR=L0\"", 3);
 	AssertKicadSchemLogicimElements("HCP65 Device Reset", "SubcircuitInstance", 0);
 	AssertKicadSchemLogicimElements("Flags Enable Interrupt", "Logic74Unit", 11);
 	AssertKicadSchemLogicimElements("Flags Enable Interrupt", "Logic74Package", 3);

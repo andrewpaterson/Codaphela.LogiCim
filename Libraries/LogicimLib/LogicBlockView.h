@@ -29,6 +29,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #define LOGIC_BLOCK_MAX_BITS		32
 #define LOGIC_BLOCK_MAX_GROUPS		4
 #define LOGIC_BLOCK_MAX_PIN_SPACING	4
+#define LOGIC_BLOCK_MAX_LAYOUT_ROW	1000
 
 
 //The generic chips drawn as a block of labelled pins.
@@ -88,6 +89,10 @@ typedef CArrayTemplate<SLogicBlockPin>	CArrayLogicBlockPin;
 //equality comparator of any size (see SLogicBlockParams).  Each kind is saved as its own element ("Register") and is
 //its own class below, so a view knows what it is before it's loaded.  The real 74 series parts made from them (see
 //CLogic74PackageView) are drawn the same way with their part's labels.
+//
+//A pin layout puts the pins where another drawing of the chip has them (a KiCad symbol's), not where the kind does.  It's
+//text, each pin's port with its side and how many grid units it is down it: "MR=L0,CP=L2,D0=L4,Q0=R4".  Pins it
+//doesn't have are drawn below those it does.
 class CLogicBlockView : public CIntegratedCircuitView
 {
 CONSTRUCTABLE(CLogicBlockView);
@@ -117,11 +122,13 @@ public:
 	static	void						GetDefaultParams(ELogicBlockKind eKind, SLogicBlockParams* psParams);
 	static	void						ClampParams(ELogicBlockKind eKind, SLogicBlockParams* psParams);
 	static	void						GetPins(ELogicBlockKind eKind, SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins);
+	static	void						AppendPinLayout(CChars* pszPinLayout, const char* szPortName, bool bRight, int iRow);
 	static	CIntegratedCircuit*			CreateChip(ELogicBlockKind eKind, SLogicBlockParams* psParams, CSubcircuitSimulation* pcSimulation, const char* szName, CFamilyVoltageConfiguration* pcFamily);
 
 protected:
 	virtual	void						SaveXMLAttributes(CXMLWriter* pcWriter);
-			void						CreateBlock(const char* szTitle, const char* szSubtitle);
+			void						GetBlockPins(CArrayLogicBlockPin* pasPins, int iSpacing);
+			bool						CreateBlock(const char* szTitle, const char* szSubtitle, const char* szPinLayout);
 };
 
 

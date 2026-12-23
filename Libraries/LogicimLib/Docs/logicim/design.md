@@ -235,6 +235,12 @@ KicadImporterLib makes LogiCim circuits from KiCad schematics read by CommonLibr
 
 Power flags, test points and the like are left out, and resistors and capacitors aren't drawn.
 
+A 74 series package that isn't gates has its pins on the sides and in the order the schematic's symbol has them, with
+the same gaps, so an imported chip reads as it does in KiCad.  The symbol decides rather than the part, as one part's
+symbols differ: a 74LVC245's has its A side on the left or on the right.  The package keeps them as its pin layout
+([`CLogicBlockView`]), saved as its `pinLayout`.  A package placed in LogiCim has none, and its kind's own order.
+Power pins aren't drawn, and a symbol with pins above or below it keeps the kind's order.
+
 KicadLib reads a symbol library too, a `.kicad_sym` file: its symbols are the file's library symbols, named without
 the library, `#!text Audio_Clock` where a schematic's copy is `#!text HCP65:Audio_Clock`
 ([`CKicadSchemFile::IsLibrary`]).  [`CKicadSymbolLibraries`] finds a symbol's library as KiCad does, by the name
