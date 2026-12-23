@@ -44,8 +44,8 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #define LOGIC_BLOCK_MAX_ROLES	8
 
 
-//Each kind's element name and title.  The counter and flip flops are only parts' (see CLogic74PackageView): the
-//generic counter and flip flop are CCounterView and CDTypeFlipFlopView.
+//Each kind's element name and title.  The counter, flip flops and register with a master reset are only parts' (see
+//CLogic74PackageView): the generic counter and flip flop are CCounterView and CDTypeFlipFlopView.
 struct SLogicBlockKind
 {
 	const char*		szXMLName;
@@ -65,6 +65,7 @@ static SLogicBlockKind gasLogicBlockKinds[LBK_NumKinds] =
 	{ "Comparator",			"Comparator" },
 	{ NULL,					"Counter" },
 	{ NULL,					"Flip Flops" },
+	{ NULL,					"Register" },
 };
 
 
@@ -111,10 +112,10 @@ static void AddLogicBlockGroupPin(CArrayLogicBlockPin* pasPins, int iGroup, int 
 //////////////////////////////////////////////////////////////////////////
 //
 // Each group's data in and out side by side, then its clock (or latch
-// enable) and output enable.
+// enable) and output enable (or master reset).
 //
 //////////////////////////////////////////////////////////////////////////
-static void GetRegisterPins(SLogicBlockParams* psParams, bool bTransparent, CArrayLogicBlockPin* pasPins)
+static void GetRegisterPins(SLogicBlockParams* psParams, bool bTransparent, bool bMasterReset, CArrayLogicBlockPin* pasPins)
 {
 	int		g;
 	int		i;
@@ -129,7 +130,7 @@ static void GetRegisterPins(SLogicBlockParams* psParams, bool bTransparent, CArr
 			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "Q", i, psParams->iBits, true, iRow + i);
 		}
 		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, bTransparent ? "LE" : "CP", 0, 1, false, iRow + psParams->iBits + 1, false, !bTransparent);
-		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "OE", 0, 1, false, iRow + psParams->iBits + 2, true);
+		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, bMasterReset ? "MR" : "OE", 0, 1, false, iRow + psParams->iBits + 2, true);
 		iRow += psParams->iBits + 4;
 	}
 }
@@ -415,8 +416,8 @@ void CLogicBlockView::GetPins(ELogicBlockKind eKind, SLogicBlockParams* psParams
 {
 	switch (eKind)
 	{
-	case LBK_Register:			GetRegisterPins(psParams, false, pasPins);	break;
-	case LBK_Latch:				GetRegisterPins(psParams, true, pasPins);	break;
+	case LBK_Register:			GetRegisterPins(psParams, false, false, pasPins);	break;
+	case LBK_Latch:				GetRegisterPins(psParams, true, false, pasPins);	break;
 	case LBK_BusBuffer:			GetBusBufferPins(psParams, pasPins);			break;
 	case LBK_BusTransceiver:	GetBusTransceiverPins(psParams, pasPins);	break;
 	case LBK_Multiplexer:		GetMultiplexerPins(psParams, pasPins);		break;
@@ -425,6 +426,7 @@ void CLogicBlockView::GetPins(ELogicBlockKind eKind, SLogicBlockParams* psParams
 	case LBK_Comparator:		GetComparatorPins(psParams, pasPins);		break;
 	case LBK_Counter:			GetCounterPins(psParams, pasPins);			break;
 	case LBK_FlipFlops:			GetFlipFlopPins(psParams, pasPins);			break;
+	case LBK_ResetRegister:		GetRegisterPins(psParams, false, true, pasPins);	break;
 	default:					break;
 	}
 }
@@ -444,8 +446,9 @@ CIntegratedCircuit* CLogicBlockView::CreateChip(ELogicBlockKind eKind, SLogicBlo
 	{
 	case LBK_Register:
 	case LBK_Latch:
-		uiRoles = CRegister::GetRoles(asRoles, psParams->iBits, eKind == LBK_Latch);
-		return &OTMalloc<CRegister>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), eKind == LBK_Latch);
+	case LBK_ResetRegister:
+		uiRoles = CRegister::GetRoles(asRoles, psParams->iBits, eKind == LBK_Latch, eKind == LBK_ResetRegister);
+		return &OTMalloc<CRegister>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), eKind == LBK_Latch, eKind == LBK_ResetRegister);
 	case LBK_BusBuffer:
 		uiRoles = CBusBuffer::GetRoles(asRoles, psParams->iBits, psParams->iEnables);
 		return &OTMalloc<CBusBuffer>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), psParams->bInverting);

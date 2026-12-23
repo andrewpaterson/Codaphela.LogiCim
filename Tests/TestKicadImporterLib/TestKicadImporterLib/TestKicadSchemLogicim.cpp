@@ -738,6 +738,8 @@ void TestKicadSchemLogicimConvert(void)
 	AssertKicadSchemLogicimConverts("Power and Reset", 0, 1, NULL, NULL, 2, 0, 32);
 	//Its AP7365 is a 3.3V supply fed from the 5V rail.
 	AssertKicadSchemLogicimConverts("HCP65 MPU NMI", 10, 0, "IC8", NULL, 2, 0, 25);
+	//Its three 74LVC273s are registers with a master reset, so no chip on it is left a placeholder.
+	AssertKicadSchemLogicimConverts("HCP65 Device Reset", 0, 0, NULL, NULL, 2, 0, 33);
 	//Its AP7365 is a 3.3V supply fed from the 5V rail.
 	AssertKicadSchemLogicimConverts("Triple MPU Clock Generator", 8, 1, NULL, NULL, 2, 0, 53);
 	//Its AP7365 is a 3.3V supply fed from the 5V rail.
@@ -753,6 +755,9 @@ void TestKicadSchemLogicimConvert(void)
 	//A 74 series part drawn as units is units, and drawn whole is a package.
 	AssertKicadSchemLogicimElements("HCP65 MPU NMI", "Logic74Unit", 15);
 	AssertKicadSchemLogicimElements("HCP65 MPU NMI", "Logic74Package", 6);
+	AssertKicadSchemLogicimElements("HCP65 Device Reset", "Logic74Package", 5);
+	AssertKicadSchemLogicimAttributes("HCP65 Device Reset", "partType=\"273\"", 3);
+	AssertKicadSchemLogicimElements("HCP65 Device Reset", "SubcircuitInstance", 0);
 	AssertKicadSchemLogicimElements("Flags Enable Interrupt", "Logic74Unit", 11);
 	AssertKicadSchemLogicimElements("Flags Enable Interrupt", "Logic74Package", 3);
 	AssertKicadSchemLogicimElements("Triple MPU Clock Generator", "Logic74Package", 3);

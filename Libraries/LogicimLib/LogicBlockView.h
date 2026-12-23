@@ -44,6 +44,7 @@ enum ELogicBlockKind
 	LBK_Comparator,
 	LBK_Counter,
 	LBK_FlipFlops,
+	LBK_ResetRegister,
 	LBK_NumKinds
 };
 

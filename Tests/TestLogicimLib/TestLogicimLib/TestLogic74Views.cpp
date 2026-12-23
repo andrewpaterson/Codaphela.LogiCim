@@ -445,6 +445,36 @@ void TestLogic74BlocksRender(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A 74LVC273 is a register whose active low master reset is where a
+// 74LVC574's output enable is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogic74ResetRegister(void)
+{
+	CLogic74PackageView*	pcPackage;
+	CChars					sz;
+
+	pcPackage = NewMalloc<CLogic74PackageView>();
+	pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, "273");
+	sz.Init();
+	pcPackage->GetPartNumber(&sz);
+	AssertString("74LVC273", sz.Text());
+	sz.Kill();
+	sz.Init();
+	pcPackage->GetDescription(&sz);
+	AssertString("Octal Reset Register", sz.Text());
+	sz.Kill();
+	AssertSize(18, pcPackage->NumPortViews());
+	AssertNotNull(pcPackage->GetPortView("MR"));
+	AssertTrue(pcPackage->GetPortView("MR")->IsInverting());
+	AssertTrue(pcPackage->GetPortViewByLabel("MR", true) == pcPackage->GetPortView("MR"));
+	AssertNull(pcPackage->GetPortView("OE"));
+	SafeKill(pcPackage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The smallest gap between the y of the view's ports on one side (x below
 // its position, or above it), facing East.  0 if it has fewer than two.
 //
@@ -578,6 +608,7 @@ void TestLogic74Views(void)
 	TestLogic74ViewsSimulation();
 	TestLogic74ViewsRender();
 	TestLogic74BlocksRender();
+	TestLogic74ResetRegister();
 
 	DataMemoryKill();
 	DataIOKill();

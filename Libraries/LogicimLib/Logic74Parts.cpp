@@ -54,6 +54,7 @@ static SLogic74Part gasLogic74Parts[] =
 	{ "240",	"Octal Inverting Buffer",					L74K_Block, GF_And, 1, 0,	"buffer line driver inverting three state",					LBK_BusBuffer,		{ 4, 2, 1, 0, true, false, false, false, false, 0 } },
 	{ "244",	"Octal Buffer",								L74K_Block, GF_And, 1, 0,	"buffer line driver three state",							LBK_BusBuffer,		{ 4, 2, 1, 0, false, false, false, false, false, 0 } },
 	{ "245",	"Octal Bus Transceiver",					L74K_Block, GF_And, 1, 0,	"transceiver bus bidirectional three state",				LBK_BusTransceiver,	{ 8, 1, 0, 0, false, false, false, false, false, 0 } },
+	{ "273",	"Octal Reset Register",						L74K_Block, GF_And, 1, 0,	"register flip flop edge master reset clear",				LBK_ResetRegister,	{ 8, 1, 0, 0, false, false, false, false, false, 0 } },
 	{ "283",	"4-Bit Binary Full Adder",					L74K_Block, GF_And, 1, 0,	"adder sum carry arithmetic",								LBK_Adder,			{ 4, 1, 0, 0, false, false, false, false, true, 0 } },
 	{ "373",	"Octal D-Type Latch",						L74K_Block, GF_And, 1, 0,	"latch transparent three state",							LBK_Latch,			{ 8, 1, 0, 0, false, false, false, false, false, 0 } },
 	{ "374",	"Octal D-Type Register",					L74K_Block, GF_And, 1, 0,	"register flip flop edge three state",						LBK_Register,		{ 8, 1, 0, 0, false, false, false, false, false, 0 } },
