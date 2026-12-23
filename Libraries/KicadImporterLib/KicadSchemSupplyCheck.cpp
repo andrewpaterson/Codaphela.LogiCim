@@ -19,8 +19,6 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
-#include "BaseLib/MapStringInt.h"
-#include "BaseLib/PointerFunctions.h"
 #include "BaseLib/StringHelper.h"
 #include "KicadSchemSupplyNames.h"
 #include "KicadSchemSupplyCheck.h"
@@ -52,6 +50,7 @@ bool IsKicadSchemSupplyPin(SKicadSchemDesignPin* psPin)
 	{
 		return false;
 	}
+	//noinspection HelperBypassed: IsSamePath compares paths; these are names.
 	return (psPin->pcPin->GetType() == KSPT_PowerIn) || (strncmp(szName, "VCC", 3) == 0) || (strncmp(szName, "VDD", 3) == 0) || (StringCompare(szName, "V+") == 0) || (StringCompare(szName, "VS") == 0) ||
 		IsKicadSchemVoltageLabel(szName) || (HasKicadSchemVoltage(szName) && IsKicadSchemRegulatorPinName(szName, "In"));
 }
@@ -70,71 +69,6 @@ bool IsKicadSchemSupplyOutput(SKicadSchemDesignPin* psPin)
 	szName = psPin->pcPin->GetName();
 	return (psPin->ePart == KSP_Chip) && (psPin->pcPin->GetType() != KSPT_NoConnect) &&
 		((psPin->pcPin->GetType() == KSPT_PowerOut) || ((StringInsensitiveCompare(szName, "Out") != 0) && IsKicadSchemRegulatorPinName(szName, "Out")));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Every check of the wiring, each fault it finds added to pcFaults.
-//
-//////////////////////////////////////////////////////////////////////////
-void CheckKicadSchemDesign(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFaults)
-{
-	CKicadSchemSupplyCheck	cSupplies;
-
-	pcFaults->StartDesign(pcDesign);
-	cSupplies.Init(pcDesign, pcFaults);
-	cSupplies.Check();
-	cSupplies.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Checks each schematic, by its full path, that none of the others draws, and
-// with it all that it draws: a board alone would lack what it's given where
-// it's used.  The faults are sorted.  False if one couldn't be read, its path
-// added to paszNotRead; the others are checked.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CheckKicadSchematics(CArrayChars* paszSchematics, CKicadSchemReads* pcReads, CKicadSchemFaults* pcFaults, CArrayChars* paszNotRead)
-{
-	CArrayTemplatePtr<CKicadSchemDesign>	apcDesigns;
-	CKicadSchemDesign*						pcDesign;
-	CMapStringInt							mcDrawn;
-	size									i;
-	size									j;
-
-	apcDesigns.Init();
-	mcDrawn.Init();
-	for (i = 0; i < paszSchematics->NumElements(); i++)
-	{
-		pcDesign = NewMalloc<CKicadSchemDesign>();
-		pcDesign->Init(pcReads);
-		apcDesigns.Add(pcDesign);
-		if (!pcDesign->Build(paszSchematics->GetText(i)))
-		{
-			paszNotRead->Add(paszSchematics->GetText(i));
-		}
-		for (j = 1; j < pcDesign->NumPlaces(); j++)
-		{
-			mcDrawn.Put(pcDesign->GetPlace(j)->GetSchematic(), 1);
-		}
-	}
-	for (i = 0; i < apcDesigns.NumElements(); i++)
-	{
-		pcDesign = apcDesigns.GetPtr(i);
-		if ((pcDesign->NumPlaces() > 0) && !mcDrawn.HasKey(pcDesign->GetSchematic()))
-		{
-			CheckKicadSchemDesign(pcDesign, pcFaults);
-		}
-		pcDesign->Kill();
-		free(pcDesign);
-	}
-	mcDrawn.Kill();
-	apcDesigns.Kill();
-	pcFaults->Sort();
-	return paszNotRead->NumElements() == 0;
 }
 
 
@@ -221,6 +155,7 @@ void CKicadSchemSupplyCheck::FindNames(size uiNet)
 		szName = psNet->apcNets.GetPtr(i)->GetName();
 		if (IsKicadSchemGroundName(szName))
 		{
+			//noinspection HelperBypassed: IsSamePath compares paths; these are names.
 			psSupply->bGround |= IsKicadSchemGroundLabel(szName) || (StringCompare(szName, "GNDA") == 0) || (StringCompare(szName, "GNDD") == 0);
 		}
 		else if (IsKicadSchemVoltageLabel(szName))
@@ -277,82 +212,16 @@ void CKicadSchemSupplyCheck::FindSources(size uiNet)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Pins of one symbol at one place together.
-//
-//////////////////////////////////////////////////////////////////////////
-static int CompareKicadSchemPinSymbols(const void* pvPin1, const void* pvPin2)
-{
-	SKicadSchemDesignPin*	psPin1;
-	SKicadSchemDesignPin*	psPin2;
-
-	psPin1 = (SKicadSchemDesignPin*)pvPin1;
-	psPin2 = (SKicadSchemDesignPin*)pvPin2;
-	if (psPin1->uiPlace != psPin2->uiPlace)
-	{
-		return (psPin1->uiPlace < psPin2->uiPlace) ? -1 : 1;
-	}
-	return StringCompare(psPin1->pcSymbol->GetReference(), psPin2->pcSymbol->GetReference());
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Pins of one rail together, and of those the pins at one place, by the
-// chip's reference and the pin.
-//
-//////////////////////////////////////////////////////////////////////////
-static int CompareKicadSchemRailPins(const void* pvPin1, const void* pvPin2)
-{
-	SKicadSchemDesignPin*	psPin1;
-	SKicadSchemDesignPin*	psPin2;
-	int						iResult;
-
-	psPin1 = (SKicadSchemDesignPin*)pvPin1;
-	psPin2 = (SKicadSchemDesignPin*)pvPin2;
-	if (psPin1->uiNet != psPin2->uiNet)
-	{
-		return (psPin1->uiNet < psPin2->uiNet) ? -1 : 1;
-	}
-	iResult = CompareKicadSchemPinSymbols(pvPin1, pvPin2);
-	return (iResult != 0) ? iResult : StringCompare(psPin1->pcPin->GetNumber(), psPin2->pcPin->GetNumber());
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Makes one rail of the nets that beads, inductors, fuses, diodes and
 // switches join: a power switch is taken as on.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemSupplyCheck::JoinRails(void)
 {
-	CArrayTemplate<SKicadSchemDesignPin>	asSeries;
-	SKicadSchemDesignPin*					psPin;
-	size									uiNet;
-	size									i;
+	EKicadSchemPart	aeParts[] = { KSP_Series, KSP_Diode, KSP_Switch };
+	size			uiNet;
 
-	mcRails.AddNum(mpcDesign->NumNets());
-	asSeries.Init();
-	for (uiNet = 0; uiNet < mpcDesign->NumNets(); uiNet++)
-	{
-		for (i = 0; i < mpcDesign->GetNet(uiNet)->uiNumPins; i++)
-		{
-			psPin = mpcDesign->GetNetPin(uiNet, i);
-			if ((psPin->ePart == KSP_Series) || (psPin->ePart == KSP_Diode) || (psPin->ePart == KSP_Switch))
-			{
-				asSeries.Add(psPin);
-			}
-		}
-	}
-	asSeries.QuickSort(CompareKicadSchemPinSymbols);
-	for (i = 1; i < asSeries.NumElements(); i++)
-	{
-		if (CompareKicadSchemPinSymbols(asSeries.Get(i - 1), asSeries.Get(i)) == 0)
-		{
-			mcRails.Join(asSeries.Get(i - 1)->uiNet, asSeries.Get(i)->uiNet);
-		}
-	}
-	asSeries.Kill();
+	mpcDesign->JoinAcross(aeParts, sizeof(aeParts) / sizeof(EKicadSchemPart), &mcRails);
 
 	for (uiNet = 0; uiNet < mpcDesign->NumNets(); uiNet++)
 	{
@@ -360,6 +229,7 @@ void CKicadSchemSupplyCheck::JoinRails(void)
 	}
 	for (uiNet = 0; uiNet < mpcDesign->NumNets(); uiNet++)
 	{
+		//noinspection HelperBypassed: it is set here, which IsSupplied only reads.
 		*mabSupplied.Get(mcRails.Find(uiNet)) |= masSupplies.Get(uiNet)->bSupplied;
 	}
 }
@@ -375,16 +245,13 @@ void CKicadSchemSupplyCheck::CheckRails(void)
 {
 	CArrayTemplate<SKicadSchemDesignPin>	asPins;
 	SKicadSchemDesignPin*					psPin;
-	SKicadSchemDesignPin*					psFirst;
-	CChars									szText;
 	size									uiNet;
-	size									uiMore;
 	size									i;
 
 	asPins.Init();
 	for (uiNet = 0; uiNet < mpcDesign->NumNets(); uiNet++)
 	{
-		for (i = 0; (i < mpcDesign->GetNet(uiNet)->uiNumPins) && !*mabSupplied.Get(mcRails.Find(uiNet)); i++)
+		for (i = 0; (i < mpcDesign->GetNet(uiNet)->uiNumPins) && !IsSupplied(uiNet); i++)
 		{
 			psPin = mpcDesign->GetNetPin(uiNet, i);
 			if (IsKicadSchemSupplyPin(psPin) || IsKicadSchemGroundPin(psPin))
@@ -394,31 +261,20 @@ void CKicadSchemSupplyCheck::CheckRails(void)
 			}
 		}
 	}
-	asPins.QuickSort(CompareKicadSchemRailPins);
-	for (i = 0; i < asPins.NumElements(); i += uiMore + 1)
-	{
-		psFirst = asPins.Get(i);
-		for (uiMore = 0; i + uiMore + 1 < asPins.NumElements(); uiMore++)
-		{
-			psPin = asPins.Get(i + uiMore + 1);
-			if ((psPin->uiNet != psFirst->uiNet) || (psPin->uiPlace != psFirst->uiPlace))
-			{
-				break;
-			}
-		}
-		szText.Init("nothing supplies its ");
-		szText.Append(psFirst->pcPin->GetName());
-		if (uiMore > 0)
-		{
-			szText.Append(", nor ");
-			szText.Append(uiMore);
-			szText.Append(" more pins on the same rail");
-		}
-		mpcFaults->Add(KSF_NoSupply, mpcDesign, psFirst, szText.Text());
-		szText.Kill();
-	}
+	mpcFaults->AddFirsts(KSF_NoSupply, mpcDesign, &asPins, "nothing supplies its ", "rail");
 	asPins.Kill();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the net is a ground or a supply by its names, and whether anything
+// supplies the rail it's on.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemSupplyCheck::IsGround(size uiNet) { return masSupplies.Get(uiNet)->bGround; }
+bool CKicadSchemSupplyCheck::IsSupply(size uiNet) { return masSupplies.Get(uiNet)->bVoltage; }
+bool CKicadSchemSupplyCheck::IsSupplied(size uiNet) { return *mabSupplied.Get(mcRails.Find(uiNet)); }
 
 
 //////////////////////////////////////////////////////////////////////////

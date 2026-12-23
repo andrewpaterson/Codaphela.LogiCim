@@ -50,7 +50,7 @@ static SFileChooserType gasFaultFileTypes[] =
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::CheckForFaults(void)
 {
-	mcFaults.Check(mpLogicimCircuit->GetEditor()->GetCircuits());
+	mcFaults.Check(mpLogicimCircuit->GetEditor()->GetCircuits(), mpLogicimCircuit->GetFilename());
 	ListFaults();
 	ShowToolWindow(LOGICIM_FAULTS_PANE);
 }
@@ -102,7 +102,7 @@ void CLogicimWindowContent::FollowProjectFaults(void)
 		pPane = mpDock->GetPane(LOGICIM_FAULTS_PANE);
 		if (mpDock->IsPaneVisible(pPane) && CanCheckForFaults())
 		{
-			mcFaults.Check(pcCircuits);
+			mcFaults.Check(pcCircuits, mpLogicimCircuit->GetFilename());
 		}
 		ListFaults();
 	}
@@ -201,7 +201,7 @@ void CLogicimWindowContent::FaultSelected(void)
 	psFault = mcFaults.GetFaults()->GetFault((size)(iData & 0xFFFFFFFF));
 	pcEditor = mpLogicimCircuit->GetEditor();
 	sPart.Init();
-	bShown = FindFaultPart(pcEditor->GetCircuits(), pcEditor->GetTopCircuit(), psFault, psFault->asPlaces.Get((size)(iData >> 32)), &sPart);
+	bShown = FindFaultPart(pcEditor->GetCircuits(), mpLogicimCircuit->GetFilename(), pcEditor->GetTopCircuit(), psFault, psFault->asPlaces.Get((size)(iData >> 32)), &sPart);
 	if (bShown)
 	{
 		sTarget.Init(sPart.pcFrom->GetKey(), sPart.szPath.Text(), sPart.uiComponent);

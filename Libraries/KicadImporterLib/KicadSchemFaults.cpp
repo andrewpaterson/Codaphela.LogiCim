@@ -18,8 +18,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/FileCompare.h"
 #include "BaseLib/StringHelper.h"
+#include "LogicimLib/ProjectFile.h"
 #include "KicadSchemBoardFiles.h"
 #include "KicadSchemDesign.h"
 #include "KicadSchemFaults.h"
@@ -31,7 +31,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 //////////////////////////////////////////////////////////////////////////
 const char* GetKicadSchemFaultName(EKicadSchemFault eFault)
 {
-	static const char*	aszNames[KSF_Count] = { "No supply", "Wrong supply", "Supplies joined", "Two sources" };
+	static const char*	aszNames[KSF_Count] = { "No supply", "Wrong supply", "Supplies joined", "Two sources", "Not driven", "Outputs joined", "Output on a supply" };
 
 	return aszNames[eFault];
 }
@@ -163,7 +163,7 @@ void CKicadSchemFaults::Add(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign
 	for (i = 0; (i < mapsFaults.NumElements()) && (psFault == NULL); i++)
 	{
 		psFault = mapsFaults.GetPtr(i);
-		if ((psFault->eFault != eFault) || !psFault->szReference.Equals(szReference) || !psFault->szPin.Equals(psPin->pcPin->GetNumber()) || (CompareFileNamesNTFS(psFault->szSchematic.Text(), psPlace->GetSchematic()) != 0))
+		if ((psFault->eFault != eFault) || !psFault->szReference.Equals(szReference) || !psFault->szPin.Equals(psPin->pcPin->GetNumber()) || !IsSamePath(psFault->szSchematic.Text(), psPlace->GetSchematic()))
 		{
 			psFault = NULL;
 		}
@@ -177,6 +177,72 @@ void CKicadSchemFaults::Add(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign
 	psFaultPlace = psFault->asPlaces.Add();
 	psFaultPlace->szDesign.Init(pcDesign->GetSchematic());
 	psFaultPlace->szPath.Init(psPlace->szPath.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Pins of one rail together, and of those the pins at one place, by the
+// chip's reference and the pin.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareKicadSchemRailPins(const void* pvPin1, const void* pvPin2)
+{
+	SKicadSchemDesignPin*	psPin1;
+	SKicadSchemDesignPin*	psPin2;
+	int						iResult;
+
+	psPin1 = (SKicadSchemDesignPin*)pvPin1;
+	psPin2 = (SKicadSchemDesignPin*)pvPin2;
+	if (psPin1->uiNet != psPin2->uiNet)
+	{
+		return (psPin1->uiNet < psPin2->uiNet) ? -1 : 1;
+	}
+	iResult = CompareKicadSchemPinSymbols(pvPin1, pvPin2);
+	return (iResult != 0) ? iResult : StringCompare(psPin1->pcPin->GetNumber(), psPin2->pcPin->GetNumber());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pins have a fault that is their net's (uiNet, the net or the rail it's
+// on), told once at each place it's on, of the first of the pins there: what's
+// wrong is szBefore and the pin's name, and how many more there are szOn.  The
+// pins are sorted.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::AddFirsts(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign, CArrayTemplate<SKicadSchemDesignPin>* pasPins, const char* szBefore, const char* szOn)
+{
+	SKicadSchemDesignPin*	psFirst;
+	SKicadSchemDesignPin*	psPin;
+	CChars					szText;
+	size					uiMore;
+	size					i;
+
+	pasPins->QuickSort(CompareKicadSchemRailPins);
+	for (i = 0; i < pasPins->NumElements(); i += uiMore + 1)
+	{
+		psFirst = pasPins->Get(i);
+		for (uiMore = 0; i + uiMore + 1 < pasPins->NumElements(); uiMore++)
+		{
+			psPin = pasPins->Get(i + uiMore + 1);
+			if ((psPin->uiNet != psFirst->uiNet) || (psPin->uiPlace != psFirst->uiPlace))
+			{
+				break;
+			}
+		}
+		szText.Init(szBefore);
+		szText.Append(psFirst->pcPin->GetName());
+		if (uiMore > 0)
+		{
+			szText.Append(", nor ");
+			szText.Append(uiMore);
+			szText.Append(" more pins on the same ");
+			szText.Append(szOn);
+		}
+		Add(eFault, pcDesign, psFirst, szText.Text());
+		szText.Kill();
+	}
 }
 
 
@@ -261,7 +327,7 @@ bool CKicadSchemFaults::IsEverywhere(SKicadSchemFault* psFault)
 	uiPlaces = 0;
 	for (i = 0; i < maszSchematics.NumElements(); i++)
 	{
-		uiPlaces += (CompareFileNamesNTFS(maszSchematics.GetText(i), psFault->szSchematic.Text()) == 0) ? 1 : 0;
+		uiPlaces += IsSamePath(maszSchematics.GetText(i), psFault->szSchematic.Text()) ? 1 : 0;
 	}
 	return psFault->asPlaces.NumElements() >= uiPlaces;
 }
@@ -337,7 +403,7 @@ void CKicadSchemFaults::GetReport(CChars* pszText)
 	for (i = 0; i < mapsFaults.NumElements(); i++)
 	{
 		psFault = mapsFaults.GetPtr(i);
-		if ((i == 0) || (CompareFileNamesNTFS(mapsFaults.GetPtr(i - 1)->szSchematic.Text(), psFault->szSchematic.Text()) != 0))
+		if ((i == 0) || !IsSamePath(mapsFaults.GetPtr(i - 1)->szSchematic.Text(), psFault->szSchematic.Text()))
 		{
 			pszText->AppendNewLine();
 			GetKicadSchemBoardName(psFault->szSchematic.Text(), &szName);

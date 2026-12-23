@@ -39,6 +39,8 @@
     <ClCompile Include="KicadSchemBoardSymbols.cpp" />
     <ClCompile Include="KicadSchemDesign.cpp" />
     <ClCompile Include="KicadSchemFaultFinder.cpp" />
+    <ClCompile Include="KicadSchemCheck.cpp" />
+    <ClCompile Include="KicadSchemDriverCheck.cpp" />
     <ClCompile Include="KicadSchemFaults.cpp" />
     <ClCompile Include="KicadSchemPassives.cpp" />
     <ClCompile Include="KicadSchemSupplyCheck.cpp" />
@@ -61,6 +63,8 @@
     <ClInclude Include="KicadSchemBoardSymbols.h" />
     <ClInclude Include="KicadSchemDesign.h" />
     <ClInclude Include="KicadSchemFaultFinder.h" />
+    <ClInclude Include="KicadSchemCheck.h" />
+    <ClInclude Include="KicadSchemDriverCheck.h" />
     <ClInclude Include="KicadSchemFaults.h" />
     <ClInclude Include="KicadSchemPassives.h" />
     <ClInclude Include="KicadSchemSupplyCheck.h" />

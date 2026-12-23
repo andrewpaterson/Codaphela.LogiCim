@@ -22,6 +22,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #define __KICAD_SCHEM_FAULT_FINDER_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
+#include "KicadSchemDesign.h"
 #include "KicadSchemFaults.h"
 
 
@@ -41,9 +42,12 @@ struct SKicadSchemFaultPart
 };
 
 
-//The faults of a project's schematics, which are read from KiCad, and the parts they're of in the project's circuits.
+//The schematics a project's circuits were converted from, the machine it is if it has plugs, and the parts in its circuits
+//that the faults of those are of.
 void	GetProjectSchematics(CCircuitViews* pcCircuits, CArrayChars* paszSchematics);
-bool	FindFaultPart(CCircuitViews* pcCircuits, CCircuitView* pcTop, SKicadSchemFault* psFault, SKicadSchemFaultPlace* psPlace, SKicadSchemFaultPart* psPart);
+void	GetProjectMachine(CCircuitViews* pcCircuits, const char* szProject, CArrayKicadSchemMachine* pasMachines);
+void	FindFolderSchematics(const char* szFolder, CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines);
+bool	FindFaultPart(CCircuitViews* pcCircuits, const char* szProject, CCircuitView* pcTop, SKicadSchemFault* psFault, SKicadSchemFaultPlace* psPlace, SKicadSchemFaultPart* psPart);
 
 
 #endif // __KICAD_SCHEM_FAULT_FINDER_H__

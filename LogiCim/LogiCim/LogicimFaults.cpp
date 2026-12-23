@@ -21,9 +21,9 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "KicadLib/KicadPathVariables.h"
 #include "KicadLib/KicadSymbolLibraries.h"
 #include "KicadImporterLib/KicadSchemBoardFiles.h"
+#include "KicadImporterLib/KicadSchemCheck.h"
 #include "KicadImporterLib/KicadSchemDesign.h"
 #include "KicadImporterLib/KicadSchemFaultFinder.h"
-#include "KicadImporterLib/KicadSchemSupplyCheck.h"
 #include "LogicimFaults.h"
 
 
@@ -62,19 +62,23 @@ void CLogicimFaults::Clear(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Checks the schematics the project's circuits were converted from.  False if
-// there are none.
+// Checks the schematics the project's circuits were converted from, plugged
+// together if it's a machine.  szProject is its file.  False if there are
+// none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimFaults::Check(CCircuitViews* pcCircuits)
+bool CLogicimFaults::Check(CCircuitViews* pcCircuits, const char* szProject)
 {
-	CArrayChars	aszSchematics;
-	bool		bAny;
+	CArrayChars				aszSchematics;
+	CArrayKicadSchemMachine	asMachines;
+	bool					bAny;
 
 	aszSchematics.Init();
+	asMachines.Init();
 	GetProjectSchematics(pcCircuits, &aszSchematics);
+	GetProjectMachine(pcCircuits, szProject, &asMachines);
 	bAny = aszSchematics.NumElements() > 0;
-	CheckSchematics(&aszSchematics);
+	CheckSchematics(&aszSchematics, &asMachines);
 	aszSchematics.Kill();
 	return bAny;
 }
@@ -82,19 +86,22 @@ bool CLogicimFaults::Check(CCircuitViews* pcCircuits)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Checks the schematics of the LogiCim files under the folder, and appends the
-// faults to pszReport as a text file has them.  False if there are none.
+// Checks the schematics and machines of the LogiCim files under the folder,
+// and appends the faults to pszReport as a text file has them.  False if
+// there are none.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLogicimFaults::CheckFolder(const char* szFolder, CChars* pszReport)
 {
-	CArrayChars	aszSchematics;
-	bool		bAny;
+	CArrayChars				aszSchematics;
+	CArrayKicadSchemMachine	asMachines;
+	bool					bAny;
 
 	aszSchematics.Init();
-	FindBoardSchematics(szFolder, &aszSchematics);
+	asMachines.Init();
+	FindFolderSchematics(szFolder, &aszSchematics, &asMachines);
 	bAny = aszSchematics.NumElements() > 0;
-	CheckSchematics(&aszSchematics);
+	CheckSchematics(&aszSchematics, &asMachines);
 	aszSchematics.Kill();
 	mcFaults.GetReport(pszReport);
 	AppendKicadSchemList(pszReport, "Schematics that couldn't be read", &maszNotRead, MAX_SIZE);
@@ -104,13 +111,15 @@ bool CLogicimFaults::CheckFolder(const char* szFolder, CChars* pszReport)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Checks the schematics and the machines, which are killed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics)
+void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines)
 {
 	CKicadPathVariables		cVariables;
 	CKicadSymbolLibraries	cLibraries;
 	CKicadSchemReads		cReads;
+	size					i;
 
 	Clear();
 	cVariables.Init();
@@ -118,8 +127,13 @@ void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics)
 	cLibraries.Init(&cVariables);
 	cLibraries.LoadGlobalTable();
 	cReads.Init(&cVariables, &cLibraries);
-	CheckKicadSchematics(paszSchematics, &cReads, &mcFaults, &maszNotRead);
+	CheckKicadSchematics(paszSchematics, pasMachines, &cReads, &mcFaults, &maszNotRead);
 	cReads.Kill();
+	for (i = 0; i < pasMachines->NumElements(); i++)
+	{
+		pasMachines->Get(i)->Kill();
+	}
+	pasMachines->Kill();
 	cLibraries.Kill();
 	cVariables.Kill();
 }

@@ -65,6 +65,7 @@ struct SKicadSchemRead
 	bool				bRead;
 
 	void	Init(const char* szSchematic, CKicadSchemSheetUse* pcUse);
+	void	InitEmpty(const char* szFilename);
 	void	Kill(void);
 	size	FindNet(CKicadSchemNet* pcNet);
 };
@@ -85,17 +86,40 @@ public:
 
 	SKicadSchemRead*		Get(const char* szSchematic);
 	bool					ResolvePath(const char* szPath, const char* szDrawnIn, CChars* pszFullPath);
+	//noinspection DataClump: a symbol's field, its own or its library symbol's, is found with these three.
 	const char*				GetField(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, const char* szName, const char* szDrawnIn);
 };
 
 
-//A schematic at one place in a design: the design's own, a board drawn on another place, or a sheet drawn on one.
+//Boards plugged together, as a LogiCim project has them (see CPlugView): each board by its name there and its schematic,
+//and each plug by the two boards' names and the references of the connectors that meet, whose pins of the same number are
+//joined.
+struct SKicadSchemMachine
+{
+	CChars		szFile;  //The project's.
+	CArrayChars	aszBoards;
+	CArrayChars	aszSchematics;  //Each of aszBoards'.
+	CArrayChars	aaszPlugBoards[2];  //Each plug's first and second board,
+	CArrayChars	aaszPlugConnectors[2];  //and their connectors.
+
+	void	Init(const char* szProject);
+	void	Kill(void);
+	void	AddBoard(const char* szName, const char* szSchematic);
+	void	AddPlug(const char* szBoard1, const char* szConnector1, const char* szBoard2, const char* szConnector2);
+};
+
+
+typedef CArrayTemplate<SKicadSchemMachine>	CArrayKicadSchemMachine;
+
+
+//A schematic at one place in a design: the design's own, a board drawn on another place or in a machine, or a sheet drawn
+//on one.  A machine's own place has a schematic with nothing in it.
 struct SKicadSchemPlace
 {
 	CChars					szPath;  //The boards' references and the sheets' names down to it, "B3/B2", empty for the design's own.
 	SKicadSchemRead*		psRead;
 	CKicadSchemSheetUse		cUse;
-	CKicadSchemSymbol*		pcDrawnAs;  //NULL for a sheet and the design's own.
+	bool					bSheet;
 	size					uiParent;  //The place it's drawn on, ARRAY_ELEMENT_NOT_FOUND for the design's own.
 	size					uiBoard;  //The place of the board it's a sheet of, itself for a board.
 	size					uiFirstNet;  //Its nets among the design's before they're joined.
@@ -138,41 +162,52 @@ struct SKicadSchemDesignNet
 //the circuit the schematic is converted to, nothing is joined because its name is a supply's, and every pin has its
 //number.  It's what the checks of the wiring read.
 //
+//Or a machine: boards plugged together, each a place of its own.
+//
 //A board that can't be read, or whose pins can't be numbered, is left as a symbol, whose pins join what isn't known.
 class CKicadSchemDesign
 {
 protected:
 	CKicadSchemReads*						mpcReads;
 	CArrayTemplatePtr<SKicadSchemPlace>		mapsPlaces;
-	CArrayTemplatePtr<SKicadSchemRead>		mapsSheets;  //The sheets', read for their one use.
+	CArrayTemplatePtr<SKicadSchemRead>		mapsSheets;  //The sheets', read for their one use, and a machine's.
 	CUnionFind								mcParents;
 	CArrayTemplate<SKicadSchemDesignPin>	masPins;
 	CArrayTemplate<SKicadSchemDesignNet>	masNets;
+	CArrayTemplate<size>					mauiNets;  //The design's net that each of the places' nets is in.
 
 public:
 	void					Init(CKicadSchemReads* pcReads);
 	void					Kill(void);
 
 	bool					Build(const char* szSchematic);
+	bool					Build(SKicadSchemMachine* psMachine);
 
 	const char*				GetSchematic(void);
 	size					NumPlaces(void) const;
 	SKicadSchemPlace*		GetPlace(size uiIndex);
 	size					NumNets(void) const;
 	SKicadSchemDesignNet*	GetNet(size uiIndex);
+	size					NumPins(void);
 	SKicadSchemDesignPin*	GetNetPin(size uiNet, size uiIndex);
+	size					FindNet(size uiPlace, CKicadSchemNet* pcNet);
+	void					JoinAcross(EKicadSchemPart* aeParts, size uiNumParts, CUnionFind* pcGroups);
 
 protected:
-	size					AddPlace(SKicadSchemRead* psRead, const char* szName, size uiParent, CKicadSchemSymbol* pcDrawnAs, CKicadSchemSheet* pcSheet);
+	size					AddPlace(SKicadSchemRead* psRead, const char* szName, size uiParent, CKicadSchemSheet* pcSheet);
 	void					AddBoards(size uiPlace);
 	void					AddBoard(size uiPlace, CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	void					AddSheet(size uiPlace, CKicadSchemSheet* pcSheet);
 	void					JoinSheet(size uiPlace, size uiSheet, CKicadSchemSheet* pcSheet);
+	void					JoinPlug(size uiPlace1, const char* szConnector1, size uiPlace2, const char* szConnector2);
 	void					JoinNets(size uiPlace1, CKicadSchemNet* pcNet1, size uiPlace2, CKicadSchemNet* pcNet2);
 	void					AddPins(size uiPlace, size uiFirstPin);
 	bool					IsDrawnIn(size uiPlace, const char* szSchematic);
 	void					MakeNets(void);
 };
+
+
+int	CompareKicadSchemPinSymbols(const void* pvPin1, const void* pvPin2);
 
 
 #endif // __KICAD_SCHEM_DESIGN_H__

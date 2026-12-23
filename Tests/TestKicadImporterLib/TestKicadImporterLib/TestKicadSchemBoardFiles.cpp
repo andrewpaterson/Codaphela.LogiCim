@@ -26,9 +26,8 @@
 #define BOARD_FILES_KICAD	BOARD_FILES _FS_ "Kicad"
 #define BOARD_FILES_LOGICIM	BOARD_FILES _FS_ "LogiCim"
 
-//What importing the test schematics made (Input/Logicim) when KICAD_SCHEM_IMPORTER_VERSION was last raised.
-#define IMPORTED_VERSION	2
-#define IMPORTED_HASH		0xF2A4E38E45E42E6DULL
+//KICAD_SCHEM_IMPORTER_VERSION and what importing the test schematics made with it (Input/Logicim).
+#define IMPORTED_HASH		0xF2A4E38E45E42E6FULL
 
 
 //Circuits and an importer of them, with files.
@@ -542,6 +541,7 @@ static void TestBoardFilesFolder(void)
 	CArrayChars				aszEdited;
 	CArrayChars				aszGone;
 	CArrayChars				aszAll;
+	CArrayKicadSchemMachine	asMachines;
 	CArrayChars				aszNotWritten;
 	CArrayProjectFilePtr	apsConverted;
 	CFileUtil				cFileUtil;
@@ -577,7 +577,10 @@ static void TestBoardFilesFolder(void)
 
 	//All four boards' schematics are to be checked for faults.
 	aszAll.Init();
-	FindBoardSchematics(BOARD_FILES_LOGICIM, &aszAll);
+	asMachines.Init();
+	FindFolderSchematics(BOARD_FILES_LOGICIM, &aszAll, &asMachines);
+	AssertSize(0, asMachines.NumElements());
+	asMachines.Kill();
 	AssertSize(4, aszAll.NumElements());
 	AssertTrue(aszAll.Get(0)->EndsWith("Edited.kicad_sch"));
 	AssertTrue(aszAll.Get(1)->EndsWith("Gone.kicad_sch"));
@@ -631,7 +634,7 @@ static void TestBoardFilesFolder(void)
 // KICAD_SCHEM_IMPORTER_VERSION is raised when an import makes other circuits
 // than it did, or the boards converted before wouldn't be known to be out of
 // date.  If this fails with the circuits of Input/Logicim changed: raise the
-// version, and put it and the hash it gives here.
+// version, and put the hash it gives here, which the version is part of.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestKicadSchemImporterVersion(void)
@@ -646,7 +649,7 @@ static void TestKicadSchemImporterVersion(void)
 	aszFiles.Init();
 	cFileUtil.FindFilesWithExtension("Input" _FS_ "Logicim", "xml", &aszFiles);
 	AssertTrue(aszFiles.NumElements() > 20);
-	uiHash = 0;
+	uiHash = KICAD_SCHEM_IMPORTER_VERSION;
 	for (i = 0; i < aszFiles.NumElements(); i++)
 	{
 		uiHash += HashKicadSchematic(aszFiles.GetText(i));
@@ -659,18 +662,16 @@ static void TestKicadSchemImporterVersion(void)
 	AssertString(szExpected.Text(), szHash.Text());
 	szHash.Kill();
 	szExpected.Kill();
-	//noinspection TautologicalAssert: it fails when only the importer's version is raised, so that IMPORTED_HASH is looked at too.
-	AssertInt(IMPORTED_VERSION, KICAD_SCHEM_IMPORTER_VERSION);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The part the fault is of, "path index name" and the circuit the path is
-// from, or nothing if there's none.
+// from, or nothing if there's none.  szProject is the project's file.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AssertFaultPart(const char* szExpected, SBoardFilesTest* psTest, CCircuitView* pcTop, SKicadSchemFault* psFault, const char* szDesign, const char* szPath)
+static void AssertFaultPart(const char* szExpected, SBoardFilesTest* psTest, const char* szProject, CCircuitView* pcTop, SKicadSchemFault* psFault, const char* szDesign, const char* szPath)
 {
 	SKicadSchemFaultPlace			sPlace;
 	SKicadSchemFaultPart			sPart;
@@ -683,7 +684,7 @@ static void AssertFaultPart(const char* szExpected, SBoardFilesTest* psTest, CCi
 	sPlace.szPath.Init(szPath);
 	szText.Init();
 	sPart.Init();
-	if (FindFaultPart(&psTest->cCircuits, pcTop, psFault, &sPlace, &sPart))
+	if (FindFaultPart(&psTest->cCircuits, szProject, pcTop, psFault, &sPlace, &sPart))
 	{
 		apcPath.Init();
 		pcCircuit = FindInstancePath(sPart.pcFrom, sPart.szPath.Text(), &apcPath);
@@ -735,23 +736,84 @@ static void TestBoardFilesFaultPart(void)
 
 	sFault.szReference.Init("Renamed");
 	sFault.szSymbol.Init(pcPart->GetSchematicSymbol());
-	AssertFaultPart("Main [1:B2] IC3", &sTest, pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B2");
-	AssertFaultPart("Power and Reset [] IC3", &sTest, pcReset, &sFault, BOARD_FILES_KICAD _FS_ "Reset" _FS_ "Power and Reset.kicad_sch", "");
-	AssertFaultPart("", &sTest, pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B1/B9");
+	AssertFaultPart("Main [1:B2] IC3", &sTest, "", pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B2");
+	AssertFaultPart("Power and Reset [] IC3", &sTest, "", pcReset, &sFault, BOARD_FILES_KICAD _FS_ "Reset" _FS_ "Power and Reset.kicad_sch", "");
+	AssertFaultPart("", &sTest, "", pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B1/B9");
 	sFault.szReference.Kill();
 	sFault.szSymbol.Kill();
 
 	sFault.szReference.Init("IC3");
 	sFault.szSymbol.Init("Another");
-	AssertFaultPart("Main [1:B2] IC3", &sTest, pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B2");
-	AssertFaultPart("", &sTest, pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B9");
-	AssertFaultPart("", &sTest, pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Gone" _FS_ "Gone.kicad_sch", "");
+	AssertFaultPart("Main [1:B2] IC3", &sTest, "", pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B2");
+	AssertFaultPart("", &sTest, "", pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B9");
+	AssertFaultPart("", &sTest, "", pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Gone" _FS_ "Gone.kicad_sch", "");
 	sFault.szReference.Kill();
 	sFault.szReference.Init("IC99");
-	AssertFaultPart("", &sTest, pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B2");
+	AssertFaultPart("", &sTest, "", pcMain, &sFault, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", "B2");
 	sFault.szSymbol.Kill();
 	sFault.szReference.Kill();
 	szPath.Kill();
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A project with plugs is a machine: of its boards, by their names in it and
+// their schematics, and its plugs.  A fault's part is found in it by the
+// board's name.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBoardFilesMachine(void)
+{
+	SBoardFilesTest			sTest;
+	SKicadSchemFault		sFault;
+	SKicadSchemMachine*		psMachine;
+	CArrayKicadSchemMachine	asMachines;
+	CArrayChars				aszSchematics;
+	CTextFile				cFile;
+	CFileUtil				cFileUtil;
+
+	sTest.Init();
+	MakeTestBoards();
+	ImportTestBoard(&sTest, BOARD_FILES_KICAD _FS_ "Main" _FS_ "Main.kicad_sch", BOARD_FILES_LOGICIM _FS_ "Main" _FS_ "Main.xml");
+	cFile.Init("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Logicim version=\"2\">\n<Circuits>\n<Include file=\"../Main/Main.xml\"/>\n<Circuit type=\"Both\">\n"
+		"<Subcircuit name=\"Left\" x=\"0\" y=\"0\" rotation=\"East\" type=\"Main\" file=\"../Main/Main.xml\" left=\"-7\" top=\"-2\" right=\"14\" bottom=\"3\" typeY=\"-0.6\" nameY=\"0.8\"/>\n"
+		"<Subcircuit name=\"Right\" x=\"60\" y=\"0\" rotation=\"East\" type=\"Main\" file=\"../Main/Main.xml\" left=\"-7\" top=\"-2\" right=\"14\" bottom=\"3\" typeY=\"-0.6\" nameY=\"0.8\"/>\n"
+		"<Plug name=\"\" x=\"30\" y=\"0\" rotation=\"East\" board1=\"Left\" connector1=\"J1\" board2=\"Right\" connector2=\"J2\" left=\"-6\" top=\"-1.3\" right=\"6\" bottom=\"1.3\"/>\n"
+		"</Circuit>\n</Circuits>\n</Logicim>\n");
+	cFileUtil.TouchDir(BOARD_FILES_LOGICIM _FS_ "Machines" _FS_ "Both.xml", true);
+	AssertTrue(cFile.Write(BOARD_FILES_LOGICIM _FS_ "Machines" _FS_ "Both.xml"));
+	cFile.Kill();
+
+	aszSchematics.Init();
+	asMachines.Init();
+	FindFolderSchematics(BOARD_FILES_LOGICIM, &aszSchematics, &asMachines);
+	AssertSize(2, aszSchematics.NumElements());
+	AssertSize(1, asMachines.NumElements());
+	psMachine = asMachines.Get(0);
+	AssertTrue(psMachine->szFile.EndsWith("Both.xml"));
+	AssertSize(2, psMachine->aszBoards.NumElements());
+	AssertString("Left", psMachine->aszBoards.GetText(0));
+	AssertString("Right", psMachine->aszBoards.GetText(1));
+	AssertTrue(psMachine->aszSchematics.Get(1)->EndsWith("Main.kicad_sch"));
+	AssertSize(1, psMachine->aaszPlugBoards[0].NumElements());
+	AssertString("Left", psMachine->aaszPlugBoards[0].GetText(0));
+	AssertString("J1", psMachine->aaszPlugConnectors[0].GetText(0));
+	AssertString("Right", psMachine->aaszPlugBoards[1].GetText(0));
+	AssertString("J2", psMachine->aaszPlugConnectors[1].GetText(0));
+	psMachine->Kill();
+	asMachines.Kill();
+	aszSchematics.Kill();
+
+	sTest.Restart();
+	AssertTrue(LoadCircuitsFile(&sTest.cCircuits, NULL, NULL, NULL, BOARD_FILES_LOGICIM _FS_ "Machines" _FS_ "Both.xml"));
+	sFault.szReference.Init("IC3");
+	sFault.szSymbol.Init("Another");
+	AssertFaultPart("Both [1:Right/1:B2] IC3", &sTest, BOARD_FILES_LOGICIM _FS_ "Machines" _FS_ "Both.xml", sTest.cCircuits.Get("Both"), &sFault, BOARD_FILES_LOGICIM _FS_ "Machines" _FS_ "Both.xml", "Right/B2");
+	AssertFaultPart("", &sTest, BOARD_FILES_LOGICIM _FS_ "Machines" _FS_ "Both.xml", sTest.cCircuits.Get("Both"), &sFault, BOARD_FILES_LOGICIM _FS_ "Machines" _FS_ "Other.xml", "Right/B2");
+	sFault.szSymbol.Kill();
+	sFault.szReference.Kill();
 	sTest.Kill();
 }
 
@@ -773,6 +835,7 @@ void TestKicadSchemBoardFiles(void)
 	TestBoardFilesConvertedAgain();
 	TestBoardFilesFolder();
 	TestBoardFilesFaultPart();
+	TestBoardFilesMachine();
 	TestKicadSchemImporterVersion();
 
 	DataMemoryKill();

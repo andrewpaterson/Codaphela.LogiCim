@@ -196,7 +196,7 @@ on a fault goes to its part, in the board it is on.  If the Faults tool window c
 project is checked then.
 
 Check, Check Folder for Faults checks the schematic of every LogiCim file under a folder, those changed in LogiCim
-too, and writes the faults to a text file.  It ends with the schematics that couldn't be read.  All 139 of the HCP65's
+too, and the machines there, and writes the faults to a text file.  It ends with the schematics that couldn't be read.  All 139 of the HCP65's
 boards take under two seconds (2026-12-23).
 
 ## Checks

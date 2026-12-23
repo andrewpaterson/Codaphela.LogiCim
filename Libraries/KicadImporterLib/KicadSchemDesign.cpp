@@ -19,9 +19,10 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileUtil.h"
-#include "BaseLib/FileCompare.h"
+#include "BaseLib/ArrayInt.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
+#include "LogicimLib/ProjectFile.h"
 #include "KicadLib/KicadPathVariables.h"
 #include "KicadLib/KicadSymbolLibraries.h"
 #include "KicadSchemBoardSymbols.h"
@@ -116,6 +117,21 @@ void SKicadSchemRead::Init(const char* szSchematic, CKicadSchemSheetUse* pcUse)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A schematic with nothing in it, as a machine's own is.
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemRead::InitEmpty(const char* szFilename)
+{
+	szPath.Init(szFilename);
+	cFile.Init();
+	cNetlist.Init(&cFile);
+	cBoard.Init(szFilename);
+	bRead = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void SKicadSchemRead::Kill(void)
@@ -165,6 +181,7 @@ void CKicadSchemReads::Init(CKicadPathVariables* pcVariables, CKicadSymbolLibrar
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CIDEExtractMethod::KillDuplicates is of another program, and alike as each frees what an array points to.
 static void KillKicadSchemReads(CArrayTemplatePtr<SKicadSchemRead>* papsReads)
 {
 	size	i;
@@ -205,7 +222,7 @@ SKicadSchemRead* CKicadSchemReads::Get(const char* szSchematic)
 	for (i = 0; i < mapsReads.NumElements(); i++)
 	{
 		psRead = mapsReads.GetPtr(i);
-		if (CompareFileNamesNTFS(psRead->szPath.Text(), szSchematic) == 0)
+		if (IsSamePath(psRead->szPath.Text(), szSchematic))
 		{
 			return psRead->bRead ? psRead : NULL;
 		}
@@ -254,11 +271,74 @@ const char* CKicadSchemReads::GetField(CKicadSchemSymbol* pcSymbol, CKicadSchemL
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void SKicadSchemMachine::Init(const char* szProject)
+{
+	size	i;
+
+	szFile.Init(szProject);
+	aszBoards.Init();
+	aszSchematics.Init();
+	for (i = 0; i < 2; i++)
+	{
+		aaszPlugBoards[i].Init();
+		aaszPlugConnectors[i].Init();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemMachine::Kill(void)
+{
+	size	i;
+
+	for (i = 0; i < 2; i++)
+	{
+		aaszPlugConnectors[i].Kill();
+		aaszPlugBoards[i].Kill();
+	}
+	aszSchematics.Kill();
+	aszBoards.Kill();
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemMachine::AddBoard(const char* szName, const char* szSchematic)
+{
+	aszBoards.Add(szName);
+	aszSchematics.Add(szSchematic);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemMachine::AddPlug(const char* szBoard1, const char* szConnector1, const char* szBoard2, const char* szConnector2)
+{
+	aaszPlugBoards[0].Add(szBoard1);
+	aaszPlugConnectors[0].Add(szConnector1);
+	aaszPlugBoards[1].Add(szBoard2);
+	aaszPlugConnectors[1].Add(szConnector2);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: cUse is initialised by AddPlace, which makes every place, with what it is a use of.
 void SKicadSchemPlace::Init(void)
 {
 	szPath.Init();
 	psRead = NULL;
-	pcDrawnAs = NULL;
+	bSheet = false;
 	uiParent = ARRAY_ELEMENT_NOT_FOUND;
 	uiBoard = ARRAY_ELEMENT_NOT_FOUND;
 	uiFirstNet = 0;
@@ -282,7 +362,7 @@ void SKicadSchemPlace::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool SKicadSchemPlace::IsSheet(void) const { return (uiParent != ARRAY_ELEMENT_NOT_FOUND) && (pcDrawnAs == NULL); }
+bool SKicadSchemPlace::IsSheet(void) const { return bSheet; }
 const char* SKicadSchemPlace::GetSchematic(void) const { return psRead->szPath.Text(); }
 
 
@@ -299,6 +379,7 @@ void CKicadSchemDesign::Init(CKicadSchemReads* pcReads)
 	mcParents.Init();
 	masPins.Init();
 	masNets.Init();
+	mauiNets.Init();
 }
 
 
@@ -310,6 +391,7 @@ void CKicadSchemDesign::Kill(void)
 {
 	size	i;
 
+	mauiNets.Kill();
 	for (i = 0; i < masNets.NumElements(); i++)
 	{
 		masNets.Get(i)->auiPlaces.Kill();
@@ -343,9 +425,83 @@ bool CKicadSchemDesign::Build(const char* szSchematic)
 	{
 		return gcLogger.Error2(__METHOD__, " Schematic [", szSchematic, "] couldn't be read.", NULL);
 	}
-	AddPlace(psRead, "", ARRAY_ELEMENT_NOT_FOUND, NULL, NULL);
+	AddPlace(psRead, "", ARRAY_ELEMENT_NOT_FOUND, NULL);
 	MakeNets();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The design of the machine: a place for each of its boards, by the board's
+// name, under one for the machine.  False if a schematic can't be read; the
+// others are there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemDesign::Build(SKicadSchemMachine* psMachine)
+{
+	SKicadSchemRead*	psRead;
+	CArrayInt			aiPlaces;
+	size				uiMachine;
+	size				uiBoard1;
+	size				uiBoard2;
+	size				i;
+	bool				bResult;
+
+	psRead = NewMalloc<SKicadSchemRead>();
+	psRead->InitEmpty(psMachine->szFile.Text());
+	mapsSheets.Add(psRead);
+	uiMachine = AddPlace(psRead, "", ARRAY_ELEMENT_NOT_FOUND, NULL);
+	aiPlaces.Init();
+	bResult = true;
+	for (i = 0; i < psMachine->aszBoards.NumElements(); i++)
+	{
+		psRead = mpcReads->Get(psMachine->aszSchematics.GetText(i));
+		aiPlaces.Add((psRead != NULL) ? (int)AddPlace(psRead, psMachine->aszBoards.GetText(i), uiMachine, NULL) : -1);
+		bResult &= psRead != NULL;
+	}
+	for (i = 0; i < psMachine->aaszPlugBoards[0].NumElements(); i++)
+	{
+		uiBoard1 = psMachine->aszBoards.GetIndex(psMachine->aaszPlugBoards[0].GetText(i));
+		uiBoard2 = psMachine->aszBoards.GetIndex(psMachine->aaszPlugBoards[1].GetText(i));
+		if ((uiBoard1 != ARRAY_ELEMENT_NOT_FOUND) && (uiBoard2 != ARRAY_ELEMENT_NOT_FOUND) && (aiPlaces.GetValue(uiBoard1) >= 0) && (aiPlaces.GetValue(uiBoard2) >= 0))
+		{
+			JoinPlug((size)aiPlaces.GetValue(uiBoard1), psMachine->aaszPlugConnectors[0].GetText(i), (size)aiPlaces.GetValue(uiBoard2), psMachine->aaszPlugConnectors[1].GetText(i));
+		}
+	}
+	aiPlaces.Kill();
+	MakeNets();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Joins the pins of the same number of two places' connectors.  A pin only one
+// of them has is on nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemDesign::JoinPlug(size uiPlace1, const char* szConnector1, size uiPlace2, const char* szConnector2)
+{
+	SKicadSchemDesignPin*	psPin;
+	bool					bFirst;
+	size					i;
+
+	for (i = 0; i < masPins.NumElements(); i++)
+	{
+		psPin = masPins.Get(i);
+		//noinspection HelperBypassed: IsSamePath compares paths; these are names.
+		bFirst = (psPin->uiPlace == uiPlace1) && (StringCompare(psPin->pcSymbol->GetReference(), szConnector1) == 0);
+		if (bFirst)
+		{
+			JoinNets(uiPlace1, psPin->pcNet, uiPlace2, mapsPlaces.GetPtr(uiPlace2)->psRead->cNetlist.GetPinNet(szConnector2, psPin->pcPin->GetNumber()));
+		}
+		//noinspection HelperBypassed: IsSamePath compares paths; these are names.
+		if (bFirst || ((psPin->uiPlace == uiPlace2) && (StringCompare(psPin->pcSymbol->GetReference(), szConnector2) == 0)))
+		{
+			psPin->ePart = KSP_Joined;
+		}
+	}
 }
 
 
@@ -355,7 +511,7 @@ bool CKicadSchemDesign::Build(const char* szSchematic)
 // it's drawn as, on the place uiParent, and pcSheet its sheet if it's one.
 //
 //////////////////////////////////////////////////////////////////////////
-size CKicadSchemDesign::AddPlace(SKicadSchemRead* psRead, const char* szName, size uiParent, CKicadSchemSymbol* pcDrawnAs, CKicadSchemSheet* pcSheet)
+size CKicadSchemDesign::AddPlace(SKicadSchemRead* psRead, const char* szName, size uiParent, CKicadSchemSheet* pcSheet)
 {
 	SKicadSchemPlace*	psPlace;
 	size				uiPlace;
@@ -365,7 +521,7 @@ size CKicadSchemDesign::AddPlace(SKicadSchemRead* psRead, const char* szName, si
 	psPlace = NewMalloc<SKicadSchemPlace>();
 	psPlace->Init();
 	psPlace->psRead = psRead;
-	psPlace->pcDrawnAs = pcDrawnAs;
+	psPlace->bSheet = pcSheet != NULL;
 	psPlace->uiParent = uiParent;
 	psPlace->uiBoard = (pcSheet != NULL) ? mapsPlaces.GetPtr(uiParent)->uiBoard : uiPlace;
 	if (uiParent != ARRAY_ELEMENT_NOT_FOUND)
@@ -466,6 +622,7 @@ void CKicadSchemDesign::AddBoards(size uiPlace)
 	pcFile = &mapsPlaces.GetPtr(uiPlace)->psRead->cFile;
 	for (i = 0; i < pcFile->NumSymbols(); i++)
 	{
+		//noinspection RepeatedExpression: a symbol and its library symbol, as each walk over a schematic's symbols starts.
 		pcSymbol = pcFile->GetSymbol(i);
 		pcLibSymbol = pcFile->GetLibSymbol(pcSymbol);
 		if ((pcLibSymbol != NULL) && IsKicadSchemBoardReference(pcSymbol->GetReference()))
@@ -489,7 +646,7 @@ bool CKicadSchemDesign::IsDrawnIn(size uiPlace, const char* szSchematic)
 {
 	while (uiPlace != ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (CompareFileNamesNTFS(mapsPlaces.GetPtr(uiPlace)->GetSchematic(), szSchematic) == 0)
+		if (IsSamePath(mapsPlaces.GetPtr(uiPlace)->GetSchematic(), szSchematic))
 		{
 			return true;
 		}
@@ -531,7 +688,7 @@ void CKicadSchemDesign::AddBoard(size uiPlace, CKicadSchemSymbol* pcSymbol, CKic
 		return;
 	}
 
-	uiBoard = AddPlace(psRead, pcSymbol->GetReference(), uiPlace, pcSymbol, NULL);
+	uiBoard = AddPlace(psRead, pcSymbol->GetReference(), uiPlace, NULL);
 	psPlace = mapsPlaces.GetPtr(uiBoard);
 	uiNumPins = masPins.NumElements();
 	for (i = 0; i < uiNumPins; i++)
@@ -586,7 +743,7 @@ void CKicadSchemDesign::AddSheet(size uiPlace, CKicadSchemSheet* pcSheet)
 		mapsSheets.Add(psRead);
 		if (psRead->bRead)
 		{
-			uiSheet = AddPlace(psRead, pcSheet->GetSheetName(), uiPlace, NULL, pcSheet);
+			uiSheet = AddPlace(psRead, pcSheet->GetSheetName(), uiPlace, pcSheet);
 			JoinSheet(uiPlace, uiSheet, pcSheet);
 		}
 	}
@@ -678,7 +835,6 @@ void CKicadSchemDesign::JoinNets(size uiPlace1, CKicadSchemNet* pcNet1, size uiP
 void CKicadSchemDesign::MakeNets(void)
 {
 	CArrayTemplate<SKicadSchemDesignPin>	asPins;
-	CArrayTemplate<size>					auiNets;
 	SKicadSchemDesignNet*					psNet;
 	SKicadSchemDesignPin*					psPin;
 	SKicadSchemDesignPin*					psOther;
@@ -689,11 +845,9 @@ void CKicadSchemDesign::MakeNets(void)
 	size									j;
 	bool									bAnother;
 
-	//Each place's net's, by its number before they were joined.
-	auiNets.Init();
 	for (i = 0; i < mcParents.NumElements(); i++)
 	{
-		*auiNets.Add() = ARRAY_ELEMENT_NOT_FOUND;
+		*mauiNets.Add() = ARRAY_ELEMENT_NOT_FOUND;
 	}
 	for (i = 0; i < mapsPlaces.NumElements(); i++)
 	{
@@ -701,16 +855,16 @@ void CKicadSchemDesign::MakeNets(void)
 		for (j = 0; j < psPlace->psRead->cNetlist.NumNets(); j++)
 		{
 			uiRoot = mcParents.Find(psPlace->uiFirstNet + j);
-			if (*auiNets.Get(uiRoot) == ARRAY_ELEMENT_NOT_FOUND)
+			if (*mauiNets.Get(uiRoot) == ARRAY_ELEMENT_NOT_FOUND)
 			{
-				*auiNets.Get(uiRoot) = masNets.NumElements();
+				*mauiNets.Get(uiRoot) = masNets.NumElements();
 				psNet = masNets.Add();
 				psNet->uiFirstPin = 0;
 				psNet->uiNumPins = 0;
 				psNet->apcNets.Init();
 				psNet->auiPlaces.Init();
 			}
-			psNet = masNets.Get(*auiNets.Get(uiRoot));
+			psNet = masNets.Get(*mauiNets.Get(uiRoot));
 			psNet->apcNets.Add(psPlace->psRead->cNetlist.GetNet(j));
 			psNet->auiPlaces.Add(&i);
 		}
@@ -719,10 +873,13 @@ void CKicadSchemDesign::MakeNets(void)
 	for (i = 0; i < masPins.NumElements(); i++)
 	{
 		psPin = masPins.Get(i);
-		psPin->uiNet = *auiNets.Get(mcParents.Find(psPin->uiNet));
+		psPin->uiNet = *mauiNets.Get(mcParents.Find(psPin->uiNet));
 		masNets.Get(psPin->uiNet)->uiNumPins += (psPin->ePart != KSP_Joined) ? 1 : 0;
 	}
-	auiNets.Kill();
+	for (i = 0; i < mauiNets.NumElements(); i++)
+	{
+		*mauiNets.Get(i) = *mauiNets.Get(mcParents.Find(i));
+	}
 	uiPin = 0;
 	for (i = 0; i < masNets.NumElements(); i++)
 	{
@@ -753,8 +910,92 @@ void CKicadSchemDesign::MakeNets(void)
 			psNet->uiNumPins++;
 		}
 	}
+
+	//Those left out had room made for them, which is closed.
+	uiPin = 0;
+	for (i = 0; i < masNets.NumElements(); i++)
+	{
+		psNet = masNets.Get(i);
+		for (j = 0; j < psNet->uiNumPins; j++)
+		{
+			*asPins.Get(uiPin + j) = *asPins.Get(psNet->uiFirstPin + j);
+		}
+		psNet->uiFirstPin = uiPin;
+		uiPin += psNet->uiNumPins;
+	}
+	asPins.Resize(uiPin);
 	masPins.Kill();
 	masPins = asPins;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The design's net that the place's net, by its schematic, is in.
+//
+//////////////////////////////////////////////////////////////////////////
+size CKicadSchemDesign::FindNet(size uiPlace, CKicadSchemNet* pcNet)
+{
+	SKicadSchemPlace*	psPlace;
+
+	psPlace = mapsPlaces.GetPtr(uiPlace);
+	return *mauiNets.Get(psPlace->uiFirstNet + psPlace->psRead->FindNet(pcNet));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Pins of one symbol at one place together.
+//
+//////////////////////////////////////////////////////////////////////////
+int CompareKicadSchemPinSymbols(const void* pvPin1, const void* pvPin2)
+{
+	SKicadSchemDesignPin*	psPin1;
+	SKicadSchemDesignPin*	psPin2;
+
+	psPin1 = (SKicadSchemDesignPin*)pvPin1;
+	psPin2 = (SKicadSchemDesignPin*)pvPin2;
+	if (psPin1->uiPlace != psPin2->uiPlace)
+	{
+		return (psPin1->uiPlace < psPin2->uiPlace) ? -1 : 1;
+	}
+	return StringCompare(psPin1->pcSymbol->GetReference(), psPin2->pcSymbol->GetReference());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Makes the elements of pcGroups (initialised, with none) the design's nets,
+// and joins those on the pins of each symbol that is one of aeParts.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemDesign::JoinAcross(EKicadSchemPart* aeParts, size uiNumParts, CUnionFind* pcGroups)
+{
+	CArrayTemplate<SKicadSchemDesignPin>	asPins;
+	size									i;
+	size									j;
+
+	pcGroups->AddNum(masNets.NumElements());
+	asPins.Init();
+	for (i = 0; i < masPins.NumElements(); i++)
+	{
+		for (j = 0; j < uiNumParts; j++)
+		{
+			if (masPins.Get(i)->ePart == aeParts[j])
+			{
+				asPins.Add(masPins.Get(i));
+			}
+		}
+	}
+	asPins.QuickSort(CompareKicadSchemPinSymbols);
+	for (i = 1; i < asPins.NumElements(); i++)
+	{
+		if (CompareKicadSchemPinSymbols(asPins.Get(i - 1), asPins.Get(i)) == 0)
+		{
+			pcGroups->Join(asPins.Get(i - 1)->uiNet, asPins.Get(i)->uiNet);
+		}
+	}
+	asPins.Kill();
 }
 
 
@@ -767,5 +1008,6 @@ size CKicadSchemDesign::NumPlaces(void) const { return mapsPlaces.NumElements();
 SKicadSchemPlace* CKicadSchemDesign::GetPlace(size uiIndex) { return mapsPlaces.SafeGetPtr(uiIndex); }
 size CKicadSchemDesign::NumNets(void) const { return masNets.NumElements(); }
 SKicadSchemDesignNet* CKicadSchemDesign::GetNet(size uiIndex) { return masNets.SafeGet(uiIndex); }
+size CKicadSchemDesign::NumPins(void) { return masPins.NumElements(); }
 SKicadSchemDesignPin* CKicadSchemDesign::GetNetPin(size uiNet, size uiIndex) { return masPins.Get(masNets.Get(uiNet)->uiFirstPin + uiIndex); }
 

@@ -22,6 +22,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #define __LOGICIM_FAULTS_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
+#include "KicadImporterLib/KicadSchemDesign.h"
 #include "KicadImporterLib/KicadSchemFaults.h"
 
 
@@ -41,12 +42,12 @@ public:
 	void				Kill(void);
 
 	void				Clear(void);
-	bool				Check(CCircuitViews* pcCircuits);
+	bool				Check(CCircuitViews* pcCircuits, const char* szProject);
 	bool				CheckFolder(const char* szFolder, CChars* pszReport);
 	CKicadSchemFaults*	GetFaults(void);
 
 protected:
-	void				CheckSchematics(CArrayChars* paszSchematics);
+	void				CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines);
 };
 
 

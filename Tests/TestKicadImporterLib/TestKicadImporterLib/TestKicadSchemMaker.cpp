@@ -21,6 +21,7 @@ static const char* GetTestPinType(const char* szShort)
 
 	for (i = 0; i < sizeof(aszTypes) / sizeof(aszTypes[0]); i++)
 	{
+		//noinspection HelperBypassed: IsSamePath compares paths; these are names.
 		if (StringCompare(aszTypes[i][0], szShort) == 0)
 		{
 			return aszTypes[i][1];
@@ -81,6 +82,7 @@ static void AppendTestLabel(CChars* pszText, const char* szNet, int32 x, int32 y
 {
 	const char*	szType;
 
+	//noinspection HelperBypassed: IsSamePath compares paths; these are names.
 	if (StringCompare(szNet, "-") == 0)
 	{
 		return;
@@ -89,6 +91,7 @@ static void AppendTestLabel(CChars* pszText, const char* szNet, int32 x, int32 y
 	pszText->Append("\t(");
 	pszText->Append(szType);
 	pszText->Append(" \"");
+	//noinspection HelperBypassed: IsSamePath compares paths; these are names.
 	pszText->Append((StringCompare(szType, "label") == 0) ? szNet : &szNet[1]);
 	pszText->Append("\" (shape passive) (at ");
 	pszText->Append(x);
@@ -128,6 +131,7 @@ static void AppendTestPart(CChars* pszLibrary, CChars* pszSheet, CArrayChars* pa
 	int32		y;
 
 	SplitTestWords(&aszPart, paszPieces->GetText(0));
+	//noinspection HelperBypassed: IsSamePath compares paths; these are names.
 	bSheet = StringCompare(aszPart.GetText(0), "SHEET") == 0;
 	if (bSheet)
 	{

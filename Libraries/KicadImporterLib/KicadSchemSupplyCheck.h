@@ -41,7 +41,7 @@ struct SKicadSchemNetSupply
 
 //The supplies of a design: whether each chip's supply and ground come from anywhere, and from one place.  A supply
 //comes from a connector to what isn't known, a regulator's output or a transistor that switches it, and passes through
-//ferrite beads, inductors, fuses and diodes.
+//ferrite beads, inductors, fuses, diodes and switches.
 class CKicadSchemSupplyCheck
 {
 protected:
@@ -55,6 +55,10 @@ public:
 	void	Init(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFaults);
 	void	Kill(void);
 	void	Check(void);
+
+	bool	IsGround(size uiNet);
+	bool	IsSupply(size uiNet);
+	bool	IsSupplied(size uiNet);
 
 protected:
 	void	FindSupplies(void);
@@ -70,8 +74,6 @@ protected:
 bool	IsKicadSchemSupplyPin(SKicadSchemDesignPin* psPin);
 bool	IsKicadSchemGroundPin(SKicadSchemDesignPin* psPin);
 bool	IsKicadSchemSupplyOutput(SKicadSchemDesignPin* psPin);
-void	CheckKicadSchemDesign(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFaults);
-bool	CheckKicadSchematics(CArrayChars* paszSchematics, CKicadSchemReads* pcReads, CKicadSchemFaults* pcFaults, CArrayChars* paszNotRead);
 
 
 #endif // __KICAD_SCHEM_SUPPLY_CHECK_H__

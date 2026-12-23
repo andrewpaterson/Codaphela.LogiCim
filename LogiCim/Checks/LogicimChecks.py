@@ -452,16 +452,16 @@ def CheckFaults(szExecutable):
 		szMainFile = os.path.join(szDirectory, 'LogiCim', 'Main', 'Main.xml')
 		szFaults = os.path.join(szDirectory, 'Faults.txt')
 		asEnv = {'LOGICIM_SETTINGS': os.path.join(szDirectory, 'Settings.xml'), 'LOGICIM_RECENT': os.path.join(szDirectory, 'RecentProjects.xml')}
-		bPassed = Check(szExecutable, 'faults-none', ','.join(['faults', 'import:' + szMain, 'save:' + szMainFile, 'faults']),
-			[r'^Faults tree: 1$', r'^Faults node: Not checked', r'^Import .*: imported$', r'^Save .*: saved$', r'^Faults tree: 1$', r'^Faults node: No faults'],
+		bPassed = Check(szExecutable, 'faults-none', ','.join(['faults', 'import:' + szReset, 'faults', 'import:' + szMain, 'save:' + szMainFile]),
+			[r'^Faults tree: 1$', r'^Faults node: Not checked', r'^Import .*: imported$', r'^Faults tree: 1$', r'^Faults node: No faults', r'^Import .*: imported$', r'^Save .*: saved$'],
 			[r'Unknown check step', r'ERROR'], asEnv)
-		#One of the labels that join the chips to the 3.3V regulator renamed: nothing supplies IC7.
+		#The two boards' resets are joined.  One of the labels that join the chips to the 3.3V regulator renamed: nothing supplies IC7.
 		with open(szReset, 'w') as cFile:
 			cFile.write(szText.replace('(label "3.3V"', '(label "Cut"', 1))
-		bPassed = Check(szExecutable, 'faults', ','.join(['load:' + szMainFile, 'faults', 'faultselect:1', 'place', 'checkfolder:' + os.path.join(szDirectory, 'LogiCim') + ':' + szFaults,
+		bPassed = Check(szExecutable, 'faults', ','.join(['load:' + szMainFile, 'faults', 'faultselect:4', 'place', 'checkfolder:' + os.path.join(szDirectory, 'LogiCim') + ':' + szFaults,
 														   'checkfolder:' + os.path.join(szDirectory, 'Kicad') + ':' + szFaults + '2']),
-			[r'^Load .*: loaded$', r'^Faults node: \+Power and Reset$', r'^Faults node:   .*IC7 pin 5: nothing supplies its 3V$', r'^Fault node 1: selected$', r'^Place: Main .*B1 \(Power and Reset\)$',
-			 r'^Faults: 1, in 1 boards with the boards on them\.$', r'^Check folder .*LogiCim: written$', r'^No LogiCim file under the folder was converted from KiCad\.$', r'^Check folder .*Kicad: not written$'],
+			[r'^Load .*: loaded$', r'^Faults node: \+Power and Reset$', r'^Faults node:   .*IC4 pin 4: its Y is joined to IC7 pin 4 of another Power and Reset, and both are always on \(on Main B2\)$', r'^Faults node:   .*IC7 pin 5: nothing supplies its 3V$', r'^Fault node 4: selected$', r'^Place: Main .*B1 \(Power and Reset\)$',
+			 r'^Faults: 4, in 1 boards with the boards on them\.$', r'^Check folder .*LogiCim: written$', r'^No LogiCim file under the folder was converted from KiCad\.$', r'^Check folder .*Kicad: not written$'],
 			[r'Unknown check step', r'ERROR'], asEnv) and bPassed
 		if not os.path.exists(szFaults) or ('No supply, IC7 pin 5' not in open(szFaults).read()):
 			print('FAIL faults\n    the text file doesn\'t have the fault')

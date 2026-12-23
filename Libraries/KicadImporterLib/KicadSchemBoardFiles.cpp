@@ -32,13 +32,13 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 
 #define KICAD_SCHEM_EXTENSION	".kicad_sch"
-#define KICAD_SCHEM_CONVERTED	"<Schematic file="  //In a LogiCim file, what it was converted from (SCircuitSource).
 #define KICAD_SCHEM_SHEET_FILE	"\"Sheetfile\" \""  //A sheet's property that names its schematic, as it's written.
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The schematic's file name without its directory and ".kicad_sch".
+// The schematic's file name without its directory and ".kicad_sch", or a
+// LogiCim machine's without ".xml".
 //
 //////////////////////////////////////////////////////////////////////////
 void GetKicadSchemBoardName(const char* szSchematic, CChars* pszName)
@@ -50,9 +50,9 @@ void GetKicadSchemBoardName(const char* szSchematic, CChars* pszName)
 	szDirectory.Init();
 	cFileUtil.SplitPath(szSchematic, pszName, &szDirectory);
 	szDirectory.Kill();
-	if (pszName->EndsWith(".kicad_sch"))
+	if (pszName->EndsWith(KICAD_SCHEM_EXTENSION) || pszName->EndsWith(".xml"))
 	{
-		pszName->RemoveFromEnd(10);
+		pszName->RemoveFromEnd(pszName->EndsWith(".xml") ? 4 : strlen(KICAD_SCHEM_EXTENSION));
 	}
 }
 
@@ -259,20 +259,20 @@ void GetKicadSchemChangesText(CCircuitViews* pcCircuits, CChars* pszText, size u
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the file says it was converted from a schematic, from its text: a
-// folder can hold any XML.
+// Whether the text is in the file: a folder can hold any XML, and what a LogiCim
+// file has is known by its elements.
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection NearDuplicate: what is alike is reading a text file, a line of CTextFile each.
-static bool IsConvertedBoardFile(const char* szFile)
+bool IsTextInFile(const char* szFile, const char* szText)
 {
 	CTextFile	cFile;
-	bool		bConverted;
+	bool		bIn;
 
 	cFile.Init();
-	bConverted = cFile.Read(szFile) && (strstr(cFile.Text(), KICAD_SCHEM_CONVERTED) != NULL);
+	bIn = cFile.Read(szFile) && (strstr(cFile.Text(), szText) != NULL);
 	cFile.Kill();
-	return bConverted;
+	return bIn;
 }
 
 
@@ -333,7 +333,7 @@ void FindBoardsToConvert(const char* szFolder, CArrayChars* paszSchematics, CArr
 	for (i = 0; i < aszFiles.NumElements(); i++)
 	{
 		cCircuits.Init();
-		if (IsConvertedBoardFile(aszFiles.GetText(i)) && LoadCircuitsFile(&cCircuits, NULL, NULL, NULL, aszFiles.GetText(i)))
+		if (IsTextInFile(aszFiles.GetText(i), KICAD_SCHEM_CONVERTED) && LoadCircuitsFile(&cCircuits, NULL, NULL, NULL, aszFiles.GetText(i)))
 		{
 			psFile = cCircuits.GetOwnFile();
 			GetFullPath(&szPath, aszFiles.GetText(i));
@@ -351,36 +351,6 @@ void FindBoardsToConvert(const char* szFolder, CArrayChars* paszSchematics, CArr
 				paszFiles->Add(szPath.Text());
 			}
 			szPath.Kill();
-		}
-		cCircuits.Kill();
-	}
-	aszFiles.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The schematics that the LogiCim files under the folder, and in the folders
-// in it, were converted from, whether they're there or not, and whether the
-// files were edited since or not.
-//
-//////////////////////////////////////////////////////////////////////////
-void FindBoardSchematics(const char* szFolder, CArrayChars* paszSchematics)
-{
-	CFileUtil		cFileUtil;
-	CArrayChars		aszFiles;
-	CCircuitViews	cCircuits;
-	size			i;
-
-	aszFiles.Init();
-	cFileUtil.FindFilesWithExtension(szFolder, "xml", &aszFiles, true, false);
-	aszFiles.QuickSort();
-	for (i = 0; i < aszFiles.NumElements(); i++)
-	{
-		cCircuits.Init();
-		if (IsConvertedBoardFile(aszFiles.GetText(i)) && LoadCircuitsFile(&cCircuits, NULL, NULL, NULL, aszFiles.GetText(i)))
-		{
-			paszSchematics->Add(cCircuits.GetOwnFile()->sSource.szSchematic.Text());
 		}
 		cCircuits.Kill();
 	}

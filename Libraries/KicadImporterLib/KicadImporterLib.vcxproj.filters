@@ -84,6 +84,12 @@
     <ClCompile Include="KicadSchemFaultFinder.cpp">
       <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
+    <ClCompile Include="KicadSchemCheck.cpp">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClCompile>
+    <ClCompile Include="KicadSchemDriverCheck.cpp">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClCompile>
     <ClCompile Include="KicadSchemFaults.cpp">
       <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
@@ -144,6 +150,12 @@
       <Filter>Source\Logicim\Parts</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemFaultFinder.h">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClInclude>
+    <ClInclude Include="KicadSchemCheck.h">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClInclude>
+    <ClInclude Include="KicadSchemDriverCheck.h">
       <Filter>Source\Logicim\Parts</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemFaults.h">

@@ -32,6 +32,9 @@ class CCircuitViews;
 //known to be out of date (see SCircuitSource::iMadeWith).  TestKicadSchemImporterVersion fails until it is.
 #define KICAD_SCHEM_IMPORTER_VERSION	2
 
+//In a LogiCim file, what it was converted from (SCircuitSource).
+#define KICAD_SCHEM_CONVERTED	"<Schematic file="
+
 //A board's schematic is in a folder of the first name and its LogiCim file in one of the second beside it, in the same
 //folders under it: "HCP65/Kicad/Computer/Audio/Audio Clock/Audio Clock.kicad_sch" is converted to
 //"HCP65/LogiCim/Computer/Audio/Audio Clock/Audio Clock.xml".
@@ -46,7 +49,7 @@ uint64	HashKicadSchematic(const char* szSchematic);
 void	AppendKicadSchemList(CChars* pszText, const char* szWhat, CArrayChars* paszItems, size uiMost);
 void	GetKicadSchemChangesText(CCircuitViews* pcCircuits, CChars* pszText, size uiMostOfEach);
 void	FindBoardsToConvert(const char* szFolder, CArrayChars* paszSchematics, CArrayChars* paszFiles, CArrayChars* paszEdited, CArrayChars* paszGone);
-void	FindBoardSchematics(const char* szFolder, CArrayChars* paszSchematics);
+bool	IsTextInFile(const char* szFile, const char* szText);
 size	SaveConvertedBoards(CCircuitViews* pcConverted, CArrayProjectFilePtr* papsConverted, CArrayChars* paszNotWritten);
 
 

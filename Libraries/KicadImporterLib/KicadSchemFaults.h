@@ -42,6 +42,9 @@ enum EKicadSchemFault
 	KSF_WrongSupply,  //A chip's supply pin on a ground, or its ground pin on a supply.
 	KSF_SuppliesJoined,  //Supplies of two voltages, or a supply and a ground, are one net.
 	KSF_TwoSources,  //Two regulators' outputs are one net.
+	KSF_NotDriven,  //A chip's input that nothing can drive or pull.
+	KSF_OutputsJoined,  //Two outputs that are always on are one net.
+	KSF_OutputOnSupply,  //An output that's always on is on a supply or a ground.
 	KSF_Count
 };
 
@@ -90,6 +93,7 @@ public:
 
 	void				StartDesign(CKicadSchemDesign* pcDesign);
 	void				Add(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign, SKicadSchemDesignPin* psPin, const char* szText);
+	void				AddFirsts(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign, CArrayTemplate<SKicadSchemDesignPin>* pasPins, const char* szBefore, const char* szOn);
 	void				Sort(void);
 
 	size				NumDesigns(void) const;
