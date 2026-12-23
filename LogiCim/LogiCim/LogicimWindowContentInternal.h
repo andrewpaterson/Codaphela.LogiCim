@@ -32,6 +32,9 @@ class CChars;
 
 
 #define LOGICIM_ROW_HEIGHT		24
+//How long a tick runs a circuit's test for, so that the window still answers.
+#define LOGICIM_TEST_TICK_MILLISECONDS	50
+
 #define LOGICIM_DIALOG_WIDTH		440
 
 

@@ -28,10 +28,11 @@ CHECKS = [
 	('menus-and-buttons', 'menus,buttons',
 		[r'^Menu File: New Project \[File\.NewProject\] Load Project \[File\.LoadProject\] Save Project \[File\.SaveProject\] Recent Projects \[none\] Clear Recent Projects \[File\.ClearRecentProjects\] Import KiCad Schematic\.\.\. \[File\.ImportKicadSchematic\] Convert Again from KiCad \[File\.ConvertAgain\] Convert Folder Again from KiCad\.\.\. \[File\.ConvertFolderAgain\] Settings\.\.\. \[File\.Settings\] Exit \[File\.Exit\]$',
 		 r'^Menu Edit: Undo \[Edit\.Undo\] Redo \[Edit\.Redo\] ',
-		 r'^Menu View: .* Subcircuits \[View\.Subcircuits\] Simulation Tree \[View\.SimulationTree\] Faults \[View\.Faults\] Back \[View\.Back\] Forward \[View\.Forward\] Go To\.\.\. \[View\.GoTo\]$',
+		 r'^Menu View: .* Subcircuits \[View\.Subcircuits\] Simulation Tree \[View\.SimulationTree\] Faults \[View\.Faults\] Tests \[View\.Tests\] Back \[View\.Back\] Forward \[View\.Forward\] Go To\.\.\. \[View\.GoTo\]$',
 		 r'^Menu Simulation: ',
 		 r'^Menu Place: ',
 		 r'^Menu Check: Check for Faults \[Check\.Faults\] Check Folder for Faults\.\.\. \[Check\.FolderFaults\] Mark Fault as Recorded\.\.\. \[Check\.MarkRecorded\] Mark as Not a Fault\.\.\. \[Check\.MarkNotAFault\] Remove Fault.s Mark \[Check\.RemoveMark\]$',
+		 r'^Menu Test: New Test\.\.\. \[Test\.New\] Rename Test\.\.\. \[Test\.Rename\] Remove Test \[Test\.Remove\] Run Test \[Test\.Run\] Run Next Row \[Test\.RunRow\] Run to Row \[Test\.RunToRow\] Stop Test \[Test\.Stop\] Add Row \[Test\.AddRow\] Remove Row \[Test\.RemoveRow\] Add Column\.\.\. \[Test\.AddColumn\] Change Column\.\.\. \[Test\.ChangeColumn\] Remove Column \[Test\.RemoveColumn\] Run Folder.s Tests\.\.\. \[Test\.RunFolder\]$',
 		 r'^Menu Window: New Tab \[Window\.NewTab\] Reset Window Layout \[Window\.ResetLayout\]$',
 		 r'^Buttons: [1-9][0-9]* with a command, 0 without$'],
 		[r'(?<!Recent Projects )\[none\]']),	#Recent Projects opens its submenu; every other item runs a command.
@@ -480,6 +481,62 @@ def CheckFaults(szExecutable):
 		shutil.rmtree(szDirectory, ignore_errors=True)
 
 
+#The Tests pane: the tests of the circuit simulated, one shown as its table, run whole or a row at a time.
+#Checks/Tested.xml: Both is A and B into an AND gate to Y, with the tests Works and Mistaken; Spare has Elsewhere.
+def CheckTests(szExecutable):
+	szDirectory = tempfile.mkdtemp(prefix='LogicimChecks')
+	try:
+		szProject = os.path.join(szDirectory, 'Tested.xml')
+		shutil.copy(os.path.join(LOGICIM_DIR, '..', 'Checks', 'Tested.xml'), szProject)
+		asEnv = {'LOGICIM_SETTINGS': os.path.join(szDirectory, 'Settings.xml'), 'LOGICIM_RECENT': os.path.join(szDirectory, 'RecentProjects.xml')}
+		szLoad = 'load:' + szProject
+		aszNever = [r'Unknown check step', r'ERROR', r'not run', r'not done']
+
+		#The whole table, with the first row that failed selected and what was wrong with it; the marks go with Stop Test.
+		bPassed = Check(szExecutable, 'tests-run', szLoad + ',tests,command:Test.Run,finishtest,test:Elsewhere,test:Mistaken,command:Test.Run,finishtest,tests,command:Test.Stop,tests',
+			[r'^Test shown: Works$', r'^Test columns: 6, rows: 3, selected: -1 -1$', r'^Test row: \[1\] \[0\] \[0\] \[L\] \[\] \[Neither\]$', r'^Test message: $',
+			 r'^Test: Passed$', r'^Test Elsewhere: none$', r'^Test Mistaken: selected$', r'^Test: Row 2: Y is 0 and should be H$',
+			 r'^Test columns: 6, rows: 3, selected: 1 1$', r'^Test row: \[1\] \[1\] \[1\] \[H\] ', r'^Test row: \[2\] \[\] \[0\] \[0, not H\] ', r'^Test row: \[3\] \[0\] \[\] \[0, not H\] ',
+			 r'^Test row: \[2\] \[\] \[0\] \[H\] ', r'^Test message: $'],
+			aszNever, asEnv)
+
+		#A row at a time, on to the row selected, and from the start again after the last.
+		bPassed = Check(szExecutable, 'tests-rows', szLoad + ',command:Test.RunRow,finishtest,tests,testcell:2:1,command:Test.RunToRow,finishtest,command:Test.RunRow,finishtest',
+			[r'^Test: Passed so far: 1 of 3 rows$', r'selected: 0 1$', r'^Test: Passed$', r'^Test: Passed so far: 1 of 3 rows$'],
+			aszNever, asEnv) and bPassed
+
+		#Edited: a cell that can't be read is kept and told of, a time that isn't one isn't, and undo takes each back.
+		bPassed = Check(szExecutable, 'tests-edit', szLoad + ','.join(['', 'testcell:0:3:Q', 'tests', 'command:Test.Run', 'finishtest', 'testcell:0:3:H', 'testcell:1:4:soon', 'tests', 'testcell:1:4:20',
+				'testcell:1:5:After', 'command:Test.AddRow', 'testcell:2:1:0', 'tests', 'command:Edit.Undo', 'command:Edit.Undo', 'tests', 'testcell:0:1', 'command:Test.RemoveRow', 'tests']),
+			[r'^Test row: \[1\] \[0\] \[0\] \[Q\] ', r"^Test message: Q isn't ", r"^Test: It can't be run: Row 1, Y: Q isn't ",
+			 r'^Test row: \[1\] \[0\] \[0\] \[H\] ', r'^Test row: \[2\] \[1\] \[\] \[L\] \[\] \[\]$', r"^Test message: soon isn't a time in nanoseconds$",
+			 r'^Test columns: 6, rows: 4, selected: 2 1$', r'^Test row: \[2\] \[1\] \[\] \[L\] \[20\] \[After\]$', r'^Test row: \[3\] \[0\] \[\] \[\] \[\] \[\]$', r'^Test row: \[4\] \[\] \[1\] \[H\] \[\] \[Both\]$',
+			 r'^Test columns: 6, rows: 3, ', r'^Test columns: 6, rows: 2, ', r'^Test row: \[1\] \[1\] \[\] \[L\] \[20\] \[After\]$'],
+			aszNever, asEnv) and bPassed
+
+		#Its columns, and the tests themselves; saved, they are there when the file is loaded again.
+		bPassed = Check(szExecutable, 'tests-made', szLoad + ','.join(['', 'newtest:Works', 'newtest:', 'newtest:Fresh', 'tests', 'testcolumn:new:Q:3.3', 'testcolumn:new:A:none', 'testcolumn:new:A:2.7', 'testcell:0:3',
+				'command:Test.RemoveColumn', 'testcell:0:2', 'testcolumn:change:Y:3.3', 'tests', 'renametest:Works', 'renametest:Fresher', 'test:Works', 'command:Test.Remove', 'tests', 'save:' + szProject, szLoad, 'test:Works', 'test:Fresher', 'tests']),
+			[r'^New test Works: The file has a test of that name\.$', r'^New test : It needs a name\.$', r'^New test Fresh: added$', r'^Test columns: 6, rows: 1, ',
+			 r"^Test column new:Q:3\.3: Q isn't a pin of the circuit\.$", r"^Test column new:A:none: none isn't a voltage\.$", r'^Test column new:A:2\.7: done$',
+			 r'^Test column change:Y:3\.3: done$', r'^Test columns: 6, rows: 1, ', r'^Rename test Works: The file has a test of that name\.$', r'^Rename test Fresher: renamed$', r'^Test Works: selected$',
+			 r'^Test shown: Mistaken$', r'^Save .*: saved$', r'^Test Works: none$', r'^Test Fresher: selected$', r'^Test columns: 6, rows: 1, '],
+			[r'Unknown check step', r'ERROR', r'not run'], asEnv) and bPassed
+
+		#Every file's under a folder, written to a text file.
+		shutil.copy(os.path.join(LOGICIM_DIR, '..', 'Checks', 'Tested.xml'), szProject)
+		szReport = os.path.join(szDirectory, 'Tests.txt')
+		bPassed = Check(szExecutable, 'tests-folder', 'testfolder:%s:%s' % (szDirectory, szReport),
+			[r"^Tests: 1 passed, 1 failed, 1 couldn't be run\.$", r'^Test folder .*: written$'],
+			aszNever, asEnv) and bPassed
+		if (not os.path.exists(szReport)) or ('Row 3: Y is 0 and should be H' not in open(szReport).read()):
+			print('FAIL tests-folder\n    the report has no row that failed')
+			bPassed = False
+		return bPassed
+	finally:
+		shutil.rmtree(szDirectory, ignore_errors=True)
+
+
 #The tool windows are dock panes around the circuit, the one document; their layout is kept in LOGICIM_LAYOUT and read
 #back the next time, and Reset Window Layout puts them back.  A scripted run without LOGICIM_LAYOUT keeps none.
 def CheckDockLayout(szExecutable):
@@ -488,7 +545,7 @@ def CheckDockLayout(szExecutable):
 		szLayout = os.path.join(szDirectory, 'Layout.xml')
 		asEnv = {'LOGICIM_LAYOUT': szLayout, 'LOGICIM_SETTINGS': os.path.join(szDirectory, 'Settings.xml'), 'LOGICIM_RECENT': os.path.join(szDirectory, 'RecentProjects.xml')}
 		bPassed = Check(szExecutable, 'dock-layout', 'panes,hide:Simulation,panes,savelayout',
-			[r'^Panes: 4$', r'^Pane Circuit \[Main\]: shown$', r'^Pane Subcircuits \[Subcircuits\]: shown$', r'^Pane Simulation \[Simulation\]: shown$', r'^Pane Faults \[Faults\]: hidden$',
+			[r'^Panes: 5$', r'^Pane Circuit \[Main\]: shown$', r'^Pane Subcircuits \[Subcircuits\]: shown$', r'^Pane Simulation \[Simulation\]: shown$', r'^Pane Faults \[Faults\]: hidden$', r'^Pane Tests \[Tests\]: hidden$',
 			 r'^Hid Simulation$', r'^Pane Simulation \[Simulation\]: hidden$', r'^Layout: saved$'],
 			[r'Unknown check step', r'No pane'], asEnv)
 		if not os.path.exists(szLayout):
@@ -504,7 +561,7 @@ def CheckDockLayout(szExecutable):
 		szText = open(szLayout).read().replace('"Simulation"', '"Simulations"')
 		open(szLayout, 'w').write(szText)
 		bPassed = Check(szExecutable, 'dock-layout-old', 'panes',
-			[r'^Panes: 4$', r'^Pane Simulation \[Simulation\]: shown$'], [r'ERROR'], asEnv) and bPassed
+			[r'^Panes: 5$', r'^Pane Simulation \[Simulation\]: shown$'], [r'ERROR'], asEnv) and bPassed
 		if os.path.exists(szLayout):
 			os.remove(szLayout)
 		bPassed = Check(szExecutable, 'dock-layout-scripted', 'hide:Subcircuits,savelayout',
@@ -849,6 +906,9 @@ def main():
 			iFailed += 1
 	if (not aszNames) or ('rename-subcircuit' in aszNames):
 		if not CheckRenameSubcircuit(szExecutable):
+			iFailed += 1
+	if (not aszNames) or ('tests' in aszNames):
+		if not CheckTests(szExecutable):
 			iFailed += 1
 	if (not aszNames) or ('dock-layout' in aszNames):
 		if not CheckDockLayout(szExecutable):

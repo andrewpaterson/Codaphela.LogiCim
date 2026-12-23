@@ -43,6 +43,8 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "LogicimLib/ComponentProperties.h"
 #include "MicroprocessorLib/LongTime.h"
 #include "WindowLib/Clipboard.h"
+#include "LogicimLib/CircuitTestFiles.h"
+#include "LogicimTestPane.h"
 #include "LogicimWindowContent.h"
 #include "LogicimWindowContentInternal.h"
 
@@ -215,6 +217,11 @@ void CLogicimWindowContent::Class(void)
 	M_Pointer(mpFaultMenu);
 	M_Pointer(mpMarkText);
 	M_Pointer(mpMarkReason);
+	M_Pointer(mpTestPane);
+	M_Pointer(mpTestName);
+	M_Pointer(mpTestVolts);
+	M_Pointer(mpTestReason);
+	M_Pointer(mpTestFiles);
 	U_String(mszSubcircuitShape);
 	M_Pointer(mpCanvasMenu);
 	M_Pointer(mpDock);
@@ -319,6 +326,7 @@ bool CLogicimWindowContent::Setup(Ptr<CWindow> pWindow, SLogicimWindowData* psDa
 	CreateLooks();
 	OTMallocHeld<CPasteHistoryDialog>(mpPasteHistory, pWindow, &msDialogLook, mpFont);
 	pWindow->GetClipboard()->GetHistory()->SetChooser(&mpPasteHistory);
+	OTMallocHeld<CLogicimTestPane>(mpTestPane, mpWindow, mpTheme, mpFontColours, &mpLogicimCircuit);
 	AddCommands();
 	pWindow->SetCommands(mpCommands);
 	pWindow->SetToolTips(OTMalloc<CToolTips>(pWindow, mpTheme));
@@ -438,6 +446,7 @@ void CLogicimWindowContent::UpdateInfo(void)
 	ListSimulation();
 	FollowSubcircuitCommands();
 	FollowProjectFaults();
+	mpTestPane->Follow();
 
 	sz.Init("Subcircuit: ");
 	sz.Append(GetEditedCircuitName());
@@ -695,6 +704,7 @@ void CLogicimWindowContent::AddCommands(void)
 	mpCommands->Add("Subcircuits.RemoveIncludedFile", "Remove Included File", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RemoveMenuInclude)->SetEnabledCheck(this, &CLogicimWindowContent::CanRemoveMenuInclude);
 	mpCommands->Add("Document.MoveSubcircuitToFile", "Move Subcircuit to its Own File...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::MoveTabSubcircuit)->SetEnabledCheck(this, &CLogicimWindowContent::CanMoveTabSubcircuit);
 	mpCommands->Add("Document.RemoveIncludedFile", "Remove Included File", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RemoveTabInclude)->SetEnabledCheck(this, &CLogicimWindowContent::CanRemoveTabInclude);
+	AddTestCommands();
 	AddPlaceCommands();
 	AddCircuitKeys();
 }
@@ -915,7 +925,14 @@ void CLogicimWindowContent::DoAction(ELogicimAction eAction)
 		Redo(false);
 		break;
 	case LA_Delete:
-		pcEditor->Delete();
+		if (mpTestPane->IsTableFocussed())
+		{
+			mpTestPane->ClearSelectedCell();
+		}
+		else
+		{
+			pcEditor->Delete();
+		}
 		break;
 	case LA_RunSimulation:
 		mbRunning = true;
@@ -927,6 +944,7 @@ void CLogicimWindowContent::DoAction(ELogicimAction eAction)
 		break;
 	case LA_ResetSimulation:
 		mpLogicimCircuit->Reset();
+		UpdateInfo();
 		break;
 	case LA_DefaultSpeed:
 		mfNanosecondsPerMillisecond = LOGICIM_DEFAULT_SPEED;
@@ -989,6 +1007,11 @@ void CLogicimWindowContent::Tick(int64 iUpdateTimeInMilliseconds)
 	if (!mszStartupImport.Empty())
 	{
 		mpWindow->Post(this, &CLogicimWindowContent::ImportAtStartup);
+	}
+	if (TickTest())
+	{
+		mbRanLastTick = false;
+		return;
 	}
 	if (mbRunning)
 	{

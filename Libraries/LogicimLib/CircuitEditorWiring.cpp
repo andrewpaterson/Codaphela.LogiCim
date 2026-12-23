@@ -56,6 +56,7 @@ void CCircuitEditor::CreateComponents(CArrayComponentViewPtr* papcComponents)
 	CViewPath*					pcViewPath;
 	CCircuitSimulation*			pcSimulation;
 
+	EndTest();
 	apcViewPaths.Init();
 	GetEditedPaths(&apcViewPaths);
 	for (i = 0; i < apcViewPaths.NumElements(); i++)
@@ -137,6 +138,7 @@ bool CCircuitEditor::Rewire(CArrayComponentViewPtr* papcDetachedComponents, CArr
 	CCircuitWiring							cWiring;
 	bool									bResult;
 
+	EndTest();
 	UpdateInstancePins();
 
 	apcViewPaths.Init();

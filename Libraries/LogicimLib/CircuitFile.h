@@ -63,6 +63,7 @@ bool	SaveProjectFile(CCircuitViews* pcCircuits, SProjectFile* psFile);
 CMarkupTag*	ReadCircuitFileRoot(CXMLFile* pcFile, const char* szFilename, const char* szContents);
 CMarkupTag*	ReadCircuitTextRoot(CMarkup* pcMarkup, const char* szText, const char* szSource, const char* szContents);
 bool	LoadCircuitFileSimulation(CMarkupTag* pcRoot, CCircuitView* pcCircuit, CViewPath* pcViewPath, CCircuitSimulation* pcSimulation, CFamilyVoltageConfigurationStore* pcFamilies, bool bSaved = true);
+bool	IsTextInFile(const char* szFile, const char* szText);
 
 
 #endif // __CIRCUIT_FILE_H__

@@ -564,6 +564,7 @@ void CCircuitEditor::DestroyInSimulations(CComponentView* pcComponent)
 	size					i;
 	size					j;
 
+	EndTest();
 	apcViewPaths.Init();
 	GetEditedPaths(&apcViewPaths);
 	for (i = 0; i < apcViewPaths.NumElements(); i++)
@@ -620,6 +621,7 @@ void CCircuitEditor::DeleteViews(CArrayComponentViewPtr* papcComponents, CArrayT
 	CArrayTraceViewPtr		apcTouching;
 	CArrayTraceLine			asNoLines;
 
+	EndTest();
 	ClearHover();
 	apcTouching.Init();
 	for (i = 0; i < papcTraces->NumElements(); i++)

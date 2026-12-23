@@ -259,25 +259,6 @@ void GetKicadSchemChangesText(CCircuitViews* pcCircuits, CChars* pszText, size u
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the text is in the file: a folder can hold any XML, and what a LogiCim
-// file has is known by its elements.
-//
-//////////////////////////////////////////////////////////////////////////
-//noinspection NearDuplicate: what is alike is reading a text file, a line of CTextFile each.
-bool IsTextInFile(const char* szFile, const char* szText)
-{
-	CTextFile	cFile;
-	bool		bIn;
-
-	cFile.Init();
-	bIn = cFile.Read(szFile) && (strstr(cFile.Text(), szText) != NULL);
-	cFile.Kill();
-	return bIn;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Appended to pszText, if there are any: what they are and how many, then
 // the first uiMost of them a line each, and a line for how many more.
 //

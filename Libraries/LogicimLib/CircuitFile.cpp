@@ -20,6 +20,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/TextFile.h"
 #include "BaseLib/XMLFile.h"
 #include "BaseLib/XMLParser.h"
 #include "BaseLib/LogString.h"
@@ -382,3 +383,21 @@ bool LoadCircuitsFile(CCircuitViews* pcCircuits, const char* szTop, CCircuitSimu
 	return bResult;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the text is in the file: a folder can hold any XML, and what a LogiCim
+// file has is known by its elements.
+//
+//////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: what is alike is reading a text file, a line of CTextFile each.
+bool IsTextInFile(const char* szFile, const char* szText)
+{
+	CTextFile	cFile;
+	bool		bIn;
+
+	cFile.Init();
+	bIn = cFile.Read(szFile) && (strstr(cFile.Text(), szText) != NULL);
+	cFile.Kill();
+	return bIn;
+}

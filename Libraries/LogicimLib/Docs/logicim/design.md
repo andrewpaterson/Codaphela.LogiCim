@@ -685,6 +685,16 @@ circuit shows it.
 A run can stop after a row, with the circuit as it is then, and go on ([`CCircuitTestRun::RunTo`]).  It takes its drivers
 off when it is killed.
 
+The editor owns the run ([`CCircuitEditor::StartTest`]), as it does the simulation it is on, which is made afresh for it.
+A change to the circuit or its tests ends the run, and so does another simulation.  A project saved meanwhile is saved
+without its simulation, as a test's drivers aren't the circuit's.
+
+A new test has a column for each of its circuit's pins, with those that make a bus in one
+([`AddCircuitTestColumns`]).  A board's pin with no name but its connector's, as J1-15, has none: nothing says what it is.
+
+[`CCircuitTestFiles`] runs every test of the files under a folder, each file in an editor of its own, and reports which
+failed, which couldn't be run and which passed.
+
 A file keeps its tests as `#!text <Test>` elements ([`CCircuitTests`]), written so they can be read and changed there: a row's
 cells have spaces between and a `#!text .` for an empty one.  As with its marks, they don't count as editing a converted
 board, converting it again keeps them, and those with a pin that has gone are told of ([`GetTestsGone`]).  A circuit's
@@ -698,7 +708,7 @@ tests follow it when it is renamed or moved to another file.
 | [`TestLogicimLib/TestCircuitFile.cpp`], [`TestLogicimLib/TestSimulationState.cpp`] | every view type round trip; a ring oscillator, one through an RC element, and a W65C816 saved mid-run run on identically once loaded; both processors' cores round trip; pulls on their own supply and on a rail |
 | [`TestLogicimLib/TestMemoryView.cpp`], [`TestLogicimLib/TestChipBlockView.cpp`] | the memories, their contents' files and what is saved of them; a W65C816 with and without a layout, a clock's enable, a 74LVC1GX04 and an LTC6903 |
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
-| [`TestLogicimLib/TestCircuitTests.cpp`] | a circuit's tests: a column's pins and a cell's text, rows that pass, fail, are timed or never settle, what stops one from running, and tests saved, loaded, undone, renamed and moved |
+| [`TestLogicimLib/TestCircuitTests.cpp`] | a circuit's tests: a column's pins and a cell's text, rows that pass, fail, are timed or never settle, what stops one from running, tests saved, loaded, undone, renamed and moved, a new test's columns, the editor's run and what ends it, and a folder's tests and their report |
 | [`TestLogicimLib/TestPlugs.cpp`] | a card plugged into one of a board's two sockets: signals both ways, undo, saved and loaded; what a plug can go to, why one doesn't fit, and a board renamed |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing (a blocked connection and its place, a port that is shut in, a port on another's port), and editing with undo |

@@ -61,6 +61,7 @@ void CCircuitEditor::Init(CFamilyVoltageConfigurationStore* pcFamilies, Ptr<CCir
 	mpcCircuits->Init();
 	mpcCircuit = NULL;
 	mpcViewPath = NULL;
+	mpcTestRun = NULL;
 	mpcFamilies = pcFamilies;
 	mpFonts = pFonts;
 	mcSelection.Init();
@@ -123,6 +124,7 @@ void CCircuitEditor::Class(void)
 	U_Pointer(mpcCircuit);
 	U_Pointer(mpcViewPath);
 	M_Pointer(mpSimulation);
+	U_Pointer(mpcTestRun);
 	U_Pointer(mpcFamilies);
 	M_Pointer(mpFonts);
 	U_Unknown(CCircuitSelection, mcSelection);
@@ -179,13 +181,14 @@ void CCircuitEditor::KillProject(bool bFreeing)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The views forget the simulation, then letting go of it frees it.  When
-// the editor is being freed the simulation is let go of with the editor's
-// other pointers.
+// The test on it ends, the views forget the simulation, and then letting
+// go of it frees it.  When the editor is being freed the simulation is let
+// go of with the editor's other pointers.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitEditor::KillSimulation(bool bFreeing)
 {
+	EndTest();
 	if (mpSimulation.IsNotNull())
 	{
 		if (GetTopCircuit() != NULL)

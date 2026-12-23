@@ -20,6 +20,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include "BaseLib/Logger.h"
+#include "BaseLib/NumberControl.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalMemory.h"
@@ -29,6 +30,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/ClearCanvasDraw.h"
 #include "WindowLib/MenuBar.h"
 #include "LogicimWindowTick.h"
+#include "LogicimTestPane.h"
 #include "LogicimApp.h"
 #include "BaseLib/ThreadRole.h"
 
@@ -185,6 +187,7 @@ void InitLogicimGlobals(void)
 	TypeConverterInit();
 	MemoryInit();
 	DataIOInit();
+	NumberInit();
 	ObjectsInit();
 	gcLogicimJobs.Init();
 }
@@ -199,6 +202,7 @@ void KillLogicimGlobals(void)
 	ObjectsFlush();
 	ObjectsKill();
 	gcLogicimJobs.Kill();
+	NumberKill();
 	DataIOKill();
 	MemoryKill();
 	TypeConverterKill();
@@ -538,12 +542,171 @@ bool CLogicimApp::CheckStep(const char* szStep)
 		mpContent->ClearRecentProjects();
 		printf("Recent projects cleared\n");
 	}
-	else
+	else if (!TestStep(szStep))
 	{
 		printf("Unknown check step [%s]\n", szStep);
 		return false;
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The steps of the Tests tool window: "tests" prints it, and "finishtest" ticks
+// until the test that a command began has run.  False if it isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimApp::TestStep(const char* szStep)
+{
+	Ptr<CLogicimTestPane>	pPane;
+	CChars					szReason;
+	bool					bDone;
+
+	pPane = mpContent->GetTestPane();
+	szReason.Init();
+	if (StringCompare(szStep, "tests") == 0)
+	{
+		PrintTests();
+	}
+	else if (StringCompare(szStep, "finishtest") == 0)
+	{
+		while (mpContent->TickTest())
+		{
+		}
+		printf("Test: %s\n", pPane->GetMessage());
+	}
+	else if (strncmp(szStep, "test:", 5) == 0)
+	{
+		printf("Test %s: %s\n", &szStep[5], pPane->SelectTest(&szStep[5]) ? "selected" : "none");
+	}
+	else if (strncmp(szStep, "newtest:", 8) == 0)
+	{
+		bDone = pPane->NewTest(&szStep[8], &szReason);
+		printf("New test %s: %s\n", &szStep[8], bDone ? "added" : szReason.Text());
+	}
+	else if (strncmp(szStep, "renametest:", 11) == 0)
+	{
+		bDone = pPane->RenameTest(&szStep[11], &szReason);
+		printf("Rename test %s: %s\n", &szStep[11], bDone ? "renamed" : szReason.Text());
+	}
+	else if (strncmp(szStep, "testcell:", 9) == 0)
+	{
+		TestCellStep(&szStep[9]);
+	}
+	else if (strncmp(szStep, "testcolumn:", 11) == 0)
+	{
+		TestColumnStep(&szStep[11]);
+	}
+	else if (strncmp(szStep, "testfolder:", 11) == 0)
+	{
+		TestFolderStep(&szStep[11]);
+	}
+	else
+	{
+		szReason.Kill();
+		return false;
+	}
+	szReason.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szStep is <row>:<column>, both from 0, selected; or with :<text> after it,
+// typed into the cell and Enter pressed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::TestCellStep(const char* szStep)
+{
+	Ptr<CTable>		pTable;
+	CArrayChars		aszParts;
+	bool			bResult;
+
+	aszParts.Init();
+	aszParts.Split(szStep, ':');
+	pTable = mpContent->GetTestPane()->GetTable();
+	bResult = pTable.IsNotNull() && (aszParts.NumElements() >= 2) && pTable->SelectCell(atoi(aszParts.GetText(0)), atoi(aszParts.GetText(1)));
+	if (bResult && (aszParts.NumElements() == 3))
+	{
+		bResult = pTable->BeginEdit(aszParts.GetText(2)) && pTable->EndEdit(true);
+	}
+	printf("Test cell %s: %s\n", szStep, bResult ? "done" : "not done");
+	aszParts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szStep is new:<pins>:<volts>, or change:<pins>:<volts> for the selected one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::TestColumnStep(const char* szStep)
+{
+	CArrayChars	aszParts;
+	CChars		szReason;
+	bool		bDone;
+
+	aszParts.Init();
+	aszParts.Split(szStep, ':');
+	szReason.Init();
+	bDone = (aszParts.NumElements() == 3) && mpContent->GetTestPane()->SetColumn(aszParts.Get(0)->Equals("new"), aszParts.GetText(1), aszParts.GetText(2), &szReason);
+	printf("Test column %s: %s\n", szStep, bDone ? "done" : szReason.Text());
+	szReason.Kill();
+	aszParts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szStep is <folder>:<file>, how the folder's tests went written to the file
+// as Run Folder's Tests does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::TestFolderStep(const char* szStep)
+{
+	CArrayChars	aszParts;
+	bool		bWritten;
+
+	aszParts.Init();
+	aszParts.Split(szStep, ':');
+	bWritten = (aszParts.NumElements() == 2) && mpContent->RunFolderTests(aszParts.GetText(0), aszParts.GetText(1));
+	printf("Test folder %s: %s\n", szStep, bWritten ? "written" : "not written");
+	aszParts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The test shown: its name, its table as it's seen, the captions first, the
+// selected cell and the message under it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::PrintTests(void)
+{
+	Ptr<CLogicimTestPane>	pPane;
+	Ptr<CTable>				pTable;
+	int32					i;
+	int32					j;
+
+	pPane = mpContent->GetTestPane();
+	pTable = pPane->GetTable();
+	printf("Test shown: %s\n", (pPane->GetTest() != NULL) ? pPane->GetTest()->szName.Text() : "none");
+	if (pTable.IsNotNull())
+	{
+		printf("Test columns: %d, rows: %d, selected: %d %d\n", (int)pTable->NumColumns(), (int)pTable->NumRows(), (int)pTable->GetSelectedRow(), (int)pTable->GetSelectedColumn());
+		for (i = 0; i < pTable->NumRows(); i++)
+		{
+			printf("Test row:");
+			for (j = 0; j < pTable->NumColumns(); j++)
+			{
+				printf(" [%s]", pTable->GetShownText(i, j));
+			}
+			printf("\n");
+		}
+	}
+	printf("Test message: %s\n", pPane->GetMessage());
 }
 
 

@@ -117,7 +117,10 @@ enum ELogicimRenameFrom
 class CDialog;
 class CFileChooser;
 class CLogicimComponentChooser;
+class CLogicimTestPane;
+class CCircuitTestFiles;
 class CLogicimWindowContent;
+struct SFileChooserType;
 
 
 //The dock panes' IDs in the layout file: the circuit (the one document, which can't be closed) and the tool windows.
@@ -125,6 +128,7 @@ class CLogicimWindowContent;
 #define LOGICIM_SUBCIRCUITS_PANE	"Subcircuits"
 #define LOGICIM_SIMULATION_PANE		"Simulation"
 #define LOGICIM_FAULTS_PANE			"Faults"
+#define LOGICIM_TESTS_PANE			"Tests"
 #define LOGICIM_PLACE_SUBCIRCUIT	"Place.Subcircuit."  //Before a subcircuit's type name, its Place command's name.
 #define LOGICIM_CIRCUIT_CONTEXT		"Circuit"  //The keys over the circuit canvas, where bare letters place and turn components.
 
@@ -197,6 +201,11 @@ protected:
 	Ptr<CTextField>			mpMarkText;  //In the dialog that marks a fault, while it's shown,
 	Ptr<CLabel>				mpMarkReason;  //and why its text won't do, under it.
 	EFaultMark				meMarking;  //What it marks the fault as.
+	Ptr<CLogicimTestPane>	mpTestPane;  //The tests of the circuit simulated.
+	Ptr<CTextField>			mpTestName;  //In the dialog that asks for a test's name, or a column's pins, while it's shown,
+	Ptr<CTextField>			mpTestVolts;  //and what drives the column's pins high,
+	Ptr<CLabel>				mpTestReason;  //and why what was typed won't do, under them.
+	Ptr<CCircuitTestFiles>	mpTestFiles;  //While Run Folder's Tests runs them.
 	CArrayChars				maszSimulationPaths;  //Each of its nodes' instance path, by the node's data.
 	CChars					mszSimulationShape;  //The instances it shows, to tell when they change.
 	bool					mbListingSubcircuits;  //While the tree is being remade, so its selection isn't an edit.
@@ -279,6 +288,9 @@ public:
 	void				CheckForFaults(void);
 	bool				CheckFolder(const char* szFolder, const char* szFilename);
 	bool				MarkFault(EFaultMark eMark, const char* szText);
+	Ptr<CLogicimTestPane>	GetTestPane(void) const;
+	bool				TickTest(void);
+	bool				RunFolderTests(const char* szFolder, const char* szFilename);
 	bool				SaveLayout(void);
 	void				AddKeyContexts(CComponentInput* pcInput);
 	void				ReadKeymap(void);
@@ -486,6 +498,23 @@ protected:
 	void					ShowFaults(void);
 	void					RequestCheckFolder(void);
 	void					ShowCheckFolderDialog(void);
+	bool					ChooseFolderAndReport(const char* szTitle, const char* szReportTitle, const char* szReport, SFileChooserType* asTypes, size uiTypes, CChars* pszFolder, CChars* pszFilename);
+	void					TellResult(const char* szTitle, const char* szText);
+	void					AddTestCommands(void);
+	void					AddTestMenu(void);
+	void					ShowTests(void);
+	void					RequestNewTest(void);
+	void					RequestRenameTest(void);
+	void					RequestAddColumn(void);
+	void					RequestChangeColumn(void);
+	void					RequestRunFolderTests(void);
+	void					ShowTestNameDialog(bool bNew);
+	void					AddTestReason(void);
+	bool					ApproveTestName(void);
+	void					ShowTestColumnDialog(bool bNew);
+	bool					ApproveTestColumn(void);
+	void					ShowRunFolderTestsDialog(void);
+	void					FolderTestsTick(void);
 	void					ShowMessage(const char* szTitle, const char* szMessage, const char* szItems = NULL);
 	void					ShowNewSimulationDialog(void);
 	void					ShowSelectZoomDialog(void);

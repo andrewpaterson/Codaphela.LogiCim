@@ -2,11 +2,14 @@
 #include "BaseLib/DataMemory.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/TextFile.h"
+#include "BaseLib/XMLWriter.h"
 #include "StandardLib/Objects.h"
 #include "MicroprocessorLib/CircuitSimulation.h"
 #include "MicroprocessorLib/LongTime.h"
 #include "LogicimLib/CircuitEditor.h"
 #include "LogicimLib/CircuitTest.h"
+#include "LogicimLib/CircuitTestFiles.h"
 #include "LogicimLib/CircuitTestRun.h"
 #include "LogicimLib/CircuitViews.h"
 #include "LogicimLib/ClockView.h"
@@ -20,6 +23,7 @@
 
 
 #define TESTED_FILE			"Output" _FS_ "Tested" _FS_ "Tested.xml"
+#define TESTED_FOLDER		"Output" _FS_ "TestedFolder"
 #define TESTED_SAVED_FILE	"Output" _FS_ "Tested" _FS_ "Saved.xml"
 
 
@@ -582,6 +586,293 @@ void TestCircuitTestChanges(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The columns that names with commas between are put in are szExpected.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertGroupedPins(const char* szNames, const char* szExpected)
+{
+	CArrayChars	aszNames;
+	CArrayChars	aszColumns;
+	CChars		sz;
+
+	aszNames.Init();
+	aszNames.Split(szNames, ',');
+	aszColumns.Init();
+	GroupCircuitTestPins(&aszNames, &aszColumns);
+	sz.Init();
+	aszColumns.Join(&sz, ",");
+	AssertString(szExpected, sz.Text());
+	sz.Kill();
+	aszColumns.Kill();
+	aszNames.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertColumnPins(CCircuitView* pcCircuit, const char* szPins, const char* szReason)
+{
+	CChars	szFound;
+
+	szFound.Init();
+	AssertBool(StrEmpty(szReason), CheckCircuitTestPins(pcCircuit, szPins, &szFound));
+	AssertString(szReason, szFound.Text());
+	szFound.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircuitTestColumns(void)
+{
+	SEditorTest		sTest;
+	SCircuitTest	sTable;
+	CCircuitView*	pcCircuit;
+	CPinView*		pcPin;
+	int32			i;
+
+	AssertGroupedPins("CLK,D1,~{CE},D0,D2,D4", "CLK,D0..D2,~{CE},D4");
+	AssertGroupedPins("A7,A8,A9,A10,A11", "A7..A11");
+	AssertGroupedPins("D1_{IN},D1,D0,D0_{IN}", "D0_{IN}..D1_{IN},D0..D1");
+	AssertGroupedPins("TC_{0..3},TC_{12..15},1A,2A,A01,A02", "TC_{0..3},TC_{12..15},1A,2A,A01,A02");
+	AssertGroupedPins("", "");
+
+	//A board's pin of no name but its connector's isn't a column.
+	sTest.Init(true);
+	pcCircuit = AddTestedCircuit(&sTest.pEditor, &sTest.pFonts);
+	pcPin = NewMalloc<CPinView>();
+	pcPin->Init(300, 0, ROT_East, "J1-15", "LVC", false, 1, RADIX_Binary, &sTest.pFonts);
+	pcPin->AddConnectorPin("J1", "15");
+	pcCircuit->Add(pcPin);
+	pcPin = NewMalloc<CPinView>();
+	pcPin->Init(300, 20, ROT_East, "J1-16", "LVC", false, 1, RADIX_Binary, &sTest.pFonts);
+	pcCircuit->Add(pcPin);
+	sTable.Init("Table", "Register");
+	AddCircuitTestColumns(&sTable, pcCircuit);
+	AssertSize(8, sTable.asColumns.NumElements());
+	AssertString("D", sTable.asColumns.Get(0)->szPins.Text());
+	AssertString("A0..A1", sTable.asColumns.Get(4)->szPins.Text());
+	AssertString("~{E0}..~{E1}", sTable.asColumns.Get(5)->szPins.Text());
+	AssertString("J1-16", sTable.asColumns.Tail()->szPins.Text());
+
+	//Spaces would be more cells in the file.
+	sTable.InsertRow(0);
+	sTable.SetCell(0, 0, " 5 A");
+	AssertString("5A", sTable.asRows.Get(0)->aszCells.GetText(0));
+	sTable.Kill();
+
+	AssertColumnPins(pcCircuit, "D", "");
+	AssertColumnPins(pcCircuit, "~{E0}..~{E1}", "");
+	AssertColumnPins(pcCircuit, "Nowhere", "Nowhere isn't a pin of the circuit.");
+	AssertSize(8, GetCircuitTestWidth(pcCircuit, "D"));
+	AssertSize(2, GetCircuitTestWidth(pcCircuit, "A0..A1"));
+	AssertSize(0, GetCircuitTestWidth(pcCircuit, "Nowhere"));
+	for (i = 0; i < 2; i++)
+	{
+		pcPin = NewMalloc<CPinView>();
+		pcPin->Init(300, 40 + i * 20, ROT_East, (i == 0) ? "W0" : "W1", "LVC", false, RADIX_MAX_BIT_WIDTH, RADIX_Hexadecimal, &sTest.pFonts);
+		pcCircuit->Add(pcPin);
+	}
+	AssertColumnPins(pcCircuit, "W0", "");
+	AssertColumnPins(pcCircuit, "W0..W1", "W0..W1 is too many pins for a column.");
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The editor runs a test on a simulation of its circuit, whatever was being
+// edited.  It ends at a change to the circuit or to a test, and as the
+// simulation does.  A file saved meanwhile has no simulation.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircuitTestEditor(void)
+{
+	SEditorTest				sTest;
+	SCircuitTest			sTable;
+	CCircuitEditor*			pcEditor;
+	CCircuitView*			pcCircuit;
+	SProjectFile*			psFile;
+	CXMLWriter				cWriter;
+	CArrayComponentViewPtr	apcDeleted;
+	CArrayTraceViewPtr		apcNone;
+
+	sTest.Init(true);
+	pcEditor = &sTest.pEditor;
+	pcCircuit = AddTestedCircuit(pcEditor, &sTest.pFonts);
+	pcEditor->AddCircuit("Other");
+	AssertTrue(pcEditor->Simulate("Other"));
+	psFile = pcEditor->GetCircuits()->GetOwnFile();
+	InitRegisterTest(&sTable, "Works");
+	sTable.AddRow("5A 0 1 Z 0 1 1 Z Z");
+	sTable.AddRow(". C 0 =5A 2 . 0 H H");
+	pcEditor->SetTest(psFile, &sTable);
+	sTable.szName.Set("Lost");
+	sTable.szCircuit.Set("Nowhere");
+	pcEditor->SetTest(psFile, &sTable);
+	AssertFalse(pcEditor->StartTest(psFile, "Missing"));
+	AssertFalse(pcEditor->StartTest(psFile, "Lost"));
+	AssertNull(pcEditor->GetTestRun());
+
+	AssertTrue(pcEditor->StartTest(psFile, "Works"));
+	AssertPointer(pcCircuit, pcEditor->GetCircuit());
+	pcEditor->GetTestRun()->RunTo(1);
+	while (pcEditor->GetTestRun()->Step(100))
+	{
+	}
+	AssertInt(CTRS_Passed, pcEditor->GetTestRun()->GetResult((size)0)->eResult);
+	cWriter.Init();
+	pcEditor->SaveXML(&cWriter);
+	AssertNull(strstr(cWriter.GetText(), "<Simulation"));
+	cWriter.Kill();
+	pcEditor->GetTestRun()->RunAll();
+	AssertInt(CTRS_Passed, pcEditor->GetTestRun()->GetResult());
+
+	//Its own simulation runs on without it.
+	pcEditor->EndTest();
+	AssertNull(pcEditor->GetTestRun());
+	pcEditor->GetSimulation()->GetTimeline()->Run();
+	cWriter.Init();
+	pcEditor->SaveXML(&cWriter);
+	AssertNotNull(strstr(cWriter.GetText(), "<Simulation"));
+	cWriter.Kill();
+
+	AssertTrue(pcEditor->StartTest(psFile, "Works"));
+	pcEditor->RemoveTest(psFile, "Lost");
+	AssertNull(pcEditor->GetTestRun());
+
+	//Another name, that no other test has, and undone.
+	pcEditor->SetTest(psFile, &sTable);
+	AssertFalse(pcEditor->RenameTest(psFile, "Works", "Lost"));
+	AssertFalse(pcEditor->RenameTest(psFile, "Missing", "Found"));
+	AssertTrue(pcEditor->RenameTest(psFile, "Lost", "Found"));
+	AssertNull(psFile->cTests.FindTest("Lost"));
+	AssertString("Nowhere", psFile->cTests.FindTest("Found")->szCircuit.Text());
+	AssertTrue(pcEditor->Undo());
+	psFile = pcEditor->GetCircuits()->GetOwnFile();
+	AssertNull(psFile->cTests.FindTest("Found"));
+	AssertNotNull(psFile->cTests.FindTest("Lost"));
+	pcCircuit = pcEditor->GetCircuits()->Get(psFile, "Register");
+
+	//A pin that it drives is deleted.
+	AssertTrue(pcEditor->StartTest(psFile, "Works"));
+	pcEditor->GetTestRun()->RunAll();
+	apcDeleted.Init();
+	apcNone.Init();
+	apcDeleted.Add(pcCircuit->GetComponent(pcCircuit->NumComponents() - 2));
+	pcEditor->DeleteViews(&apcDeleted, &apcNone);
+	apcNone.Kill();
+	apcDeleted.Kill();
+	AssertNull(pcEditor->GetTestRun());
+	pcEditor->PushUndo(false);
+	AssertTrue(pcEditor->Undo());
+	AssertTrue(pcEditor->StartTest(pcEditor->GetCircuits()->GetOwnFile(), "Works"));
+	AssertTrue(pcEditor->GetTestRun()->CanRun());
+
+	//Left on it as the editor goes.
+	pcEditor->GetTestRun()->RunAll();
+	AssertInt(CTRS_Passed, pcEditor->GetTestRun()->GetResult());
+	sTable.Kill();
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tests of each file under a folder, and the report of them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircuitTestFolder(void)
+{
+	SEditorTest				sTest;
+	SCircuitTest			sTable;
+	SProjectFile*			psFile;
+	Ptr<CCircuitTestFiles>	pFiles;
+	CFileUtil				cFileUtil;
+	CTextFile				cBroken;
+	SLogConfig				sLogConfig;
+	CChars					sz;
+
+	sTest.Init(true);
+	cFileUtil.RemoveDir(TESTED_FOLDER);
+	cFileUtil.MakeDir("Output");
+	cFileUtil.MakeDir(TESTED_FOLDER);
+	cFileUtil.MakeDir(TESTED_FOLDER _FS_ "Boards");
+	AddTestedCircuit(&sTest.pEditor, &sTest.pFonts);
+	AssertTrue(sTest.pEditor->Simulate("Register"));
+	AssertTrue(sTest.pEditor->Save(TESTED_FOLDER _FS_ "No Tests.xml"));
+	psFile = sTest.pEditor->GetCircuits()->GetOwnFile();
+	InitRegisterTest(&sTable, "Works");
+	sTable.AddRow("5A 0 1 Z 0 1 1 Z Z");
+	sTable.AddRow(". C 0 =5A 2 . 0 H H");
+	sTest.pEditor->SetTest(psFile, &sTable);
+	sTable.szName.Set("Mistaken");
+	sTable.SetCell(1, 3, "=5B");
+	sTable.AddRow(". . 1 Z . . . H L", 0, "let go");
+	sTest.pEditor->SetTest(psFile, &sTable);
+	sTable.szName.Set("Pinless");
+	sTable.asColumns.Get(0)->szPins.Set("E");
+	sTable.SetCell(1, 1, "2");
+	sTest.pEditor->SetTest(psFile, &sTable);
+	AssertTrue(sTest.pEditor->Save(TESTED_FOLDER _FS_ "Boards" _FS_ "Register.xml"));
+	sTest.pEditor->RemoveTest(psFile, "Mistaken");
+	sTest.pEditor->RemoveTest(psFile, "Pinless");
+	AssertTrue(sTest.pEditor->Save(TESTED_FOLDER _FS_ "Register.xml"));
+	cBroken.Init("<Logicim version=\"2\"><Test name=\"Broken\"></Logicim>");
+	AssertTrue(cBroken.Write(TESTED_FOLDER _FS_ "Broken.xml"));
+	cBroken.Kill();
+
+	pFiles = OTMallocHeldByRoot<CCircuitTestFiles>(TESTED_FOLDER, &sTest.cFamilies, sTest.pFonts);
+	AssertSize(3, pFiles->NumFiles());
+	sz.Init();
+	AssertSize(0, pFiles->GetDone(&sz));
+	AssertString("Boards" _FS_ "Register.xml", sz.Text());
+	AssertTrue(pFiles->Step(100));
+	sz.Clear();
+	AssertSize(0, pFiles->GetDone(&sz));
+	AssertString("Boards" _FS_ "Register.xml: Mistaken", sz.Text());
+	sLogConfig = gcLogger.SetSilent();
+	pFiles->RunAll();
+	gcLogger.SetConfig(&sLogConfig);
+	sz.Clear();
+	AssertSize(3, pFiles->GetDone(&sz));
+	AssertString("", sz.Text());
+	AssertSize(2, pFiles->NumPassed());
+	AssertSize(1, pFiles->NumFailed());
+	AssertSize(2, pFiles->NumNotRun());
+	pFiles->AppendReport(&sz);
+	AssertString(
+		"Tests: 2 passed, 1 failed, 2 couldn't be run.\n"
+		"\n"
+		"Failed\n"
+		"Boards" _FS_ "Register.xml: Mistaken\n"
+		"    Row 2: Q is 5A and should be 5B\n"
+		"    Row 3, let go: Y1 is 1 and should be L\n"
+		"\n"
+		"Couldn't be run\n"
+		"Boards" _FS_ "Register.xml: Pinless\n"
+		"    E isn't a pin of the circuit.\n"
+		"Broken.xml\n"
+		"    the file couldn't be read.\n"
+		"\n"
+		"Passed\n"
+		"Boards" _FS_ "Register.xml: Works\n"
+		"Register.xml: Works\n", sz.Text());
+	sz.Kill();
+	ORoot()->Remove(pFiles);
+	pFiles = NULL;
+
+	sTable.Kill();
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCircuitTests(void)
@@ -598,6 +889,9 @@ void TestCircuitTests(void)
 	TestCircuitTestTimes();
 	TestCircuitTestErrors();
 	TestCircuitTestFiles();
+	TestCircuitTestColumns();
+	TestCircuitTestEditor();
+	TestCircuitTestFolder();
 
 	DataMemoryKill();
 	DataIOKill();

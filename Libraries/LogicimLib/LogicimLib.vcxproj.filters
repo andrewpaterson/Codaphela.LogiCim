@@ -186,6 +186,9 @@
     <ClCompile Include="CircuitTest.cpp">
       <Filter>Source\Circuit</Filter>
     </ClCompile>
+    <ClCompile Include="CircuitTestFiles.cpp">
+      <Filter>Source\Circuit</Filter>
+    </ClCompile>
     <ClCompile Include="CircuitTestRun.cpp">
       <Filter>Source\Circuit</Filter>
     </ClCompile>
@@ -268,6 +271,9 @@
       <Filter>Source\Editor\Edits</Filter>
     </ClCompile>
     <ClCompile Include="CircuitEditor.cpp">
+      <Filter>Source\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="CircuitEditorTests.cpp">
       <Filter>Source\Editor</Filter>
     </ClCompile>
     <ClCompile Include="CircuitEditorWiring.cpp">
@@ -420,6 +426,9 @@
       <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="CircuitTest.h">
+      <Filter>Source\Circuit</Filter>
+    </ClInclude>
+    <ClInclude Include="CircuitTestFiles.h">
       <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="CircuitTestRun.h">

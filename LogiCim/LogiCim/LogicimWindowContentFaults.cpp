@@ -536,26 +536,61 @@ void CLogicimWindowContent::ShowCheckFolderDialog(void)
 {
 	CChars	szFolder;
 	CChars	szFilename;
+
+	if (ChooseFolderAndReport(LOGICIM_CHECK_FOLDER_TITLE, "Save Faults", _FS_ "Faults.txt", gasFaultFileTypes, sizeof(gasFaultFileTypes) / sizeof(SFileChooserType), &szFolder, &szFilename))
+	{
+		CheckFolder(szFolder.Text(), szFilename.Text());
+	}
+	szFilename.Kill();
+	szFolder.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Asks for a folder of LogiCim files, and then for the text file to write
+// what was found in them to, szReport in the folder to begin with.  Both are
+// initialised.  False if either was cancelled.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimWindowContent::ChooseFolderAndReport(const char* szTitle, const char* szReportTitle, const char* szReport, SFileChooserType* asTypes, size uiTypes, CChars* pszFolder, CChars* pszFilename)
+{
 	bool	bChosen;
 
-	szFolder.Init();
-	OTMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, LOGICIM_CHECK_FOLDER_TITLE, false, GetProjectDialogStart(true), gasFaultFileTypes, sizeof(gasFaultFileTypes) / sizeof(SFileChooserType), mapIcons.Get(LA_LoadProject), mpFileIcon);
+	pszFolder->Init();
+	pszFilename->Init();
+	OTMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, szTitle, false, GetProjectDialogStart(true), asTypes, uiTypes, mapIcons.Get(LA_LoadProject), mpFileIcon);
 	mpFileChooser->SetChoosesFolder();
 	bChosen = mpFileChooser->Show();
 	if (bChosen)
 	{
-		szFolder.Set(mpFileChooser->GetChosen());
-		szFilename.Init(szFolder.Text());
-		szFilename.Append(_FS_ "Faults.txt");
-		OTMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, "Save Faults", true, szFilename.Text(), gasFaultFileTypes, sizeof(gasFaultFileTypes) / sizeof(SFileChooserType), mapIcons.Get(LA_LoadProject), mpFileIcon);
-		if (mpFileChooser->Show())
-		{
-			CheckFolder(szFolder.Text(), mpFileChooser->GetChosen());
-		}
-		szFilename.Kill();
+		pszFolder->Set(mpFileChooser->GetChosen());
+		pszFilename->Set(pszFolder->Text());
+		pszFilename->Append(szReport);
+		OTMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, szReportTitle, true, pszFilename->Text(), asTypes, uiTypes, mapIcons.Get(LA_LoadProject), mpFileIcon);
+		bChosen = mpFileChooser->Show();
+		pszFilename->Set(bChosen ? mpFileChooser->GetChosen() : "");
 	}
 	mpFileChooser = NULL;
-	szFolder.Kill();
+	return bChosen;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In a dialog, or printed with no window shown, as in a scripted check.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::TellResult(const char* szTitle, const char* szText)
+{
+	if (mpWindow->IsShown())
+	{
+		ShowMessage(szTitle, szText);
+	}
+	else
+	{
+		printf("%s\n", szText);
+	}
 }
 
 
@@ -594,14 +629,7 @@ bool CLogicimWindowContent::CheckFolder(const char* szFolder, const char* szFile
 		szText.Append(cFaults.GetFaults()->NumDesigns());
 		szText.Append(" boards with the boards on them.");
 	}
-	if (mpWindow->IsShown())
-	{
-		ShowMessage(LOGICIM_CHECK_FOLDER_TITLE, szText.Text());
-	}
-	else
-	{
-		printf("%s\n", szText.Text());
-	}
+	TellResult(LOGICIM_CHECK_FOLDER_TITLE, szText.Text());
 	szText.Kill();
 	szReport.Kill();
 	cFaults.Kill();

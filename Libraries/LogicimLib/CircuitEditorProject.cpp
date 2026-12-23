@@ -61,7 +61,7 @@ void CCircuitEditor::SaveXML(CXMLWriter* pcWriter, const char* szFilename)
 	pcWriter->Attribute("version", (int32)CIRCUIT_FILE_VERSION);
 	SaveEditorXML(pcWriter, szFilename);
 	mpcCircuits->SaveXML(pcWriter, szFilename);
-	if (mpSimulation.IsNotNull())
+	if (mpSimulation.IsNotNull() && (mpcTestRun == NULL))
 	{
 		SaveSimulationXML(pcWriter, GetTopCircuit(), mpcCircuits->GetTopPath(GetTopCircuit()), &mpSimulation);
 	}

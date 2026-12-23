@@ -37,6 +37,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/RoundedBoxCanvasDraw.h"
 #include "WindowLib/FileChooser.h"
 #include "LogicimComponentChooser.h"
+#include "LogicimTestPane.h"
 #include "LogicimWindowContent.h"
 #include "LogicimWindowContentInternal.h"
 
@@ -224,6 +225,7 @@ Ptr<CComponent> CLogicimWindowContent::CreateMenuBar(void)
 	pCheckMenu->AddItem(mpCommands->Find("Check.FolderFaults"));
 	pCheckMenu->AddSeparator();
 	AddFaultMarkItems(pCheckMenu);
+	AddTestMenu();
 	pWindowMenu = mpMenuBar->CreateMenu("Window");
 	pWindowMenu->AddItem(mpCommands->Find("Window.NewTab"));
 	pWindowMenu->AddItem(mpCommands->Find("Window.ResetLayout"));
@@ -392,10 +394,11 @@ Ptr<CComponent> CLogicimWindowContent::CreateEditor(void)
 	MakeTabActive(0);
 	sPlace.BesideWell(DS_Left, 200);
 	mpDock->AddPane(LOGICIM_SUBCIRCUITS_PANE, "Subcircuits", Ptr<CImageCel>(), pSubcircuits, DPK_Tool, &sPlace);
-	sPlace.BesideWell(DS_Bottom, 150);
+	sPlace.BesideWell(DS_Bottom, 220);
 	mpDock->AddPane(LOGICIM_SIMULATION_PANE, "Simulation", Ptr<CImageCel>(), pSimulation, DPK_Tool, &sPlace);
 	sPlace.WithPane(LOGICIM_SIMULATION_PANE);
 	mpDock->AddPane(LOGICIM_FAULTS_PANE, "Faults", Ptr<CImageCel>(), pFaults, DPK_Tool, &sPlace);
+	mpDock->AddPane(LOGICIM_TESTS_PANE, "Tests", Ptr<CImageCel>(), mpTestPane->Create(&mpCommands), DPK_Tool, &sPlace);
 	ResetLayout();
 
 	pCentre = OTMalloc<CGridContainer>(mpWindow);
@@ -427,6 +430,7 @@ Ptr<CMenuContainer> CLogicimWindowContent::CreateViewMenu(const char* szText)
 	pMenu->AddItem(mpCommands->Find("View.Subcircuits"));
 	pMenu->AddItem(mpCommands->Find("View.SimulationTree"));
 	pMenu->AddItem(mpCommands->Find("View.Faults"));
+	pMenu->AddItem(mpCommands->Find("View.Tests"));
 	pMenu->AddSeparator();
 	pMenu->AddItem(mpCommands->Find("View.Back"));
 	pMenu->AddItem(mpCommands->Find("View.Forward"));

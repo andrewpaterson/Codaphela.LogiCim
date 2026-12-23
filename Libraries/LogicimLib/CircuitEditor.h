@@ -36,6 +36,7 @@ class CMoveComponentsEdit;
 class CXMLWriter;
 class CMarkupTag;
 class CTraceAutoConnector;
+class CCircuitTestRun;
 
 
 //The wires from a port of a component being moved to the next junction or port, and where they end: a port of a
@@ -188,6 +189,11 @@ enum EEditTransform
 //wires routed to where their pins are now, as a move routes a moved component's (see LayOutRenamedInstances).  The
 //simulation keeps running.
 //
+//A test of a circuit (see SCircuitTest) runs on a simulation made for it (StartTest), which stays as the test leaves it,
+//with the test's drivers on the circuit's pins, so that the circuit can be looked into and run on.  The editor owns the
+//run.  It ends when the simulation does, and at any change to a circuit or a test, as its results are then of what was.
+//Meanwhile what is saved, and undo's snapshots, are without the simulation.
+//
 //What's told when the project changes: after each change saved for undo (an edit, a change of selection) and after an
 //undo or redo, so an application's views of the circuits can follow them.
 class CCircuitEditorListener
@@ -207,6 +213,7 @@ protected:
 	CCircuitView*						mpcCircuit;  //The circuit edited: the simulated one, or the one inside the instance entered.
 	CViewPath*							mpcViewPath;  //Into the instance entered (see EnterInstance), NULL at the top.
 	Ptr<CCircuitSimulation>				mpSimulation;
+	CCircuitTestRun*					mpcTestRun;  //On the simulation, NULL if no test is.
 	CFamilyVoltageConfigurationStore*	mpcFamilies;
 	Ptr<CCircuitFonts>					mpFonts;
 	CCircuitSelection					mcSelection;
@@ -275,6 +282,10 @@ public:
 	void				SetFaultMark(SProjectFile* psFile, SFaultMark* psMark);
 	void				SetTest(SProjectFile* psFile, SCircuitTest* psTest);
 	void				RemoveTest(SProjectFile* psFile, const char* szName);
+	bool				RenameTest(SProjectFile* psFile, const char* szName, const char* szNewName);
+	bool				StartTest(SProjectFile* psFile, const char* szName);
+	void				EndTest(void);
+	CCircuitTestRun*	GetTestRun(void) const;
 	bool				ReplaceFiles(CCircuitViews* pcConverted, CArrayProjectFilePtr* papsConverted, const char* szProjectFilename);
 	void				SaveXML(CXMLWriter* pcWriter, const char* szFilename = NULL);
 	bool				LoadXML(CMarkupTag* pcRoot, const char* szFilename);

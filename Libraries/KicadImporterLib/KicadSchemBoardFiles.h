@@ -49,7 +49,6 @@ uint64	HashKicadSchematic(const char* szSchematic);
 void	AppendKicadSchemList(CChars* pszText, const char* szWhat, CArrayChars* paszItems, size uiMost);
 void	GetKicadSchemChangesText(CCircuitViews* pcCircuits, CChars* pszText, size uiMostOfEach);
 void	FindBoardsToConvert(const char* szFolder, CArrayChars* paszSchematics, CArrayChars* paszFiles, CArrayChars* paszEdited, CArrayChars* paszGone);
-bool	IsTextInFile(const char* szFile, const char* szText);
 size	SaveConvertedBoards(CCircuitViews* pcConverted, CArrayProjectFilePtr* papsConverted, CArrayChars* paszNotWritten);
 
 

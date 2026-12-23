@@ -205,6 +205,18 @@ void CLogicimWindowContent::ShowDialog(ELogicimDialog eDialog)
 	{
 		ShowMarkFaultDialog();
 	}
+	else if ((eDialog == LDG_NewTest) || (eDialog == LDG_RenameTest))
+	{
+		ShowTestNameDialog(eDialog == LDG_NewTest);
+	}
+	else if ((eDialog == LDG_AddTestColumn) || (eDialog == LDG_ChangeTestColumn))
+	{
+		ShowTestColumnDialog(eDialog == LDG_AddTestColumn);
+	}
+	else if (eDialog == LDG_RunFolderTests)
+	{
+		ShowRunFolderTestsDialog();
+	}
 	else if (eDialog == LDG_ConvertFolder)
 	{
 		if (AskToSaveProject())

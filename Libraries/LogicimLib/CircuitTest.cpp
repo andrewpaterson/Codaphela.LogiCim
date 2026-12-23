@@ -82,6 +82,7 @@ void GetCircuitTestPins(const char* szPins, CArrayChars* paszNames)
 		uiFirst = uiLast;
 		uiLast = i;
 	}
+	//noinspection HelperBypassed: compares names, not paths, which IsSamePath compares as the system does.
 	if ((uiFirstEnd == uiPrefix) || (uiLastEnd == uiPrefix) || (StringCompare(&szFirst.Text()[uiFirstEnd], &szLast[uiLastEnd]) != 0) || (uiLast - uiFirst >= RADIX_MAX_BIT_WIDTH))
 	{
 		paszNames->Add(szPins);
@@ -97,6 +98,124 @@ void GetCircuitTestPins(const char* szPins, CArrayChars* paszNames)
 		szPin.Kill();
 	}
 	szFirst.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the last number in the name is.  False if it has none after a first
+// letter, or is written with a 0 before it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool FindPinNumber(const char* szName, size* puiStart, size* puiEnd)
+{
+	size	uiStart;
+	size	uiEnd;
+
+	uiEnd = strlen(szName);
+	while ((uiEnd > 0) && !isdigit((uint8)szName[uiEnd - 1]))
+	{
+		uiEnd--;
+	}
+	uiStart = uiEnd;
+	while ((uiStart > 0) && isdigit((uint8)szName[uiStart - 1]))
+	{
+		uiStart--;
+	}
+	*puiStart = uiStart;
+	*puiEnd = uiEnd;
+	return (uiStart > 0) && (uiEnd > uiStart) && ((szName[uiStart] != '0') || (uiEnd == uiStart + 1));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The name with another number, where FindPinNumber found it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AppendNumberedPin(CChars* pszDest, const char* szName, size uiStart, size uiEnd, size uiNumber)
+{
+	pszDest->AppendSubString(szName, uiStart);
+	pszDest->Append(uiNumber);
+	pszDest->Append(&szName[uiEnd]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which of the names has the other number, ARRAY_ELEMENT_NOT_FOUND if none.
+//
+//////////////////////////////////////////////////////////////////////////
+static size FindNumberedPin(CArrayChars* paszNames, const char* szName, size uiStart, size uiEnd, size uiNumber)
+{
+	CChars	szPin;
+	size	uiIndex;
+
+	szPin.Init();
+	AppendNumberedPin(&szPin, szName, uiStart, uiEnd, uiNumber);
+	uiIndex = paszNames->GetIndex(szPin.Text());
+	szPin.Kill();
+	return uiIndex;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The columns that have a pin for every name: a bus of those that differ
+// only in a number, with none left out between, where the first of them is,
+// and one for each of the rest.
+//
+//////////////////////////////////////////////////////////////////////////
+void GroupCircuitTestPins(CArrayChars* paszNames, CArrayChars* paszColumns)
+{
+	CArrayChars	aszLeft;
+	CChars		szName;
+	CChars*		pszColumn;
+	size		uiStart;
+	size		uiEnd;
+	size		uiFirst;
+	size		uiLast;
+	size		i;
+
+	aszLeft.Init(paszNames);
+	while (aszLeft.NumElements() > 0)
+	{
+		szName.Init(aszLeft.GetText(0));
+		uiFirst = 0;
+		uiLast = 0;
+		if (FindPinNumber(szName.Text(), &uiStart, &uiEnd))
+		{
+			uiFirst = (size)atoi(&szName.Text()[uiStart]);
+			uiLast = uiFirst;
+			while ((uiFirst > 0) && (FindNumberedPin(&aszLeft, szName.Text(), uiStart, uiEnd, uiFirst - 1) != ARRAY_ELEMENT_NOT_FOUND))
+			{
+				uiFirst--;
+			}
+			while (FindNumberedPin(&aszLeft, szName.Text(), uiStart, uiEnd, uiLast + 1) != ARRAY_ELEMENT_NOT_FOUND)
+			{
+				uiLast++;
+			}
+			uiLast = (uiLast - uiFirst < RADIX_MAX_BIT_WIDTH) ? uiLast : uiFirst + RADIX_MAX_BIT_WIDTH - 1;
+		}
+		if (uiFirst == uiLast)
+		{
+			paszColumns->Add(szName.Text());
+			aszLeft.Remove((size)0);
+		}
+		else
+		{
+			pszColumn = paszColumns->Add("");
+			AppendNumberedPin(pszColumn, szName.Text(), uiStart, uiEnd, uiFirst);
+			pszColumn->Append("..");
+			AppendNumberedPin(pszColumn, szName.Text(), uiStart, uiEnd, uiLast);
+			for (i = uiFirst; i <= uiLast; i++)
+			{
+				aszLeft.Remove(FindNumberedPin(&aszLeft, szName.Text(), uiStart, uiEnd, i));
+			}
+		}
+		szName.Kill();
+	}
+	aszLeft.Kill();
 }
 
 
@@ -151,6 +270,7 @@ bool SCircuitTestCell::Parse(const char* szCell, size uiPins, CChars* pszError)
 	eCell = CTC_Same;
 	uiValue = 0;
 	uiCare = 0;
+	//noinspection HelperBypassed: compares cells, not paths, which IsSamePath compares as the system does.
 	if (StrEmpty(szCell) || (StringCompare(szCell, CIRCUIT_TEST_EMPTY_CELL) == 0))
 	{
 		return true;
@@ -375,11 +495,17 @@ void SCircuitTest::RemoveRow(size uiIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Without any spaces: the file has them between a row's cells.
 //
 //////////////////////////////////////////////////////////////////////////
 void SCircuitTest::SetCell(size uiRow, size uiColumn, const char* szCell)
 {
-	asRows.Get(uiRow)->aszCells.Get(uiColumn)->Set((StringCompare(szCell, CIRCUIT_TEST_EMPTY_CELL) == 0) ? "" : szCell);
+	CChars*	pszCell;
+
+	pszCell = asRows.Get(uiRow)->aszCells.Get(uiColumn);
+	//noinspection HelperBypassed: compares cells, not paths, which IsSamePath compares as the system does.
+	pszCell->Set((StringCompare(szCell, CIRCUIT_TEST_EMPTY_CELL) == 0) ? "" : szCell);
+	pszCell->Replace(" ", "");
 }
 
 
@@ -538,7 +664,7 @@ bool CCircuitTests::Remove(const char* szName)
 
 	for (i = 0; i < masTests.NumElements(); i++)
 	{
-		if (StringCompare(masTests.Get(i)->szName.Text(), szName) == 0)
+		if (masTests.Get(i)->szName.Equals(szName))
 		{
 			masTests.Get(i)->Kill();
 			masTests.RemoveAt(i);
@@ -546,6 +672,22 @@ bool CCircuitTests::Remove(const char* szName)
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// False if there's no test of the name, or there's one of the new name.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitTests::Rename(const char* szName, const char* szNewName)
+{
+	if ((FindTest(szName) == NULL) || (FindTest(szNewName) != NULL))
+	{
+		return false;
+	}
+	FindTest(szName)->szName.Set(szNewName);
+	return true;
 }
 
 
@@ -577,7 +719,7 @@ void CCircuitTests::RenameCircuit(const char* szCircuit, const char* szNewCircui
 
 	for (i = 0; i < masTests.NumElements(); i++)
 	{
-		if (StringCompare(masTests.Get(i)->szCircuit.Text(), szCircuit) == 0)
+		if (masTests.Get(i)->szCircuit.Equals(szCircuit))
 		{
 			masTests.Get(i)->szCircuit.Set(szNewCircuit);
 		}
@@ -597,7 +739,7 @@ void CCircuitTests::MoveCircuit(const char* szCircuit, CCircuitTests* pcTo)
 
 	for (i = masTests.NumElements(); i > 0; i--)
 	{
-		if (StringCompare(masTests.Get(i - 1)->szCircuit.Text(), szCircuit) == 0)
+		if (masTests.Get(i - 1)->szCircuit.Equals(szCircuit))
 		{
 			pcTo->Set(masTests.Get(i - 1));
 			masTests.Get(i - 1)->Kill();
@@ -626,7 +768,7 @@ SCircuitTest* CCircuitTests::FindTest(const char* szName)
 
 	for (i = 0; i < masTests.NumElements(); i++)
 	{
-		if (StringCompare(masTests.Get(i)->szName.Text(), szName) == 0)
+		if (masTests.Get(i)->szName.Equals(szName))
 		{
 			return masTests.Get(i);
 		}

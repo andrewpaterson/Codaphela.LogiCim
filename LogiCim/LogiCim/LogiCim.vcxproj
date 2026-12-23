@@ -127,6 +127,7 @@
     <ClCompile Include="LogicimComponentChooser.cpp" />
     <ClCompile Include="LogicimSettings.cpp" />
     <ClCompile Include="LogicimFaults.cpp" />
+    <ClCompile Include="LogicimTestPane.cpp" />
     <ClCompile Include="LogicimGoTo.cpp" />
     <ClCompile Include="LogicimWindowContentTabs.cpp" />
     <ClCompile Include="LogicimNavigationHistory.cpp" />
@@ -136,6 +137,7 @@
     <ClCompile Include="LogicimWindowContentSubcircuits.cpp" />
     <ClCompile Include="LogicimWindowContentDialogs.cpp" />
     <ClCompile Include="LogicimWindowContentFaults.cpp" />
+    <ClCompile Include="LogicimWindowContentTests.cpp" />
     <ClCompile Include="LogicimWindowContentLayout.cpp" />
     <ClCompile Include="LogicimWindowData.cpp" />
     <ClCompile Include="LogicimApp.cpp" />
@@ -148,6 +150,7 @@
     <ClInclude Include="LogicimComponentChooser.h" />
     <ClInclude Include="LogicimSettings.h" />
     <ClInclude Include="LogicimFaults.h" />
+    <ClInclude Include="LogicimTestPane.h" />
     <ClInclude Include="LogicimGoTo.h" />
     <ClInclude Include="LogicimNavigationHistory.h" />
     <ClInclude Include="LogicimWindowContent.h" />

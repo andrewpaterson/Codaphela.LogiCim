@@ -11,8 +11,8 @@ flip), a dock holding the circuit between a view stripe on the left and an add s
 bar.  It holds a [`CLogicimCircuit`], which is the editor ([`CCircuitEditor`]) and the project in it.
 
 The dock's panes are the HCP65 IDE's ([Docking](../libraries/windowlib/docking.md)): the circuit is the one document,
-which can't be closed, with Subcircuits on its left and Simulation and Faults below it, each movable, floatable, auto
-hidden or hidden.  Window, Reset Window Layout puts them back.  The status bar shows the circuit edited, the
+which can't be closed, with Subcircuits on its left and Simulation, Faults and Tests below it, each movable,
+floatable, auto hidden or hidden.  Window, Reset Window Layout puts them back.  The status bar shows the circuit edited, the
 simulation and the path into it on the left; what undo has to say; and the pointer's grid position and the zoom on the
 right.
 
@@ -204,12 +204,30 @@ Check, Check Folder for Faults checks the schematic of every LogiCim file under 
 too, and the machines there, and writes the faults and their marks to a text file.  It ends with the schematics that
 couldn't be read.  All 139 of the HCP65's boards take under seven seconds (2026-12-24).
 
+## Tests
+
+The Tests tool window has the tests of the circuit that's simulated ([Testing a circuit](design.md#testing-a-circuit)),
+one of them as a table to edit and run ([`CLogicimTestPane`]).  New Test starts one with a column for each of the
+circuit's pins and buses.  Its cells are typed in place, Delete empties one, and what can't be read is said under the
+table.  The Test menu, and the table's own, add and remove rows and columns, and a column's voltage is asked for with
+its pins.  Undo takes each change back.
+
+Run Test runs the whole table, Run Next Row one more row, and Run to Row up to the one selected.  A test runs in the
+window's ticks in place of the simulation's own running ([`CLogicimWindowContent::TickTest`]), so it can be watched and
+stopped.  The number of a row that passed is green.  One that failed is red, with each wrong cell saying what it was
+and what it should be, as "5B, not 5A", and the line under the table saying all of it for the row selected.  The
+circuit stays as the last row run left it, to look inside.  Changing the test or the circuit, or Stop Test, ends it.
+
+Test, Run Folder's Tests runs the tests of every LogiCim file under a folder and writes how each went to a text file
+([`CLogicimWindowContent::RunFolderTests`]).
+
 ## Checks
 
 [`LogiCim/Checks/LogicimChecks.py`] runs LogiCim with steps in `#!text LOGICIM_CHECK` ([`CLogicimApp::Check`]), which
 it runs once the window is set up, without showing it, and checks what they print: the panes, the trees, places, tabs,
-Back and Forward, Go To, the keymap, making and renaming a subcircuit, closing with changes, faults, the dock layout.
-A scripted run uses none of the user's files unless their variables name them: the user's own aren't what's checked.
+Back and Forward, Go To, the keymap, making and renaming a subcircuit, closing with changes, faults, tests, the
+dock layout.  A scripted run uses none of the user's files unless their variables name them: the user's own aren't what's
+checked.
 
 [`LogiCim/Checks/BoardSurvey.py`] imports each of the HCP65's boards that draws boards, the schematics under
 `HCP65/Kicad/Computer` in the repository beside this one, and fails a board whose import says a board drawn on it

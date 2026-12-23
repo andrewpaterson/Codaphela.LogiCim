@@ -51,7 +51,7 @@ struct SCircuitTestDriver
 	uint64						uiValue;
 	bool						bDriving;
 
-	void		Init(SCircuitTestColumn* psColumn, CCircuitSimulation* pcSimulation);
+	void		Init(SCircuitTestColumn* psColumn);
 	void		Kill(CCircuitSimulation* pcSimulation);
 
 	void		Drive(CTimeline* pcTimeline, uint64 uiNewValue);
@@ -157,6 +157,9 @@ protected:
 };
 
 
+bool	CheckCircuitTestPins(CCircuitView* pcCircuit, const char* szPins, CChars* pszReason);
+size	GetCircuitTestWidth(CCircuitView* pcCircuit, const char* szPins);
+void	AddCircuitTestColumns(SCircuitTest* psTest, CCircuitView* pcCircuit);
 void	GetTestsGone(CCircuitViews* pcCircuits, SProjectFile* psFile, CArrayChars* paszGone);
 
 

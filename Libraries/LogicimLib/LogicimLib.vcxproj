@@ -51,6 +51,7 @@
     <ClCompile Include="ProjectFile.cpp" />
     <ClCompile Include="CircuitSource.cpp" />
     <ClCompile Include="CircuitTest.cpp" />
+    <ClCompile Include="CircuitTestFiles.cpp" />
     <ClCompile Include="CircuitTestRun.cpp" />
     <ClCompile Include="FaultMarks.cpp" />
     <ClCompile Include="SubcircuitInstanceView.cpp" />
@@ -86,6 +87,7 @@
     <ClCompile Include="MoveComponentsEdit.cpp" />
     <ClCompile Include="SelectionEdit.cpp" />
     <ClCompile Include="CircuitEditor.cpp" />
+    <ClCompile Include="CircuitEditorTests.cpp" />
     <ClCompile Include="CircuitEditorWiring.cpp" />
     <ClCompile Include="CircuitEditorMoves.cpp" />
     <ClCompile Include="CircuitEditorChanges.cpp" />
@@ -130,6 +132,7 @@
     <ClInclude Include="ProjectFile.h" />
     <ClInclude Include="CircuitSource.h" />
     <ClInclude Include="CircuitTest.h" />
+    <ClInclude Include="CircuitTestFiles.h" />
     <ClInclude Include="CircuitTestRun.h" />
     <ClInclude Include="FaultMarks.h" />
     <ClInclude Include="SubcircuitInstanceView.h" />

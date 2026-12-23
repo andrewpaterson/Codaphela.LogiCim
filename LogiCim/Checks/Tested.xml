@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Logicim version="2">
+  <Editor circuit="Both" rotation="East"/>
+  <Circuits>
+    <Test name="Works" circuit="Both">
+      <Column pins="A"/>
+      <Column pins="B"/>
+      <Column pins="Y"/>
+      <Row cells="0 0 L" note="Neither"/>
+      <Row cells="1 . L"/>
+      <Row cells=". 1 H" note="Both"/>
+    </Test>
+    <Test name="Mistaken" circuit="Both">
+      <Column pins="A"/>
+      <Column pins="B"/>
+      <Column pins="Y"/>
+      <Row cells="1 1 H"/>
+      <Row cells=". 0 H"/>
+      <Row cells="0 . H"/>
+    </Test>
+    <Test name="Elsewhere" circuit="Spare">
+      <Column pins="C"/>
+      <Row cells="1"/>
+    </Test>
+    <Circuit type="Both">
+      <Pin name="A" x="0" y="-1" rotation="East" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="hexadecimal" left="-2" top="-1" right="0" bottom="1" alignment="left" anchour="negative" weight="0" inverting="false" clockNotch="false"/>
+      <Pin name="B" x="0" y="1" rotation="East" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="hexadecimal" left="-2" top="-1" right="0" bottom="1" alignment="left" anchour="negative" weight="0" inverting="false" clockNotch="false"/>
+      <Pin name="Y" x="20" y="0" rotation="West" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="hexadecimal" left="-2" top="-1" right="0" bottom="1" alignment="left" anchour="negative" weight="0" inverting="false" clockNotch="false"/>
+      <AndGate name="U1" x="10" y="0" rotation="East" family="LVC" explicitPowerPorts="false" inputCount="2" inputWidth="1"/>
+      <Trace x0="0" y0="-1" x1="9" y1="-1"/>
+      <Trace x0="0" y0="1" x1="9" y1="1"/>
+      <Trace x0="12" y0="0" x1="20" y1="0"/>
+    </Circuit>
+    <Circuit type="Spare">
+      <Pin name="C" x="0" y="0" rotation="East" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="hexadecimal" left="-2" top="-1" right="0" bottom="1" alignment="left" anchour="negative" weight="0" inverting="false" clockNotch="false"/>
+    </Circuit>
+  </Circuits>
+</Logicim>

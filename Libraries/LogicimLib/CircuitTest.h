@@ -120,6 +120,7 @@ public:
 
 	void			Set(SCircuitTest* psTest);
 	bool			Remove(const char* szName);
+	bool			Rename(const char* szName, const char* szNewName);
 	void			Copy(CCircuitTests* pcSource);
 	void			RenameCircuit(const char* szCircuit, const char* szNewCircuit);
 	void			MoveCircuit(const char* szCircuit, CCircuitTests* pcTo);
@@ -133,6 +134,7 @@ public:
 
 
 void	GetCircuitTestPins(const char* szPins, CArrayChars* paszNames);
+void	GroupCircuitTestPins(CArrayChars* paszNames, CArrayChars* paszColumns);
 
 
 #endif // __CIRCUIT_TEST_H__

@@ -327,35 +327,6 @@ void CCircuitEditor::SetFaultMark(SProjectFile* psFile, SFaultMark* psMark)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Puts a copy of the test in the file, in place of the one of its name: a
-// change undo takes back, and Save writes the file.
-//
-//////////////////////////////////////////////////////////////////////////
-void CCircuitEditor::SetTest(SProjectFile* psFile, SCircuitTest* psTest)
-{
-	DiscardEdit();
-	psFile->cTests.Set(psTest);
-	PushUndo(false);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A change, if the file has a test of the name.
-//
-//////////////////////////////////////////////////////////////////////////
-void CCircuitEditor::RemoveTest(SProjectFile* psFile, const char* szName)
-{
-	DiscardEdit();
-	if (psFile->cTests.Remove(szName))
-	{
-		PushUndo(false);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Puts the files of papsConverted, whose circuits are pcConverted's, in
 // place of the project's of the same paths, and in it if it hasn't them
 // (see CCircuitViews::SaveReplacedXML): a change undo takes back, which

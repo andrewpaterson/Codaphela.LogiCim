@@ -73,6 +73,11 @@ protected:
 	void	NewSubcircuitStep(const char* szStep);
 	void	AddFileStep(const char* szStep);
 	void	CheckFolderStep(const char* szStep);
+	bool	TestStep(const char* szStep);
+	void	TestCellStep(const char* szStep);
+	void	TestColumnStep(const char* szStep);
+	void	TestFolderStep(const char* szStep);
+	void	PrintTests(void);
 	void	MarkFaultStep(const char* szStep);
 	void	MoveToFileStep(const char* szStep);
 	void	RemoveFileStep(const char* szStep);

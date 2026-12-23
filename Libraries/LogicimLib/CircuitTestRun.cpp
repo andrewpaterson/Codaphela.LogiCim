@@ -62,6 +62,7 @@ static void GetTestPinViews(CCircuitView* pcCircuit, const char* szPins, CArrayT
 		pcPin = NULL;
 		for (j = 0; (j < apcCircuit.NumElements()) && (pcPin == NULL); j++)
 		{
+			//noinspection HelperBypassed: compares names, not paths, which IsSamePath compares as the system does.
 			pcPin = (StringCompare(apcCircuit.GetPtr(j)->GetName(), aszNames.GetText(i)) == 0) ? apcCircuit.GetPtr(j) : NULL;
 		}
 		for (j = 0; (pcPin != NULL) && (j < (size)pcPin->GetBitWidth()); j++)
@@ -119,10 +120,118 @@ void GetTestsGone(CCircuitViews* pcCircuits, SProjectFile* psFile, CArrayChars* 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a column can be of szPins, with why not appended to pszReason:
+// each of them must be a pin of the circuit.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CheckCircuitTestPins(CCircuitView* pcCircuit, const char* szPins, CChars* pszReason)
+{
+	CArrayTemplatePtr<CPinView>	apcPins;
+	CArrayChars					aszErrors;
+	bool						bResult;
+
+	apcPins.Init();
+	aszErrors.Init();
+	GetTestPinViews(pcCircuit, szPins, &apcPins, &aszErrors);
+	if (apcPins.NumElements() > RADIX_MAX_BIT_WIDTH)
+	{
+		aszErrors.Add("")->AppendList(szPins, " is too many pins for a column.", NULL);
+	}
+	bResult = aszErrors.NumElements() == 0;
+	pszReason->Append(bResult ? "" : aszErrors.GetText(0));
+	aszErrors.Kill();
+	apcPins.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many bits a column of szPins has, those of the pins that are there.
+//
+//////////////////////////////////////////////////////////////////////////
+size GetCircuitTestWidth(CCircuitView* pcCircuit, const char* szPins)
+{
+	CArrayTemplatePtr<CPinView>	apcPins;
+	CArrayChars					aszErrors;
+	size						uiWidth;
+
+	apcPins.Init();
+	aszErrors.Init();
+	GetTestPinViews(pcCircuit, szPins, &apcPins, &aszErrors);
+	uiWidth = apcPins.NumElements();
+	aszErrors.Kill();
+	apcPins.Kill();
+	return uiWidth;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a board's pin has only its connector's name, "J1-15": its
+// schematic gives it no signal's.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsPinUnnamed(CPinView* pcPin)
+{
+	CChars		szReference;
+	const char*	szDash;
+	bool		bUnnamed;
+
+	szDash = strrchr(pcPin->GetName(), '-');
+	if (szDash == NULL)
+	{
+		return false;
+	}
+	szReference.Init(pcPin->GetName(), 0, (size)(szDash - pcPin->GetName()));
+	bUnnamed = pcPin->IsConnectorPin(szReference.Text(), &szDash[1]);
+	szReference.Kill();
+	return bUnnamed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Columns for the circuit's pins, those of a bus in one (see
+// GroupCircuitTestPins).  A board's pins without a signal's name are left
+// out.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddCircuitTestColumns(SCircuitTest* psTest, CCircuitView* pcCircuit)
+{
+	CArrayTemplatePtr<CPinView>	apcPins;
+	CArrayChars					aszNames;
+	CArrayChars					aszColumns;
+	size						i;
+
+	apcPins.Init();
+	aszNames.Init();
+	aszColumns.Init();
+	GetCircuitPinViews(pcCircuit, &apcPins);
+	for (i = 0; i < apcPins.NumElements(); i++)
+	{
+		if (!IsPinUnnamed(apcPins.GetPtr(i)))
+		{
+			aszNames.Add(apcPins.GetPtr(i)->GetName());
+		}
+	}
+	GroupCircuitTestPins(&aszNames, &aszColumns);
+	for (i = 0; i < aszColumns.NumElements(); i++)
+	{
+		psTest->AddColumn(aszColumns.GetText(i));
+	}
+	aszColumns.Kill();
+	aszNames.Kill();
+	apcPins.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Its pins are added after.
 //
 //////////////////////////////////////////////////////////////////////////
-void SCircuitTestDriver::Init(SCircuitTestColumn* psColumn, CCircuitSimulation* pcSimulation)
+void SCircuitTestDriver::Init(SCircuitTestColumn* psColumn)
 {
 	apcPins.Init();
 	cLevels.Init(psColumn->fVolts, CIRCUIT_TEST_LOW_IN, CIRCUIT_TEST_HIGH_IN, 0.0f, psColumn->fVolts, NanosecondsToTime((int64)CIRCUIT_TEST_DRIVE_TIME), NanosecondsToTime((int64)CIRCUIT_TEST_DRIVE_TIME));
@@ -326,7 +435,7 @@ void CCircuitTestRun::Init(SCircuitTest* psTest, CCircuitView* pcCircuit, CViewP
 	for (i = 0; i < msTest.asColumns.NumElements(); i++)
 	{
 		psDriver = NewMalloc<SCircuitTestDriver>();
-		psDriver->Init(msTest.asColumns.Get(i), pcSimulation);
+		psDriver->Init(msTest.asColumns.Get(i));
 		mapsDrivers.Add(psDriver);
 	}
 	CheckTest(pcCircuit);
