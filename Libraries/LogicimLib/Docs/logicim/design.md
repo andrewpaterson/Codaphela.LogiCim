@@ -258,6 +258,7 @@ KicadImporterLib makes LogiCim circuits from KiCad schematics read by CommonLibr
 - any other 74 series gate or flip flop: generic ones;
 - a power symbol: a supply;
 - a board's edge connector: the circuit's pins;
+- a hierarchical sheet: an instance of the circuit made from its file;
 - any other symbol: an instance of an empty placeholder circuit with its pins, to be filled in later.
 
 Power flags, test points and the like are left out, and resistors and capacitors aren't drawn.
@@ -407,13 +408,26 @@ A memory's Contents field names the file of its contents, a flash's program, and
 from the schematic's folder, or by a KiCad path variable ([`CKicadSchemBoardSource::ResolvePath`]).  It is only a field
 for LogiCim: KiCad does nothing with it.
 
+A hierarchical sheet is made as a board is, but once for each sheet that draws its file, and its circuit is named as the
+sheet ([`CKicadSchemBoardImporter::GetSheet`]): the W65C816 Opcode Display's three letters are one schematic, and each
+has its own chips and flashes.  The sheet's hierarchical labels are the circuit's pins, which are on its instance where
+the sheet's pins are, and a supply's has none, as the supplies are already there
+([`CKicadSchemLogicimConverter::AddSheets`]).
+
+Each use of a file has its own references, which KiCad keeps by the sheets it is reached through, and its own values
+([`CKicadSchemSheetUse`]).  `${Name}` in a symbol's field is the symbol's field of that name, or else the sheet's, or
+else that of the sheet it is drawn in: KiCad's own rule, so KiCad shows the same values.  The Opcode Display's flashes
+have `${Contents_ABCDEFGH}` and `${Contents_JKPNML}` as their Contents, and each of its three sheets has a field of
+each name.  A path is from the folder of the schematic the flash is in, not the one the sheet is drawn on.
+
 The importer keeps what it couldn't make whole ([`CKicadSchemBoardImporter::NumFaults`],
 [`EKicadSchemBoardFault`]): each board's symbol left a placeholder, because it names no schematic, its library wasn't
 found to ask, its schematic isn't there or couldn't be read, it's drawn on itself or its board has no connector; and
 each drawn with none of its pins joined, because its connectors or its Pinout field don't fit its pins.  A 74 series
 chip whose family has no row in PropagationTimes.csv is one too, as it's simulated with LVC's timing, and so is a flash
-with no contents' file, or any memory whose file isn't there.  Each is
-kept with its symbol, the board it's drawn on and what didn't fit, and
+with no contents' file, or any memory whose file isn't there.  A sheet whose file isn't there, or is one it's drawn in,
+is left out, and a sheet's pin that is a bus's, or that no label in the sheet has the name of, is joined to nothing.
+Each is kept with its symbol, the board it's drawn on and what didn't fit, and
 [`CKicadSchemBoardImporter::GetFaultsText`] gives them as lines, the first few of each kind and a count of the rest.
 A board's symbol that names no schematic is known by its reference, B and a number, which every board's symbol in
 the HCP65's libraries has and nothing else has; any other symbol with no model is a chip's placeholder and no fault.
@@ -452,7 +466,7 @@ apart the repeats are and where they end (`LogiCim --decode`, [LogiCim Applicati
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing (a blocked connection and its place, a port that is shut in, a port on another's port), and editing with undo |
-| [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps; memories with and without their files; a W65C816S, an LTC6903 and oscillators; the bus switches; the counters, shift register and FIFO |
+| [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps; memories with and without their files; a W65C816S, an LTC6903 and oscillators; the bus switches; the counters, shift register and FIFO; one schematic drawn as two sheets, its values from the sheets' fields, simulated through both |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
 | [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 and its software reset; a small sheet's 74LVC4245 between 5V and 3.3V, with a part numbered from 1 and one with a power unit |
 | [`TestKicadImporterLib/TestKicadSchemDecode.cpp`] | the decode of a small board (a series resistor, a pull up, a GND label) and of the HCP65 MPU Address Decode board |
@@ -464,7 +478,10 @@ The reference images of the first views were checked against Java Logicim's own 
 
 - The circuit canvas is drawn whole every paint: drawing less needs change tracking in LogicimLib
   ([Drawing and Speed](../libraries/windowlib/drawing.md#not-done)).
-- KiCad's hierarchical sheets are left out of an import, and placeholder circuits have no logic until it's drawn.
+- Placeholder circuits have no logic until it's drawn.
+- A sheet's pin for a bus isn't joined, and nor is a global label to the same label on another sheet, or a connector in
+  a sheet to the board's symbol.  A sheet's supply is its label's voltage, whatever it is wired to outside.  None of
+  HCP65/Kicad/Computer's sheets has any of these (2026-12-23).
 - An imported wire between pins in one column (the resets of chips stacked one above the other) steps sideways on its way
   down: HCP65 Device Reset's `#!text ~{Reset}` does twice between each two of its 74LVC273s.  The bend the router is hinted is a
   fraction of the way across from one pin to the other.  Pins in one column have no way across, so

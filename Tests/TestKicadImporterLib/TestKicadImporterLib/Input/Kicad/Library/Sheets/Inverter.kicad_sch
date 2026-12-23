@@ -1,0 +1,127 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "00000000-0000-4000-8000-000000500307")
+	(paper "A4")
+	(title_block
+		(title "Inverter")
+		(comment 1 "TestKicadImporterLib: a sheet with a sheet in it, and one that's the schematic it's drawn in")
+	)
+	(lib_symbols
+		(symbol "Test:74LVC1G04"
+			(property "Reference" "IC"
+				(at 0 0 0)
+			)
+			(property "Value" "74LVC1G04"
+				(at 0 0 0)
+			)
+			(symbol "74LVC1G04_1_1"
+				(pin input line
+					(at -12.7 0 0)
+					(length 5.08)
+					(name "A")
+					(number "2")
+				)
+				(pin passive line
+					(at -12.7 -2.54 0)
+					(length 5.08)
+					(name "GND")
+					(number "3")
+				)
+				(pin output line
+					(at 12.7 0 180)
+					(length 5.08)
+					(name "Y")
+					(number "4")
+				)
+				(pin passive line
+					(at 12.7 2.54 180)
+					(length 5.08)
+					(name "3V")
+					(number "5")
+				)
+			)
+		)
+	)
+	(hierarchical_label "A"
+		(shape input)
+		(at 88.9 63.5 180)
+		(uuid "00000000-0000-4000-8000-000000500323")
+	)
+	(label "GND"
+		(at 88.9 66.04 180)
+		(uuid "00000000-0000-4000-8000-000000500324")
+	)
+	(hierarchical_label "Y"
+		(shape output)
+		(at 114.3 63.5 0)
+		(uuid "00000000-0000-4000-8000-000000500325")
+	)
+	(hierarchical_label "3.3V"
+		(shape input)
+		(at 114.3 60.96 0)
+		(uuid "00000000-0000-4000-8000-000000500326")
+	)
+	(hierarchical_label "GND"
+		(shape input)
+		(at 88.9 88.9 180)
+		(uuid "00000000-0000-4000-8000-000000500327")
+	)
+	(label "GND"
+		(at 96.52 88.9 0)
+		(uuid "00000000-0000-4000-8000-000000500328")
+	)
+	(wire
+		(pts
+			(xy 88.9 88.9) (xy 96.52 88.9)
+		)
+		(uuid "00000000-0000-4000-8000-000000500329")
+	)
+	(symbol
+		(lib_id "Test:74LVC1G04")
+		(at 101.6 63.5 0)
+		(unit 1)
+		(uuid "00000000-0000-4000-8000-00000050032a")
+		(property "Reference" "IC1"
+			(at 101.6 63.5 0)
+		)
+		(property "Value" "74LVC1G04"
+			(at 101.6 63.5 0)
+		)
+		(instances
+			(project "Sheets"
+				(path "/00000000-0000-4000-8000-000000500301/00000000-0000-4000-8000-000000500302"
+					(reference "IC11")
+					(unit 1)
+				)
+				(path "/00000000-0000-4000-8000-000000500301/00000000-0000-4000-8000-000000500303"
+					(reference "IC21")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(sheet
+		(at 152.4 63.5)
+		(size 30.48 15.24)
+		(uuid "00000000-0000-4000-8000-000000500304")
+		(property "Sheetname" "Memory"
+			(at 152.4 63.5 0)
+		)
+		(property "Sheetfile" "Memory.kicad_sch"
+			(at 152.4 63.5 0)
+		)
+	)
+	(sheet
+		(at 152.4 101.6)
+		(size 30.48 15.24)
+		(uuid "00000000-0000-4000-8000-000000500306")
+		(property "Sheetname" "Loop"
+			(at 152.4 101.6 0)
+		)
+		(property "Sheetfile" "Sheets.kicad_sch"
+			(at 152.4 101.6 0)
+		)
+	)
+)

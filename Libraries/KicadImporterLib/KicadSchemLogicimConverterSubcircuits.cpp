@@ -648,43 +648,45 @@ static void GetKicadSchemPlaceholderName(CKicadSchemSymbol* pcSymbol, CKicadSche
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where each of the library symbol's pins (papcPins, its shown pins) is
-// along its side, as the symbol draws it: in pitches (the smallest step
-// between two of its pins) from the top of the left and right sides, and
-// from the right of the top and bottom sides, so pins level with each
-// other on the left and right are at the same position.  aiPositions gets
-// each pin's and paiSidePositions how many positions each side (left,
-// right, top and bottom) has, 0 for a side without pins.
+// Where each pin of a symbol or a sheet is along its side, as KiCad draws
+// it: in pitches (the smallest step between two of its pins) from the top
+// of the left and right sides, and from the right of the top and bottom
+// sides, so pins level with each other on the left and right are at the
+// same position.  paiPositions gets each pin's and paiSidePositions how
+// many positions each side (left, right, top and bottom) has, 0 for a
+// side without pins.
 //
 //////////////////////////////////////////////////////////////////////////
-static void GetKicadSchemLibPinPositions(CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayInt* paiPositions, int32* paiSidePositions)
+void GetKicadSchemPinPositions(CArrayKicadSchemPinPlace* pasPlaces, CArrayInt* paiPositions, int32* paiSidePositions)
 {
-	size				i;
-	size				j;
-	CKicadSchemLibPin*	pcPin;
-	EPinAlignment		eAlignment;
-	float64				fAlong;
-	float64				fPitch;
-	float64				fStep;
-	float64				afFirst[2];
-	float64				afLast[2];
-	bool				abAny[2];
-	int					iAxis;
-	int32				iPosition;
-	int					iSide;
+	size					i;
+	size					j;
+	SKicadSchemPinPlace*	psPlace;
+	SKicadSchemPinPlace*	psOther;
+	float64					fAlong;
+	float64					fPitch;
+	float64					fStep;
+	float64					afFirst[2];
+	float64					afLast[2];
+	bool					abAny[2];
+	int						iAxis;
+	int32					iPosition;
+	int						iSide;
 
 	//The pitch: the smallest step between two pins along the same axis.
 	fPitch = 0;
-	for (i = 0; i < papcPins->NumElements(); i++)
+	for (i = 0; i < pasPlaces->NumElements(); i++)
 	{
-		for (j = i + 1; j < papcPins->NumElements(); j++)
+		psPlace = pasPlaces->Get(i);
+		for (j = i + 1; j < pasPlaces->NumElements(); j++)
 		{
-			fStep = fabs(papcPins->GetPtr(i)->GetPosition()->y - papcPins->GetPtr(j)->GetPosition()->y);
+			psOther = pasPlaces->Get(j);
+			fStep = fabs(psPlace->sPosition.y - psOther->sPosition.y);
 			if ((fStep > 0.01) && ((fPitch == 0) || (fStep < fPitch)))
 			{
 				fPitch = fStep;
 			}
-			fStep = fabs(papcPins->GetPtr(i)->GetPosition()->x - papcPins->GetPtr(j)->GetPosition()->x);
+			fStep = fabs(psPlace->sPosition.x - psOther->sPosition.x);
 			if ((fStep > 0.01) && ((fPitch == 0) || (fStep < fPitch)))
 			{
 				fPitch = fStep;
@@ -693,22 +695,21 @@ static void GetKicadSchemLibPinPositions(CArrayTemplatePtr<CKicadSchemLibPin>* p
 	}
 	if (fPitch == 0)
 	{
-		fPitch = 2.54;
+		fPitch = KICAD_SCHEM_LOGICIM_GRID;
 	}
 
-	//Left and right pins run down from the highest (library Y is up); top and bottom pins right to left from the rightmost.
+	//Left and right pins run down from the highest (Y is up); top and bottom pins right to left from the rightmost.
 	for (iAxis = 0; iAxis < 2; iAxis++)
 	{
 		abAny[iAxis] = false;
 		afFirst[iAxis] = 0;
 		afLast[iAxis] = 0;
 	}
-	for (i = 0; i < papcPins->NumElements(); i++)
+	for (i = 0; i < pasPlaces->NumElements(); i++)
 	{
-		pcPin = papcPins->GetPtr(i);
-		GetKicadSchemLibPinPlace(papcPins, i, &eAlignment);
-		iAxis = ((eAlignment == PA_Left) || (eAlignment == PA_Right)) ? 0 : 1;
-		fAlong = (iAxis == 0) ? pcPin->GetPosition()->y : pcPin->GetPosition()->x;
+		psPlace = pasPlaces->Get(i);
+		iAxis = ((psPlace->eAlignment == PA_Left) || (psPlace->eAlignment == PA_Right)) ? 0 : 1;
+		fAlong = (iAxis == 0) ? psPlace->sPosition.y : psPlace->sPosition.x;
 		if (!abAny[iAxis] || (fAlong > afFirst[iAxis]))
 		{
 			afFirst[iAxis] = fAlong;
@@ -724,19 +725,42 @@ static void GetKicadSchemLibPinPositions(CArrayTemplatePtr<CKicadSchemLibPin>* p
 	{
 		paiSidePositions[iSide] = 0;
 	}
-	for (i = 0; i < papcPins->NumElements(); i++)
+	for (i = 0; i < pasPlaces->NumElements(); i++)
 	{
-		pcPin = papcPins->GetPtr(i);
-		GetKicadSchemLibPinPlace(papcPins, i, &eAlignment);
-		iAxis = ((eAlignment == PA_Left) || (eAlignment == PA_Right)) ? 0 : 1;
-		fAlong = (iAxis == 0) ? pcPin->GetPosition()->y : pcPin->GetPosition()->x;
+		psPlace = pasPlaces->Get(i);
+		iAxis = ((psPlace->eAlignment == PA_Left) || (psPlace->eAlignment == PA_Right)) ? 0 : 1;
+		fAlong = (iAxis == 0) ? psPlace->sPosition.y : psPlace->sPosition.x;
 		iPosition = (int32)floor((afFirst[iAxis] - fAlong) / fPitch + 0.5);
 		paiPositions->Add(iPosition);
-		if ((eAlignment >= PA_Left) && (eAlignment <= PA_Bottom))
+		if ((psPlace->eAlignment >= PA_Left) && (psPlace->eAlignment <= PA_Bottom))
 		{
-			paiSidePositions[eAlignment - PA_Left] = (int32)floor((afFirst[iAxis] - afLast[iAxis]) / fPitch + 0.5) + 1;
+			paiSidePositions[psPlace->eAlignment - PA_Left] = (int32)floor((afFirst[iAxis] - afLast[iAxis]) / fPitch + 0.5) + 1;
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The library symbol's pins' (papcPins, its shown pins) positions along
+// its sides (see GetKicadSchemPinPositions).
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetKicadSchemLibPinPositions(CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayInt* paiPositions, int32* paiSidePositions)
+{
+	CArrayKicadSchemPinPlace	asPlaces;
+	SKicadSchemPinPlace*		psPlace;
+	size						i;
+
+	asPlaces.Init();
+	for (i = 0; i < papcPins->NumElements(); i++)
+	{
+		psPlace = asPlaces.Add();
+		psPlace->sPosition = *papcPins->GetPtr(i)->GetPosition();
+		GetKicadSchemLibPinPlace(papcPins, i, &psPlace->eAlignment);
+	}
+	GetKicadSchemPinPositions(&asPlaces, paiPositions, paiSidePositions);
+	asPlaces.Kill();
 }
 
 

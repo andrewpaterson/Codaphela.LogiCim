@@ -1,0 +1,200 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "00000000-0000-4000-8000-000000500301")
+	(paper "A4")
+	(title_block
+		(title "Sheets")
+		(comment 1 "TestKicadImporterLib: a schematic drawn as two sheets, with a sheet in it, and sheets that can't be made")
+	)
+	(lib_symbols
+		(symbol "Test:Conn_01x03"
+			(property "Reference" "J"
+				(at 0 0 0)
+			)
+			(property "Value" "Conn_01x03"
+				(at 0 0 0)
+			)
+			(symbol "Conn_01x03_1_1"
+				(pin passive line
+					(at -5.08 2.54 0)
+					(length 5.08)
+					(name "Pin_1")
+					(number "1")
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 5.08)
+					(name "Pin_2")
+					(number "2")
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 5.08)
+					(name "Pin_3")
+					(number "3")
+				)
+			)
+		)
+	)
+	(label "3.3V"
+		(at 76.2 53.34 180)
+		(uuid "00000000-0000-4000-8000-000000500309")
+	)
+	(label "GND"
+		(at 76.2 55.88 180)
+		(uuid "00000000-0000-4000-8000-00000050030a")
+	)
+	(label "GND"
+		(at 71.12 60.96 180)
+		(uuid "00000000-0000-4000-8000-00000050030b")
+	)
+	(wire
+		(pts
+			(xy 71.12 60.96) (xy 76.2 60.96)
+		)
+		(uuid "00000000-0000-4000-8000-00000050030c")
+	)
+	(label "Mid"
+		(at 111.76 60.96 0)
+		(uuid "00000000-0000-4000-8000-00000050030d")
+	)
+	(wire
+		(pts
+			(xy 106.68 60.96) (xy 111.76 60.96)
+		)
+		(uuid "00000000-0000-4000-8000-00000050030e")
+	)
+	(label "3.3V"
+		(at 152.4 53.34 180)
+		(uuid "00000000-0000-4000-8000-00000050030f")
+	)
+	(label "GND"
+		(at 152.4 55.88 180)
+		(uuid "00000000-0000-4000-8000-000000500310")
+	)
+	(label "Mid"
+		(at 147.32 60.96 180)
+		(uuid "00000000-0000-4000-8000-000000500311")
+	)
+	(wire
+		(pts
+			(xy 147.32 60.96) (xy 152.4 60.96)
+		)
+		(uuid "00000000-0000-4000-8000-000000500312")
+	)
+	(label "Out"
+		(at 187.96 60.96 0)
+		(uuid "00000000-0000-4000-8000-000000500313")
+	)
+	(wire
+		(pts
+			(xy 182.88 60.96) (xy 187.96 60.96)
+		)
+		(uuid "00000000-0000-4000-8000-000000500314")
+	)
+	(label "Mid"
+		(at 71.12 124.46 180)
+		(uuid "00000000-0000-4000-8000-000000500315")
+	)
+	(label "Out"
+		(at 71.12 127 180)
+		(uuid "00000000-0000-4000-8000-000000500316")
+	)
+	(label "GND"
+		(at 71.12 129.54 180)
+		(uuid "00000000-0000-4000-8000-000000500317")
+	)
+	(symbol
+		(lib_id "Test:Conn_01x03")
+		(at 76.2 127 0)
+		(unit 1)
+		(uuid "00000000-0000-4000-8000-000000500318")
+		(property "Reference" "J1"
+			(at 76.2 127 0)
+		)
+		(property "Value" "Conn_01x03"
+			(at 76.2 127 0)
+		)
+	)
+	(sheet
+		(at 76.2 50.8)
+		(size 30.48 15.24)
+		(uuid "00000000-0000-4000-8000-000000500302")
+		(property "Sheetname" "First"
+			(at 76.2 50.8 0)
+		)
+		(property "Sheetfile" "Inverter.kicad_sch"
+			(at 76.2 50.8 0)
+		)
+		(property "Contents_File" "Sheets.kicad_sch"
+			(at 76.2 50.8 0)
+		)
+		(pin "3.3V" input
+			(at 76.2 53.34 180)
+			(uuid "00000000-0000-4000-8000-000000500319")
+		)
+		(pin "GND" input
+			(at 76.2 55.88 180)
+			(uuid "00000000-0000-4000-8000-00000050031a")
+		)
+		(pin "A" input
+			(at 76.2 60.96 180)
+			(uuid "00000000-0000-4000-8000-00000050031b")
+		)
+		(pin "Y" output
+			(at 106.68 60.96 0)
+			(uuid "00000000-0000-4000-8000-00000050031c")
+		)
+	)
+	(sheet
+		(at 152.4 50.8)
+		(size 30.48 15.24)
+		(uuid "00000000-0000-4000-8000-000000500303")
+		(property "Sheetname" "Second"
+			(at 152.4 50.8 0)
+		)
+		(property "Sheetfile" "Inverter.kicad_sch"
+			(at 152.4 50.8 0)
+		)
+		(property "Contents_File" "Inverter.kicad_sch"
+			(at 152.4 50.8 0)
+		)
+		(pin "3.3V" input
+			(at 152.4 53.34 180)
+			(uuid "00000000-0000-4000-8000-00000050031d")
+		)
+		(pin "GND" input
+			(at 152.4 55.88 180)
+			(uuid "00000000-0000-4000-8000-00000050031e")
+		)
+		(pin "A" input
+			(at 152.4 60.96 180)
+			(uuid "00000000-0000-4000-8000-00000050031f")
+		)
+		(pin "Y" output
+			(at 182.88 60.96 0)
+			(uuid "00000000-0000-4000-8000-000000500320")
+		)
+		(pin "Nothing" input
+			(at 152.4 63.5 180)
+			(uuid "00000000-0000-4000-8000-000000500321")
+		)
+	)
+	(sheet
+		(at 152.4 114.3)
+		(size 30.48 15.24)
+		(uuid "00000000-0000-4000-8000-000000500305")
+		(property "Sheetname" "Missing"
+			(at 152.4 114.3 0)
+		)
+		(property "Sheetfile" "Nothing.kicad_sch"
+			(at 152.4 114.3 0)
+		)
+		(pin "A" input
+			(at 152.4 124.46 180)
+			(uuid "00000000-0000-4000-8000-000000500322")
+		)
+	)
+)

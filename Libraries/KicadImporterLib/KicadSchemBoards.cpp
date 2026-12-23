@@ -29,6 +29,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/Jobs.h"
 #include "KicadLib/KicadSchemFile.h"
 #include "KicadLib/KicadSchemNetlist.h"
+#include "KicadLib/KicadSchemSheetUse.h"
 #include "KicadLib/KicadPathVariables.h"
 #include "KicadLib/KicadSymbolLibraries.h"
 #include "KicadSchemLogicimConverter.h"
@@ -179,6 +180,8 @@ void CKicadSchemBoard::Init(const char* szSchematic)
 	mpsConversion = NULL;
 	mapcConnectors.Init();
 	mbConverting = false;
+	mbSheet = false;
+	mpcSheetUse = NULL;
 	mbLaidOut = false;
 	msCounts.Init();
 	meNumbering = KSBN_None;
@@ -756,10 +759,14 @@ void CKicadSchemBoard::SetCircuit(CCircuitView* pcCircuit) { mpcCircuit = pcCirc
 void CKicadSchemBoard::SetConversion(SKicadSchemBoardConversion* psConversion) { mpsConversion = psConversion; }
 SKicadSchemBoardConversion* CKicadSchemBoard::GetConversion(void) const { return mpsConversion; }
 void CKicadSchemBoard::SetConverting(bool bConverting) { mbConverting = bConverting; }
+void CKicadSchemBoard::SetSheetUse(CKicadSchemSheetUse* pcSheetUse) { mpcSheetUse = pcSheetUse; }
+void CKicadSchemBoard::SetSheet(void) { mbSheet = true; }
 void CKicadSchemBoard::SetLaidOut(void) { mbLaidOut = true; }
 const char* CKicadSchemBoard::GetSchematic(void) const { return mszSchematic.Text(); }
 CCircuitView* CKicadSchemBoard::GetCircuit(void) const { return mpcCircuit; }
 bool CKicadSchemBoard::IsConverting(void) const { return mbConverting; }
+bool CKicadSchemBoard::IsSheet(void) const { return mbSheet; }
+CKicadSchemSheetUse* CKicadSchemBoard::GetSheetUse(void) const { return mpcSheetUse; }
 bool CKicadSchemBoard::IsLaidOut(void) const { return mbLaidOut; }
 EKicadSchemBoardNumbering CKicadSchemBoard::GetNumbering(void) const { return meNumbering; }
 SKicadSchemLogicimCounts* CKicadSchemBoard::GetCounts(void) { return &msCounts; }
@@ -961,6 +968,8 @@ void CKicadSchemBoardImporter::GetFaultsText(CChars* pszText, size uiMostOfEach)
 		"Boards whose Pinout field doesn't fit their connectors, drawn with no pin joined",
 		"Chips of a logic family with no timings, given LVC's",
 		"Memories with no contents' file, a flash's bytes all $FF",
+		"Sheets whose schematic isn't there, couldn't be read or is drawn on itself, left out",
+		"Sheets' pins that are buses, or have no label of their name in the sheet, joined to nothing",
 	};
 	int		iFault;
 	size	i;
@@ -1207,7 +1216,8 @@ bool CKicadSchemBoardImporter::ResolvePath(const char* szPath, const char* szDra
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A board already made isn't made again, nor one that failed.
+// A board already made isn't made again, nor one that failed.  A sheet's
+// circuit is its sheet's alone, even where its schematic is a board's too.
 //
 //////////////////////////////////////////////////////////////////////////
 CKicadSchemBoard* CKicadSchemBoardImporter::GetBoard(const char* szSchematic, const char* szDrawnIn, EKicadSchemBoardFault* peFault)
@@ -1226,7 +1236,7 @@ CKicadSchemBoard* CKicadSchemBoardImporter::GetBoard(const char* szSchematic, co
 	for (i = 0; i < mapcBoards.NumElements(); i++)
 	{
 		pcBoard = mapcBoards.GetPtr(i);
-		if (CompareFileNamesNTFS(pcBoard->GetSchematic(), szFullPath.Text()) == 0)
+		if ((CompareFileNamesNTFS(pcBoard->GetSchematic(), szFullPath.Text()) == 0) && (pcBoard->IsConverting() || !pcBoard->IsSheet()))
 		{
 			szFullPath.Kill();
 			if (pcBoard->IsConverting())
@@ -1245,7 +1255,37 @@ CKicadSchemBoard* CKicadSchemBoardImporter::GetBoard(const char* szSchematic, co
 		szFullPath.Kill();
 		return NULL;
 	}
-	pcBoard = Convert(szFullPath.Text());
+	pcBoard = Convert(szFullPath.Text(), NULL, NULL);
+	szFullPath.Kill();
+	return pcBoard;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sheet's file is relative to the schematic it's drawn in, and is made
+// again for each sheet.  A sheet in itself, however far down, isn't made.
+//
+//////////////////////////////////////////////////////////////////////////
+CKicadSchemBoard* CKicadSchemBoardImporter::GetSheet(CKicadSchemSheet* pcSheet, CKicadSchemBoard* pcDrawnIn)
+{
+	CChars				szFullPath;
+	size				i;
+	CKicadSchemBoard*	pcBoard;
+	CFileUtil			cFileUtil;
+	bool				bMake;
+
+	if (StrEmpty(pcSheet->GetSheetFile()) || !ResolvePath(pcSheet->GetSheetFile(), pcDrawnIn->GetSchematic(), &szFullPath))
+	{
+		return NULL;
+	}
+	bMake = cFileUtil.Exists(szFullPath.Text());
+	for (i = 0; bMake && (i < mapcBoards.NumElements()); i++)
+	{
+		pcBoard = mapcBoards.GetPtr(i);
+		bMake = !pcBoard->IsConverting() || (CompareFileNamesNTFS(pcBoard->GetSchematic(), szFullPath.Text()) != 0);
+	}
+	pcBoard = bMake ? Convert(szFullPath.Text(), pcSheet, pcDrawnIn) : NULL;
 	szFullPath.Kill();
 	return pcBoard;
 }
@@ -1255,13 +1295,15 @@ CKicadSchemBoard* CKicadSchemBoardImporter::GetBoard(const char* szSchematic, co
 //
 // Loads the schematic and builds its circuit, which builds those of the
 // boards it draws first.  What it was built from is kept with the board
-// until the circuit has been laid out (Begin and End).
+// until the circuit has been laid out (Begin and End).  pcSheet is the
+// sheet it's made for, drawn on pcDrawnIn, both NULL for a board.
 //
 //////////////////////////////////////////////////////////////////////////
-CKicadSchemBoard* CKicadSchemBoardImporter::Convert(const char* szFullPath)
+CKicadSchemBoard* CKicadSchemBoardImporter::Convert(const char* szFullPath, CKicadSchemSheet* pcSheet, CKicadSchemBoard* pcDrawnIn)
 {
 	CKicadSchemBoard*				pcBoard;
 	SKicadSchemBoardConversion*		psConversion;
+	CKicadSchemSheetUse				cSheetUse;
 	CChars							szTypeName;
 	bool							bResult;
 
@@ -1270,7 +1312,7 @@ CKicadSchemBoard* CKicadSchemBoardImporter::Convert(const char* szFullPath)
 	mapcBoards.Add(pcBoard);
 	pcBoard->SetConverting(true);
 
-	GetTypeName(szFullPath, &szTypeName);
+	GetTypeName(szFullPath, (pcSheet != NULL) ? pcSheet->GetSheetName() : NULL, &szTypeName);
 	if (mpcProgress != NULL)
 	{
 		mpcProgress->Progress(szTypeName.Text(), "Reading", KICAD_SCHEM_IMPORT_STEP_READ, KICAD_SCHEM_IMPORT_STEPS);
@@ -1279,6 +1321,17 @@ CKicadSchemBoard* CKicadSchemBoardImporter::Convert(const char* szFullPath)
 	psConversion->pcImporter = this;
 	psConversion->cFile.Init();
 	bResult = psConversion->cFile.Load((char*)szFullPath);
+	if (pcSheet != NULL)
+	{
+		pcBoard->SetSheet();
+		cSheetUse.Init(pcDrawnIn->GetSheetUse(), pcSheet);
+		psConversion->cFile.UseSheet(&cSheetUse);
+	}
+	else
+	{
+		cSheetUse.Init(psConversion->cFile.GetUuid());
+	}
+	pcBoard->SetSheetUse(&cSheetUse);
 	psConversion->cNetlist.Init(&psConversion->cFile);
 	bResult = bResult && psConversion->cNetlist.Build();
 	psConversion->cConverter.Init(&psConversion->cFile, &psConversion->cNetlist, mpcCircuits, mpcFonts);
@@ -1299,6 +1352,8 @@ CKicadSchemBoard* CKicadSchemBoardImporter::Convert(const char* szFullPath)
 		free(psConversion);
 	}
 	pcBoard->SetConverting(false);
+	pcBoard->SetSheetUse(NULL);
+	cSheetUse.Kill();
 
 	szTypeName.Kill();
 	return bResult ? pcBoard : NULL;
@@ -1307,16 +1362,24 @@ CKicadSchemBoard* CKicadSchemBoardImporter::Convert(const char* szFullPath)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The schematic's file name without ".kicad_sch", with " 2", " 3" ...
-// after it if another circuit already has the name.
+// The sheet's name or, for a board (szSheetName is NULL) or a sheet with
+// none, the schematic's file name without ".kicad_sch", with " 2", " 3"
+// ... after it if another circuit already has the name.
 //
 //////////////////////////////////////////////////////////////////////////
-void CKicadSchemBoardImporter::GetTypeName(const char* szFullPath, CChars* pszTypeName)
+void CKicadSchemBoardImporter::GetTypeName(const char* szFullPath, const char* szSheetName, CChars* pszTypeName)
 {
 	CChars		szName;
 	int32		iCopy;
 
-	GetKicadSchemBoardName(szFullPath, &szName);
+	if (StrEmpty(szSheetName))
+	{
+		GetKicadSchemBoardName(szFullPath, &szName);
+	}
+	else
+	{
+		szName.Init(szSheetName);
+	}
 	pszTypeName->Init(szName.Text());
 	for (iCopy = 2; mpcCircuits->Get(pszTypeName->Text()) != NULL; iCopy++)
 	{

@@ -30,7 +30,8 @@ struct SKicadSchemLogicimCounts
 	size	uiBlocks;				//74 series parts that aren't gates (see AddLogic74Block).
 	size	uiPlaceholders;			//Placeholder subcircuit instances.
 	size	uiBoards;				//Instances of boards drawn as symbols.
-	size	uiBoardPins;			//The circuit's pins, for its connectors' nets.
+	size	uiSheets;				//Instances of sheets.
+	size	uiBoardPins;			//The circuit's pins, for its connectors' nets, or a sheet's hierarchical labels.
 	size	uiPowers;				//Grounds and positive supplies.
 	size	uiRegulators;			//Voltage regulators.
 	size	uiSeriesResistors;		//Series resistors joining their nets.

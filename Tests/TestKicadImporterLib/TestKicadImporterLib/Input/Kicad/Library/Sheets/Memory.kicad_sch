@@ -1,0 +1,218 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "00000000-0000-4000-8000-000000500308")
+	(paper "A4")
+	(title_block
+		(title "Memory")
+		(comment 1 "TestKicadImporterLib: a flash whose file is named on the sheet that the sheet is in")
+	)
+	(lib_symbols
+		(symbol "Test:SST39VF010-70-4I-NHE"
+			(property "Reference" "IC"
+				(at 0 0 0)
+			)
+			(property "Value" "SST39VF010-70-4I-NHE"
+				(at 0 0 0)
+			)
+			(symbol "SST39VF010-70-4I-NHE_1_1"
+				(pin input line
+					(at -20.32 30.48 0)
+					(length 5.08)
+					(name "~{CE}")
+					(number "1")
+				)
+				(pin input line
+					(at -20.32 27.94 0)
+					(length 5.08)
+					(name "~{OE}")
+					(number "2")
+				)
+				(pin input line
+					(at -20.32 25.4 0)
+					(length 5.08)
+					(name "~{WE}")
+					(number "3")
+				)
+				(pin input line
+					(at -20.32 22.86 0)
+					(length 5.08)
+					(name "A16")
+					(number "4")
+				)
+				(pin input line
+					(at -20.32 20.32 0)
+					(length 5.08)
+					(name "A15")
+					(number "5")
+				)
+				(pin input line
+					(at -20.32 17.78 0)
+					(length 5.08)
+					(name "A14")
+					(number "6")
+				)
+				(pin input line
+					(at -20.32 15.24 0)
+					(length 5.08)
+					(name "A13")
+					(number "7")
+				)
+				(pin input line
+					(at -20.32 12.7 0)
+					(length 5.08)
+					(name "A12")
+					(number "8")
+				)
+				(pin input line
+					(at -20.32 10.16 0)
+					(length 5.08)
+					(name "A11")
+					(number "9")
+				)
+				(pin input line
+					(at -20.32 7.62 0)
+					(length 5.08)
+					(name "A10")
+					(number "10")
+				)
+				(pin input line
+					(at -20.32 5.08 0)
+					(length 5.08)
+					(name "A9")
+					(number "11")
+				)
+				(pin input line
+					(at -20.32 2.54 0)
+					(length 5.08)
+					(name "A8")
+					(number "12")
+				)
+				(pin input line
+					(at -20.32 7.10543e-15 0)
+					(length 5.08)
+					(name "A7")
+					(number "13")
+				)
+				(pin input line
+					(at -20.32 -2.54 0)
+					(length 5.08)
+					(name "A6")
+					(number "14")
+				)
+				(pin input line
+					(at -20.32 -5.08 0)
+					(length 5.08)
+					(name "A5")
+					(number "15")
+				)
+				(pin input line
+					(at -20.32 -7.62 0)
+					(length 5.08)
+					(name "A4")
+					(number "16")
+				)
+				(pin input line
+					(at -20.32 -10.16 0)
+					(length 5.08)
+					(name "A3")
+					(number "17")
+				)
+				(pin input line
+					(at -20.32 -12.7 0)
+					(length 5.08)
+					(name "A2")
+					(number "18")
+				)
+				(pin input line
+					(at -20.32 -15.24 0)
+					(length 5.08)
+					(name "A1")
+					(number "19")
+				)
+				(pin input line
+					(at -20.32 -17.78 0)
+					(length 5.08)
+					(name "A0")
+					(number "20")
+				)
+				(pin tri_state line
+					(at -7.62 -27.94 90)
+					(length 5.08)
+					(name "DQ0")
+					(number "21")
+				)
+				(pin tri_state line
+					(at -5.08 -27.94 90)
+					(length 5.08)
+					(name "DQ1")
+					(number "22")
+				)
+				(pin tri_state line
+					(at -2.54 -27.94 90)
+					(length 5.08)
+					(name "DQ2")
+					(number "23")
+				)
+				(pin tri_state line
+					(at 0 -27.94 90)
+					(length 5.08)
+					(name "DQ3")
+					(number "24")
+				)
+				(pin tri_state line
+					(at 2.54 -27.94 90)
+					(length 5.08)
+					(name "DQ4")
+					(number "25")
+				)
+				(pin tri_state line
+					(at 5.08 -27.94 90)
+					(length 5.08)
+					(name "DQ5")
+					(number "26")
+				)
+				(pin tri_state line
+					(at 7.62 -27.94 90)
+					(length 5.08)
+					(name "DQ6")
+					(number "27")
+				)
+				(pin tri_state line
+					(at 10.16 -27.94 90)
+					(length 5.08)
+					(name "DQ7")
+					(number "28")
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Test:SST39VF010-70-4I-NHE")
+		(at 114.3 101.6 0)
+		(unit 1)
+		(uuid "00000000-0000-4000-8000-00000050032b")
+		(property "Reference" "IC2"
+			(at 114.3 101.6 0)
+		)
+		(property "Value" "SST39VF010-70-4I-NHE"
+			(at 114.3 101.6 0)
+		)
+		(property "Contents" "${Contents_File}"
+			(at 114.3 101.6 0)
+		)
+		(instances
+			(project "Sheets"
+				(path "/00000000-0000-4000-8000-000000500301/00000000-0000-4000-8000-000000500302/00000000-0000-4000-8000-000000500304"
+					(reference "IC12")
+					(unit 1)
+				)
+				(path "/00000000-0000-4000-8000-000000500301/00000000-0000-4000-8000-000000500303/00000000-0000-4000-8000-000000500304"
+					(reference "IC22")
+					(unit 1)
+				)
+			)
+		)
+	)
+)

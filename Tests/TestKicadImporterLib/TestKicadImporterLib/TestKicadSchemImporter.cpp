@@ -618,6 +618,85 @@ void TestKicadSchemImporterErrors(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A schematic drawn as two sheets, Left and Right, and a sheet in it.  A
+// use of it has the references and units its path has, and its symbols'
+// fields the values of their variables: a field of the symbol's own first,
+// then the sheet's, then that of the sheet it's drawn in.  A variable that
+// none has is left, as a path's may be, and so is one that's not closed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemSheetUses(void)
+{
+	char	szRoot[] =
+		"(kicad_sch (version 20260306) (generator \"eeschema\") (uuid \"root\")\n"
+		"	(sheet (at 0 0) (size 10 10) (uuid \"left\") (property \"Sheetname\" \"Left\") (property \"Sheetfile\" \"Child.kicad_sch\") (property \"File\" \"Left.bin\") (property \"Folder\" \"Flash\"))\n"
+		"	(sheet (at 20 0) (size 10 10) (uuid \"right\") (property \"Sheetname\" \"Right\") (property \"Sheetfile\" \"Child.kicad_sch\") (property \"File\" \"Right.bin\"))\n"
+		")\n";
+	char	szChild[] =
+		"(kicad_sch (version 20260306) (generator \"eeschema\") (uuid \"child\")\n"
+		"	(symbol (lib_id \"Test:Flash\") (at 0 0 0) (unit 1) (property \"Reference\" \"IC1\") (property \"Contents\" \"${_PATH_}/${Folder}/${File}\") (property \"Own\" \"${Part}, ${File\") (property \"Part\" \"SST39\")\n"
+		"		(instances (project \"P\" (path \"/root/left\" (reference \"IC2\") (unit 1)) (path \"/root/right\" (reference \"IC3\") (unit 2)) (path \"/root/left/inner\" (reference \"IC4\") (unit 1)))))\n"
+		"	(sheet (at 0 0) (size 10 10) (uuid \"inner\") (property \"Sheetname\" \"Inner\") (property \"Sheetfile\" \"Inner.kicad_sch\") (property \"File\" \"Inner ${File}\") (property \"Name\" \"In ${Folder}\"))\n"
+		")\n";
+	CKicadSchemFile			cRoot;
+	CKicadSchemFile			cLeft;
+	CKicadSchemFile			cRight;
+	CKicadSchemFile			cInner;
+	CKicadSchemSheetUse		cRootUse;
+	CKicadSchemSheetUse		cLeftUse;
+	CKicadSchemSheetUse		cRightUse;
+	CKicadSchemSheetUse		cInnerUse;
+
+	cRoot.Init();
+	cLeft.Init();
+	cRight.Init();
+	cInner.Init();
+	AssertTrue(cRoot.Import(szRoot, strlen(szRoot), "Root.kicad_sch"));
+	AssertTrue(cLeft.Import(szChild, strlen(szChild), "Child.kicad_sch"));
+	AssertTrue(cRight.Import(szChild, strlen(szChild), "Child.kicad_sch"));
+	AssertTrue(cInner.Import(szChild, strlen(szChild), "Inner.kicad_sch"));
+
+	cRootUse.Init(cRoot.GetUuid());
+	AssertString("/root", cRootUse.GetPath());
+	AssertNull(cRootUse.GetField("File"));
+	AssertString("IC1", cLeft.GetSymbol((size)0)->GetReference());
+
+	cLeftUse.Init(&cRootUse, cRoot.GetSheet(0));
+	AssertString("/root/left", cLeftUse.GetPath());
+	AssertString("Left.bin", cLeftUse.GetField("File"));
+	cLeft.UseSheet(&cLeftUse);
+	AssertString("IC2", cLeft.GetSymbol((size)0)->GetReference());
+	AssertInt(1, cLeft.GetSymbol((size)0)->GetUnit());
+	AssertString("${_PATH_}/Flash/Left.bin", cLeft.GetSymbol((size)0)->GetProperties()->GetValue("Contents"));
+	AssertString("SST39, ${File", cLeft.GetSymbol((size)0)->GetProperties()->GetValue("Own"));
+
+	cRightUse.Init(&cRootUse, cRoot.GetSheet(1));
+	cRight.UseSheet(&cRightUse);
+	AssertString("IC3", cRight.GetSymbol((size)0)->GetReference());
+	AssertInt(2, cRight.GetSymbol((size)0)->GetUnit());
+	AssertString("${_PATH_}/${Folder}/Right.bin", cRight.GetSymbol((size)0)->GetProperties()->GetValue("Contents"));
+
+	//The sheet in Left: its own File, made of Left's, and Left's Folder.
+	AssertString("Inner Left.bin", cLeft.GetSheet(0)->GetProperties()->GetValue("File"));
+	AssertString("In Flash", cLeft.GetSheet(0)->GetProperties()->GetValue("Name"));
+	cInnerUse.Init(&cLeftUse, cLeft.GetSheet(0));
+	cInner.UseSheet(&cInnerUse);
+	AssertString("IC4", cInner.GetSymbol((size)0)->GetReference());
+	AssertString("${_PATH_}/Flash/Inner Left.bin", cInner.GetSymbol((size)0)->GetProperties()->GetValue("Contents"));
+
+	cInnerUse.Kill();
+	cRightUse.Kill();
+	cLeftUse.Kill();
+	cRootUse.Kill();
+	cInner.Kill();
+	cRight.Kill();
+	cLeft.Kill();
+	cRoot.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemImporter(void)
@@ -633,6 +712,7 @@ void TestKicadSchemImporter(void)
 	TestKicadSchemImporterKicad6();
 	TestKicadSchemImporterLibrary();
 	TestKicadSchemImporterErrors();
+	TestKicadSchemSheetUses();
 
 	TestStatistics();
 }

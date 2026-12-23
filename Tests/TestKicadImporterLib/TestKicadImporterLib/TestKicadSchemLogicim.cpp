@@ -9,6 +9,7 @@
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/UnionFind.h"
 #include "StandardLib/Objects.h"
+#include "MicroprocessorLib/Pin.h"
 #include "LogicimLib/CircuitFile.h"
 #include "LogicimLib/Logic74View.h"
 #include "LogicimLib/CircuitFonts.h"
@@ -1977,6 +1978,126 @@ void TestKicadSchemLogicimCounters(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The circuit made from a sheet's file: its board, named szCircuit, has
+// the inverter and the flash's sheet, with the references and the
+// flash's file of its own sheet.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertKicadSchemTestSheet(SKicadSchemTestImport* psImport, const char* szSheet, const char* szMemory, const char* szInverter, const char* szFlash, const char* szContents)
+{
+	CCircuitView*				pcCircuit;
+	CSubcircuitInstanceView*	pcMemory;
+	CMemoryView*				pcFlash;
+	CKicadSchemBoard*			pcBoard;
+
+	pcCircuit = psImport->cCircuits.Get(szSheet);
+	AssertNotNull(pcCircuit);
+	pcBoard = psImport->cImporter.GetBoardForCircuit(pcCircuit);
+	AssertNotNull(pcBoard);
+	AssertTrue(pcBoard->IsSheet());
+	AssertSize(1, pcBoard->GetCounts()->uiSheets);
+	AssertSize(2, pcBoard->GetCounts()->uiBoardPins);
+	AssertNotNull(FindKicadSchemLogicimComponent(pcCircuit, "A"));
+	AssertNotNull(FindKicadSchemLogicimComponent(pcCircuit, "Y"));
+	AssertNotNull(FindKicadSchemLogicimComponent(pcCircuit, szInverter));
+
+	pcMemory = (CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcCircuit, "Memory");
+	AssertNotNull(pcMemory);
+	AssertString(szMemory, pcMemory->GetTypeName());
+	pcFlash = (CMemoryView*)FindKicadSchemLogicimComponent(pcMemory->GetInstanceCircuitView(), szFlash);
+	AssertNotNull(pcFlash);
+	AssertTrue(strstr(pcFlash->GetContents(), szContents) != NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The voltage on the circuit's pin's trace.
+//
+//////////////////////////////////////////////////////////////////////////
+static float32 GetKicadSchemTestPinVoltage(CCircuitView* pcCircuit, const char* szPin, CViewPath* pcPath, CCircuitSimulation* pcSimulation)
+{
+	CPin*	pcPin;
+
+	pcPin = (CPin*)FindKicadSchemLogicimComponent(pcCircuit, szPin)->GetComponent(pcPath, pcSimulation);
+	AssertNotNull(pcPin);
+	return pcPin->GetTracePort(0)->GetTrace()->GetVoltage(pcSimulation->GetTime());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One schematic drawn as two sheets, First and Second, is two circuits,
+// each with its own references, and with the flash's file, named by a field
+// of its sheet, used two sheets down.  Their pins are where the sheets'
+// are and join what's drawn to them: GND into First comes out high (Mid)
+// and that, into Second, comes out low.  A sheet with no file, one that's
+// the schematic it's drawn in, and a pin with no label in the sheet are
+// faults.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemLogicimSheets(void)
+{
+	SKicadSchemTestImport				sImport;
+	CCircuitView*						pcTop;
+	CSubcircuitInstanceView*			pcFirst;
+	CSubcircuitInstanceView*			pcSecond;
+	CPortView*							pcA;
+	CPortView*							pcY;
+	SLogConfig							sLogConfig;
+	CFamilyVoltageConfigurationStore	cFamilies;
+	CViewPaths							cPaths;
+	CViewPath*							pcPath;
+	Ptr<CCircuitSimulation>				pSimulation;
+
+	sImport.Init();
+	sLogConfig = gcLogger.SetSilent();
+	pcTop = sImport.cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Sheets/Sheets.kicad_sch");
+	gcLogger.SetConfig(&sLogConfig);
+	AssertNotNull(pcTop);
+	AssertSize(5, sImport.cImporter.NumBoards());
+	AssertFalse(sImport.cImporter.GetBoardForCircuit(pcTop)->IsSheet());
+	AssertSize(2, sImport.cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiSheets);
+	AssertSize(0, sImport.cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiUnconnected);
+	AssertKicadSchemTestSheet(&sImport, "First", "Memory", "IC11", "IC12", "Sheets.kicad_sch");
+	AssertKicadSchemTestSheet(&sImport, "Second", "Memory 2", "IC21", "IC22", "Inverter.kicad_sch");
+
+	pcFirst = (CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcTop, "First");
+	pcSecond = (CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcTop, "Second");
+	AssertNotNull(pcFirst);
+	AssertNotNull(pcSecond);
+	AssertSize(2, pcFirst->NumPins());
+	pcA = pcFirst->GetPin("A")->pcPortView;
+	pcY = pcFirst->GetPin("Y")->pcPortView;
+	AssertInt(pcA->GetGridPosition().y, pcY->GetGridPosition().y);
+	AssertTrue(pcA->GetGridPosition().x < pcY->GetGridPosition().x);
+	AssertInt(pcY->GetGridPosition().y, pcSecond->GetPin("A")->pcPortView->GetGridPosition().y);
+
+	AssertSize(3, sImport.cImporter.NumFaults());
+	AssertKicadSchemBoardFault(KSBF_NoSheet, "Loop (Sheets.kicad_sch) on Inverter", &sImport.cImporter, 0);
+	AssertKicadSchemBoardFault(KSBF_SheetPin, "Second (Inverter.kicad_sch) on Sheets: Nothing", &sImport.cImporter, 1);
+	AssertKicadSchemBoardFault(KSBF_NoSheet, "Missing (Nothing.kicad_sch) on Sheets", &sImport.cImporter, 2);
+
+	cFamilies.Init();
+	AssertTrue(cFamilies.Load(KICAD_SCHEM_TEST_BOARD_FAMILIES));
+	cPaths.Init();
+	pcPath = cPaths.AddTop(pcTop);
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Sheets");
+	AssertTrue(pcTop->CreateSimulation(pcPath, &pSimulation, &cFamilies));
+	pSimulation->RunToTime(NanosecondsToTime((int64)2000000));
+	//LVC's outputs, at next to no load, are 0.2V from its supplies.
+	AssertFloat(3.1f, GetKicadSchemTestPinVoltage(pcTop, "Mid", pcPath, &pSimulation), 2);
+	AssertFloat(0.2f, GetKicadSchemTestPinVoltage(pcTop, "Out", pcPath, &pSimulation), 2);
+	ORoot()->Remove(pSimulation);
+	pSimulation = NULL;
+	cPaths.Kill();
+	cFamilies.Kill();
+	sImport.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A connector of a board made by hand: uiNumPins pins numbered from 1,
 // in a column at fX, pin 1 at fY and each next one fStep further down
 // the sheet (up it, for a negative step).  Each pin's circuit pin is a
@@ -2449,6 +2570,7 @@ void TestKicadSchemLogicim(void)
 	TestKicadSchemLogicimChips();
 	TestKicadSchemLogicimSwitches();
 	TestKicadSchemLogicimCounters();
+	TestKicadSchemLogicimSheets();
 	TestKicadSchemLogicimBoardsJobs();
 	TestKicadSchemLogicimBoardsCancelled();
 

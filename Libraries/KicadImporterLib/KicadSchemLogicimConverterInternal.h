@@ -21,15 +21,31 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #ifndef __KICAD_SCHEM_LOGICIM_CONVERTER_INTERNAL_H__
 #define __KICAD_SCHEM_LOGICIM_CONVERTER_INTERNAL_H__
 #include <math.h>
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/Float64Vec2.h"
 #include "LogicimLib/AndGateView.h"
+#include "LogicimLib/ValueView.h"
 
 
 class CKicadSchemSymbol;
 class CKicadSchemLibSymbol;
 
 
+//Where a pin of a symbol or a sheet is: its side, and its position in KiCad's millimetres, Y up.
+struct SKicadSchemPinPlace
+{
+	SFloat64Vec2	sPosition;
+	EPinAlignment	eAlignment;
+};
+
+
+typedef CArrayTemplate<SKicadSchemPinPlace>	CArrayKicadSchemPinPlace;
+
+
 //The helpers the files of KicadSchemLogicimConverter share.
 ERotation	GetKicadSchemFacing(SFloat64Vec2* psFrom, SFloat64Vec2* psTo);
+void		GetKicadSchemPinPositions(CArrayKicadSchemPinPlace* pasPlaces, CArrayInt* paiPositions, int32* paiSidePositions);
 
 
 #endif // __KICAD_SCHEM_LOGICIM_CONVERTER_INTERNAL_H__

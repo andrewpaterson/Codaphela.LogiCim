@@ -32,6 +32,7 @@ void SKicadSchemLogicimCounts::Init(void)
 	uiBlocks = 0;
 	uiPlaceholders = 0;
 	uiBoards = 0;
+	uiSheets = 0;
 	uiBoardPins = 0;
 	uiPowers = 0;
 	uiRegulators = 0;

@@ -48,6 +48,9 @@
     <ClCompile Include="KicadSchemLogicimConverterSubcircuits.cpp">
       <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
+    <ClCompile Include="KicadSchemLogicimConverterSheets.cpp">
+      <Filter>Source\Logicim\Converter</Filter>
+    </ClCompile>
     <ClCompile Include="KicadSchemLogicimConverterLogic.cpp">
       <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>

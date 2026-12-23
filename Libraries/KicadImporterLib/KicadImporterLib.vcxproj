@@ -27,6 +27,7 @@
     <ClCompile Include="KicadSchemLogicimWiring.cpp" />
     <ClCompile Include="KicadSchemLogicimBuses.cpp" />
     <ClCompile Include="KicadSchemLogicimConverterSubcircuits.cpp" />
+    <ClCompile Include="KicadSchemLogicimConverterSheets.cpp" />
     <ClCompile Include="KicadSchemLogicimConverterLogic.cpp" />
     <ClCompile Include="KicadSchemLogicimConverterSupplies.cpp" />
     <ClCompile Include="KicadSchemLogicimConverterRails.cpp" />

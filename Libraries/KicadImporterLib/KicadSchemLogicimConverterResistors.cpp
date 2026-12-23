@@ -151,6 +151,10 @@ bool CKicadSchemLogicimConverter::IsNetDriven(CKicadSchemNet* pcNet)
 	for (i = 0; i < pcNet->NumSubnets(); i++)
 	{
 		pcSubnet = pcNet->GetSubnet(i);
+		if (IsSheetDriven(pcSubnet))
+		{
+			return true;
+		}
 		for (j = 0; j < pcSubnet->NumPins(); j++)
 		{
 			psPin = pcSubnet->GetPin(j);
@@ -180,6 +184,10 @@ bool CKicadSchemLogicimConverter::HasNetConnector(CKicadSchemNet* pcNet)
 	for (i = 0; i < pcNet->NumSubnets(); i++)
 	{
 		pcSubnet = pcNet->GetSubnet(i);
+		if (NumSheetJoins(pcSubnet) > 0)
+		{
+			return true;
+		}
 		for (j = 0; j < pcSubnet->NumPins(); j++)
 		{
 			puiItem = mcSymbolItems.Get(&pcSubnet->GetPin(j)->pcSymbol);
@@ -253,6 +261,7 @@ float64 CKicadSchemLogicimConverter::GetNetCapacitance(CKicadSchemNet* pcNet)
 	for (i = 0; i < pcNet->NumSubnets(); i++)
 	{
 		pcSubnet = pcNet->GetSubnet(i);
+		fCapacitance += (float64)NumSheetJoins(pcSubnet) * KICAD_SCHEM_LOGICIM_INPUT_CAPACITANCE;
 		for (j = 0; j < pcSubnet->NumPins(); j++)
 		{
 			fCapacitance += GetPinCapacitance(pcSubnet->GetPin(j));
@@ -583,6 +592,10 @@ bool CKicadSchemLogicimConverter::IsNetRead(CKicadSchemNet* pcNet)
 	for (i = 0; i < pcNet->NumSubnets(); i++)
 	{
 		pcSubnet = pcNet->GetSubnet(i);
+		if (NumSheetJoins(pcSubnet) > 0)
+		{
+			return true;
+		}
 		for (j = 0; j < pcSubnet->NumPins(); j++)
 		{
 			psPin = pcSubnet->GetPin(j);

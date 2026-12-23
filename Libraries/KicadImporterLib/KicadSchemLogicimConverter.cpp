@@ -158,6 +158,8 @@ bool CKicadSchemLogicimConverter::Build(const char* szTypeName)
 			return false;
 		}
 	}
+	AddSheetLabels();
+	AddSheets();
 	ReportProgress("Making buses", KICAD_SCHEM_IMPORT_STEP_BUSES);
 	FindRailNets();
 	JoinSeriesResistors();

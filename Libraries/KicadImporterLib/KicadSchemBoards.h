@@ -39,6 +39,8 @@ class CCircuitFonts;
 class CKicadPathVariables;
 class CKicadSymbolLibraries;
 class CKicadSchemLibSymbol;
+class CKicadSchemSheet;
+class CKicadSchemSheetUse;
 class CFamilyVoltageConfigurationStore;
 
 
@@ -137,6 +139,8 @@ protected:
 	SKicadSchemBoardConversion*						mpsConversion;  //Until its circuit is laid out.
 	CArrayTemplatePtr<CKicadSchemBoardConnector>	mapcConnectors;
 	bool											mbConverting;
+	bool											mbSheet;  //It's a sheet, for the one place it's drawn in.
+	CKicadSchemSheetUse*							mpcSheetUse;  //While it's converting, which use of its schematic it is.
 	bool											mbLaidOut;
 	SKicadSchemLogicimCounts						msCounts;  //What converting it made.
 	EKicadSchemBoardNumbering						meNumbering;
@@ -163,12 +167,16 @@ public:
 	void						SetConversion(SKicadSchemBoardConversion* psConversion);
 	SKicadSchemBoardConversion*	GetConversion(void) const;
 	void						SetConverting(bool bConverting);
+	void						SetSheetUse(CKicadSchemSheetUse* pcSheetUse);
+	void						SetSheet(void);
 	void						SetLaidOut(void);
 	void						SetCounts(SKicadSchemLogicimCounts* psCounts);
 
 	const char*					GetSchematic(void) const;
 	CCircuitView*				GetCircuit(void) const;
 	bool						IsConverting(void) const;
+	bool						IsSheet(void) const;
+	CKicadSchemSheetUse*		GetSheetUse(void) const;
 	bool						IsLaidOut(void) const;
 	SKicadSchemLogicimCounts*	GetCounts(void);
 
@@ -194,6 +202,8 @@ enum EKicadSchemBoardFault
 	KSBF_Pinout,  //Its Pinout field doesn't fit its board's connectors: none of its pins is joined.
 	KSBF_NoTimings,  //Not a board: a 74 series chip of a family there are no timings for, which has LVC's.
 	KSBF_NoContents,  //Not a board: a flash with no Contents field, which reads $FF, or a memory whose contents' file isn't there.
+	KSBF_NoSheet,  //Not a board: a sheet whose file isn't there, couldn't be read, or is one it's drawn in: left out.
+	KSBF_SheetPin,  //Not a board: a sheet's pin that's a bus's, or that no hierarchical label in the sheet has the name of.
 	KSBF_Count
 };
 
@@ -205,6 +215,10 @@ public:
 	//The board made from the schematic, the symbol's Schematic property, which may use path variables and be
 	//relative to the directory of the schematic it's drawn in.  NULL if it can't be made, and why in peFault.
 	virtual CKicadSchemBoard*		GetBoard(const char* szSchematic, const char* szDrawnIn, EKicadSchemBoardFault* peFault) = 0;
+
+	//The circuit of a sheet drawn on the board pcDrawnIn, made for that sheet alone: a schematic drawn as three sheets
+	//is three circuits, as each has its own references and values (see CKicadSchemSheetUse).  NULL if it can't be made.
+	virtual CKicadSchemBoard*		GetSheet(CKicadSchemSheet* pcSheet, CKicadSchemBoard* pcDrawnIn) = 0;
 
 	//The symbol in its library for one drawn in the schematic szDrawnIn, by its library id ("HCP65:Audio_Clock"): for
 	//the fields the schematic's copy of it hasn't.  NULL if its library, or the symbol in it, isn't found; then
@@ -228,6 +242,9 @@ public:
 //named as its schematic's file ("Audio Clock"), with its connectors' pins as the circuit's pins, so each symbol drawn
 //for it is an instance of it.  Boards are made before the boards that draw them; a board that draws itself, however
 //far down, fails.
+//
+//A hierarchical sheet is made as a board is, but once for each sheet that draws its file, and named as the sheet
+//("Left Opcode"), with its hierarchical labels as the circuit's pins (GetSheet).
 //
 //An import is in two parts.  Begin builds every board's circuit (CKicadSchemLogicimConverter::Build), in that order,
 //on the caller's thread: it is quick, and it is all of an import that asks the other circuits, the boards and the
@@ -279,6 +296,7 @@ public:
 	CCircuitView*		End(void);
 	void				LaidOut(void);  //A job's: its circuit is laid out.
 	CKicadSchemBoard*		GetBoard(const char* szSchematic, const char* szDrawnIn, EKicadSchemBoardFault* peFault) override;
+	CKicadSchemBoard*		GetSheet(CKicadSchemSheet* pcSheet, CKicadSchemBoard* pcDrawnIn) override;
 	CKicadSchemLibSymbol*	GetLibrarySymbol(const char* szLibraryId, const char* szDrawnIn, const char** pszNotFound = NULL) override;
 	void					AddFault(EKicadSchemBoardFault eFault, const char* szDrawnIn, const char* szReference, const char* szLibraryId, const char* szDetail) override;
 	bool					ResolvePath(const char* szPath, const char* szDrawnIn, CChars* pszFullPath) override;
@@ -294,8 +312,8 @@ public:
 	void					GetFaultsText(CChars* pszText, size uiMostOfEach);
 
 protected:
-	CKicadSchemBoard*	Convert(const char* szFullPath);
-	void				GetTypeName(const char* szFullPath, CChars* pszTypeName);
+	CKicadSchemBoard*	Convert(const char* szFullPath, CKicadSchemSheet* pcSheet, CKicadSchemBoard* pcDrawnIn);
+	void				GetTypeName(const char* szFullPath, const char* szSheetName, CChars* pszTypeName);
 };
 
 

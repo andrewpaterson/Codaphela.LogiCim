@@ -190,8 +190,9 @@ typedef CArrayTemplate<SKicadSchemLogicimRegulated>		CArrayKicadSchemLogicimRegu
 //supply's (see AddBoardPins).  Resistors and resistor networks, capacitors and capacitor networks, inductors, diodes,
 //LEDs, mounting holes, net ties, test points and power flags aren't drawn themselves.  Any other symbol becomes an
 //instance of a placeholder subcircuit made for its library symbol and unit: an empty circuit with a pin for each of its
-//shown pins, on the side KiCad draws it, so it can be wired and its logic filled in later.  Hierarchical sheets are
-//left out.
+//shown pins, on the side KiCad draws it, so it can be wired and its logic filled in later.  A hierarchical sheet becomes
+//an instance of a circuit made from its file for that sheet alone, joined by the names of its pins (see AddSheets); it's
+//left out if there's no board source to make it.
 //
 //A subnet that is part of a bigger net (it's joined to the rest by labels) gets a tunnel named as the net at each of
 //its labels, so each subnet is wired on its own, as KiCad drew it.  A tunnel or supply on a subnet with nothing else drawn on it (wired only to
@@ -311,6 +312,15 @@ protected:
 	void							JoinBoardPins(CKicadSchemSymbol* pcSymbol, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoard* pcBoard, CSubcircuitInstanceView* pcInstance, size uiItem);
 	CSubcircuitInstanceView*		AddSubcircuitInstance(CKicadSchemSymbol* pcSymbol, CCircuitView* pcSubcircuit, size* puiItem);
 	void							LayOutBoardPins(CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoard* pcBoard);
+	size							NumSheetJoins(CKicadSchemSubnet* pcSubnet);
+	bool							IsSheetDriven(CKicadSchemSubnet* pcSubnet);
+	bool							DrawsSheets(void);
+	bool							IsSheet(void);
+	void							AddSheetLabels(void);
+	void							AddSheets(void);
+	void							AddSheet(CKicadSchemSheet* pcSheet);
+	void							AddSheetFault(CKicadSchemSheet* pcSheet, EKicadSchemBoardFault eFault, const char* szDetail);
+	void							LayOutSheetPins(CKicadSchemSheet* pcSheet, CKicadSchemBoard* pcBoard);
 	bool							AddPlaceholder(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	CCircuitView*					GetPlaceholderCircuit(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	void							GetPlaceholderPins(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayChars* paszNames);
