@@ -24,6 +24,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "LogicimLib/TunnelView.h"
 #include "LogicimLib/SplitterView.h"
 #include "LogicimLib/TraceAutoConnector.h"
+#include "KicadLib/KicadSchemPoint.h"
 #include "KicadSchemLogicimBuses.h"
 
 

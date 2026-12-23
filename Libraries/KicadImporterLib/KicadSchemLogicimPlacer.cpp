@@ -21,6 +21,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include <math.h>
 #include "BaseLib/Atomic.h"
 #include "LogicimLib/TraceAutoConnector.h"
+#include "KicadLib/KicadSchemPoint.h"
 #include "KicadSchemLogicimPlacer.h"
 
 

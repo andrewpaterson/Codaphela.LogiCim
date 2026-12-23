@@ -2,6 +2,7 @@
 #include "BaseLib/LogToMemory.h"
 #include "BaseLib/Chars.h"
 #include "KicadLib/KicadSchemFile.h"
+#include "KicadLib/KicadSchemPoint.h"
 #include "TestLib/Assert.h"
 
 
