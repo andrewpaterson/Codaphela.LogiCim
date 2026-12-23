@@ -1,0 +1,749 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "00000000-0000-4000-8000-000000500101")
+	(paper "A3")
+	(title_block
+		(title "Switches")
+		(comment 1 "TestKicadImporterLib: the bus switches, pinned as Codaphela's boards draw them")
+	)
+	(lib_symbols
+		(symbol "Test:PI3B3251QE"
+			(property "Reference" "U"
+				(at 0 0 0)
+			)
+			(property "Value" "PI3B3251QE"
+				(at 0 0 0)
+			)
+			(symbol "PI3B3251QE_0_0"
+				(pin input line
+					(at 0 0 0)
+					(length 5.08)
+					(name "S2")
+					(number "9")
+				)
+				(pin input line
+					(at 0 -2.54 0)
+					(length 5.08)
+					(name "S1")
+					(number "10")
+				)
+				(pin input line
+					(at 0 -5.08 0)
+					(length 5.08)
+					(name "S0")
+					(number "11")
+				)
+				(pin input line
+					(at 0 -10.16 0)
+					(length 5.08)
+					(name "I7")
+					(number "12")
+				)
+				(pin input line
+					(at 0 -12.7 0)
+					(length 5.08)
+					(name "I6")
+					(number "13")
+				)
+				(pin input line
+					(at 0 -15.24 0)
+					(length 5.08)
+					(name "I5")
+					(number "14")
+				)
+				(pin input line
+					(at 0 -17.78 0)
+					(length 5.08)
+					(name "I4")
+					(number "15")
+				)
+				(pin input line
+					(at 0 -20.32 0)
+					(length 5.08)
+					(name "I3")
+					(number "1")
+				)
+				(pin input line
+					(at 0 -22.86 0)
+					(length 5.08)
+					(name "I2")
+					(number "2")
+				)
+				(pin input line
+					(at 0 -25.4 0)
+					(length 5.08)
+					(name "I1")
+					(number "3")
+				)
+				(pin input line
+					(at 0 -27.94 0)
+					(length 5.08)
+					(name "I0")
+					(number "4")
+				)
+				(pin passive line
+					(at 0 -33.02 0)
+					(length 5.08)
+					(name "GND")
+					(number "8")
+				)
+				(pin input line
+					(at 27.94 0 180)
+					(length 5.08)
+					(name "~{OE}")
+					(number "7")
+				)
+				(pin tri_state line
+					(at 27.94 -5.08 180)
+					(length 5.08)
+					(name "Y")
+					(number "5")
+				)
+				(pin passive line
+					(at 27.94 -10.16 180)
+					(length 5.08)
+					(name "3V")
+					(number "16")
+				)
+				(pin no_connect line
+					(at 27.94 -12.7 180)
+					(length 5.08)
+					(name "NC")
+					(number "6")
+				)
+			)
+		)
+		(symbol "Test:SN74CBT3244CPWR"
+			(property "Reference" "U"
+				(at 0 0 0)
+			)
+			(property "Value" "SN74CBT3244CPWR"
+				(at 0 0 0)
+			)
+			(symbol "SN74CBT3244CPWR_0_0"
+				(pin input line
+					(at 0 0 0)
+					(length 5.08)
+					(name "1~{OE}")
+					(number "1")
+				)
+				(pin passive line
+					(at 0 -2.54 0)
+					(length 5.08)
+					(name "1A1")
+					(number "2")
+				)
+				(pin passive line
+					(at 0 -5.08 0)
+					(length 5.08)
+					(name "1A2")
+					(number "4")
+				)
+				(pin passive line
+					(at 0 -7.62 0)
+					(length 5.08)
+					(name "1A3")
+					(number "6")
+				)
+				(pin passive line
+					(at 0 -10.16 0)
+					(length 5.08)
+					(name "1A4")
+					(number "8")
+				)
+				(pin input line
+					(at 0 -15.24 0)
+					(length 5.08)
+					(name "2~{OE}")
+					(number "19")
+				)
+				(pin passive line
+					(at 0 -17.78 0)
+					(length 5.08)
+					(name "2A1")
+					(number "11")
+				)
+				(pin passive line
+					(at 0 -20.32 0)
+					(length 5.08)
+					(name "2A2")
+					(number "13")
+				)
+				(pin passive line
+					(at 0 -22.86 0)
+					(length 5.08)
+					(name "2A3")
+					(number "15")
+				)
+				(pin passive line
+					(at 0 -25.4 0)
+					(length 5.08)
+					(name "2A4")
+					(number "17")
+				)
+				(pin passive line
+					(at 0 -30.48 0)
+					(length 5.08)
+					(name "GND")
+					(number "10")
+				)
+				(pin passive line
+					(at 27.94 0 180)
+					(length 5.08)
+					(name "5V")
+					(number "20")
+				)
+				(pin passive line
+					(at 27.94 -2.54 180)
+					(length 5.08)
+					(name "1B1")
+					(number "18")
+				)
+				(pin passive line
+					(at 27.94 -5.08 180)
+					(length 5.08)
+					(name "1B2")
+					(number "16")
+				)
+				(pin passive line
+					(at 27.94 -7.62 180)
+					(length 5.08)
+					(name "1B3")
+					(number "14")
+				)
+				(pin passive line
+					(at 27.94 -10.16 180)
+					(length 5.08)
+					(name "1B4")
+					(number "12")
+				)
+				(pin passive line
+					(at 27.94 -17.78 180)
+					(length 5.08)
+					(name "2B1")
+					(number "9")
+				)
+				(pin passive line
+					(at 27.94 -20.32 180)
+					(length 5.08)
+					(name "2B2")
+					(number "7")
+				)
+				(pin passive line
+					(at 27.94 -22.86 180)
+					(length 5.08)
+					(name "2B3")
+					(number "5")
+				)
+				(pin passive line
+					(at 27.94 -25.4 180)
+					(length 5.08)
+					(name "2B4")
+					(number "3")
+				)
+			)
+		)
+		(symbol "Test:SN74CBT3257CPWR"
+			(property "Reference" "U"
+				(at 0 0 0)
+			)
+			(property "Value" "SN74CBT3257CPWR"
+				(at 0 0 0)
+			)
+			(symbol "SN74CBT3257CPWR_0_0"
+				(pin input line
+					(at 0 0 0)
+					(length 5.08)
+					(name "~{OE}")
+					(number "15")
+				)
+				(pin input line
+					(at 0 -2.54 0)
+					(length 5.08)
+					(name "S")
+					(number "1")
+				)
+				(pin tri_state line
+					(at 0 -7.62 0)
+					(length 5.08)
+					(name "1B1")
+					(number "2")
+				)
+				(pin tri_state line
+					(at 0 -10.16 0)
+					(length 5.08)
+					(name "1B2")
+					(number "3")
+				)
+				(pin tri_state line
+					(at 0 -12.7 0)
+					(length 5.08)
+					(name "2B1")
+					(number "5")
+				)
+				(pin tri_state line
+					(at 0 -15.24 0)
+					(length 5.08)
+					(name "2B2")
+					(number "6")
+				)
+				(pin tri_state line
+					(at 0 -17.78 0)
+					(length 5.08)
+					(name "3B1")
+					(number "11")
+				)
+				(pin tri_state line
+					(at 0 -20.32 0)
+					(length 5.08)
+					(name "3B2")
+					(number "10")
+				)
+				(pin tri_state line
+					(at 0 -22.86 0)
+					(length 5.08)
+					(name "4B1")
+					(number "14")
+				)
+				(pin tri_state line
+					(at 0 -25.4 0)
+					(length 5.08)
+					(name "4B2")
+					(number "13")
+				)
+				(pin passive line
+					(at 0 -30.48 0)
+					(length 5.08)
+					(name "GND")
+					(number "8")
+				)
+				(pin passive line
+					(at 27.94 0 180)
+					(length 5.08)
+					(name "5V")
+					(number "16")
+				)
+				(pin tri_state line
+					(at 27.94 -7.62 180)
+					(length 5.08)
+					(name "1A")
+					(number "4")
+				)
+				(pin tri_state line
+					(at 27.94 -12.7 180)
+					(length 5.08)
+					(name "2A")
+					(number "7")
+				)
+				(pin tri_state line
+					(at 27.94 -17.78 180)
+					(length 5.08)
+					(name "3A")
+					(number "9")
+				)
+				(pin tri_state line
+					(at 27.94 -22.86 180)
+					(length 5.08)
+					(name "4A")
+					(number "12")
+				)
+			)
+		)
+		(symbol "Test:LSF0204PW-Q100J"
+			(property "Reference" "U"
+				(at 0 0 0)
+			)
+			(property "Value" "LSF0204PW-Q100J"
+				(at 0 0 0)
+			)
+			(symbol "LSF0204PW-Q100J_0_0"
+				(pin passive line
+					(at 0 0 0)
+					(length 5.08)
+					(name "REFA")
+					(number "1")
+				)
+				(pin passive line
+					(at 0 -5.08 0)
+					(length 5.08)
+					(name "A0")
+					(number "2")
+				)
+				(pin passive line
+					(at 0 -7.62 0)
+					(length 5.08)
+					(name "A1")
+					(number "3")
+				)
+				(pin passive line
+					(at 0 -10.16 0)
+					(length 5.08)
+					(name "A2")
+					(number "4")
+				)
+				(pin passive line
+					(at 0 -12.7 0)
+					(length 5.08)
+					(name "A3")
+					(number "5")
+				)
+				(pin passive line
+					(at 0 -17.78 0)
+					(length 5.08)
+					(name "GND")
+					(number "7")
+				)
+				(pin no_connect line
+					(at 0 -20.32 0)
+					(length 5.08)
+					(name "N.C._1")
+					(number "6")
+				)
+				(pin passive line
+					(at 27.94 0 180)
+					(length 5.08)
+					(name "REFB")
+					(number "14")
+				)
+				(pin passive line
+					(at 27.94 -5.08 180)
+					(length 5.08)
+					(name "B0")
+					(number "13")
+				)
+				(pin passive line
+					(at 27.94 -7.62 180)
+					(length 5.08)
+					(name "B1")
+					(number "12")
+				)
+				(pin passive line
+					(at 27.94 -10.16 180)
+					(length 5.08)
+					(name "B2")
+					(number "11")
+				)
+				(pin passive line
+					(at 27.94 -12.7 180)
+					(length 5.08)
+					(name "B3")
+					(number "10")
+				)
+				(pin passive line
+					(at 27.94 -17.78 180)
+					(length 5.08)
+					(name "EN")
+					(number "8")
+				)
+				(pin no_connect line
+					(at 27.94 -20.32 180)
+					(length 5.08)
+					(name "N.C._2")
+					(number "9")
+				)
+			)
+		)
+	)
+	(label "IC1 S2"
+		(at 101.6 50.8 180)
+		(uuid "00000000-0000-4000-8000-000000500102")
+	)
+	(label "IC1 S1"
+		(at 101.6 53.34 180)
+		(uuid "00000000-0000-4000-8000-000000500103")
+	)
+	(label "IC1 S0"
+		(at 101.6 55.88 180)
+		(uuid "00000000-0000-4000-8000-000000500104")
+	)
+	(label "IC1 I7"
+		(at 101.6 60.96 180)
+		(uuid "00000000-0000-4000-8000-000000500105")
+	)
+	(label "IC1 I6"
+		(at 101.6 63.5 180)
+		(uuid "00000000-0000-4000-8000-000000500106")
+	)
+	(label "IC1 I5"
+		(at 101.6 66.04 180)
+		(uuid "00000000-0000-4000-8000-000000500107")
+	)
+	(label "IC1 I4"
+		(at 101.6 68.58 180)
+		(uuid "00000000-0000-4000-8000-000000500108")
+	)
+	(label "IC1 I3"
+		(at 101.6 71.12 180)
+		(uuid "00000000-0000-4000-8000-000000500109")
+	)
+	(label "IC1 I2"
+		(at 101.6 73.66 180)
+		(uuid "00000000-0000-4000-8000-00000050010a")
+	)
+	(label "IC1 I1"
+		(at 101.6 76.2 180)
+		(uuid "00000000-0000-4000-8000-00000050010b")
+	)
+	(label "IC1 I0"
+		(at 101.6 78.74 180)
+		(uuid "00000000-0000-4000-8000-00000050010c")
+	)
+	(label "GND"
+		(at 101.6 83.82 180)
+		(uuid "00000000-0000-4000-8000-00000050010d")
+	)
+	(label "IC1 ~{OE}"
+		(at 129.54 50.8 0)
+		(uuid "00000000-0000-4000-8000-00000050010e")
+	)
+	(label "IC1 Y"
+		(at 129.54 55.88 0)
+		(uuid "00000000-0000-4000-8000-00000050010f")
+	)
+	(label "3.3V"
+		(at 129.54 60.96 0)
+		(uuid "00000000-0000-4000-8000-000000500110")
+	)
+	(label "IC2 1~{OE}"
+		(at 203.2 50.8 180)
+		(uuid "00000000-0000-4000-8000-000000500112")
+	)
+	(label "IC2 1A1"
+		(at 203.2 53.34 180)
+		(uuid "00000000-0000-4000-8000-000000500113")
+	)
+	(label "IC2 1A2"
+		(at 203.2 55.88 180)
+		(uuid "00000000-0000-4000-8000-000000500114")
+	)
+	(label "IC2 1A3"
+		(at 203.2 58.42 180)
+		(uuid "00000000-0000-4000-8000-000000500115")
+	)
+	(label "IC2 1A4"
+		(at 203.2 60.96 180)
+		(uuid "00000000-0000-4000-8000-000000500116")
+	)
+	(label "IC2 2~{OE}"
+		(at 203.2 66.04 180)
+		(uuid "00000000-0000-4000-8000-000000500117")
+	)
+	(label "IC2 2A1"
+		(at 203.2 68.58 180)
+		(uuid "00000000-0000-4000-8000-000000500118")
+	)
+	(label "IC2 2A2"
+		(at 203.2 71.12 180)
+		(uuid "00000000-0000-4000-8000-000000500119")
+	)
+	(label "IC2 2A3"
+		(at 203.2 73.66 180)
+		(uuid "00000000-0000-4000-8000-00000050011a")
+	)
+	(label "IC2 2A4"
+		(at 203.2 76.2 180)
+		(uuid "00000000-0000-4000-8000-00000050011b")
+	)
+	(label "GND"
+		(at 203.2 81.28 180)
+		(uuid "00000000-0000-4000-8000-00000050011c")
+	)
+	(label "5V"
+		(at 231.14 50.8 0)
+		(uuid "00000000-0000-4000-8000-00000050011d")
+	)
+	(label "IC2 1B1"
+		(at 231.14 53.34 0)
+		(uuid "00000000-0000-4000-8000-00000050011e")
+	)
+	(label "IC2 1B2"
+		(at 231.14 55.88 0)
+		(uuid "00000000-0000-4000-8000-00000050011f")
+	)
+	(label "IC2 1B3"
+		(at 231.14 58.42 0)
+		(uuid "00000000-0000-4000-8000-000000500120")
+	)
+	(label "IC2 1B4"
+		(at 231.14 60.96 0)
+		(uuid "00000000-0000-4000-8000-000000500121")
+	)
+	(label "IC2 2B1"
+		(at 231.14 68.58 0)
+		(uuid "00000000-0000-4000-8000-000000500122")
+	)
+	(label "IC2 2B2"
+		(at 231.14 71.12 0)
+		(uuid "00000000-0000-4000-8000-000000500123")
+	)
+	(label "IC2 2B3"
+		(at 231.14 73.66 0)
+		(uuid "00000000-0000-4000-8000-000000500124")
+	)
+	(label "IC2 2B4"
+		(at 231.14 76.2 0)
+		(uuid "00000000-0000-4000-8000-000000500125")
+	)
+	(label "IC3 ~{OE}"
+		(at 101.6 111.76 180)
+		(uuid "00000000-0000-4000-8000-000000500127")
+	)
+	(label "IC3 S"
+		(at 101.6 114.3 180)
+		(uuid "00000000-0000-4000-8000-000000500128")
+	)
+	(label "IC3 1B1"
+		(at 101.6 119.38 180)
+		(uuid "00000000-0000-4000-8000-000000500129")
+	)
+	(label "IC3 1B2"
+		(at 101.6 121.92 180)
+		(uuid "00000000-0000-4000-8000-00000050012a")
+	)
+	(label "IC3 2B1"
+		(at 101.6 124.46 180)
+		(uuid "00000000-0000-4000-8000-00000050012b")
+	)
+	(label "IC3 2B2"
+		(at 101.6 127 180)
+		(uuid "00000000-0000-4000-8000-00000050012c")
+	)
+	(label "IC3 3B1"
+		(at 101.6 129.54 180)
+		(uuid "00000000-0000-4000-8000-00000050012d")
+	)
+	(label "IC3 3B2"
+		(at 101.6 132.08 180)
+		(uuid "00000000-0000-4000-8000-00000050012e")
+	)
+	(label "IC3 4B1"
+		(at 101.6 134.62 180)
+		(uuid "00000000-0000-4000-8000-00000050012f")
+	)
+	(label "IC3 4B2"
+		(at 101.6 137.16 180)
+		(uuid "00000000-0000-4000-8000-000000500130")
+	)
+	(label "GND"
+		(at 101.6 142.24 180)
+		(uuid "00000000-0000-4000-8000-000000500131")
+	)
+	(label "5V"
+		(at 129.54 111.76 0)
+		(uuid "00000000-0000-4000-8000-000000500132")
+	)
+	(label "IC3 1A"
+		(at 129.54 119.38 0)
+		(uuid "00000000-0000-4000-8000-000000500133")
+	)
+	(label "IC3 2A"
+		(at 129.54 124.46 0)
+		(uuid "00000000-0000-4000-8000-000000500134")
+	)
+	(label "IC3 3A"
+		(at 129.54 129.54 0)
+		(uuid "00000000-0000-4000-8000-000000500135")
+	)
+	(label "IC3 4A"
+		(at 129.54 134.62 0)
+		(uuid "00000000-0000-4000-8000-000000500136")
+	)
+	(label "3.3V"
+		(at 203.2 111.76 180)
+		(uuid "00000000-0000-4000-8000-000000500138")
+	)
+	(label "IC4 A0"
+		(at 203.2 116.84 180)
+		(uuid "00000000-0000-4000-8000-000000500139")
+	)
+	(label "IC4 A1"
+		(at 203.2 119.38 180)
+		(uuid "00000000-0000-4000-8000-00000050013a")
+	)
+	(label "IC4 A2"
+		(at 203.2 121.92 180)
+		(uuid "00000000-0000-4000-8000-00000050013b")
+	)
+	(label "IC4 A3"
+		(at 203.2 124.46 180)
+		(uuid "00000000-0000-4000-8000-00000050013c")
+	)
+	(label "GND"
+		(at 203.2 129.54 180)
+		(uuid "00000000-0000-4000-8000-00000050013d")
+	)
+	(label "5V"
+		(at 231.14 111.76 0)
+		(uuid "00000000-0000-4000-8000-00000050013e")
+	)
+	(label "IC4 B0"
+		(at 231.14 116.84 0)
+		(uuid "00000000-0000-4000-8000-00000050013f")
+	)
+	(label "IC4 B1"
+		(at 231.14 119.38 0)
+		(uuid "00000000-0000-4000-8000-000000500140")
+	)
+	(label "IC4 B2"
+		(at 231.14 121.92 0)
+		(uuid "00000000-0000-4000-8000-000000500141")
+	)
+	(label "IC4 B3"
+		(at 231.14 124.46 0)
+		(uuid "00000000-0000-4000-8000-000000500142")
+	)
+	(label "IC4 EN"
+		(at 231.14 129.54 0)
+		(uuid "00000000-0000-4000-8000-000000500143")
+	)
+	(symbol
+		(lib_id "Test:PI3B3251QE")
+		(at 101.6 50.8 0)
+		(unit 1)
+		(uuid "00000000-0000-4000-8000-000000500111")
+		(property "Reference" "IC1"
+			(at 101.6 50.8 0)
+		)
+		(property "Value" "PI3B3251QE"
+			(at 101.6 50.8 0)
+		)
+	)
+	(symbol
+		(lib_id "Test:SN74CBT3244CPWR")
+		(at 203.2 50.8 0)
+		(unit 1)
+		(uuid "00000000-0000-4000-8000-000000500126")
+		(property "Reference" "IC2"
+			(at 203.2 50.8 0)
+		)
+		(property "Value" "SN74CBT3244CPWR"
+			(at 203.2 50.8 0)
+		)
+	)
+	(symbol
+		(lib_id "Test:SN74CBT3257CPWR")
+		(at 101.6 111.76 0)
+		(unit 1)
+		(uuid "00000000-0000-4000-8000-000000500137")
+		(property "Reference" "IC3"
+			(at 101.6 111.76 0)
+		)
+		(property "Value" "SN74CBT3257CPWR"
+			(at 101.6 111.76 0)
+		)
+	)
+	(symbol
+		(lib_id "Test:LSF0204PW-Q100J")
+		(at 203.2 111.76 0)
+		(unit 1)
+		(uuid "00000000-0000-4000-8000-000000500144")
+		(property "Reference" "IC4"
+			(at 203.2 111.76 0)
+		)
+		(property "Value" "LSF0204PW-Q100J"
+			(at 203.2 111.76 0)
+		)
+	)
+)

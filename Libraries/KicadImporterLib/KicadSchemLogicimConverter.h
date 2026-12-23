@@ -327,6 +327,7 @@ protected:
 	bool							AddOscillator(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	bool							AddSupervisor(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	bool							AddAnalogComparator(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
+	size							AddPartView(CComponentView* pcView, CKicadSchemSymbol* pcSymbol);
 	void							AddNamedPinTerminals(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, CComponentView* pcView, size uiItem);
 	void							JoinSeriesResistors(void);
 	bool							IsSupplyNet(CKicadSchemNet* pcNet);

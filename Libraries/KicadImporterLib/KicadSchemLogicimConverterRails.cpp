@@ -392,7 +392,7 @@ bool CKicadSchemLogicimConverter::AddOscillator(CKicadSchemSymbol* pcSymbol, CKi
 	pcEnable = FindOscillatorPin(pcSymbol, pcLibSymbol, "EN");
 	pcView = NewMalloc<CClockView>();
 	pcView->Init(0, 0, GetKicadSchemRotation(ROT_East, pcSymbol->GetAngle()), pcSymbol->GetReference(), PLACED_FAMILY, false, fFrequency, false, pcEnable != NULL);
-	uiItem = mcModel.AddItem(pcView, KSLIK_Part, pcSymbol->GetPosition(), NULL, pcSymbol);
+	uiItem = AddPartView(pcView, pcSymbol);
 	AddPinTerminal(pcSymbol, pcOutput, pcView->GetPortView("Output"), uiItem);
 	if (pcEnable != NULL)
 	{
@@ -421,7 +421,7 @@ bool CKicadSchemLogicimConverter::AddSupervisor(CKicadSchemSymbol* pcSymbol, CKi
 	}
 	pcView = NewMalloc<CResetSupervisorView>();
 	pcView->Init(0, 0, ROT_East, pcSymbol->GetReference(), PLACED_FAMILY, false, fTripVoltage, NanosecondsToTime((int64)RESET_SUPERVISOR_RESET_TIME));
-	uiItem = mcModel.AddItem(pcView, KSLIK_Part, pcSymbol->GetPosition(), NULL, pcSymbol);
+	uiItem = AddPartView(pcView, pcSymbol);
 	AddNamedPinTerminals(pcSymbol, pcLibSymbol, pcView, uiItem);
 	return true;
 }
@@ -445,9 +445,20 @@ bool CKicadSchemLogicimConverter::AddAnalogComparator(CKicadSchemSymbol* pcSymbo
 	}
 	pcView = NewMalloc<CAnalogComparatorView>();
 	pcView->Init(0, 0, ROT_East, pcSymbol->GetReference(), PLACED_FAMILY, false);
-	uiItem = mcModel.AddItem(pcView, KSLIK_Part, pcSymbol->GetPosition(), NULL, pcSymbol);
+	uiItem = AddPartView(pcView, pcSymbol);
 	AddNamedPinTerminals(pcSymbol, pcLibSymbol, pcView, uiItem);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The view, at the origin, as the symbol's: the item it is.
+//
+//////////////////////////////////////////////////////////////////////////
+size CKicadSchemLogicimConverter::AddPartView(CComponentView* pcView, CKicadSchemSymbol* pcSymbol)
+{
+	return mcModel.AddItem(pcView, KSLIK_Part, pcSymbol->GetPosition(), NULL, pcSymbol);
 }
 
 

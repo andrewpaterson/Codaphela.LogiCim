@@ -1083,6 +1083,101 @@ void TestLogic74TwoSupplies(void)
 }
 
 
+//A part whose inputs are held at a voltage each, and what an output is to settle at.
+struct SLogic74TestDrive
+{
+	const char*		szPartType;
+	const char*		szFamily;
+	float32			fVcc;
+	float32			fSecondVcc;  //0 for a part with one supply.
+	const char*		aszInputs[6];  //NULL after the last.
+	float32			afVolts[6];
+	const char*		szOutput;
+	float32			fLowest;  //Between them, or undriven (NaN) if fHighest is 0.
+	float32			fHighest;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Runs the part, with its power implied, until nothing changes.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertLogic74PackageDrives(SLogic74TestDrive* psDrive)
+{
+	CFamilyVoltageConfigurationStore	cFamilies;
+	Ptr<CCircuitSimulation>				pSimulation;
+	CCircuitView						cCircuit;
+	CViewPaths							cPaths;
+	CViewPath*							pcPath;
+	CLogic74PackageView*				pcPackage;
+	CArrayTemplatePtr<CTraceView>		apcTraces;
+	CPowerSource*						pcSupply;
+	CPortView*							pcPortView;
+	SInt32Vec2							sPort;
+	float32								fVoltage;
+	size								uiInputs;
+	size								i;
+
+	ObjectsInit();
+	CEvent::ResetNextID();
+	CTrace::ResetNextID();
+	cFamilies.Init();
+	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Logic 74 Drives");
+	cCircuit.Init();
+	cPaths.Init();
+	pcPath = cPaths.AddTop(&cCircuit);
+
+	pcPackage = NewMalloc<CLogic74PackageView>();
+	pcPackage->Init(0, 0, ROT_East, "U1", psDrive->szFamily, false, psDrive->szPartType);
+	pcPackage->SetImpliedVcc(psDrive->fVcc);
+	if (psDrive->fSecondVcc != 0)
+	{
+		pcPackage->SetSecondImpliedVcc(psDrive->fSecondVcc);
+	}
+	cCircuit.Add(pcPackage);
+	uiInputs = 0;
+	while ((uiInputs < 6) && (psDrive->aszInputs[uiInputs] != NULL))
+	{
+		uiInputs++;
+	}
+	apcTraces.Init();
+	for (i = 0; i <= uiInputs; i++)
+	{
+		pcPortView = pcPackage->GetPortView((i < uiInputs) ? psDrive->aszInputs[i] : psDrive->szOutput);
+		AssertNotNull(pcPortView);
+		sPort = pcPortView->GetGridPosition();
+		apcTraces.Add(cCircuit.AddTrace(sPort.x, sPort.y, sPort.x + ((sPort.x > 0) ? 5 : -5), sPort.y));
+	}
+	AssertTrue(cCircuit.CreateSimulation(pcPath, &pSimulation, &cFamilies));
+	for (i = 0; i < uiInputs; i++)
+	{
+		pcSupply = &OTMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Supply", psDrive->afVolts[i]);
+		AssertTrue(pcSupply->GetPowerOutPort()->ConnectLive(apcTraces.GetPtr(i)->GetTrace(pcPath, &pSimulation, 0), pSimulation->GetTimeline()));
+	}
+	pSimulation->GetTimeline()->Run();
+	fVoltage = apcTraces.GetPtr(uiInputs)->GetTrace(pcPath, &pSimulation, 0)->GetVoltage(pSimulation->GetTime());
+	if (psDrive->fHighest == 0)
+	{
+		AssertTrue(isnan(fVoltage));
+	}
+	else
+	{
+		AssertTrue((fVoltage >= psDrive->fLowest) && (fVoltage <= psDrive->fHighest));
+	}
+
+	apcTraces.Kill();
+	cCircuit.Kill();
+	cPaths.Kill();
+	ORoot()->Remove(pSimulation);
+	pSimulation = NULL;
+	cFamilies.Kill();
+	ObjectsDiscard();
+	ObjectsKill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A 74LVC4245 translating up, its B side, at an implied 3.3V, to its A side
@@ -1091,54 +1186,57 @@ void TestLogic74TwoSupplies(void)
 //////////////////////////////////////////////////////////////////////////
 void TestLogic74TwoSuppliesSimulation(void)
 {
-	CFamilyVoltageConfigurationStore	cFamilies;
-	Ptr<CCircuitSimulation>				pSimulation;
-	CCircuitView						cCircuit;
-	CViewPaths							cPaths;
-	CViewPath*							pcPath;
-	CLogic74PackageView*				pcPackage;
-	CTraceView*							apcTraces[4];
-	const char*							aszPorts[] = { "B0", "DIR", "OE", "A0" };
-	float32								afVolts[] = { 2.5f, 0.0f, 0.0f };
-	SInt32Vec2							sPort;
-	CPowerSource*						pcSupply;
-	size								i;
+	SLogic74TestDrive	sDrive = { "4245", "LVC", 5.0f, 3.3f, { "B0", "DIR", "OE" }, { 2.5f, 0.0f, 0.0f }, "A0", 4.0f, 5.0f };
 
-	ObjectsInit();
-	CEvent::ResetNextID();
-	CTrace::ResetNextID();
-	cFamilies.Init();
-	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
-	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Logic 74 Two Supplies");
-	cCircuit.Init();
-	cPaths.Init();
-	pcPath = cPaths.AddTop(&cCircuit);
+	AssertLogic74PackageDrives(&sDrive);
+}
 
-	pcPackage = NewLogic74TestPackage("4245");
-	pcPackage->SetImpliedVcc(5.0f);
-	pcPackage->SetSecondImpliedVcc(3.3f);
-	cCircuit.Add(pcPackage);
-	for (i = 0; i < 4; i++)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each bus switch carries a level either way to the pin it joins, and no
+// more than it passes: 4V of a 74CBT's 5V.  Off, or another input selected,
+// it carries nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogic74BusSwitches(void)
+{
+	SLogic74TestDrive	asDrives[] =
 	{
-		sPort = pcPackage->GetPortView(aszPorts[i])->GetGridPosition();
-		apcTraces[i] = cCircuit.AddTrace(sPort.x, sPort.y, sPort.x + ((i == 0) ? 5 : -5), sPort.y);
-	}
-	AssertTrue(cCircuit.CreateSimulation(pcPath, &pSimulation, &cFamilies));
-	for (i = 0; i < 3; i++)
-	{
-		pcSupply = &OTMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Supply", afVolts[i]);
-		AssertTrue(pcSupply->GetPowerOutPort()->ConnectLive(apcTraces[i]->GetTrace(pcPath, &pSimulation, 0), pSimulation->GetTimeline()));
-	}
-	pSimulation->GetTimeline()->Run();
-	AssertTrue(apcTraces[3]->GetTrace(pcPath, &pSimulation, 0)->GetVoltage(pSimulation->GetTime()) > 4.0f);
+		{ "3244", "CBT", 5.0f, 0.0f, { "1OE", "1A2" }, { 0.0f, 5.0f }, "1B2", 3.9f, 4.1f },
+		{ "3244", "CBT", 5.0f, 0.0f, { "1OE", "1B2" }, { 0.0f, 5.0f }, "1A2", 3.9f, 4.1f },
+		{ "3244", "CBT", 5.0f, 0.0f, { "1OE", "2OE", "1A2" }, { 5.0f, 0.0f, 5.0f }, "1B2", 0.0f, 0.0f },
+		{ "3257", "CBT", 5.0f, 0.0f, { "E", "S", "3I1" }, { 0.0f, 5.0f, 3.0f }, "3Y", 2.9f, 3.1f },
+		{ "3257", "CBT", 5.0f, 0.0f, { "E", "S", "3Y" }, { 0.0f, 0.0f, 3.0f }, "3I1", 0.0f, 0.0f },
+		{ "3251", "PI3B", 3.3f, 0.0f, { "E", "S0", "S1", "S2", "I5" }, { 0.0f, 3.3f, 0.0f, 3.3f, 3.3f }, "Y", 3.2f, 3.4f },
+		{ "3251", "PI3B", 3.3f, 0.0f, { "E", "S0", "S1", "S2", "Y" }, { 0.0f, 3.3f, 0.0f, 3.3f, 5.0f }, "I5", 3.2f, 3.4f },
+		{ "3253", "QS", 5.0f, 0.0f, { "1E", "2E", "S0", "S1", "2I2" }, { 5.0f, 0.0f, 0.0f, 5.0f, 5.0f }, "2Y", 3.9f, 4.1f },
+		{ "0204", "LSF", 3.3f, 5.0f, { "OE", "B3" }, { 3.3f, 5.0f }, "A3", 3.2f, 3.4f },
+		{ "0204", "LSF", 3.3f, 5.0f, { "OE", "B3" }, { 0.0f, 5.0f }, "A3", 0.0f, 0.0f },
+	};
+	CLogic74PackageView*	pcPackage;
+	CChars					sz;
+	size					i;
 
-	cCircuit.Kill();
-	cPaths.Kill();
-	ORoot()->Remove(pSimulation);
-	pSimulation = NULL;
-	cFamilies.Kill();
-	ObjectsDiscard();
-	ObjectsKill();
+	for (i = 0; i < sizeof(asDrives) / sizeof(SLogic74TestDrive); i++)
+	{
+		AssertLogic74PackageDrives(&asDrives[i]);
+	}
+
+	pcPackage = NewLogic74TestPackage("3257");
+	AssertString("1B2", pcPackage->GetPortView("1I1")->GetText());
+	AssertString("1A", pcPackage->GetPortView("1Y")->GetText());
+	SafeKill(pcPackage);
+
+	//All but the 74CBTs are numbered without the 74.
+	sz.Init();
+	GetLogic74PartNumber(&sz, "QS", "3253");
+	AssertString("QS3253", sz.Text());
+	sz.Kill();
+	sz.Init();
+	GetLogic74PartNumber(&sz, "CBT", "3244");
+	AssertString("74CBT3244", sz.Text());
+	sz.Kill();
 }
 
 
@@ -1202,6 +1300,7 @@ void TestLogic74Views(void)
 	TestLogic74SmallParts();
 	TestLogic74TwoSupplies();
 	TestLogic74TwoSuppliesSimulation();
+	TestLogic74BusSwitches();
 	TestLogic74MoreBlocksRender();
 
 	DataMemoryKill();

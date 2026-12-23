@@ -56,6 +56,7 @@ enum ELogicBlockKind
 	LBK_CrystalDriver,
 	LBK_SerialOscillator,
 	LBK_Processor,
+	LBK_BusSwitch,
 	LBK_NumKinds
 };
 
@@ -69,16 +70,19 @@ enum ELogicBlockFlag
 	LBF_SynchronousLoad			= 0x008,	//A counter loads on its clock.
 	LBF_SynchronousReset		= 0x010,	//A counter resets on its clock.
 	LBF_OneBased				= 0x020,	//An adder's bits are labelled from 1, as a 74LVC283's are.
-	LBF_HighEnables				= 0x040,	//A bus buffer's enables are active high, as a 74LVC126's are.
+	LBF_HighEnables				= 0x040,	//A bus buffer's or switch's enables are active high, as a 74LVC126's are.
 	LBF_ClockOnly				= 0x080,	//Flip flops without a set, reset and inverted output, as a 74LVC1G79.
-	LBF_TwoSupplies				= 0x100,	//A transceiver's B side is powered from a second VCC, as a 74LVC4245's is.
+	LBF_TwoSupplies				= 0x100,	//A transceiver's or bus switch's B side is powered from a second VCC, as a 74LVC4245's is.
 	LBF_Buses					= 0x200,	//A register's, bus buffer's or transceiver's sides, or a memory's address and data, are each one port as wide, not a port a bit.
+	LBF_BusSwitch				= 0x400,	//A multiplexer joins its output to the input it selects, both ways, as a 74CBT3257 does.
+	LBF_Translator				= 0x800,	//A bus switch between two supplies, as an LSF0204 is.
 };
 
 
 //What sizes a block's chip: iBits is the bits of each group (a multiplexer's select bits, a decoder's or memory's address bits)
 //and iGroups the groups (a multiplexer's channels).  A bus buffer has iEnables enables a group and a decoder iEnables
-//in all, the first iLowEnables active low; a multiplexer and a bus transceiver have an enable, or none if it's 0.
+//in all, the first iLowEnables active low; a multiplexer and a bus transceiver have an enable, or none if it's 0; a bus
+//switch has one a group.
 struct SLogicBlockParams
 {
 	int		iBits;

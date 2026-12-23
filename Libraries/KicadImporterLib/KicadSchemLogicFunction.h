@@ -48,8 +48,8 @@ EKicadSchemLogicFunction	ParseKicadSchemLogicFunction(const char* szPartNumber, 
 const char*					KicadSchemLogicFunctionName(EKicadSchemLogicFunction eFunction);
 
 //The real 74 series part (see SLogic74Part) a part number is, as ParseKicadSchemLogicFunction reads it: "74", the
-//family, then a type there's a row for ("574", "16373", "2G04").  A QuickSwitch ("QS3253S1G") is the LVC part of its
-//number.  False if it isn't one.
+//family, then a type there's a row for ("574", "16373", "2G04").  A family of bus switches needs no "74"
+//("QS3253S1G", see SLogic74BareFamily).  False if it isn't one.
 bool						ParseKicadSchemLogic74Part(const char* szPartNumber, CChars* pszFamily, CChars* pszPartType);
 bool						IsKicadSchemLogicimFamily(const char* szFamily);
 

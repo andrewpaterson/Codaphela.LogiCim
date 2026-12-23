@@ -276,6 +276,10 @@ package's are from 0 (a 74LCX540's A1 to A8) has each one lower ([`GetKicadSchem
 enables go by either of their names, LEA or LEAB ([`GetKicadSchemPinLabelAlias`]).  A small part (a 74LVC1G125) has a
 row of its own in [`Logic74Parts.h`]'s table unless it is gates or flip flops of the bigger part's.
 
+A bus switch is a 74 series part too, though most aren't numbered with a 74 ([`FindLogic74BareFamily`]): PI3B3251,
+QS3253, LSF0204, and CBT3244 with or without it.  How it joins the two sides is [`CBusSwitch`]'s.  An LSF0204's REFA and
+REFB pins are its two supplies, its levels' reference on each side.
+
 A register, latch, buffer or transceiver of 8 or 16 bits placed in LogiCim (a 74LVC273, a 74LVC245, a 74LVC16373) has
 each side of each 8 bits as one 8 bit port, as it's more often between two buses than eight flip flops or gates
 ([`LBF_Buses`], in the part's row).  Its Single Pins property gives it a pin for each bit instead.  A circuit

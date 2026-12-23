@@ -27,6 +27,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/BusBuffer.h"
 #include "MicroprocessorLib/BusTransceiver.h"
 #include "MicroprocessorLib/LatchedTransceiver.h"
+#include "MicroprocessorLib/BusSwitch.h"
 #include "MicroprocessorLib/Multiplexer.h"
 #include "MicroprocessorLib/Decoder.h"
 #include "MicroprocessorLib/Adder.h"
@@ -72,6 +73,7 @@ static SLogicBlockKind gasLogicBlockKinds[LBK_NumKinds] =
 	{ NULL,					"Crystal Driver" },
 	{ NULL,					"Oscillator" },
 	{ NULL,					"Microprocessor" },
+	{ NULL,					"Bus Switch" },
 };
 
 
@@ -189,6 +191,26 @@ static void GetBusBufferPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* p
 			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, (psParams->iEnables == 1) ? "OE" : aszEnables[i], 0, 1, false, iEnableRow + i, !psParams->Has(LBF_HighEnables));
 		}
 		iRow = iEnableRow + psParams->iEnables + 1;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each group's enable with its A side below it down the left, and its B side
+// down the right.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetBusSwitchPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
+{
+	int		g;
+	int		iRow;
+
+	iRow = 0;
+	for (g = 0; g < psParams->iGroups; g++)
+	{
+		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "OE", 0, 1, false, iRow, !psParams->Has(LBF_HighEnables));
+		iRow += 1 + AddLogicBlockGroupSides(psParams, pasPins, g, "A", "B", iRow + 1) + 1;
 	}
 }
 
@@ -631,6 +653,7 @@ void CLogicBlockView::GetPins(ELogicBlockKind eKind, SLogicBlockParams* psParams
 	case LBK_CrystalDriver:		GetCrystalDriverPins(pasPins);				break;
 	case LBK_SerialOscillator:	GetSerialOscillatorPins(pasPins);			break;
 	case LBK_Processor:			GetProcessorPins(psParams, pasPins);		break;
+	case LBK_BusSwitch:			GetBusSwitchPins(psParams, pasPins);		break;
 	default:					break;
 	}
 }
@@ -647,6 +670,7 @@ CIntegratedCircuit* CLogicBlockView::CreateChip(ELogicBlockKind eKind, SLogicBlo
 	SGroupPinRole	asRoles[LOGIC_BLOCK_MAX_ROLES];
 	size			uiRoles;
 	CBusTransceiver*	pcTransceiver;
+	CBusSwitch*		pcSwitch;
 
 	switch (eKind)
 	{
@@ -669,7 +693,20 @@ CIntegratedCircuit* CLogicBlockView::CreateChip(ELogicBlockKind eKind, SLogicBlo
 	case LBK_LatchedTransceiver:
 		uiRoles = CLatchedTransceiver::GetRoles(asRoles, psParams->iBits);
 		return &OTMalloc<CLatchedTransceiver>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
+	case LBK_BusSwitch:
+		uiRoles = CBusSwitch::GetRoles(asRoles, psParams->iBits, 0, true);
+		pcSwitch = &OTMalloc<CBusSwitch>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), false, psParams->Has(LBF_HighEnables), psParams->Has(LBF_Translator));
+		if (psParams->Has(LBF_TwoSupplies))
+		{
+			pcSwitch->GetGroupPins()->UseSecondVcc(BSR_B);
+		}
+		return pcSwitch;
 	case LBK_Multiplexer:
+		if (psParams->Has(LBF_BusSwitch))
+		{
+			uiRoles = CBusSwitch::GetRoles(asRoles, 1, psParams->iBits, psParams->Has(LBF_ChannelEnables));
+			return &OTMalloc<CBusSwitch>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), true);
+		}
 		uiRoles = CMultiplexer::GetRoles(asRoles, psParams->iBits, psParams->Has(LBF_ChannelEnables), psParams->iEnables > 0);
 		return &OTMalloc<CMultiplexer>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), psParams->Has(LBF_DisabledHighImpedance), psParams->Has(LBF_Inverting));
 	case LBK_Decoder:

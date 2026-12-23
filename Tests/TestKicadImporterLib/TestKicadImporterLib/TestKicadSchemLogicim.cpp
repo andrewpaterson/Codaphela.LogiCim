@@ -10,6 +10,7 @@
 #include "BaseLib/UnionFind.h"
 #include "StandardLib/Objects.h"
 #include "LogicimLib/CircuitFile.h"
+#include "LogicimLib/Logic74View.h"
 #include "LogicimLib/CircuitFonts.h"
 #include "LogicimLib/TunnelView.h"
 #include "LogicimLib/SubcircuitInstanceView.h"
@@ -96,10 +97,23 @@ void TestKicadSchemLogicFunction(void)
 	AssertString("1G125", szPartType.Text());
 	AssertTrue(ParseKicadSchemLogic74Part("Quality:QS3253S1G", &szFamily, &szPartType));
 	AssertString("3253", szPartType.Text());
+	AssertString("QS", szFamily.Text());
 	AssertTrue(ParseKicadSchemLogic74Part("Nexperia:74LVC1GX04GW,125", &szFamily, &szPartType));
 	AssertString("1GX04", szPartType.Text());
 	AssertString("LVC", szFamily.Text());
-	AssertFalse(ParseKicadSchemLogic74Part("Texas_Instruments:SN74CBT3244CPWR", &szFamily, &szPartType));
+	AssertTrue(ParseKicadSchemLogic74Part("Texas_Instruments:SN74CBT3244CPWR", &szFamily, &szPartType));
+	AssertString("3244", szPartType.Text());
+	AssertString("CBT", szFamily.Text());
+	AssertTrue(ParseKicadSchemLogic74Part("Nexperia:CBT3244AD,112", &szFamily, &szPartType));
+	AssertString("3244", szPartType.Text());
+	AssertString("CBT", szFamily.Text());
+	AssertTrue(ParseKicadSchemLogic74Part("Diodes_Inc:PI3B3251QE", &szFamily, &szPartType));
+	AssertString("3251", szPartType.Text());
+	AssertString("PI3B", szFamily.Text());
+	AssertTrue(ParseKicadSchemLogic74Part("Nexperia:LSF0204PW-Q100J", &szFamily, &szPartType));
+	AssertString("0204", szPartType.Text());
+	AssertString("LSF", szFamily.Text());
+	AssertFalse(ParseKicadSchemLogic74Part("Texas_Instruments:SN74CBT9999", &szFamily, &szPartType));
 	szPartType.Kill();
 	szFamily.Kill();
 
@@ -135,6 +149,11 @@ void TestKicadSchemLogicimNames(void)
 	AssertTrue(IsKicadSchemGroundName("VSS"));
 	AssertFalse(IsKicadSchemGroundName("VCC"));
 	AssertFalse(IsKicadSchemGroundName("+5V"));
+	AssertTrue(IsKicadSchemNoConnectName("NC"));
+	AssertTrue(IsKicadSchemNoConnectName("N.C._2"));
+	AssertFalse(IsKicadSchemNoConnectName("NCS"));
+	AssertTrue(IsKicadSchemPowerPinName("N.C._1"));
+	AssertTrue(IsKicadSchemPowerPinName("REFB"));
 
 	AssertFloat(5.0f, GetKicadSchemSupplyVoltage("+5V"), 4);
 	AssertFloat(3.3f, GetKicadSchemSupplyVoltage("+3V3"), 4);
@@ -892,7 +911,7 @@ void TestKicadSchemLogicimConvert(void)
 	//Its LD1117S50C is a 5V supply fed from the 12V rail.
 	AssertKicadSchemLogicimConverts("UART Board", 0, 1, NULL, NULL, 3, 10, 90);
 	//Its wires don't all fit between its parts until room is made for them (CKicadSchemLogicimPlacer::MakeRoom).
-	AssertKicadSchemLogicimConverts("Main Memory Small Enable", 2, 1, NULL, NULL, 2, 0, 25);
+	AssertKicadSchemLogicimConverts("Main Memory Small Enable", 2, 0, NULL, NULL, 2, 0, 25);
 	//Its connector's labels are on the nets its buses' splitters join to its boards, so each splitter needs a track for
 	//each of them between it and its board's pins (CKicadSchemLogicimPlacer::CountSplitterTees).
 	AssertKicadSchemLogicimConverts("Default Board", 0, 2, NULL, NULL, 3, 4, 90);
@@ -1775,6 +1794,67 @@ void TestKicadSchemLogicimMemories(void)
 }
 
 
+//An importer, with the test's fonts and path variables, and the circuits it makes.
+struct SKicadSchemTestImport
+{
+	Ptr<CCircuitFonts>			pFonts;
+	CKicadPathVariables			cVariables;
+	CCircuitViews				cCircuits;
+	CKicadSchemBoardImporter	cImporter;
+
+	void	Init(void);
+	void	Kill(void);
+	void	AssertWhole(CCircuitView* pcTop);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemTestImport::Init(void)
+{
+	ObjectsInit();
+	pFonts = LoadCircuitFonts(KICAD_SCHEM_LOGICIM_FONTS, CCO_Unknown);
+	ORoot()->Add(pFonts);
+	InitKicadSchemTestVariables(&cVariables);
+	cCircuits.Init();
+	cImporter.Init(&cCircuits, &pFonts, &cVariables);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemTestImport::Kill(void)
+{
+	cImporter.Kill();
+	cCircuits.Kill();
+	cVariables.Kill();
+	ORoot()->Remove(pFonts);
+	pFonts = NULL;
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The board imported with a model for every chip, every wire drawn and no
+// faults.
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemTestImport::AssertWhole(CCircuitView* pcTop)
+{
+	AssertNotNull(pcTop);
+	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
+	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiUnconnected);
+	AssertSize(0, cImporter.NumFaults());
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A W65C816S is the processor, its data, below the symbol, on its left under
@@ -1784,26 +1864,14 @@ void TestKicadSchemLogicimMemories(void)
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemLogicimChips(void)
 {
-	Ptr<CCircuitFonts>			pFonts;
-	CKicadPathVariables			cVariables;
-	CCircuitViews				cCircuits;
-	CKicadSchemBoardImporter	cImporter;
+	SKicadSchemTestImport		sImport;
 	CCircuitView*				pcTop;
 	CW65C816View*				pcMPU;
 	CClockView*					pcClock;
 
-	ObjectsInit();
-	pFonts = LoadCircuitFonts(KICAD_SCHEM_LOGICIM_FONTS, CCO_Unknown);
-	ORoot()->Add(pFonts);
-	InitKicadSchemTestVariables(&cVariables);
-
-	cCircuits.Init();
-	cImporter.Init(&cCircuits, &pFonts, &cVariables);
-	pcTop = cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Chips/Chips.kicad_sch");
-	AssertNotNull(pcTop);
-	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
-	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiUnconnected);
-	AssertSize(0, cImporter.NumFaults());
+	sImport.Init();
+	pcTop = sImport.cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Chips/Chips.kicad_sch");
+	sImport.AssertWhole(pcTop);
 
 	pcMPU = (CW65C816View*)FindKicadSchemLogicimComponent(pcTop, "IC1");
 	AssertNotNull(pcMPU);
@@ -1824,15 +1892,50 @@ void TestKicadSchemLogicimChips(void)
 	pcClock = (CClockView*)FindKicadSchemLogicimComponent(pcTop, "Y2");
 	AssertDouble(25175000, pcClock->GetFrequency(), 3);
 	AssertFalse(pcClock->HasEnable());
-	cImporter.Kill();
-	cCircuits.Kill();
-	cVariables.Kill();
+	sImport.Kill();
+}
 
-	ORoot()->Remove(pFonts);
-	pFonts = NULL;
-	ORoot()->RemoveAll();
-	ObjectsFlush();
-	ObjectsKill(false);
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bus switches as the boards draw them: each its own part and family,
+// on its supply's rail, an LSF0204's B side on its REFB's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemLogicimSwitches(void)
+{
+	SKicadSchemTestImport	sImport;
+	CCircuitView*			pcTop;
+	CLogic74PackageView*	pcSwitch;
+	CChars					szPartNumber;
+	const char*				aszReferences[] = { "IC1", "IC2", "IC3", "IC4" };
+	const char*				aszPartNumbers[] = { "PI3B3251", "74CBT3244", "74CBT3257", "LSF0204" };
+	const char*				aszRails[] = { "3.3V", "5V", "5V", "3.3V" };
+	size					auiPorts[] = { 13, 18, 14, 9 };
+	size					i;
+
+	sImport.Init();
+	pcTop = sImport.cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Switches/Switches.kicad_sch");
+	sImport.AssertWhole(pcTop);
+	for (i = 0; i < 4; i++)
+	{
+		pcSwitch = (CLogic74PackageView*)FindKicadSchemLogicimComponent(pcTop, aszReferences[i]);
+		AssertNotNull(pcSwitch);
+		AssertString("Logic74Package", pcSwitch->GetXMLName());
+		szPartNumber.Init();
+		pcSwitch->GetPartNumber(&szPartNumber);
+		AssertString(aszPartNumbers[i], szPartNumber.Text());
+		szPartNumber.Kill();
+		AssertString(aszRails[i], pcSwitch->GetVccRail());
+		AssertSize(auiPorts[i], pcSwitch->NumPortViews());
+	}
+	pcSwitch = (CLogic74PackageView*)FindKicadSchemLogicimComponent(pcTop, "IC4");
+	AssertString("5V", pcSwitch->GetSecondVccRail());
+	AssertString("EN", pcSwitch->GetPortView("OE")->GetText());
+	AssertFalse(pcSwitch->GetPortView("OE")->IsInverting());
+	pcSwitch = (CLogic74PackageView*)FindKicadSchemLogicimComponent(pcTop, "IC3");
+	AssertString("1B2", pcSwitch->GetPortView("1I1")->GetText());
+	sImport.Kill();
 }
 
 
@@ -2308,6 +2411,7 @@ void TestKicadSchemLogicim(void)
 	TestKicadSchemLogicimFamilyFaults();
 	TestKicadSchemLogicimMemories();
 	TestKicadSchemLogicimChips();
+	TestKicadSchemLogicimSwitches();
 	TestKicadSchemLogicimBoardsJobs();
 	TestKicadSchemLogicimBoardsCancelled();
 

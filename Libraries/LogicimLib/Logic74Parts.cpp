@@ -68,7 +68,11 @@ static SLogic74Part gasLogic74Parts[] =
 	{ "573",	"Octal D-Type Latch",						L74K_Block, GF_And, 1, 0,	"latch transparent three state",							LBK_Latch,			{ 8, 1, 0, 0, LBF_Buses, 0 }, NULL, NULL },
 	{ "574",	"Octal D-Type Register",					L74K_Block, GF_And, 1, 0,	"register flip flop edge three state",						LBK_Register,		{ 8, 1, 0, 0, LBF_Buses, 0 }, NULL, NULL },
 	{ "688",	"8-Bit Identity Comparator",				L74K_Block, GF_And, 1, 0,	"comparator equality identity",								LBK_Comparator,		{ 8, 1, 0, 0, 0, 0 }, NULL, NULL },
-	{ "3253",	"Dual 1-of-4 Bus Switch",					L74K_Block, GF_And, 1, 0,	"multiplexer bus switch quickswitch",						LBK_Multiplexer,	{ 2, 2, 1, 0, LBF_ChannelEnables | LBF_DisabledHighImpedance, 0 }, NULL, NULL },
+	{ "0204",	"Quad Level Translator",					L74K_Block, GF_And, 1, 0,	"bus switch bidirectional level translator dual supply",	LBK_BusSwitch,		{ 4, 1, 1, 0, LBF_HighEnables | LBF_TwoSupplies | LBF_Translator, 0 }, "OE=EN", "14" },
+	{ "3244",	"Dual 4-Bit Bus Switch",					L74K_Block, GF_And, 1, 0,	"bus switch",												LBK_BusSwitch,		{ 4, 2, 1, 0, 0, 0 }, NULL, NULL },
+	{ "3251",	"1-of-8 Bus Switch",						L74K_Block, GF_And, 1, 0,	"multiplexer bus switch",									LBK_Multiplexer,	{ 3, 1, 1, 0, LBF_DisabledHighImpedance | LBF_BusSwitch, 0 }, NULL, NULL },
+	{ "3253",	"Dual 1-of-4 Bus Switch",					L74K_Block, GF_And, 1, 0,	"multiplexer bus switch quickswitch",						LBK_Multiplexer,	{ 2, 2, 1, 0, LBF_ChannelEnables | LBF_DisabledHighImpedance | LBF_BusSwitch, 0 }, NULL, NULL },
+	{ "3257",	"Quad 1-of-2 Bus Switch",					L74K_Block, GF_And, 1, 0,	"multiplexer bus switch",									LBK_Multiplexer,	{ 1, 4, 1, 0, LBF_DisabledHighImpedance | LBF_BusSwitch, 0 }, "1I0=1B1,1I1=1B2,1Y=1A,2I0=2B1,2I1=2B2,2Y=2A,3I0=3B1,3I1=3B2,3Y=3A,4I0=4B1,4I1=4B2,4Y=4A", NULL },
 	{ "4245",	"Octal Translator",							L74K_Block, GF_And, 1, 0,	"transceiver bus bidirectional level translator dual supply",LBK_BusTransceiver,	{ 8, 1, 1, 0, LBF_TwoSupplies | LBF_Buses, 0 }, NULL, "23,24" },
 	{ "16244",	"16-Bit Buffer",							L74K_Block, GF_And, 1, 0,	"buffer line driver three state",							LBK_BusBuffer,		{ 4, 4, 1, 0, 0, 0 }, NULL, NULL },
 	{ "16373",	"16-Bit D-Type Latch",						L74K_Block, GF_And, 1, 0,	"latch transparent three state",							LBK_Latch,			{ 8, 2, 0, 0, LBF_Buses, 0 }, NULL, NULL },
@@ -82,6 +86,16 @@ static SLogic74Part gasLogic74Parts[] =
 	{ "1GX04",	"Crystal Driver",							L74K_Block, GF_And, 1, 0,	"inverter buffer crystal oscillator driver unbuffered",		LBK_CrystalDriver,	{ 1, 1, 0, 0, 0, 0 }, NULL, NULL },
 	{ "2G125",	"Dual Three State Buffer",					L74K_Block, GF_And, 1, 0,	"buffer three state tri enable",							LBK_BusBuffer,		{ 1, 2, 1, 0, 0, 0 }, NULL, NULL },
 	{ "2T45",	"Dual Translator",							L74K_Block, GF_And, 1, 0,	"transceiver bidirectional level translator dual supply",	LBK_BusTransceiver,	{ 2, 1, 0, 0, LBF_TwoSupplies, 0 }, NULL, "8" },
+};
+
+
+//The CBT parts are Texas Instruments' 74CBT3244 and Philips' CBT3244A.
+static SLogic74BareFamily gasLogic74BareFamilies[] =
+{
+	{ "CBT",	false },
+	{ "LSF",	true },
+	{ "PI3B",	true },
+	{ "QS",		true },
 };
 
 
@@ -158,12 +172,40 @@ bool FindLogic74Part(SLogic74PartType* psType, const char* szPartType)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// 74, the family and the type: "74LVC00".
+// The family that szPartNumber starts with, of those that start one without
+// a 74, or NULL: "CBT" of "CBT3244AD".
+//
+//////////////////////////////////////////////////////////////////////////
+SLogic74BareFamily* FindLogic74BareFamily(const char* szPartNumber)
+{
+	size	i;
+
+	for (i = 0; i < sizeof(gasLogic74BareFamilies) / sizeof(SLogic74BareFamily); i++)
+	{
+		if (StringStartsWith(szPartNumber, gasLogic74BareFamilies[i].szFamily))
+		{
+			return &gasLogic74BareFamilies[i];
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// 74, the family and the type: "74LVC00".  A few makers' bus switches don't
+// have the 74: "QS3253".
 //
 //////////////////////////////////////////////////////////////////////////
 void GetLogic74PartNumber(CChars* psz, const char* szFamily, const char* szPartType)
 {
-	psz->Append("74");
+	SLogic74BareFamily*	psFamily;
+
+	psFamily = FindLogic74BareFamily(szFamily);
+	if ((psFamily == NULL) || !psFamily->bNever74)
+	{
+		psz->Append("74");
+	}
 	psz->Append(szFamily);
 	psz->Append(szPartType);
 }

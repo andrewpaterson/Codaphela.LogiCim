@@ -1154,18 +1154,26 @@ int SKicadSchemPinSides::GetRow(size uiPin)
 }
 
 
+//Pins, and where on the sheet each is.
+struct SKicadSchemPlacedPins
+{
+	CArrayTemplatePtr<CKicadSchemLibPin>*	papcPins;
+	CArrayFloat64Vec2*						pasPositions;
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
-// The pin layout (see CLogicBlockView) that has the pins named paszNames
-// where the sheet has them, pasPositions, and the rotation of the part it's
+// The pin layout (see CLogicBlockView) that has the pins sPins, named
+// paszNames, where the sheet has them, and the rotation of the part it's
 // for: East for a symbol that isn't turned on its side, however it's turned
 // over or mirrored, so it reads as it does on the sheet.  False if the
 // symbol has pins above or below it that can't go up a side of it (see
-// SKicadSchemPinSides::FindUprightSide).  papcAllPins and pasAllPositions are
-// every pin of the symbol, where papcPins has only one of a bus's.
+// SKicadSchemPinSides::FindUprightSide).  sAllPins is every pin
+// of the symbol, where sPins has only one of a bus's.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool GetKicadSchemLogic74PinLayout(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CArrayTemplatePtr<CKicadSchemLibPin>* papcAllPins, CArrayFloat64Vec2* pasAllPositions, CArrayChars* paszNames, CChars* pszPinLayout, ERotation* peRotation)
+static bool GetKicadSchemLogic74PinLayout(SKicadSchemLogicPart* psPart, SKicadSchemPlacedPins sPins, SKicadSchemPlacedPins sAllPins, CArrayChars* paszNames, CChars* pszPinLayout, ERotation* peRotation)
 {
 	CArrayFloat64Vec2	asUnturned;
 	SKicadSchemPinSides	sSides;
@@ -1180,18 +1188,18 @@ static bool GetKicadSchemLogic74PinLayout(SKicadSchemLogicPart* psPart, CArrayTe
 		eRotation = ROT_East;
 	}
 	asUnturned.Init();
-	for (i = 0; i < pasPositions->NumElements(); i++)
+	for (i = 0; i < sPins.pasPositions->NumElements(); i++)
 	{
-		sPosition = *pasPositions->Get(i);
+		sPosition = *sPins.pasPositions->Get(i);
 		RotatePoint(GetKicadSchemUnturned(eRotation), &sPosition);
 		asUnturned.Add(&sPosition);
 	}
-	sSides.Init(papcPins, &asUnturned);
-	for (i = 0; i < pasAllPositions->NumElements(); i++)
+	sSides.Init(sPins.papcPins, &asUnturned);
+	for (i = 0; i < sAllPins.pasPositions->NumElements(); i++)
 	{
-		sPosition = *pasAllPositions->Get(i);
+		sPosition = *sAllPins.pasPositions->Get(i);
 		RotatePoint(GetKicadSchemUnturned(eRotation), &sPosition);
-		sSides.IncludeUpright(papcAllPins->GetPtr(i), &sPosition);
+		sSides.IncludeUpright(sAllPins.papcPins->GetPtr(i), &sPosition);
 	}
 	bFits = sSides.FindUprightSide();
 	for (i = 0; bFits && (i < asUnturned.NumElements()); i++)
@@ -1235,7 +1243,7 @@ static bool GetKicadSchemLogic74Turn(SKicadSchemLogicPart* psPart, CArrayTemplat
 	{
 		aszNames.Add(apcPorts.GetPtr(i)->GetPortName(0));
 	}
-	if (bMapped && (bUnit || !GetKicadSchemLogic74PinLayout(psPart, papcPins, pasPositions, papcPins, pasPositions, &aszNames, pszPinLayout, peRotation)))
+	if (bMapped && (bUnit || !GetKicadSchemLogic74PinLayout(psPart, { papcPins, pasPositions }, { papcPins, pasPositions }, &aszNames, pszPinLayout, peRotation)))
 	{
 		*peRotation = GetKicadSchemLogic74Rotation(pasPositions, &apcPorts);
 	}
@@ -1538,7 +1546,7 @@ void CKicadSchemLogicimConverter::AddLogic74BusView(SKicadSchemLogicPart* psPart
 		apcPortPins.Add(papcPins->GetPtr(psPorts->auiFirstPins.GetValue(i)));
 	}
 	szPinLayout.Init();
-	if (!GetKicadSchemLogic74PinLayout(psPart, &apcPortPins, &psPorts->asPositions, papcPins, pasPositions, &psPorts->aszNames, &szPinLayout, &eRotation))
+	if (!GetKicadSchemLogic74PinLayout(psPart, { &apcPortPins, &psPorts->asPositions }, { papcPins, pasPositions }, &psPorts->aszNames, &szPinLayout, &eRotation))
 	{
 		eRotation = GetKicadSchemLogic74Rotation(&psPorts->asPositions, &apcPorts);
 	}

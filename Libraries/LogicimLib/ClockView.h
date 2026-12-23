@@ -41,6 +41,7 @@ protected:
 	size		muiWaveform;
 
 public:
+	//noinspection LongParameterList: every IC view's Init has the first six.
 			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, float64 fFrequency, bool bInverseOut, bool bEnable = false);
 
 	virtual void					Paint(CCircuitPainter* pcPainter);

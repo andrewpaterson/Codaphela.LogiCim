@@ -2062,7 +2062,7 @@
     </Circuit>
     <Circuit type="Audio Clock">
       <Logic74Package name="IC2" x="117" y="41" rotation="East" family="LVC" explicitPowerPorts="false" impliedVCC="3.29999995" vccRail="3.3V" gndRail="GND" partType="161" pinSpacing="2" pinLayout="Reset=L0,Clock=L4,Data 0=L6,Data 1=L8,Data 2=L10,Data 3=L12,Enable=L14,Load=L2,Enable Terminal=L16,Count 3=R12,Count 2=R10,Count 1=R8,Count 0=R6,Terminal Count=R16"/>
-      <Logic74Package name="IC1" x="157" y="41" rotation="East" family="LVC" explicitPowerPorts="false" vccRail="5V" gndRail="GND" partType="3253" pinSpacing="2" pinLayout="S1=L0,1I3=L12,1I2=L10,1I1=L8,1I0=L6,1Y=R4,2Y=R14,2I0=L16,2I1=L18,2I2=L20,2I3=L22,S0=L2,1E=L4,2E=L14"/>
+      <Logic74Package name="IC1" x="157" y="41" rotation="East" family="QS" explicitPowerPorts="false" vccRail="5V" gndRail="GND" partType="3253" pinSpacing="2" pinLayout="S1=L0,1I3=L12,1I2=L10,1I1=L8,1I0=L6,1Y=R4,2Y=R14,2I0=L16,2I1=L18,2I2=L20,2I3=L22,S0=L2,1E=L4,2E=L14"/>
       <Logic74Unit name="IC3" x="187" y="35" rotation="East" family="LVC" explicitPowerPorts="false" impliedVCC="3.29999995" vccRail="3.3V" gndRail="GND" partType="1G17" unit="A" pinSpacing="2"/>
       <Logic74Unit name="IC9" x="184" y="78" rotation="East" family="LVC" explicitPowerPorts="false" impliedVCC="3.29999995" vccRail="3.3V" gndRail="GND" partType="1G08" unit="A" pinSpacing="2"/>
       <Logic74Package name="IC8" x="82" y="89" rotation="East" family="LVC" explicitPowerPorts="false" impliedVCC="3.29999995" vccRail="3.3V" gndRail="GND" partType="2G04" pinSpacing="2"/>

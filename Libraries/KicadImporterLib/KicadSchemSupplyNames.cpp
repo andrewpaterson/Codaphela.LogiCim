@@ -25,7 +25,11 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 
 //Pin names on logic parts that are their power.
-static const char* gaszKicadSchemPowerPinNames[] = { "GND", "VCC", "VDD", "VSS", "VEE", "3V", "5V", "3V3", "V+", "V-", "NC", "N.C." };
+static const char* gaszKicadSchemPowerPinNames[] = { "GND", "VCC", "VDD", "VSS", "VEE", "3V", "5V", "3V3", "V+", "V-", "REFA", "REFB" };
+
+
+//Pin names that are joined to nothing, a number after them ("N.C._2") or not.
+static const char* gaszKicadSchemNoConnectPinNames[] = { "NC", "N.C." };
 
 
 //Reference prefixes and library names of the symbols that are left out.
@@ -122,20 +126,32 @@ bool HasKicadSchemVoltage(const char* szText)
 //////////////////////////////////////////////////////////////////////////
 bool IsKicadSchemPowerPinName(const char* szName)
 {
-	return FindStringInListIgnoreCase(szName, gaszKicadSchemPowerPinNames, sizeof(gaszKicadSchemPowerPinNames) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND;
+	return (FindStringInListIgnoreCase(szName, gaszKicadSchemPowerPinNames, sizeof(gaszKicadSchemPowerPinNames) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND) || IsKicadSchemNoConnectName(szName);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the pin's name says it's connected to nothing ("NC", "N.C."),
+// Whether the pin's name says it's connected to nothing ("NC", "N.C._2"),
 // which IsKicadSchemPowerPinName counts with the power pins, as neither
 // is drawn.
 //
 //////////////////////////////////////////////////////////////////////////
 bool IsKicadSchemNoConnectName(const char* szName)
 {
-	return (StringInsensitiveCompare(szName, "NC") == 0) || (StringInsensitiveCompare(szName, "N.C.") == 0);
+	CChars	szStart;
+	size	uiLength;
+	bool	bNoConnect;
+
+	uiLength = 0;
+	while ((szName[uiLength] != '\0') && (szName[uiLength] != '_'))
+	{
+		uiLength++;
+	}
+	szStart.Init(szName, 0, uiLength);
+	bNoConnect = FindStringInListIgnoreCase(szStart.Text(), gaszKicadSchemNoConnectPinNames, sizeof(gaszKicadSchemNoConnectPinNames) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND;
+	szStart.Kill();
+	return bNoConnect;
 }
 
 

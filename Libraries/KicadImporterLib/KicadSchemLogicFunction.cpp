@@ -19,15 +19,13 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
-#include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "LogicimLib/Logic74Parts.h"
-#include "MicroprocessorLib/FamilyVoltageConfigurationStore.h"
 #include "KicadSchemLogicFunction.h"
 
 
 //The families in Logicim's propagation times.
-static const char* gaszKicadSchemLogicimFamilies[] = { "ABT", "AHC", "AHCT", "ALS", "ALVC", "F", "FCT", "HC", "HCT", "LCX", "LS", "LVC", "LVT", "LVX", "VCX", "VHC", "VHCT" };
+static const char* gaszKicadSchemLogicimFamilies[] = { "ABT", "AHC", "AHCT", "ALS", "ALVC", "CBT", "F", "FCT", "HC", "HCT", "LCX", "LS", "LSF", "LVC", "LVT", "LVX", "PI3B", "QS", "VCX", "VHC", "VHCT" };
 
 
 //The analog comparators simulated (CAnalogComparator), by the start of their part numbers: each has the MAX9010's
@@ -237,14 +235,15 @@ EKicadSchemLogicFunction ParseKicadSchemLogicFunction(const char* szPartNumber, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each "74" (or "QS") in the part number followed by a type that has a 74
-// series part row.
+// Each "74", or family that needs none ("QS", see SLogic74BareFamily), in the
+// part number followed by a type that has a 74 series part row.
 //
 //////////////////////////////////////////////////////////////////////////
 bool ParseKicadSchemLogic74Part(const char* szPartNumber, CChars* pszFamily, CChars* pszPartType)
 {
 	size				i;
-	bool				bQuickSwitch;
+	size				uiType;
+	SLogic74BareFamily*	psBare;
 	CChars				szType;
 	CChars				szFamily;
 	SLogic74PartType	sType;
@@ -258,17 +257,18 @@ bool ParseKicadSchemLogic74Part(const char* szPartNumber, CChars* pszFamily, CCh
 	bFound = false;
 	for (i = 0; (szPartNumber[i] != '\0') && !bFound; i++)
 	{
-		bQuickSwitch = (szPartNumber[i] == 'Q') && (szPartNumber[i + 1] == 'S') && IsKicadSchemDigit(szPartNumber[i + 2]);
-		if (!bQuickSwitch && ((szPartNumber[i] != '7') || (szPartNumber[i + 1] != '4') || ((i > 0) && IsKicadSchemDigit(szPartNumber[i - 1]))))
+		psBare = ((i == 0) || !IsKicadSchemUpper(szPartNumber[i - 1])) ? FindLogic74BareFamily(&szPartNumber[i]) : NULL;
+		if ((psBare == NULL) && ((szPartNumber[i] != '7') || (szPartNumber[i + 1] != '4') || ((i > 0) && IsKicadSchemDigit(szPartNumber[i - 1]))))
 		{
 			continue;
 		}
 
-		SplitKicadSchemPartNumber(szPartNumber, i + 2, &szFamily, &szType);
+		uiType = i + ((psBare != NULL) ? StrLen(psBare->szFamily) : 2);
+		SplitKicadSchemPartNumber(szPartNumber, uiType, &szFamily, &szType);
 		bFound = FindLogic74Part(&sType, szType.Text());
 		if (bFound)
 		{
-			pszFamily->Set(bQuickSwitch ? DEFAULT_FAMILY : szFamily.Text());
+			pszFamily->Set((psBare != NULL) ? psBare->szFamily : szFamily.Text());
 			pszPartType->Set(szType.Text());
 		}
 		szType.Kill();
@@ -321,7 +321,7 @@ bool IsKicadSchemComparatorPart(const char* szValue)
 
 	for (i = 0; (szValue != NULL) && (i < sizeof(gaszKicadSchemComparatorParts) / sizeof(const char*)); i++)
 	{
-		if (strncmp(szValue, gaszKicadSchemComparatorParts[i], StrLen(gaszKicadSchemComparatorParts[i])) == 0)
+		if (StringStartsWith(szValue, gaszKicadSchemComparatorParts[i]))
 		{
 			return true;
 		}
@@ -344,7 +344,7 @@ float64 GetKicadSchemOscillatorFrequency(const char* szValue)
 	for (i = 0; (szValue != NULL) && (i < sizeof(gasKicadSchemOscillatorParts) / sizeof(SKicadSchemOscillatorPart)); i++)
 	{
 		psPart = &gasKicadSchemOscillatorParts[i];
-		if (strncmp(szValue, psPart->szStart, StrLen(psPart->szStart)) != 0)
+		if (!StringStartsWith(szValue, psPart->szStart))
 		{
 			continue;
 		}
@@ -357,7 +357,7 @@ float64 GetKicadSchemOscillatorFrequency(const char* szValue)
 			return 0;
 		}
 		fFrequency = strtod(&szValue[psPart->uiFrequencyAt], &szUnits);
-		return fFrequency * ((strncmp(szUnits, "KHZ", 3) == 0) ? 1000.0 : 1000000.0);
+		return fFrequency * (StringStartsWith(szUnits, "KHZ") ? 1000.0 : 1000000.0);
 	}
 	return 0;
 }
@@ -373,11 +373,10 @@ ELogicBlockKind GetKicadSchemChipKind(const char* szValue)
 
 	for (i = 0; (szValue != NULL) && (i < sizeof(gasKicadSchemChipParts) / sizeof(SKicadSchemChipPart)); i++)
 	{
-		if (strncmp(szValue, gasKicadSchemChipParts[i].szStart, StrLen(gasKicadSchemChipParts[i].szStart)) == 0)
+		if (StringStartsWith(szValue, gasKicadSchemChipParts[i].szStart))
 		{
 			return gasKicadSchemChipParts[i].eKind;
 		}
 	}
 	return LBK_NumKinds;
 }
-

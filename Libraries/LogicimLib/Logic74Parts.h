@@ -61,6 +61,14 @@ struct SLogic74Part
 };
 
 
+//A family of bus switches whose part numbers start with it, with no 74 before it: some of them, or all (bNever74).
+struct SLogic74BareFamily
+{
+	const char*		szFamily;
+	bool			bNever74;
+};
+
+
 //A part type resolved: its row and how many units it has.
 struct SLogic74PartType
 {
@@ -72,6 +80,7 @@ struct SLogic74PartType
 size			NumLogic74Parts(void);
 SLogic74Part*	GetLogic74Part(size uiIndex);
 bool			FindLogic74Part(SLogic74PartType* psType, const char* szPartType);
+SLogic74BareFamily*	FindLogic74BareFamily(const char* szPartNumber);
 void			GetLogic74PartNumber(CChars* psz, const char* szFamily, const char* szPartType);
 void			GetLogic74Description(CChars* psz, SLogic74PartType* psType);
 
