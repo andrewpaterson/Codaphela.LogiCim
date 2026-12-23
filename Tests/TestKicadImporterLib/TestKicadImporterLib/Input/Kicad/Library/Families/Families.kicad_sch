@@ -1,0 +1,202 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "3e8f1a4c-7b2d-4c9e-a5f6-1d3b5c7e9a12")
+	(paper "A4")
+	(title_block
+		(title "Families")
+		(comment 1 "TestKicadImporterLib: gates of families there are and aren't timings for")
+	)
+	(lib_symbols
+		(symbol "Test:74AC02"
+			(property "Reference" "U"
+				(at 0 0 0)
+			)
+			(property "Value" "74AC02"
+				(at 0 0 0)
+			)
+			(symbol "74AC02_1_1"
+				(pin input line
+					(at -10.16 2.54 0)
+					(length 5.08)
+					(name "1A")
+					(number "1")
+				)
+				(pin input line
+					(at -10.16 -2.54 0)
+					(length 5.08)
+					(name "1B")
+					(number "2")
+				)
+				(pin output line
+					(at 10.16 0 180)
+					(length 5.08)
+					(name "1Y")
+					(number "3")
+				)
+			)
+			(symbol "74AC02_2_1"
+				(pin input line
+					(at -10.16 2.54 0)
+					(length 5.08)
+					(name "2A")
+					(number "4")
+				)
+				(pin input line
+					(at -10.16 -2.54 0)
+					(length 5.08)
+					(name "2B")
+					(number "5")
+				)
+				(pin output line
+					(at 10.16 0 180)
+					(length 5.08)
+					(name "2Y")
+					(number "6")
+				)
+			)
+		)
+		(symbol "Test:74HC02"
+			(property "Reference" "U"
+				(at 0 0 0)
+			)
+			(property "Value" "74HC02"
+				(at 0 0 0)
+			)
+			(symbol "74HC02_1_1"
+				(pin input line
+					(at -10.16 2.54 0)
+					(length 5.08)
+					(name "1A")
+					(number "1")
+				)
+				(pin input line
+					(at -10.16 -2.54 0)
+					(length 5.08)
+					(name "1B")
+					(number "2")
+				)
+				(pin output line
+					(at 10.16 0 180)
+					(length 5.08)
+					(name "1Y")
+					(number "3")
+				)
+			)
+			(symbol "74HC02_2_1"
+				(pin input line
+					(at -10.16 2.54 0)
+					(length 5.08)
+					(name "2A")
+					(number "4")
+				)
+				(pin input line
+					(at -10.16 -2.54 0)
+					(length 5.08)
+					(name "2B")
+					(number "5")
+				)
+				(pin output line
+					(at 10.16 0 180)
+					(length 5.08)
+					(name "2Y")
+					(number "6")
+				)
+			)
+		)
+		(symbol "Test:7408"
+			(property "Reference" "U"
+				(at 0 0 0)
+			)
+			(property "Value" "7408"
+				(at 0 0 0)
+			)
+			(symbol "7408_1_1"
+				(pin input line
+					(at -10.16 2.54 0)
+					(length 5.08)
+					(name "A")
+					(number "1")
+				)
+				(pin input line
+					(at -10.16 -2.54 0)
+					(length 5.08)
+					(name "B")
+					(number "2")
+				)
+				(pin output line
+					(at 10.16 0 180)
+					(length 5.08)
+					(name "Y")
+					(number "3")
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Test:74AC02")
+		(at 50.8 50.8 0)
+		(unit 1)
+		(uuid "00000000-0000-4000-8000-000000000001")
+		(property "Reference" "U1"
+			(at 50.8 50.8 0)
+		)
+		(property "Value" "74AC02"
+			(at 50.8 50.8 0)
+		)
+	)
+	(symbol
+		(lib_id "Test:74AC02")
+		(at 50.8 76.2 0)
+		(unit 2)
+		(uuid "00000000-0000-4000-8000-000000000002")
+		(property "Reference" "U1"
+			(at 50.8 76.2 0)
+		)
+		(property "Value" "74AC02"
+			(at 50.8 76.2 0)
+		)
+	)
+	(symbol
+		(lib_id "Test:74HC02")
+		(at 101.6 50.8 0)
+		(unit 1)
+		(uuid "00000000-0000-4000-8000-000000000003")
+		(property "Reference" "U2"
+			(at 101.6 50.8 0)
+		)
+		(property "Value" "74HC02"
+			(at 101.6 50.8 0)
+		)
+	)
+	(symbol
+		(lib_id "Test:74HC02")
+		(at 101.6 76.2 0)
+		(unit 2)
+		(uuid "00000000-0000-4000-8000-000000000004")
+		(property "Reference" "U2"
+			(at 101.6 76.2 0)
+		)
+		(property "Value" "74HC02"
+			(at 101.6 76.2 0)
+		)
+	)
+	(symbol
+		(lib_id "Test:7408")
+		(at 152.4 50.8 0)
+		(unit 1)
+		(uuid "00000000-0000-4000-8000-000000000005")
+		(property "Reference" "U3"
+			(at 152.4 50.8 0)
+		)
+		(property "Value" "7408"
+			(at 152.4 50.8 0)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)

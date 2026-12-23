@@ -456,13 +456,28 @@ static bool IsKicadSchemBoardReference(const char* szReference)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Tells the board source that the board's symbol isn't whole in what's
+// Tells the board source that the symbol isn't whole in what's
 // made (see EKicadSchemBoardFault).
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimConverter::AddBoardFault(CKicadSchemSymbol* pcSymbol, EKicadSchemBoardFault eFault, const char* szDetail)
 {
 	mpcBoardSource->AddFault(eFault, GetSchematicPath(), pcSymbol->GetReference(), pcSymbol->GetLibId(), szDetail);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Tells the board source, if there is one, that the chip's family has no
+// timings, so it has LVC's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimConverter::AddFamilyFault(SKicadSchemLogicPart* psPart)
+{
+	if (mpcBoardSource != NULL)
+	{
+		AddBoardFault(psPart->pcSymbol, KSBF_NoTimings, psPart->szUnknownFamily.Empty() ? "no family in its name" : psPart->szUnknownFamily.Text());
+	}
 }
 
 

@@ -904,13 +904,15 @@ static void GetKicadSchemBoardName(const char* szSchematic, CChars* pszName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Kept as "B3 (HCP65:Audio_DAC) on Audio Board: what didn't fit".
+// Kept as "B3 (HCP65:Audio_DAC) on Audio Board: what didn't fit", once
+// for all the units of a chip.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemBoardImporter::AddFault(EKicadSchemBoardFault eFault, const char* szDrawnIn, const char* szReference, const char* szLibraryId, const char* szDetail)
 {
 	CChars	szText;
 	CChars	szName;
+	size	i;
 
 	szText.Init(szReference);
 	szText.Append(" (");
@@ -923,6 +925,14 @@ void CKicadSchemBoardImporter::AddFault(EKicadSchemBoardFault eFault, const char
 	{
 		szText.Append(": ");
 		szText.Append(szDetail);
+	}
+	for (i = 0; i < maiFaults.NumElements(); i++)
+	{
+		if ((maiFaults.GetValue(i) == (int)eFault) && szText.Equals(maszFaults.GetText(i)))
+		{
+			szText.Kill();
+			return;
+		}
 	}
 	maiFaults.Add((int)eFault);
 	maszFaults.Add(szText.Text());
@@ -949,6 +959,7 @@ void CKicadSchemBoardImporter::GetFaultsText(CChars* pszText, size uiMostOfEach)
 		"Boards with no connector, left as placeholders",
 		"Boards whose connectors don't fit their symbol's pins, drawn with no pin joined",
 		"Boards whose Pinout field doesn't fit their connectors, drawn with no pin joined",
+		"Chips of a logic family with no timings, given LVC's",
 	};
 	int		iFault;
 	size	i;

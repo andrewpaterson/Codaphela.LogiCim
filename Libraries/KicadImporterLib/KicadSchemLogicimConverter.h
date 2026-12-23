@@ -74,12 +74,15 @@ struct SKicadSchemLogicPart
 	CKicadSchemLibSymbol*		pcLibSymbol;
 	EKicadSchemLogicFunction	eFunction;
 	CChars						szFamily;
+	bool						bUnknownFamily;  //There are no timings for the family its name says, which is
+	CChars						szUnknownFamily;  //szUnknownFamily: szFamily is LVC.
 	CChars						szPartType;
 
 	void	Init(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	void	Kill(void);
 	bool	Parse74Part(void);
 	bool	ParseFunction(void);
+	void	UseKnownFamily(void);
 };
 
 
@@ -262,6 +265,7 @@ protected:
 	const char*						GetBoardField(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, const char* szName);
 	const char*						GetSchematicPath(void);
 	void							AddBoardFault(CKicadSchemSymbol* pcSymbol, EKicadSchemBoardFault eFault, const char* szDetail);
+	void							AddFamilyFault(SKicadSchemLogicPart* psPart);
 	void							JoinBoardPins(CKicadSchemSymbol* pcSymbol, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoard* pcBoard, CSubcircuitInstanceView* pcInstance, size uiItem);
 	CSubcircuitInstanceView*		AddSubcircuitInstance(CKicadSchemSymbol* pcSymbol, CCircuitView* pcSubcircuit, size* puiItem);
 	void							LayOutBoardPins(CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoard* pcBoard);

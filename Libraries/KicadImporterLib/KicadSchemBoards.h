@@ -178,7 +178,7 @@ protected:
 //Why a board drawn on a board isn't whole in what an import made (see CKicadSchemBoardImporter::NumFaults).  A
 //board's symbol is known without its Schematic field by its reference, B and a number, which every board's symbol in
 //the HCP65's libraries has and nothing else has.  A pin of a board that is on a supply, or on nothing, has no circuit
-//pin and isn't joined: that is no fault.
+//pin and isn't joined: that is no fault.  A chip's units are one fault.
 enum EKicadSchemBoardFault
 {
 	KSBF_NoSchematic,  //A board's symbol with no Schematic field, on it or in its library: a placeholder.
@@ -188,6 +188,7 @@ enum EKicadSchemBoardFault
 	KSBF_NoConnector,  //Its board has no connector: a placeholder.
 	KSBF_NotNumbered,  //Its board's connectors don't fit its pins by any rule: none of its pins is joined.
 	KSBF_Pinout,  //Its Pinout field doesn't fit its board's connectors: none of its pins is joined.
+	KSBF_NoTimings,  //Not a board: a 74 series chip of a family there are no timings for, which has LVC's.
 	KSBF_Count
 };
 

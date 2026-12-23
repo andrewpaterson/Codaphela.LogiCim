@@ -353,7 +353,8 @@ form.
 The importer keeps what it couldn't make whole ([`CKicadSchemBoardImporter::NumFaults`],
 [`EKicadSchemBoardFault`]): each board's symbol left a placeholder, because it names no schematic, its library wasn't
 found to ask, its schematic isn't there or couldn't be read, it's drawn on itself or its board has no connector; and
-each drawn with none of its pins joined, because its connectors or its Pinout field don't fit its pins.  Each is
+each drawn with none of its pins joined, because its connectors or its Pinout field don't fit its pins.  A 74 series
+chip whose family has no row in PropagationTimes.csv is one too, as it's simulated with LVC's timing.  Each is
 kept with its symbol, the board it's drawn on and what didn't fit, and
 [`CKicadSchemBoardImporter::GetFaultsText`] gives them as lines, the first few of each kind and a count of the rest.
 A board's symbol that names no schematic is known by its reference, B and a number, which every board's symbol in

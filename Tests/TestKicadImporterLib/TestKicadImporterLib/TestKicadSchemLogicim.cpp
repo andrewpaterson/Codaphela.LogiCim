@@ -49,7 +49,9 @@ void TestKicadSchemLogicFunction(void)
 	AssertInt(KSLF_Inverter, ParseKicadSchemLogicFunction("74LVC2G04GW-Q100H_Multi", &szFamily));
 	AssertInt(KSLF_Inverter, ParseKicadSchemLogicFunction("Texas_Instruments:SN74LVC14APWRG4 _Multi", &szFamily));
 	AssertInt(KSLF_Nand, ParseKicadSchemLogicFunction("74HC00", &szFamily));
-	AssertString("LVC", szFamily.Text());
+	AssertString("HC", szFamily.Text());
+	AssertInt(KSLF_Nand, ParseKicadSchemLogicFunction("74AC00", &szFamily));
+	AssertString("AC", szFamily.Text());
 	AssertInt(KSLF_Nand, ParseKicadSchemLogicFunction("Texas_Instruments:SN74F30DR", &szFamily));
 	AssertString("F", szFamily.Text());
 	AssertInt(KSLF_Or, ParseKicadSchemLogicFunction("74AHCT32", &szFamily));
@@ -78,7 +80,11 @@ void TestKicadSchemLogicFunction(void)
 
 	AssertString("Nand", KicadSchemLogicFunctionName(KSLF_Nand));
 	AssertTrue(IsKicadSchemLogicimFamily("HCT"));
-	AssertFalse(IsKicadSchemLogicimFamily("HC"));
+	AssertTrue(IsKicadSchemLogicimFamily("HC"));
+	AssertTrue(IsKicadSchemLogicimFamily("AHC"));
+	AssertTrue(IsKicadSchemLogicimFamily("VHC"));
+	AssertFalse(IsKicadSchemLogicimFamily("AC"));
+	AssertFalse(IsKicadSchemLogicimFamily(""));
 }
 
 
@@ -1509,6 +1515,54 @@ Boards whose Pinout field doesn't fit their connectors, drawn with no pin joined
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chip of a family with no timings is imported with LVC's, and is a
+// fault: one for its two gates.  Families.kicad_sch has an AC chip, an HC
+// one, whose timings there are, and one with no family.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemLogicimFamilyFaults(void)
+{
+	Ptr<CCircuitFonts>			pFonts;
+	CKicadPathVariables			cVariables;
+	CCircuitViews				cCircuits;
+	CKicadSchemBoardImporter	cImporter;
+	CCircuitView*				pcTop;
+	CIntegratedCircuitView*		pcGate;
+	size						i;
+
+	ObjectsInit();
+	pFonts = LoadCircuitFonts(KICAD_SCHEM_LOGICIM_FONTS, CCO_Unknown);
+	ORoot()->Add(pFonts);
+	InitKicadSchemTestVariables(&cVariables);
+
+	cCircuits.Init();
+	cImporter.Init(&cCircuits, &pFonts, &cVariables);
+	pcTop = cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Families/Families.kicad_sch");
+	AssertNotNull(pcTop);
+	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
+	AssertSize(5, pcTop->NumComponents());
+	for (i = 0; i < pcTop->NumComponents(); i++)
+	{
+		pcGate = (CIntegratedCircuitView*)pcTop->GetComponent(i);
+		AssertString((strncmp(pcGate->GetName(), "U2", 2) == 0) ? "HC" : "LVC", pcGate->GetFamily());
+	}
+	AssertSize(2, cImporter.NumFaults());
+	AssertKicadSchemBoardFault(KSBF_NoTimings, "U1 (Test:74AC02) on Families: AC", &cImporter, 0);
+	AssertKicadSchemBoardFault(KSBF_NoTimings, "U3 (Test:7408) on Families: no family in its name", &cImporter, 1);
+	cImporter.Kill();
+	cCircuits.Kill();
+	cVariables.Kill();
+
+	ORoot()->Remove(pFonts);
+	pFonts = NULL;
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A connector of a board made by hand: uiNumPins pins numbered from 1,
 // in a column at fX, pin 1 at fY and each next one fStep further down
 // the sheet (up it, for a negative step).  Each pin's circuit pin is a
@@ -1976,6 +2030,7 @@ void TestKicadSchemLogicim(void)
 	TestKicadSchemBoardPinoutField();
 	TestKicadSchemLogicimPinoutField();
 	TestKicadSchemLogicimBoardFaults();
+	TestKicadSchemLogicimFamilyFaults();
 	TestKicadSchemLogicimBoardsJobs();
 	TestKicadSchemLogicimBoardsCancelled();
 

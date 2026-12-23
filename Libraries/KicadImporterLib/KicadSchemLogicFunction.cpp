@@ -21,11 +21,12 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "LogicimLib/Logic74Parts.h"
+#include "MicroprocessorLib/FamilyVoltageConfigurationStore.h"
 #include "KicadSchemLogicFunction.h"
 
 
 //The families in Logicim's propagation times.
-static const char* gaszKicadSchemLogicimFamilies[] = { "ABT", "AHCT", "ALS", "ALVC", "F", "FCT", "HCT", "LCX", "LS", "LVC", "LVT", "LVX", "VCX", "VHCT" };
+static const char* gaszKicadSchemLogicimFamilies[] = { "ABT", "AHC", "AHCT", "ALS", "ALVC", "F", "FCT", "HC", "HCT", "LCX", "LS", "LVC", "LVT", "LVX", "VCX", "VHC", "VHCT" };
 
 
 //The analog comparators simulated (CAnalogComparator), by the start of their part numbers: each has the MAX9010's
@@ -157,7 +158,7 @@ EKicadSchemLogicFunction ParseKicadSchemLogicFunction(const char* szPartNumber, 
 		if (pszFamily != NULL)
 		{
 			szFamily.Init(szPartNumber, uiFamilyStart, uiFamilyEnd);
-			pszFamily->Set(IsKicadSchemLogicimFamily(szFamily.Text()) ? szFamily.Text() : "LVC");
+			pszFamily->Set(&szFamily);
 			szFamily.Kill();
 		}
 		if (pszPartType != NULL)
@@ -229,7 +230,7 @@ bool ParseKicadSchemLogic74Part(const char* szPartNumber, CChars* pszFamily, CCh
 		if (bFound)
 		{
 			szFamily.Init(szPartNumber, uiFamilyStart, uiFamilyEnd);
-			pszFamily->Set((!bQuickSwitch && IsKicadSchemLogicimFamily(szFamily.Text())) ? szFamily.Text() : "LVC");
+			pszFamily->Set(bQuickSwitch ? DEFAULT_FAMILY : szFamily.Text());
 			szFamily.Kill();
 			pszPartType->Set(szType.Text());
 		}

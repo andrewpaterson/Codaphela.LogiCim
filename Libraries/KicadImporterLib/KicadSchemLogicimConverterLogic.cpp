@@ -23,6 +23,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/PointerFunctions.h"
+#include "MicroprocessorLib/FamilyVoltageConfigurationStore.h"
 #include "LogicimLib/AndGateView.h"
 #include "LogicimLib/OrGateView.h"
 #include "LogicimLib/BufferView.h"
@@ -86,7 +87,9 @@ void SKicadSchemLogicPart::Init(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbo
 	this->pcSymbol = pcSymbol;
 	this->pcLibSymbol = pcLibSymbol;
 	eFunction = KSLF_None;
+	bUnknownFamily = false;
 	szFamily.Init();
+	szUnknownFamily.Init();
 	szPartType.Init();
 }
 
@@ -98,6 +101,7 @@ void SKicadSchemLogicPart::Init(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbo
 void SKicadSchemLogicPart::Kill(void)
 {
 	szPartType.Kill();
+	szUnknownFamily.Kill();
 	szFamily.Kill();
 }
 
@@ -113,7 +117,12 @@ bool SKicadSchemLogicPart::Parse74Part(void)
 	szFamily.Clear();
 	szPartType.Clear();
 	eFunction = KSLF_None;
-	return ParseKicadSchemLogic74Part(pcLibSymbol->GetName(), &szFamily, &szPartType) || ParseKicadSchemLogic74Part(pcSymbol->GetValue(), &szFamily, &szPartType);
+	if (!ParseKicadSchemLogic74Part(pcLibSymbol->GetName(), &szFamily, &szPartType) && !ParseKicadSchemLogic74Part(pcSymbol->GetValue(), &szFamily, &szPartType))
+	{
+		return false;
+	}
+	UseKnownFamily();
+	return true;
 }
 
 
@@ -133,7 +142,30 @@ bool SKicadSchemLogicPart::ParseFunction(void)
 	{
 		eFunction = ParseKicadSchemLogicFunction(pcSymbol->GetValue(), &szFamily, &szPartType);
 	}
-	return eFunction != KSLF_None;
+	if (eFunction == KSLF_None)
+	{
+		return false;
+	}
+	UseKnownFamily();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A family there are no timings for becomes the default, LVC, and is
+// kept as the unknown one.
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemLogicPart::UseKnownFamily(void)
+{
+	bUnknownFamily = !IsKicadSchemLogicimFamily(szFamily.Text());
+	szUnknownFamily.Clear();
+	if (bUnknownFamily)
+	{
+		szUnknownFamily.Set(&szFamily);
+		szFamily.Set(DEFAULT_FAMILY);
+	}
 }
 
 
