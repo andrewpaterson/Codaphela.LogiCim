@@ -51,6 +51,9 @@ struct SPortViewCreator
 //An IC can have power rails instead of its own supply (SetPowerRails): its power ports stay hidden and join the nets
 //of the rails' names, as tunnels of those names would (see CPortView::SetHidden), so it is powered by the rail's
 //supply and ramps, switches and drops with it.  A KiCad import gives each IC the nets its power pins are on.
+//
+//An IC with two supplies (HasTwoSupplies), a 74LVC4245, has a second implied Vcc, a second rail and a second power
+//port for its VCC(B).
 //What every IC is saved with: its placement and its family.  The strings point into the tag they were read from.
 struct SIntegratedCircuitXML
 {
@@ -72,6 +75,8 @@ protected:
 	float32		mfImpliedVcc;  //Volts of the IC's own supply.  0 for the family's default.
 	CChars		mszVccRail;  //Empty for its own supply.
 	CChars		mszGndRail;
+	float32		mfSecondImpliedVcc;  //As mfImpliedVcc and mszVccRail, for the second supply of an IC with two.
+	CChars		mszSecondVccRail;
 
 public:
 			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts);
@@ -87,7 +92,11 @@ public:
 			bool					IsExplicitPowerPorts(void) const;
 			void					SetImpliedVcc(float32 fImpliedVcc);
 			float32					GetImpliedVcc(void) const;
-			void					SetPowerRails(const char* szVccRail, const char* szGndRail);
+			void					SetPowerRails(const char* szVccRail, const char* szGndRail, const char* szSecondVccRail = NULL);
+	virtual	bool					HasTwoSupplies(void) const;
+			void					SetSecondImpliedVcc(float32 fImpliedVcc);
+			float32					GetSecondImpliedVcc(void) const;
+			const char*				GetSecondVccRail(void) const;
 			bool					HasPowerRails(void) const;
 			const char*				GetVccRail(void) const;
 			const char*				GetGndRail(void) const;
@@ -102,6 +111,7 @@ public:
 
 protected:
 	virtual	void					SaveXMLAttributes(CXMLWriter* pcWriter);
+	static	bool					LoadImpliedVcc(CMarkupTag* pcTag, const char* szName, float32* pfImpliedVcc);
 	static	bool					LoadXMLFamily(CMarkupTag* pcTag, char** pszFamily, bool* pbExplicitPowerPorts);
 			void					GetIntegratedCircuitProperties(int32 x, int32 y, ERotation eRotation, CComponentProperties* pcProperties, SIntegratedCircuitXML* psIntegratedCircuit);
 			void					AddFamilyProperty(CComponentProperties* pcProperties, SComponentPropertiesContext* psContext);

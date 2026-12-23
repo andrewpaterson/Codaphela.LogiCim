@@ -776,35 +776,58 @@ static CPortView* FindKicadSchemLabelledPort(CComponentView* pcView, const char*
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The view's port the library symbol's pin is on, by its label: as it is,
+// numbered from 0 if the symbol numbers its bits from 1 and the view
+// doesn't, or by the other name it goes by.  NULL if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+static CPortView* FindKicadSchemLogic74Port(CComponentView* pcView, CKicadSchemLibSymbol* pcLibSymbol, CKicadSchemLibPin* pcPin, bool bUnit)
+{
+	CChars		szLabel;
+	CChars		szOther;
+	CChars		szFirst;
+	bool		bNegated;
+	CPortView*	pcPortView;
+
+	szLabel.Init();
+	GetKicadSchemPinLabel(pcPin->GetName(), &szLabel, &bNegated);
+	szOther.Init();
+	szFirst.Init();
+	if (GetKicadSchemZeroBasedLabel(pcLibSymbol, szLabel.Text(), &szOther, &szFirst) && (FindKicadSchemLabelledPort(pcView, szFirst.Text(), bNegated, bUnit) != NULL))
+	{
+		pcPortView = FindKicadSchemLabelledPort(pcView, szOther.Text(), bNegated, bUnit);
+	}
+	else
+	{
+		pcPortView = FindKicadSchemLabelledPort(pcView, szLabel.Text(), bNegated, bUnit);
+		if ((pcPortView == NULL) && GetKicadSchemPinLabelAlias(szLabel.Text(), &szOther))
+		{
+			pcPortView = FindKicadSchemLabelledPort(pcView, szOther.Text(), bNegated, bUnit);
+		}
+	}
+	szFirst.Kill();
+	szOther.Kill();
+	szLabel.Kill();
+	return pcPortView;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The view's port for each of the unit's logic pins (not its power or
 // unconnected pins), in the order of the pins.  False if a pin has none.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool MapKicadSchemLogic74Pins(CComponentView* pcView, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayPortViewPtr* papcPorts, bool bUnit)
+static bool MapKicadSchemLogic74Pins(CComponentView* pcView, CKicadSchemLibSymbol* pcLibSymbol, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayPortViewPtr* papcPorts, bool bUnit)
 {
 	size		i;
-	CChars		szLabel;
-	CChars		szAlias;
-	bool		bNegated;
 	CPortView*	pcPortView;
 
 	papcPorts->Kill();
 	papcPorts->Init();
 	for (i = 0; i < papcPins->NumElements(); i++)
 	{
-		szLabel.Init();
-		GetKicadSchemPinLabel(papcPins->GetPtr(i)->GetName(), &szLabel, &bNegated);
-		pcPortView = FindKicadSchemLabelledPort(pcView, szLabel.Text(), bNegated, bUnit);
-		if (pcPortView == NULL)
-		{
-			szAlias.Init();
-			if (GetKicadSchemPinLabelAlias(szLabel.Text(), &szAlias))
-			{
-				pcPortView = FindKicadSchemLabelledPort(pcView, szAlias.Text(), bNegated, bUnit);
-			}
-			szAlias.Kill();
-		}
-		szLabel.Kill();
+		pcPortView = FindKicadSchemLogic74Port(pcView, pcLibSymbol, papcPins->GetPtr(i), bUnit);
 		if (pcPortView == NULL)
 		{
 			return false;
@@ -938,7 +961,7 @@ static bool GetKicadSchemLogic74Turn(SKicadSchemLogicPart* psPart, CArrayTemplat
 	}
 	pcView = NewKicadSchemLogic74View(psPart, ROT_East, bUnit, iUnit);
 	apcPorts.Init();
-	bMapped = MapKicadSchemLogic74Pins(pcView, papcPins, &apcPorts, bUnit);
+	bMapped = MapKicadSchemLogic74Pins(pcView, psPart->pcLibSymbol, papcPins, &apcPorts, bUnit);
 	if (bMapped && (bUnit || !GetKicadSchemLogic74PinLayout(psPart, papcPins, pasPositions, &apcPorts, pszPinLayout, peRotation)))
 	{
 		*peRotation = GetKicadSchemLogic74Rotation(pasPositions, &apcPorts);
@@ -1031,7 +1054,7 @@ void CKicadSchemLogicimConverter::AddLogic74BlockView(SKicadSchemLogicPart* psPa
 	size				uiItem;
 
 	apcPorts.Init();
-	MapKicadSchemLogic74Pins(pcView, papcPins, &apcPorts, bUnit);
+	MapKicadSchemLogic74Pins(pcView, psPart->pcLibSymbol, papcPins, &apcPorts, bUnit);
 	GetKicadSchemLogic74Centre(pasPositions, &apcPorts, &sCentre);
 	uiItem = mcModel.AddItem(pcView, KSLIK_Part, &sCentre, NULL, psPart->pcSymbol);
 	for (i = 0; i < papcPins->NumElements(); i++)
@@ -1040,6 +1063,32 @@ void CKicadSchemLogicimConverter::AddLogic74BlockView(SKicadSchemLogicPart* psPa
 	}
 	apcPorts.Kill();
 	msCounts.uiBlocks++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the symbol is a unit of a part drawn as units with only the
+// part's power pins on it, which aren't drawn: no chip.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemLogicimConverter::IsPowerUnit(SKicadSchemLogicPart* psPart)
+{
+	CArrayTemplatePtr<CKicadSchemLibPin>	apcPins;
+	CArrayFloat64Vec2						asPositions;
+	bool									bPowerUnit;
+
+	if (psPart->pcLibSymbol->NumUnits() <= 1)
+	{
+		return false;
+	}
+	apcPins.Init();
+	asPositions.Init();
+	CollectLogic74Pins(psPart, &apcPins, &asPositions);
+	bPowerUnit = (apcPins.NumElements() == 0);
+	asPositions.Kill();
+	apcPins.Kill();
+	return bPowerUnit;
 }
 
 

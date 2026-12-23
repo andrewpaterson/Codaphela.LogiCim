@@ -75,6 +75,25 @@ void TestKicadSchemLogicFunction(void)
 	AssertInt(KSLF_Inverter, ParseKicadSchemLogicFunction("SN74LVC14APWR", &szFamily, &szPartType));
 	AssertString("14", szPartType.Text());
 	AssertString("LVC", szFamily.Text());
+	AssertInt(KSLF_Or, ParseKicadSchemLogicFunction("Texas_Instruments:SN74LVC1G332DCKRG4", &szFamily, &szPartType));
+	AssertString("1G332", szPartType.Text());
+
+	//A small part with TTL inputs has its family's T after its G.
+	AssertInt(KSLF_Or, ParseKicadSchemLogicFunction("onsemi:M74VHC1GT32DFT1G", &szFamily, &szPartType));
+	AssertString("1G32", szPartType.Text());
+	AssertString("VHCT", szFamily.Text());
+
+	AssertTrue(ParseKicadSchemLogic74Part("Texas_Instruments:SN74LVC2T45DCTR", &szFamily, &szPartType));
+	AssertString("2T45", szPartType.Text());
+	AssertString("LVC", szFamily.Text());
+	AssertTrue(ParseKicadSchemLogic74Part("Nexperia:74ALVC164245DGG,11_Multi", &szFamily, &szPartType));
+	AssertString("164245", szPartType.Text());
+	AssertString("ALVC", szFamily.Text());
+	AssertTrue(ParseKicadSchemLogic74Part("Nexperia:74LVC1G125GV-Q100", &szFamily, &szPartType));
+	AssertString("1G125", szPartType.Text());
+	AssertTrue(ParseKicadSchemLogic74Part("Quality:QS3253S1G", &szFamily, &szPartType));
+	AssertString("3253", szPartType.Text());
+	AssertFalse(ParseKicadSchemLogic74Part("Texas_Instruments:SN74CBT3244CPWR", &szFamily, &szPartType));
 	szPartType.Kill();
 	szFamily.Kill();
 

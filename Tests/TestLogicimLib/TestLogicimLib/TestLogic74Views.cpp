@@ -28,6 +28,21 @@ void AssertGridPosition(int32 x, int32 y, CPortView* pcPortView);
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The part whole, at the origin, with nothing set.
+//
+//////////////////////////////////////////////////////////////////////////
+static CLogic74PackageView* NewLogic74TestPackage(const char* szPartType)
+{
+	CLogic74PackageView*	pcPackage;
+
+	pcPackage = NewMalloc<CLogic74PackageView>();
+	pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, szPartType);
+	return pcPackage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Part types are found by their row, a small logic part by the type after
 // its G with the count before it.
 //
@@ -854,6 +869,233 @@ void TestLogic74PinSpacing(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A small part with a row of its own isn't the bigger part's: a 74LVC1G125 is
+// one buffer, a 74LVC1G79 has only its data, clock and output, and a
+// 74LVC1G98's inputs are labelled as its datasheet's.  A 74LVC1G74 is one of
+// a 74LVC74's flip flops, but there's no 74LVC2G245.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogic74SmallParts(void)
+{
+	SLogic74PartType		sType;
+	CLogic74PackageView*	pcPackage;
+
+	AssertTrue(FindLogic74Part(&sType, "1G125"));
+	AssertString("1G125", sType.psPart->szPartType);
+	AssertInt(1, sType.iUnitCount);
+	AssertTrue(FindLogic74Part(&sType, "1G74"));
+	AssertString("74", sType.psPart->szPartType);
+	AssertInt(1, sType.iUnitCount);
+	AssertTrue(FindLogic74Part(&sType, "2G125"));
+	AssertInt(2, sType.psPart->sParams.iGroups);
+	AssertFalse(FindLogic74Part(&sType, "2G245"));
+
+	pcPackage = NewLogic74TestPackage("1G125");
+	AssertSize(3, pcPackage->NumPortViews());
+	AssertTrue(pcPackage->GetPortView("OE")->IsInverting());
+	SafeKill(pcPackage);
+	pcPackage = NewLogic74TestPackage("1G126");
+	AssertFalse(pcPackage->GetPortView("OE")->IsInverting());
+	SafeKill(pcPackage);
+	pcPackage = NewLogic74TestPackage("1G79");
+	AssertSize(3, pcPackage->NumPortViews());
+	AssertNotNull(pcPackage->GetPortView("CP"));
+	SafeKill(pcPackage);
+	pcPackage = NewLogic74TestPackage("1G74");
+	AssertSize(6, pcPackage->NumPortViews());
+	SafeKill(pcPackage);
+	pcPackage = NewLogic74TestPackage("1G157");
+	AssertSize(4, pcPackage->NumPortViews());
+	AssertNull(pcPackage->GetPortView("E"));
+	SafeKill(pcPackage);
+	pcPackage = NewLogic74TestPackage("1G98");
+	AssertSize(4, pcPackage->NumPortViews());
+	AssertString("IN1", pcPackage->GetPortView("I0")->GetText());
+	AssertString("IN0", pcPackage->GetPortView("I1")->GetText());
+	AssertString("IN2", pcPackage->GetPortView("S")->GetText());
+	SafeKill(pcPackage);
+
+	pcPackage = NewLogic74TestPackage("257");
+	AssertString("~{OE}", pcPackage->GetPortView("E")->GetText());
+	SafeKill(pcPackage);
+	pcPackage = NewLogic74TestPackage("543");
+	AssertSize(22, pcPackage->NumPortViews());
+	AssertTrue(pcPackage->GetPortView("LEAB")->IsInverting());
+	SafeKill(pcPackage);
+	pcPackage = NewLogic74TestPackage("2T45");
+	AssertSize(5, pcPackage->NumPortViews());
+	AssertNull(pcPackage->GetPortView("OE"));
+	SafeKill(pcPackage);
+	pcPackage = NewLogic74TestPackage("164245");
+	AssertSize(36, pcPackage->NumPortViews());
+	SafeKill(pcPackage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 74LVC4245's second supply: its own implied Vcc and rail, saved only when
+// it has them, and its own power port when they're explicit, on the top of
+// the box beside the first.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogic74TwoSupplies(void)
+{
+	CCircuitView			cSaved;
+	CCircuitView			cLoaded;
+	CLogic74PackageView*	pcPackage;
+	CPortView*				pcVcc;
+	CPortView*				pcGnd;
+	CPortView*				pcSecond;
+	SFloat64Bounds			sBox;
+	CFileUtil				cFileUtil;
+
+	pcPackage = NewLogic74TestPackage("245");
+	AssertFalse(pcPackage->HasTwoSupplies());
+	SafeKill(pcPackage);
+
+	cSaved.Init();
+	pcPackage = NewLogic74TestPackage("4245");
+	AssertTrue(pcPackage->HasTwoSupplies());
+	AssertFloat(0.0f, pcPackage->GetSecondImpliedVcc(), 3);
+	pcPackage->SetImpliedVcc(5.0f);
+	pcPackage->SetSecondImpliedVcc(3.3f);
+	cSaved.Add(pcPackage);
+	pcPackage = NewLogic74TestPackage("4245");
+	pcPackage->SetPosition(30, 0);
+	pcPackage->SetPowerRails("5V", "GND");
+	AssertFalse(pcPackage->HasPowerRails());  //It needs both.
+	pcPackage->SetPowerRails("5V", "GND", "3.3V");
+	AssertTrue(pcPackage->HasPowerRails());
+	cSaved.Add(pcPackage);
+
+	cFileUtil.MakeDir("Output");
+	AssertTrue(SaveCircuitFile(&cSaved, "Output" _FS_ "Logic74TwoSupplies.xml"));
+	cLoaded.Init();
+	AssertTrue(LoadCircuitFile(&cLoaded, "Output" _FS_ "Logic74TwoSupplies.xml"));
+	pcPackage = (CLogic74PackageView*)cLoaded.GetComponent(0);
+	AssertFloat(5.0f, pcPackage->GetImpliedVcc(), 3);
+	AssertFloat(3.3f, pcPackage->GetSecondImpliedVcc(), 3);
+	AssertFalse(pcPackage->HasPowerRails());
+	pcPackage = (CLogic74PackageView*)cLoaded.GetComponent(1);
+	AssertString("5V", pcPackage->GetVccRail());
+	AssertString("3.3V", pcPackage->GetSecondVccRail());
+	AssertFloat(0.0f, pcPackage->GetSecondImpliedVcc(), 3);
+	cLoaded.Kill();
+	cSaved.Kill();
+	cFileUtil.Delete("Output" _FS_ "Logic74TwoSupplies.xml");
+
+	pcPackage = NewMalloc<CLogic74PackageView>();
+	pcPackage->Init(0, 0, ROT_East, "U1", "LVC", true, "4245");
+	pcVcc = pcPackage->GetPortView("VCC");
+	pcGnd = pcPackage->GetPortView("GND");
+	pcSecond = pcPackage->GetPortView("VCCB");
+	AssertNotNull(pcVcc);
+	AssertNotNull(pcGnd);
+	AssertNotNull(pcSecond);
+	AssertTrue(pcPackage->GetLocalBounds(&sBox));
+	AssertGridPosition(0, (int32)sBox.sMinimum.y, pcVcc);
+	AssertGridPosition(2, (int32)sBox.sMinimum.y, pcSecond);
+	AssertGridPosition(0, (int32)sBox.sMaximum.y, pcGnd);
+	SafeKill(pcPackage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 74LVC4245 translating up, its B side, at an implied 3.3V, to its A side
+// at 5V: a B input of 2.5V is high, and the A output it drives is 5V's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogic74TwoSuppliesSimulation(void)
+{
+	CFamilyVoltageConfigurationStore	cFamilies;
+	Ptr<CCircuitSimulation>				pSimulation;
+	CCircuitView						cCircuit;
+	CViewPaths							cPaths;
+	CViewPath*							pcPath;
+	CLogic74PackageView*				pcPackage;
+	CTraceView*							apcTraces[4];
+	const char*							aszPorts[] = { "B0", "DIR", "OE", "A0" };
+	float32								afVolts[] = { 2.5f, 0.0f, 0.0f };
+	SInt32Vec2							sPort;
+	CPowerSource*						pcSupply;
+	size								i;
+
+	ObjectsInit();
+	CEvent::ResetNextID();
+	CTrace::ResetNextID();
+	cFamilies.Init();
+	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Logic 74 Two Supplies");
+	cCircuit.Init();
+	cPaths.Init();
+	pcPath = cPaths.AddTop(&cCircuit);
+
+	pcPackage = NewLogic74TestPackage("4245");
+	pcPackage->SetImpliedVcc(5.0f);
+	pcPackage->SetSecondImpliedVcc(3.3f);
+	cCircuit.Add(pcPackage);
+	for (i = 0; i < 4; i++)
+	{
+		sPort = pcPackage->GetPortView(aszPorts[i])->GetGridPosition();
+		apcTraces[i] = cCircuit.AddTrace(sPort.x, sPort.y, sPort.x + ((i == 0) ? 5 : -5), sPort.y);
+	}
+	AssertTrue(cCircuit.CreateSimulation(pcPath, &pSimulation, &cFamilies));
+	for (i = 0; i < 3; i++)
+	{
+		pcSupply = &OTMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Supply", afVolts[i]);
+		AssertTrue(pcSupply->GetPowerOutPort()->ConnectLive(apcTraces[i]->GetTrace(pcPath, &pSimulation, 0), pSimulation->GetTimeline()));
+	}
+	pSimulation->GetTimeline()->Run();
+	AssertTrue(apcTraces[3]->GetTrace(pcPath, &pSimulation, 0)->GetVoltage(pSimulation->GetTime()) > 4.0f);
+
+	cCircuit.Kill();
+	cPaths.Kill();
+	ORoot()->Remove(pSimulation);
+	pSimulation = NULL;
+	cFamilies.Kill();
+	ObjectsDiscard();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The parts whose pins aren't another part's, and explicit power ports.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogic74MoreBlocksRender(void)
+{
+	CCircuitView			cCircuit;
+	CCircuitColours			cColours;
+	Ptr<CCircuitFonts>		pFonts;
+	CLogic74PackageView*	pcPackage;
+	int						i;
+	const char*				aszPackages[] = { "543", "4245", "257", "126", "163", "1G79", "1G98", "1G125", "1G157", "2T45" };
+
+	ObjectsInit();
+	pFonts = LoadTestCircuitFonts();
+	cColours.InitLogicim();
+	cCircuit.Init();
+	for (i = 0; i < 10; i++)
+	{
+		pcPackage = NewMalloc<CLogic74PackageView>();
+		pcPackage->Init(-32 + 16 * (i % 5), (i < 5) ? -8 : 14, ROT_East, "U2", "LVC", (i == 1) || (i == 9), aszPackages[i]);
+		cCircuit.Add(pcPackage);
+	}
+	AssertRenderedCircuit(&cCircuit, &cColours, 1800, 1000, 2, NULL, NULL, true, "Logic74MoreBlocks", &pFonts);
+
+	cCircuit.Kill();
+	KillTestCircuitFonts(&pFonts);
+	pFonts = NULL;
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLogic74Views(void)
@@ -874,6 +1116,10 @@ void TestLogic74Views(void)
 	TestLogic74Buses();
 	TestLogic74BusSimulation();
 	TestLogic74PinLayout();
+	TestLogic74SmallParts();
+	TestLogic74TwoSupplies();
+	TestLogic74TwoSuppliesSimulation();
+	TestLogic74MoreBlocksRender();
 
 	DataMemoryKill();
 	DataIOKill();

@@ -411,19 +411,18 @@ float32 CKicadSchemLogicimConverter::GetNetRegulatedVoltage(CKicadSchemNet* pcNe
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The voltage of the regulator whose output the symbol's power pins (its
-// power inputs that aren't ground) are on, if any of them are on one.  0
-// if none are.
+// The voltage of the regulator whose output the symbol's power pins of the
+// supply ePower are on, if any of them are on one.  0 if none are.
 //
 //////////////////////////////////////////////////////////////////////////
-float32 CKicadSchemLogicimConverter::GetRegulatedVoltage(CKicadSchemSymbol* pcSymbol)
+float32 CKicadSchemLogicimConverter::GetRegulatedVoltage(CKicadSchemSymbol* pcSymbol, EKicadSchemPowerPin ePower)
 {
 	CArrayTemplatePtr<CKicadSchemNet>	apcNets;
 	size								i;
 	float32								fVoltage;
 
 	apcNets.Init();
-	GetPowerPinNets(pcSymbol, false, &apcNets);
+	GetPowerPinNets(pcSymbol, ePower, &apcNets);
 	fVoltage = 0;
 	for (i = 0; (i < apcNets.NumElements()) && (fVoltage == 0); i++)
 	{
@@ -436,19 +435,42 @@ float32 CKicadSchemLogicimConverter::GetRegulatedVoltage(CKicadSchemSymbol* pcSy
 
 //////////////////////////////////////////////////////////////////////////
 //
+// GetRegulatedVoltage of the symbol's part: a part drawn as units is one
+// part, so of the first of its units whose power pins are on a regulator's
+// output.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CKicadSchemLogicimConverter::GetPartRegulatedVoltage(CKicadSchemSymbol* pcSymbol, EKicadSchemPowerPin ePower)
+{
+	size				i;
+	CKicadSchemSymbol*	pcUnit;
+	float32				fVoltage;
+
+	fVoltage = 0;
+	for (i = 0; (i < mpcFile->NumSymbols()) && (fVoltage == 0); i++)
+	{
+		pcUnit = mpcFile->GetSymbol(i);
+		if ((pcUnit == pcSymbol) || (StringCompare(pcUnit->GetReference(), pcSymbol->GetReference()) == 0))
+		{
+			fVoltage = GetRegulatedVoltage(pcUnit, ePower);
+		}
+	}
+	return fVoltage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each IC made for a symbol whose power pins a regulator's output reaches
-// is powered at the regulator's voltage (its implied Vcc).  A part drawn
-// as units is one part: if any of its units' power pins are on the
-// output, all its units are.
+// is powered at the regulator's voltage (its implied Vcc), and one with two
+// supplies likewise by its second's pins.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimConverter::ApplyRegulatedVoltages(void)
 {
 	size						i;
-	size						j;
 	SKicadSchemLogicimItem*		psItem;
 	CIntegratedCircuitView*		pcIntegratedCircuit;
-	CKicadSchemSymbol*			pcSymbol;
 	float32						fVoltage;
 
 	if (masRegulated.NumElements() == 0)
@@ -463,18 +485,14 @@ void CKicadSchemLogicimConverter::ApplyRegulatedVoltages(void)
 		{
 			continue;
 		}
-		fVoltage = 0;
-		for (j = 0; (j < mpcFile->NumSymbols()) && (fVoltage == 0); j++)
-		{
-			pcSymbol = mpcFile->GetSymbol(j);
-			if ((pcSymbol == psItem->pcSymbol) || (StringCompare(pcSymbol->GetReference(), psItem->pcSymbol->GetReference()) == 0))
-			{
-				fVoltage = GetRegulatedVoltage(pcSymbol);
-			}
-		}
+		fVoltage = GetPartRegulatedVoltage(psItem->pcSymbol, KSPP_Vcc);
 		if (fVoltage > 0)
 		{
 			pcIntegratedCircuit->SetImpliedVcc(fVoltage);
+		}
+		if (pcIntegratedCircuit->HasTwoSupplies())
+		{
+			pcIntegratedCircuit->SetSecondImpliedVcc(GetPartRegulatedVoltage(psItem->pcSymbol, KSPP_SecondVcc));
 		}
 	}
 }

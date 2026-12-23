@@ -25,6 +25,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Float64Vec2.h"
 #include "KicadLib/KicadSchemLibPin.h"
+#include "KicadLib/KicadSchemLibSymbol.h"
 #include "KicadLib/KicadSchemPinType.h"
 #include "KicadSchemLogicFunction.h"
 
@@ -64,6 +65,7 @@ bool		IsKicadSchemLogicOutput(SKicadSchemLogicPin* psPin, EKicadSchemLogicFuncti
 void		NameUnnamedKicadSchemLogicPins(SKicadSchemLogicPins* psPins);
 void		GetKicadSchemPinLabel(const char* szName, CChars* pszLabel, bool* pbNegated);
 bool		GetKicadSchemPinLabelAlias(const char* szLabel, CChars* pszAlias);
+bool GetKicadSchemZeroBasedLabel(CKicadSchemLibSymbol* pcLibSymbol, const char* szLabel, CChars* pszZeroBased, CChars* pszFirst);
 
 
 #endif // __KICAD_SCHEM_LOGIC_PINS_H__

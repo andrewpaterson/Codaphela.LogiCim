@@ -40,7 +40,11 @@ enum ELogic74Kind
 //eGateFunction gates of iInputCount inputs; any other a block (see CLogicBlockView) of eBlock sized by sParams.
 //
 //A small logic part ("1G08", "2G04") is the part of its type after the G ("08", "04") with the count before the G of
-//its units, so it has no row of its own.
+//its units, so it has no row of its own unless it isn't gates or flip flops ("1G125") or differs from the bigger part
+//(a 74LVC1G79 has no 74LVC79).
+//
+//szPinLabels is the labels of the pins the block's kind names otherwise, "I0=IN1", or NULL.  A part with two supplies
+//(LBF_TwoSupplies) has its VCC(B) on the pins numbered szSecondVccPins, "23,24", its VCC(A) on its others.
 struct SLogic74Part
 {
 	const char*			szPartType;
@@ -52,6 +56,8 @@ struct SLogic74Part
 	const char*			szKeywords;
 	ELogicBlockKind		eBlock;
 	SLogicBlockParams	sParams;
+	const char*			szPinLabels;
+	const char*			szSecondVccPins;
 };
 
 

@@ -65,6 +65,7 @@ static SKicadSchemLogicPartFunction gasKicadSchemLogicPartFunctions[] =
 	{ "86", KSLF_Xor },
 	{ "132", KSLF_Nand },
 	{ "266", KSLF_Xnor },
+	{ "332", KSLF_Or },
 	{ "7266", KSLF_Xnor },
 };
 
@@ -91,19 +92,65 @@ static bool IsKicadSchemUpper(char c)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A part number's family and type from uiStart, after its "74": the
+// family's letters then the type's digits, with a small part's count before
+// them ("1G08", "2T45").  The T of a small part with TTL inputs
+// ("74VHC1GT32") is its family's: "VHCT" and "1G32".  Returns where the type
+// ends, uiStart if there isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+static void SplitKicadSchemPartNumber(const char* szPartNumber, size uiStart, CChars* pszFamily, CChars* pszPartType)
+{
+	size	uiEnd;
+	size	uiTypeStart;
+	size	uiDigits;
+
+	uiEnd = uiStart;
+	while (IsKicadSchemUpper(szPartNumber[uiEnd]))
+	{
+		uiEnd++;
+	}
+	pszFamily->Init(szPartNumber, uiStart, uiEnd);
+	pszPartType->Init();
+
+	uiTypeStart = uiEnd;
+	if (IsKicadSchemDigit(szPartNumber[uiEnd]) && ((szPartNumber[uiEnd + 1] == 'G') || (szPartNumber[uiEnd + 1] == 'T')))
+	{
+		uiEnd += 2;
+		if ((szPartNumber[uiEnd - 1] == 'G') && (szPartNumber[uiEnd] == 'T') && IsKicadSchemDigit(szPartNumber[uiEnd + 1]))
+		{
+			pszFamily->Append('T');
+			pszPartType->AppendSubString(szPartNumber, uiTypeStart, uiEnd);
+			uiEnd++;
+			uiTypeStart = uiEnd;
+		}
+	}
+	uiDigits = uiEnd;
+	while (IsKicadSchemDigit(szPartNumber[uiEnd]))
+	{
+		uiEnd++;
+	}
+	if (uiEnd == uiDigits)
+	{
+		pszPartType->Clear();
+		return;
+	}
+	pszPartType->AppendSubString(szPartNumber, uiTypeStart, uiEnd);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Tries each "74" in the part number that doesn't follow a digit.
 //
 //////////////////////////////////////////////////////////////////////////
 EKicadSchemLogicFunction ParseKicadSchemLogicFunction(const char* szPartNumber, CChars* pszFamily, CChars* pszPartType)
 {
-	size		i;
-	size		j;
-	size		uiFamilyStart;
-	size		uiFamilyEnd;
-	size		uiNumberStart;
-	size		k;
-	CChars		szNumber;
-	CChars		szFamily;
+	size						i;
+	size						k;
+	CChars						szFamily;
+	CChars						szType;
+	const char*					szNumber;
 	EKicadSchemLogicFunction	eFunction;
 
 	if (szPartNumber == NULL)
@@ -111,80 +158,53 @@ EKicadSchemLogicFunction ParseKicadSchemLogicFunction(const char* szPartNumber, 
 		return KSLF_None;
 	}
 
-	for (i = 0; szPartNumber[i] != '\0'; i++)
+	eFunction = KSLF_None;
+	for (i = 0; (szPartNumber[i] != '\0') && (eFunction == KSLF_None); i++)
 	{
 		if ((szPartNumber[i] != '7') || (szPartNumber[i + 1] != '4') || ((i > 0) && IsKicadSchemDigit(szPartNumber[i - 1])))
 		{
 			continue;
 		}
 
-		j = i + 2;
-		uiFamilyStart = j;
-		while (IsKicadSchemUpper(szPartNumber[j]))
+		SplitKicadSchemPartNumber(szPartNumber, i + 2, &szFamily, &szType);
+		szNumber = szType.Text();
+		if ((szType.Length() > 2) && (szNumber[1] == 'G'))
 		{
-			j++;
+			szNumber = szType.Text(2);
 		}
-		uiFamilyEnd = j;
-		if (IsKicadSchemDigit(szPartNumber[j]) && (szPartNumber[j + 1] == 'G'))
-		{
-			j += 2;
-		}
-		uiNumberStart = j;
-		while (IsKicadSchemDigit(szPartNumber[j]))
-		{
-			j++;
-		}
-		if (j == uiNumberStart)
-		{
-			continue;
-		}
-
-		szNumber.Init(szPartNumber, uiNumberStart, j);
-		eFunction = KSLF_None;
 		for (k = 0; k < sizeof(gasKicadSchemLogicPartFunctions) / sizeof(SKicadSchemLogicPartFunction); k++)
 		{
-			if (szNumber.Equals(gasKicadSchemLogicPartFunctions[k].szNumber))
+			if (StringCompare(szNumber, gasKicadSchemLogicPartFunctions[k].szNumber) == 0)
 			{
 				eFunction = gasKicadSchemLogicPartFunctions[k].eFunction;
 				break;
 			}
 		}
-		szNumber.Kill();
-		if (eFunction == KSLF_None)
+		if ((eFunction != KSLF_None) && (pszFamily != NULL))
 		{
-			continue;
-		}
-
-		if (pszFamily != NULL)
-		{
-			szFamily.Init(szPartNumber, uiFamilyStart, uiFamilyEnd);
 			pszFamily->Set(&szFamily);
-			szFamily.Kill();
 		}
-		if (pszPartType != NULL)
+		if ((eFunction != KSLF_None) && (pszPartType != NULL))
 		{
 			pszPartType->Kill();
-			pszPartType->Init(szPartNumber, uiFamilyEnd, j);
+			pszPartType->Init(&szType);
 		}
-		return eFunction;
+		szType.Kill();
+		szFamily.Kill();
 	}
-	return KSLF_None;
+	return eFunction;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The longest run of digits (with a small part's "nG" before them) after
-// each "74" or "QS" that has a 74 series part row.
+// Each "74" (or "QS") in the part number followed by a type that has a 74
+// series part row.
 //
 //////////////////////////////////////////////////////////////////////////
 bool ParseKicadSchemLogic74Part(const char* szPartNumber, CChars* pszFamily, CChars* pszPartType)
 {
 	size				i;
-	size				j;
-	size				uiFamilyStart;
-	size				uiFamilyEnd;
-	size				uiNumberStart;
 	bool				bQuickSwitch;
 	CChars				szType;
 	CChars				szFamily;
@@ -196,7 +216,8 @@ bool ParseKicadSchemLogic74Part(const char* szPartNumber, CChars* pszFamily, CCh
 		return false;
 	}
 
-	for (i = 0; szPartNumber[i] != '\0'; i++)
+	bFound = false;
+	for (i = 0; (szPartNumber[i] != '\0') && !bFound; i++)
 	{
 		bQuickSwitch = (szPartNumber[i] == 'Q') && (szPartNumber[i + 1] == 'S') && IsKicadSchemDigit(szPartNumber[i + 2]);
 		if (!bQuickSwitch && ((szPartNumber[i] != '7') || (szPartNumber[i + 1] != '4') || ((i > 0) && IsKicadSchemDigit(szPartNumber[i - 1]))))
@@ -204,43 +225,17 @@ bool ParseKicadSchemLogic74Part(const char* szPartNumber, CChars* pszFamily, CCh
 			continue;
 		}
 
-		j = i + 2;
-		uiFamilyStart = j;
-		while (IsKicadSchemUpper(szPartNumber[j]))
-		{
-			j++;
-		}
-		uiFamilyEnd = j;
-		uiNumberStart = j;
-		if (IsKicadSchemDigit(szPartNumber[j]) && (szPartNumber[j + 1] == 'G'))
-		{
-			j += 2;
-		}
-		while (IsKicadSchemDigit(szPartNumber[j]))
-		{
-			j++;
-		}
-		if (j == uiNumberStart)
-		{
-			continue;
-		}
-
-		szType.Init(szPartNumber, uiNumberStart, j);
+		SplitKicadSchemPartNumber(szPartNumber, i + 2, &szFamily, &szType);
 		bFound = FindLogic74Part(&sType, szType.Text());
 		if (bFound)
 		{
-			szFamily.Init(szPartNumber, uiFamilyStart, uiFamilyEnd);
 			pszFamily->Set(bQuickSwitch ? DEFAULT_FAMILY : szFamily.Text());
-			szFamily.Kill();
 			pszPartType->Set(szType.Text());
 		}
 		szType.Kill();
-		if (bFound)
-		{
-			return true;
-		}
+		szFamily.Kill();
 	}
-	return false;
+	return bFound;
 }
 
 

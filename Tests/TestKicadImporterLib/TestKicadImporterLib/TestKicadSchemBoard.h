@@ -109,13 +109,22 @@ struct SKicadSchemTestBoard
 	//The component made for the view named szName.
 	CCircuitComponent* Get(const char* szName)
 	{
+		CComponentView*	pcView;
+
+		pcView = GetView(szName);
+		return (pcView != NULL) ? pcView->GetComponent(pcPath, &pSimulation) : NULL;
+	}
+
+	//The first view named szName, NULL if there isn't one.
+	CComponentView* GetView(const char* szName)
+	{
 		size	i;
 
 		for (i = 0; i < cConverter.GetCircuit()->NumComponents(); i++)
 		{
 			if (StringCompare(cConverter.GetCircuit()->GetComponent(i)->GetName(), szName) == 0)
 			{
-				return cConverter.GetCircuit()->GetComponent(i)->GetComponent(pcPath, &pSimulation);
+				return cConverter.GetCircuit()->GetComponent(i);
 			}
 		}
 		return NULL;

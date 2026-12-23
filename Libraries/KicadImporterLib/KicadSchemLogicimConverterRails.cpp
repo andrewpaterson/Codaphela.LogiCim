@@ -22,6 +22,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "MicroprocessorLib/LongTime.h"
 #include "MicroprocessorLib/ResetSupervisor.h"
 #include "MicroprocessorLib/PowerPinNames.h"
+#include "LogicimLib/Logic74Parts.h"
 #include "LogicimLib/PowerSourceView.h"
 #include "LogicimLib/RegulatorView.h"
 #include "LogicimLib/ResetSupervisorView.h"
@@ -33,27 +34,76 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The nets of the symbol's power pins (its power inputs, or pins named
-// as power but not "NC"), the ground ones (bGround) or the others, added
-// to papcNets.
+// The numbers of the symbol's part's VCC(B) pins, "23,24", or NULL if it
+// hasn't a second supply.
 //
 //////////////////////////////////////////////////////////////////////////
-void CKicadSchemLogicimConverter::GetPowerPinNets(CKicadSchemSymbol* pcSymbol, bool bGround, CArrayTemplatePtr<CKicadSchemNet>* papcNets)
+static const char* GetKicadSchemSecondVccPins(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol)
+{
+	SKicadSchemLogicPart	sPart;
+	SLogic74PartType		sType;
+	const char*				szPins;
+
+	sPart.Init(pcSymbol, pcLibSymbol);
+	szPins = (sPart.Parse74Part() && FindLogic74Part(&sType, sPart.szPartType.Text())) ? sType.psPart->szSecondVccPins : NULL;
+	sPart.Kill();
+	return szPins;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which supply a power pin is, szSecondPins the part's VCC(B) pins.
+//
+//////////////////////////////////////////////////////////////////////////
+static EKicadSchemPowerPin GetKicadSchemPowerPin(CKicadSchemLibPin* pcPin, const char* szSecondPins)
+{
+	CChars			szPins;
+	CArrayChars		aszPins;
+	bool			bSecond;
+
+	if (IsKicadSchemGroundName(pcPin->GetName()))
+	{
+		return KSPP_Ground;
+	}
+	if (szSecondPins == NULL)
+	{
+		return KSPP_Vcc;
+	}
+	szPins.Init(szSecondPins);
+	aszPins.Init();
+	szPins.Split(&aszPins, ',');
+	bSecond = aszPins.Contains(pcPin->GetNumber());
+	aszPins.Kill();
+	szPins.Kill();
+	return bSecond ? KSPP_SecondVcc : KSPP_Vcc;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The nets of the symbol's power pins (its power inputs, or pins named
+// as power but not "NC") of the supply ePower, added to papcNets.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimConverter::GetPowerPinNets(CKicadSchemSymbol* pcSymbol, EKicadSchemPowerPin ePower, CArrayTemplatePtr<CKicadSchemNet>* papcNets)
 {
 	CKicadSchemLibSymbol*	pcLibSymbol;
 	CKicadSchemLibPin*		pcPin;
 	CKicadSchemSubnet*		pcSubnet;
 	size					i;
+	const char*				szSecondPins;
 
 	pcLibSymbol = mpcFile->GetLibSymbol(pcSymbol);
 	if (pcLibSymbol == NULL)
 	{
 		return;
 	}
+	szSecondPins = GetKicadSchemSecondVccPins(pcSymbol, pcLibSymbol);
 	for (i = 0; i < pcLibSymbol->NumPins(); i++)
 	{
 		pcPin = pcLibSymbol->GetPin(i);
-		if (!pcSymbol->IsUnitPin(pcPin) || (IsKicadSchemGroundName(pcPin->GetName()) != bGround))
+		if (!pcSymbol->IsUnitPin(pcPin) || (GetKicadSchemPowerPin(pcPin, szSecondPins) != ePower))
 		{
 			continue;
 		}
@@ -72,12 +122,12 @@ void CKicadSchemLogicimConverter::GetPowerPinNets(CKicadSchemSymbol* pcSymbol, b
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The net of the first of the part's power pins, ground (bGround) or not,
-// in any of its units (each a symbol with its reference).  NULL if it
+// The net of the first of the part's power pins of the supply ePower, in
+// any of its units (each a symbol with its reference).  NULL if it
 // has none.
 //
 //////////////////////////////////////////////////////////////////////////
-CKicadSchemNet* CKicadSchemLogicimConverter::GetPowerPinNet(CKicadSchemSymbol* pcSymbol, bool bGround)
+CKicadSchemNet* CKicadSchemLogicimConverter::GetPowerPinNet(CKicadSchemSymbol* pcSymbol, EKicadSchemPowerPin ePower)
 {
 	CArrayTemplatePtr<CKicadSchemNet>	apcNets;
 	CKicadSchemSymbol*					pcUnit;
@@ -90,7 +140,7 @@ CKicadSchemNet* CKicadSchemLogicimConverter::GetPowerPinNet(CKicadSchemSymbol* p
 		pcUnit = mpcFile->GetSymbol(i);
 		if ((pcUnit == pcSymbol) || (StringCompare(pcUnit->GetReference(), pcSymbol->GetReference()) == 0))
 		{
-			GetPowerPinNets(pcUnit, bGround, &apcNets);
+			GetPowerPinNets(pcUnit, ePower, &apcNets);
 		}
 	}
 	pcNet = apcNets.SafeGetPtr(0);
@@ -123,9 +173,10 @@ void CKicadSchemLogicimConverter::FindRailNets(void)
 		{
 			continue;
 		}
-		apcNets[0] = GetPowerPinNet(psItem->pcSymbol, false);
-		apcNets[1] = GetPowerPinNet(psItem->pcSymbol, true);
-		for (j = 0; j < 2; j++)
+		apcNets[0] = GetPowerPinNet(psItem->pcSymbol, KSPP_Vcc);
+		apcNets[1] = GetPowerPinNet(psItem->pcSymbol, KSPP_SecondVcc);
+		apcNets[2] = GetPowerPinNet(psItem->pcSymbol, KSPP_Ground);
+		for (j = 0; j < 3; j++)
 		{
 			if ((apcNets[j] != NULL) && !IsRailNet(apcNets[j]))
 			{
@@ -253,6 +304,7 @@ void CKicadSchemLogicimConverter::ApplyPowerRails(void)
 	SKicadSchemLogicimItem*		psItem;
 	CIntegratedCircuitView*		pcIntegratedCircuit;
 	CKicadSchemNet*				pcVcc;
+	CKicadSchemNet*				pcSecondVcc;
 	CKicadSchemNet*				pcGnd;
 	size						uiTerminal;
 	CKicadSchemNet*				pcNet;
@@ -263,11 +315,12 @@ void CKicadSchemLogicimConverter::ApplyPowerRails(void)
 		pcIntegratedCircuit = psItem->pcView->GetIntegratedCircuitView();
 		if ((psItem->pcSymbol != NULL) && (pcIntegratedCircuit != NULL) && !pcIntegratedCircuit->IsExplicitPowerPorts())
 		{
-			pcVcc = GetPowerPinNet(psItem->pcSymbol, false);
-			pcGnd = GetPowerPinNet(psItem->pcSymbol, true);
-			if (HasNetSupply(pcVcc) && HasNetSupply(pcGnd))
+			pcVcc = GetPowerPinNet(psItem->pcSymbol, KSPP_Vcc);
+			pcSecondVcc = GetPowerPinNet(psItem->pcSymbol, KSPP_SecondVcc);
+			pcGnd = GetPowerPinNet(psItem->pcSymbol, KSPP_Ground);
+			if (HasNetSupply(pcVcc) && HasNetSupply(pcGnd) && (!pcIntegratedCircuit->HasTwoSupplies() || HasNetSupply(pcSecondVcc)))
 			{
-				pcIntegratedCircuit->SetPowerRails(pcVcc->GetName(), pcGnd->GetName());
+				pcIntegratedCircuit->SetPowerRails(pcVcc->GetName(), pcGnd->GetName(), (pcSecondVcc != NULL) ? pcSecondVcc->GetName() : NULL);
 			}
 		}
 		else if (psItem->eKind == KSLIK_Supply)

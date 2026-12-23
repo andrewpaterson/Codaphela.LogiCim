@@ -115,6 +115,10 @@ chips power up from their rails as the rails ramp.  Only a regulator's OUT is on
 what they are wired to, and it is on while its GND is at 0V and its IN is at its voltage plus its dropout.  A
 regulator has no hidden pins, so the supply it is wired to is always drawn.
 
+A chip with two supplies ([`CIntegratedCircuitView::HasTwoSupplies`]), a transceiver translating between 5V and 3.3V,
+has a second of each for its VCC(B), which powers its B side: an implied VCC, a rail and, when its power ports are
+drawn, a port.
+
 Editing a simulated circuit keeps it running: added views' components are made in every simulation of every path
 through the circuit and started ([`CCircuitView::CreateComponents`]), removed ones taken out
 ([`CCircuitView::DestroyComponent`]), and the simulation wired again ([`CCircuitWiring::Rewire`]), so components
@@ -227,7 +231,8 @@ each change and each undo or redo.
 KicadImporterLib makes LogiCim circuits from KiCad schematics read by CommonLibraries' KicadLib.
 [`CKicadSchemLogicimConverter`] makes one sheet's circuit.  Each symbol becomes the components LogiCim has for it:
 
-- a real 74 series part: a 74 series package or units, as KiCad draws it;
+- a real 74 series part: a 74 series package or units, as KiCad draws it; a unit with only its power pins on it, as
+  a 74LVC16373's third is, is no component;
 - any other 74 series gate or flip flop: generic ones;
 - a power symbol: a supply;
 - a board's edge connector: the circuit's pins;
@@ -241,9 +246,14 @@ symbols differ: a 74LVC245's has its A side on the left or on the right.  The pa
 ([`CLogicBlockView`]), saved as its `pinLayout`.  A package placed in LogiCim has none, and its kind's own order.
 Power pins aren't drawn, and a symbol with pins above or below it keeps the kind's order.
 
+A symbol's pins are matched to the package's by their labels.  A symbol that numbers its bits from 1 where the
+package's are from 0 (a 74LCX540's A1 to A8) has each one lower ([`GetKicadSchemZeroBasedLabel`]), and a 74LVC543's
+enables go by either of their names, LEA or LEAB ([`GetKicadSchemPinLabelAlias`]).  A small part (a 74LVC1G125) has a
+row of its own in [`Logic74Parts.h`]'s table unless it is gates or flip flops of the bigger part's.
+
 A 74LVC273 placed in LogiCim has its data and its outputs each as one 8 bit port, as it's more often between two buses
-than eight flip flops ([`SLogicBlockParams`]'s `bBuses`, in the part's row).  Its Single Pins property gives it a pin for each bit instead, as
-an imported one always has.
+than eight flip flops ([`LBF_Buses`], in the part's row).  Its Single Pins property gives it a pin for each bit instead, as an imported one
+always has.
 
 KicadLib reads a symbol library too, a `.kicad_sym` file: its symbols are the file's library symbols, named without
 the library, `#!text Audio_Clock` where a schematic's copy is `#!text HCP65:Audio_Clock`
@@ -284,6 +294,8 @@ The supplies and the parts that make them:
 
 - A chip whose VCC and GND nets have supplies is on those nets as power rails, its power pins hidden
   ([`CKicadSchemLogicimConverter::ApplyPowerRails`]).
+- A part with two supplies has its VCC(B) on the pins its row in [`Logic74Parts.h`]'s table numbers, as symbols name
+  them by their voltage or both "VCC", and is on rails only if both are.
 - A voltage regulator becomes a Regulator on its output's rail, its IN, OUT and GND wired to what its pins are on,
   with its part's dropout and start-up ([`CKicadSchemLogicimConverter::AddRegulatorSupplies`]).  One whose input or
   ground has no supply stays off.  A power symbol on its output is a tunnel naming the net, not a second supply
@@ -395,7 +407,7 @@ apart the repeats are and where they end (`LogiCim --decode`, [LogiCim Applicati
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing (a blocked connection and its place, a port that is shut in, a port on another's port), and editing with undo |
 | [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
-| [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 |
+| [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 and its software reset; a small sheet's 74LVC4245 between 5V and 3.3V, with a part numbered from 1 and one with a power unit |
 | [`TestKicadImporterLib/TestKicadSchemDecode.cpp`] | the decode of a small board (a series resistor, a pull up, a GND label) and of the HCP65 MPU Address Decode board |
 
 The reference images of the first views were checked against Java Logicim's own renders when they were made

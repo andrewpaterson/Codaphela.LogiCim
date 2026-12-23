@@ -25,6 +25,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/Register.h"
 #include "MicroprocessorLib/BusBuffer.h"
 #include "MicroprocessorLib/BusTransceiver.h"
+#include "MicroprocessorLib/LatchedTransceiver.h"
 #include "MicroprocessorLib/Multiplexer.h"
 #include "MicroprocessorLib/Decoder.h"
 #include "MicroprocessorLib/Adder.h"
@@ -66,6 +67,7 @@ static SLogicBlockKind gasLogicBlockKinds[LBK_NumKinds] =
 	{ NULL,					"Counter" },
 	{ NULL,					"Flip Flops" },
 	{ NULL,					"Register" },
+	{ NULL,					"Latched Transceiver" },
 };
 
 
@@ -136,11 +138,11 @@ static void GetRegisterPins(SLogicBlockParams* psParams, bool bTransparent, bool
 	int		iRow;
 	int		iRows;
 
-	iRows = psParams->bBuses ? 1 : psParams->iBits;
+	iRows = psParams->Has(LBF_Buses) ? 1 : psParams->iBits;
 	iRow = 0;
 	for (g = 0; g < psParams->iGroups; g++)
 	{
-		if (psParams->bBuses)
+		if (psParams->Has(LBF_Buses))
 		{
 			AddLogicBlockGroupBus(pasPins, g, psParams->iGroups, "D", psParams->iBits, false, iRow);
 			AddLogicBlockGroupBus(pasPins, g, psParams->iGroups, "Q", psParams->iBits, true, iRow);
@@ -179,12 +181,12 @@ static void GetBusBufferPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* p
 		for (i = 0; i < psParams->iBits; i++)
 		{
 			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "A", i, psParams->iBits, false, iRow + i);
-			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "Y", i, psParams->iBits, true, iRow + i, psParams->bInverting);
+			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "Y", i, psParams->iBits, true, iRow + i, psParams->Has(LBF_Inverting));
 		}
 		iEnableRow = iRow + psParams->iBits + ((psParams->iBits > 1) ? 1 : 0);
 		for (i = 0; i < psParams->iEnables; i++)
 		{
-			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, (psParams->iEnables == 1) ? "OE" : aszEnables[i], 0, 1, false, iEnableRow + i, true);
+			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, (psParams->iEnables == 1) ? "OE" : aszEnables[i], 0, 1, false, iEnableRow + i, !psParams->Has(LBF_HighEnables));
 		}
 		iRow = iEnableRow + psParams->iEnables + 1;
 	}
@@ -193,28 +195,71 @@ static void GetBusBufferPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* p
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The A side down the left and the B side down the right, then direction
-// and output enable.
+// Each group's A side down the left and its B side down the right, then its
+// direction and output enable if it has one.
 //
 //////////////////////////////////////////////////////////////////////////
 static void GetBusTransceiverPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
 {
+	int		g;
 	int		i;
+	int		iRow;
+
+	iRow = 0;
+	for (g = 0; g < psParams->iGroups; g++)
+	{
+		for (i = 0; i < psParams->iBits; i++)
+		{
+			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "A", i, psParams->iBits, false, iRow + i);
+			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "B", i, psParams->iBits, true, iRow + i);
+		}
+		iRow += psParams->iBits + 1;
+		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "DIR", 0, 1, false, iRow);
+		if (psParams->iEnables > 0)
+		{
+			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "OE", 0, 1, false, iRow + 1, true);
+		}
+		iRow += 3;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The A side with its way's enables below it down the left, and the B side
+// down the right with its own.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetLatchedTransceiverPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
+{
+	const char*		aszEnables[] = { "CE", "LE", "OE" };
+	int				i;
+	CChars			szName;
 
 	for (i = 0; i < psParams->iBits; i++)
 	{
 		AddLogicBlockGroupPin(pasPins, 0, 1, "A", i, psParams->iBits, false, i);
 		AddLogicBlockGroupPin(pasPins, 0, 1, "B", i, psParams->iBits, true, i);
 	}
-	AddLogicBlockPin(pasPins, "DIR", "DIR", false, psParams->iBits + 1);
-	AddLogicBlockPin(pasPins, "OE", "OE", false, psParams->iBits + 2, true);
+	for (i = 0; i < 3; i++)
+	{
+		szName.Init(aszEnables[i]);
+		szName.Append("AB");
+		AddLogicBlockPin(pasPins, szName.Text(), szName.Text(), false, psParams->iBits + 1 + i, true);
+		szName.Kill();
+		szName.Init(aszEnables[i]);
+		szName.Append("BA");
+		AddLogicBlockPin(pasPins, szName.Text(), szName.Text(), true, psParams->iBits + 1 + i, true);
+		szName.Kill();
+	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // Each channel's inputs with its output opposite their middle, then its
-// enable if it has its own, then the shared select bits and enable.
+// enable if it has its own, then the shared select bits and enable if it
+// has one: labelled an output enable if the outputs stop driving.
 //
 //////////////////////////////////////////////////////////////////////////
 static void GetMultiplexerPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
@@ -234,7 +279,7 @@ static void GetMultiplexerPins(SLogicBlockParams* psParams, CArrayLogicBlockPin*
 		}
 		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "Y", 0, 1, true, iRow + (iInputs - 1) / 2);
 		iRow += iInputs;
-		if (psParams->bChannelEnables)
+		if (psParams->Has(LBF_ChannelEnables))
 		{
 			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "E", 0, 1, false, iRow, true);
 			iRow++;
@@ -245,9 +290,9 @@ static void GetMultiplexerPins(SLogicBlockParams* psParams, CArrayLogicBlockPin*
 	{
 		AddLogicBlockGroupPin(pasPins, 0, 1, "S", i, psParams->iBits, false, iRow + i);
 	}
-	if (!psParams->bChannelEnables)
+	if (!psParams->Has(LBF_ChannelEnables) && (psParams->iEnables > 0))
 	{
-		AddLogicBlockPin(pasPins, "E", "E", false, iRow + psParams->iBits, true);
+		AddLogicBlockPin(pasPins, psParams->Has(LBF_DisabledHighImpedance) ? "OE" : "E", "E", false, iRow + psParams->iBits, true);
 	}
 }
 
@@ -307,7 +352,7 @@ static void GetAdderPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPi
 	CChars	szPort;
 	int		iBase;
 
-	iBase = psParams->bOneBased ? 1 : 0;
+	iBase = psParams->Has(LBF_OneBased) ? 1 : 0;
 	for (i = 0; i < psParams->iBits; i++)
 	{
 		szPort.Init();
@@ -334,8 +379,8 @@ static void GetAdderPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPi
 		szLabel.Kill();
 		szPort.Kill();
 	}
-	AddLogicBlockPin(pasPins, psParams->bOneBased ? "CIN" : "CI", "CI", false, 2 * psParams->iBits + 2);
-	AddLogicBlockPin(pasPins, psParams->bOneBased ? "COUT" : "CO", "CO", true, 2 * psParams->iBits + 2);
+	AddLogicBlockPin(pasPins, psParams->Has(LBF_OneBased) ? "CIN" : "CI", "CI", false, 2 * psParams->iBits + 2);
+	AddLogicBlockPin(pasPins, psParams->Has(LBF_OneBased) ? "COUT" : "CO", "CO", true, 2 * psParams->iBits + 2);
 }
 
 
@@ -400,7 +445,7 @@ static void GetCounterPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pas
 //////////////////////////////////////////////////////////////////////////
 //
 // Each flip flop's set, data, clock and reset, and its Q and inverted Q
-// opposite its data and clock.
+// opposite its data and clock; or only its data, clock and Q.
 //
 //////////////////////////////////////////////////////////////////////////
 static void GetFlipFlopPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
@@ -411,6 +456,18 @@ static void GetFlipFlopPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pa
 	CChars	szPort;
 
 	iRow = 0;
+	if (psParams->Has(LBF_ClockOnly))
+	{
+		for (g = 0; g < psParams->iGroups; g++)
+		{
+			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "D", 0, 1, false, iRow);
+			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "CP", 0, 1, false, iRow + 1, false, true);
+			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "Q", 0, 1, true, iRow);
+			iRow += 3;
+		}
+		return;
+	}
+
 	for (g = 0; g < psParams->iGroups; g++)
 	{
 		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "SD", 0, 1, false, iRow, true);
@@ -451,6 +508,7 @@ void CLogicBlockView::GetPins(ELogicBlockKind eKind, SLogicBlockParams* psParams
 	case LBK_Counter:			GetCounterPins(psParams, pasPins);			break;
 	case LBK_FlipFlops:			GetFlipFlopPins(psParams, pasPins);			break;
 	case LBK_ResetRegister:		GetRegisterPins(psParams, false, true, pasPins);	break;
+	case LBK_LatchedTransceiver:	GetLatchedTransceiverPins(psParams, pasPins);	break;
 	default:					break;
 	}
 }
@@ -465,6 +523,7 @@ CIntegratedCircuit* CLogicBlockView::CreateChip(ELogicBlockKind eKind, SLogicBlo
 {
 	SGroupPinRole	asRoles[LOGIC_BLOCK_MAX_ROLES];
 	size			uiRoles;
+	CBusTransceiver*	pcTransceiver;
 
 	switch (eKind)
 	{
@@ -475,13 +534,21 @@ CIntegratedCircuit* CLogicBlockView::CreateChip(ELogicBlockKind eKind, SLogicBlo
 		return &OTMalloc<CRegister>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), eKind == LBK_Latch, eKind == LBK_ResetRegister);
 	case LBK_BusBuffer:
 		uiRoles = CBusBuffer::GetRoles(asRoles, psParams->iBits, psParams->iEnables);
-		return &OTMalloc<CBusBuffer>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), psParams->bInverting);
+		return &OTMalloc<CBusBuffer>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), psParams->Has(LBF_Inverting), psParams->Has(LBF_HighEnables));
 	case LBK_BusTransceiver:
-		uiRoles = CBusTransceiver::GetRoles(asRoles, psParams->iBits);
-		return &OTMalloc<CBusTransceiver>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
+		uiRoles = CBusTransceiver::GetRoles(asRoles, psParams->iBits, psParams->iEnables > 0);
+		pcTransceiver = &OTMalloc<CBusTransceiver>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily));
+		if (psParams->Has(LBF_TwoSupplies))
+		{
+			pcTransceiver->GetGroupPins()->UseSecondVcc(BTR_B);
+		}
+		return pcTransceiver;
+	case LBK_LatchedTransceiver:
+		uiRoles = CLatchedTransceiver::GetRoles(asRoles, psParams->iBits);
+		return &OTMalloc<CLatchedTransceiver>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
 	case LBK_Multiplexer:
-		uiRoles = CMultiplexer::GetRoles(asRoles, psParams->iBits, psParams->bChannelEnables);
-		return &OTMalloc<CMultiplexer>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), psParams->bDisabledHighImpedance);
+		uiRoles = CMultiplexer::GetRoles(asRoles, psParams->iBits, psParams->Has(LBF_ChannelEnables), psParams->iEnables > 0);
+		return &OTMalloc<CMultiplexer>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), psParams->Has(LBF_DisabledHighImpedance), psParams->Has(LBF_Inverting));
 	case LBK_Decoder:
 		uiRoles = CDecoder::GetRoles(asRoles, psParams->iBits, psParams->iEnables);
 		return &OTMalloc<CDecoder>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), (size)psParams->iLowEnables);
@@ -492,9 +559,9 @@ CIntegratedCircuit* CLogicBlockView::CreateChip(ELogicBlockKind eKind, SLogicBlo
 		uiRoles = CComparator::GetRoles(asRoles, psParams->iBits);
 		return &OTMalloc<CComparator>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
 	case LBK_Counter:
-		return &OTMalloc<CCounter>(pcSimulation, szName, OTMalloc<CCounterPins>(pcFamily, (size)psParams->iBits), (size)psParams->iBits, (uint32)((1LL << psParams->iBits) - 1), psParams->bSynchronousLoad);
+		return &OTMalloc<CCounter>(pcSimulation, szName, OTMalloc<CCounterPins>(pcFamily, (size)psParams->iBits), (size)psParams->iBits, (uint32)((1LL << psParams->iBits) - 1), psParams->Has(LBF_SynchronousLoad), psParams->Has(LBF_SynchronousReset));
 	case LBK_FlipFlops:
-		uiRoles = CFlipFlopArray::GetRoles(asRoles);
+		uiRoles = CFlipFlopArray::GetRoles(asRoles, psParams->Has(LBF_ClockOnly));
 		return &OTMalloc<CFlipFlopArray>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily));
 	default:
 		return NULL;
@@ -611,8 +678,8 @@ void CLogicBlockView::Init(int32 x, int32 y, ERotation eRotation, const char* sz
 	msParams = *psParams;
 	ClampParams(meKind, &msParams);
 
-	CreatePowerPortViews();
 	CreateBlock(GetKindTitle(meKind), NULL, NULL);
+	CreatePowerPortViews();
 	CalculateBounds();
 }
 
@@ -769,15 +836,25 @@ CPortView* CLogicBlockView::CreateBusPortView(SLogicBlockPin* psPin, int32 x, in
 // The block's pins as its kind has them, their rows in grid units.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogicBlockView::GetBlockPins(CArrayLogicBlockPin* pasPins, int iSpacing)
+void CLogicBlockView::GetSpacedPins(CArrayLogicBlockPin* pasPins, int iSpacing)
 {
 	size	i;
 
-	GetPins(meKind, &msParams, pasPins);
+	GetBlockPins(pasPins);
 	for (i = 0; i < pasPins->NumElements(); i++)
 	{
 		pasPins->Get(i)->iRow *= iSpacing;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicBlockView::GetBlockPins(CArrayLogicBlockPin* pasPins)
+{
+	GetPins(meKind, &msParams, pasPins);
 }
 
 
@@ -806,13 +883,13 @@ bool CLogicBlockView::CreateBlock(const char* szTitle, const char* szSubtitle, c
 
 	iSpacing = (msParams.iPinSpacing >= 1) ? msParams.iPinSpacing : 1;
 	asPins.Init();
-	GetBlockPins(&asPins, iSpacing);
+	GetSpacedPins(&asPins, iSpacing);
 	bLayout = StrEmpty(szPinLayout) || ApplyLogicBlockPinLayout(&asPins, szPinLayout, iSpacing);
 	if (!bLayout)
 	{
 		asPins.Kill();
 		asPins.Init();
-		GetBlockPins(&asPins, iSpacing);
+		GetSpacedPins(&asPins, iSpacing);
 	}
 	iLast = 0;
 	for (i = 0; i < asPins.NumElements(); i++)
@@ -962,6 +1039,7 @@ const char* CLogicBlockView::GetXMLName(void) const { return GetKindXMLName(GetB
 ELogicBlockKind CLogicBlockView::GetBlockKind(void) const { return meKind; }
 ELogicBlockKind CLogicBlockView::GetKind(void) const { return meKind; }
 const SLogicBlockParams* CLogicBlockView::GetParams(void) const { return &msParams; }
+bool CLogicBlockView::HasTwoSupplies(void) const { return msParams.Has(LBF_TwoSupplies); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -985,12 +1063,12 @@ void CLogicBlockView::SaveXMLAttributes(CXMLWriter* pcWriter)
 	}
 	if (meKind == LBK_BusBuffer)
 	{
-		pcWriter->Attribute("inverting", msParams.bInverting);
+		pcWriter->Attribute("inverting", msParams.Has(LBF_Inverting));
 	}
 	if (meKind == LBK_Multiplexer)
 	{
-		pcWriter->Attribute("channelEnables", msParams.bChannelEnables);
-		pcWriter->Attribute("disabledHighImpedance", msParams.bDisabledHighImpedance);
+		pcWriter->Attribute("channelEnables", msParams.Has(LBF_ChannelEnables));
+		pcWriter->Attribute("disabledHighImpedance", msParams.Has(LBF_DisabledHighImpedance));
 	}
 	if (msParams.iPinSpacing > 1)
 	{
@@ -1037,15 +1115,15 @@ bool CLogicBlockView::LoadXML(CMarkupTag* pcTag)
 	}
 	if (pcTag->GetBoolAttribute("inverting", &bValue))
 	{
-		sParams.bInverting = bValue;
+		sParams.Set(LBF_Inverting, bValue);
 	}
 	if (pcTag->GetBoolAttribute("channelEnables", &bValue))
 	{
-		sParams.bChannelEnables = bValue;
+		sParams.Set(LBF_ChannelEnables, bValue);
 	}
 	if (pcTag->GetBoolAttribute("disabledHighImpedance", &bValue))
 	{
-		sParams.bDisabledHighImpedance = bValue;
+		sParams.Set(LBF_DisabledHighImpedance, bValue);
 	}
 	if (pcTag->GetInt32Attribute("pinSpacing", &iValue))
 	{
@@ -1077,12 +1155,12 @@ void CLogicBlockView::GetProperties(CComponentProperties* pcProperties, SCompone
 	}
 	if (meKind == LBK_BusBuffer)
 	{
-		pcProperties->AddBoolean("inverting", msParams.bInverting);
+		pcProperties->AddBoolean("inverting", msParams.Has(LBF_Inverting));
 	}
 	if (meKind == LBK_Multiplexer)
 	{
-		pcProperties->AddBoolean("channelEnables", msParams.bChannelEnables);
-		pcProperties->AddBoolean("disabledHighImpedance", msParams.bDisabledHighImpedance);
+		pcProperties->AddBoolean("channelEnables", msParams.Has(LBF_ChannelEnables));
+		pcProperties->AddBoolean("disabledHighImpedance", msParams.Has(LBF_DisabledHighImpedance));
 	}
 	pcProperties->AddInteger("pinSpacing", (msParams.iPinSpacing >= 1) ? msParams.iPinSpacing : 1, 1, LOGIC_BLOCK_MAX_PIN_SPACING);
 }
@@ -1124,9 +1202,9 @@ bool CLogicBlockView::InitFromProperties(int32 x, int32 y, ERotation eRotation, 
 	sParams.iGroups = (int)pcProperties->GetInteger("groups", sParams.iGroups);
 	sParams.iEnables = (int)pcProperties->GetInteger("enables", sParams.iEnables);
 	sParams.iLowEnables = (int)pcProperties->GetInteger("lowEnables", sParams.iLowEnables);
-	sParams.bInverting = pcProperties->GetBoolean("inverting", sParams.bInverting);
-	sParams.bChannelEnables = pcProperties->GetBoolean("channelEnables", sParams.bChannelEnables);
-	sParams.bDisabledHighImpedance = pcProperties->GetBoolean("disabledHighImpedance", sParams.bDisabledHighImpedance);
+	sParams.Set(LBF_Inverting, pcProperties->GetBoolean("inverting", sParams.Has(LBF_Inverting)));
+	sParams.Set(LBF_ChannelEnables, pcProperties->GetBoolean("channelEnables", sParams.Has(LBF_ChannelEnables)));
+	sParams.Set(LBF_DisabledHighImpedance, pcProperties->GetBoolean("disabledHighImpedance", sParams.Has(LBF_DisabledHighImpedance)));
 	sParams.iPinSpacing = (int)pcProperties->GetInteger("pinSpacing", sParams.iPinSpacing);
 	Init(x, y, eRotation, pcProperties->GetText("name", ""), pcProperties->GetText("family", ""), pcProperties->GetBoolean("explicitPowerPorts", mbExplicitPowerPorts), GetBlockKind(), &sParams);
 	return true;

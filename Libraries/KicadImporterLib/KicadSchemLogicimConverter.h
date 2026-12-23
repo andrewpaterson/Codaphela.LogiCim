@@ -66,6 +66,16 @@ struct SKicadSchemLogicLayout
 };
 
 
+//Which of a part's supplies a power pin is: its VCC, or for a part with two its VCC(A), its VCC(B) (see SLogic74Part's
+//szSecondVccPins) or its ground.
+enum EKicadSchemPowerPin
+{
+	KSPP_Vcc,
+	KSPP_SecondVcc,
+	KSPP_Ground,
+};
+
+
 //A symbol's logic part as its name says: a real 74 series part (see Parse74Part) or the function of its gates or flip
 //flops (KSLF_None if it isn't parsed as one), with its family ("LVC") and part type ("74LVC00").
 struct SKicadSchemLogicPart
@@ -255,6 +265,7 @@ protected:
 	bool							AddLogicParts(SKicadSchemLogicPart* psPart);
 	bool							AddLogic74Block(SKicadSchemLogicPart* psPart);
 	void							AddLogic74BlockView(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CComponentView* pcView, bool bUnit);
+	bool							IsPowerUnit(SKicadSchemLogicPart* psPart);
 	void							CollectLogic74Pins(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions);
 	void							CollectLogicPins(SKicadSchemLogicPart* psPart, SKicadSchemLogicPins* psPins);
 	void							AddLogicPart(SKicadSchemLogicPart* psPart, SKicadSchemLogicPins* psPins, size uiGroup);
@@ -276,8 +287,9 @@ protected:
 	void							FindRailNets(void);
 	bool							IsRailNet(CKicadSchemNet* pcNet);
 	bool							IsPartRailNet(CKicadSchemNet* pcNet);
-	CKicadSchemNet*					GetPowerPinNet(CKicadSchemSymbol* pcSymbol, bool bGround);
-	void							GetPowerPinNets(CKicadSchemSymbol* pcSymbol, bool bGround, CArrayTemplatePtr<CKicadSchemNet>* papcNets);
+	CKicadSchemNet*					GetPowerPinNet(CKicadSchemSymbol* pcSymbol, EKicadSchemPowerPin ePower);
+	void							GetPowerPinNets(CKicadSchemSymbol* pcSymbol, EKicadSchemPowerPin ePower, CArrayTemplatePtr<CKicadSchemNet>* papcNets);
+	float32							GetPartRegulatedVoltage(CKicadSchemSymbol* pcSymbol, EKicadSchemPowerPin ePower);
 	bool							HasNetSupply(CKicadSchemNet* pcNet);
 	void							AddRegulatorSupplies(void);
 	void							ApplyPowerRails(void);
@@ -302,7 +314,7 @@ protected:
 	float32							GetSupplyNetVoltage(CKicadSchemNet* pcNet);
 	void							AddRCFilters(void);
 	ERCFilterDiode					GetRCFilterDiode(SKicadSchemLogicimRC* psRC, CArrayKicadSchemPassiveElement* pasDiodes);
-	float32							GetRegulatedVoltage(CKicadSchemSymbol* pcSymbol);
+	float32							GetRegulatedVoltage(CKicadSchemSymbol* pcSymbol, EKicadSchemPowerPin ePower);
 	float32							GetNetRegulatedVoltage(CKicadSchemNet* pcNet);
 	void							RemoveUnconnectedItems(void);
 	bool							IsDrawnTerminal(SKicadSchemLogicimTerminal* psTerminal);

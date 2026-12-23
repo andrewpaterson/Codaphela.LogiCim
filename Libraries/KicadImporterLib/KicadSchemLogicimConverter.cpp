@@ -368,6 +368,12 @@ bool CKicadSchemLogicimConverter::AddSymbol(CKicadSchemSymbol* pcSymbol)
 
 	//A real 74 series part that isn't gates, or gates or flip flops.
 	sPart.Init(pcSymbol, pcLibSymbol);
+	if (sPart.Parse74Part() && IsPowerUnit(&sPart))
+	{
+		sPart.Kill();
+		msCounts.uiSkipped++;
+		return true;
+	}
 	bAdded = (sPart.Parse74Part() && AddLogic74Block(&sPart)) || (sPart.ParseFunction() && AddLogicParts(&sPart));
 	if (bAdded && sPart.bUnknownFamily)
 	{

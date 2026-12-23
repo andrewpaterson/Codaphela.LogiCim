@@ -46,26 +46,41 @@ enum ELogicBlockKind
 	LBK_Counter,
 	LBK_FlipFlops,
 	LBK_ResetRegister,
+	LBK_LatchedTransceiver,
 	LBK_NumKinds
 };
 
 
+//What a block's chip has or hasn't, in SLogicBlockParams' uiFlags.
+enum ELogicBlockFlag
+{
+	LBF_Inverting				= 0x001,	//A bus buffer's or multiplexer's outputs.
+	LBF_ChannelEnables			= 0x002,	//A multiplexer has an enable for each channel, not one for all.
+	LBF_DisabledHighImpedance	= 0x004,	//A multiplexer doesn't drive while it's disabled; otherwise it's low.
+	LBF_SynchronousLoad			= 0x008,	//A counter loads on its clock.
+	LBF_SynchronousReset		= 0x010,	//A counter resets on its clock.
+	LBF_OneBased				= 0x020,	//An adder's bits are labelled from 1, as a 74LVC283's are.
+	LBF_HighEnables				= 0x040,	//A bus buffer's enables are active high, as a 74LVC126's are.
+	LBF_ClockOnly				= 0x080,	//Flip flops without a set, reset and inverted output, as a 74LVC1G79.
+	LBF_TwoSupplies				= 0x100,	//A transceiver's B side is powered from a second VCC, as a 74LVC4245's is.
+	LBF_Buses					= 0x200,	//A register's data and outputs are each one port as wide as the group, not a port a bit.
+};
+
+
 //What sizes a block's chip: iBits is the bits of each group (a multiplexer's select bits, a decoder's address bits)
-//and iGroups the groups (a multiplexer's channels).  A bus buffer has iEnables active low enables a group; a decoder
-//iEnables in all, the first iLowEnables active low.  bOneBased labels an adder's bits from 1, as a 74LVC283's are.
+//and iGroups the groups (a multiplexer's channels).  A bus buffer has iEnables enables a group and a decoder iEnables
+//in all, the first iLowEnables active low; a multiplexer and a bus transceiver have an enable, or none if it's 0.
 struct SLogicBlockParams
 {
 	int		iBits;
 	int		iGroups;
 	int		iEnables;
 	int		iLowEnables;
-	bool	bInverting;
-	bool	bChannelEnables;
-	bool	bDisabledHighImpedance;
-	bool	bSynchronousLoad;
-	bool	bOneBased;
+	uint32	uiFlags;  //ELogicBlockFlags.
 	int		iPinSpacing;  //Grid units between pins down a side: 1, or 2 for a KiCad import.  0 (a part table's) is 1.
-	bool	bBuses;       //A register's data and outputs are each one port as wide as the group, not a port a bit.
+
+	bool	Has(ELogicBlockFlag eFlag) const { return (uiFlags & (uint32)eFlag) != 0; }
+	void	Set(ELogicBlockFlag eFlag, bool bSet) { uiFlags = bSet ? (uiFlags | (uint32)eFlag) : (uiFlags & ~(uint32)eFlag); }
 };
 
 
@@ -116,6 +131,7 @@ public:
 
 			ELogicBlockKind				GetKind(void) const;
 			const SLogicBlockParams*	GetParams(void) const;
+	virtual	bool						HasTwoSupplies(void) const override;
 			CPortView*					GetPortViewByLabel(const char* szLabel, bool bInverted);
 
 	static	const char*					GetKindXMLName(ELogicBlockKind eKind);
@@ -130,7 +146,8 @@ public:
 protected:
 	virtual	void						SaveXMLAttributes(CXMLWriter* pcWriter);
 			CPortView*					CreateBusPortView(SLogicBlockPin* psPin, int32 x, int32 y);
-			void						GetBlockPins(CArrayLogicBlockPin* pasPins, int iSpacing);
+			void						GetSpacedPins(CArrayLogicBlockPin* pasPins, int iSpacing);
+	virtual	void						GetBlockPins(CArrayLogicBlockPin* pasPins);
 			bool						CreateBlock(const char* szTitle, const char* szSubtitle, const char* szPinLayout);
 };
 

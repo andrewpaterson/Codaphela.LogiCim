@@ -160,7 +160,6 @@ void CLogic74PackageView::Init(int32 x, int32 y, ERotation eRotation, const char
 	msParams.iPinSpacing = 1;
 	meKind = LBK_Register;
 
-	CreatePowerPortViews();
 	if (msType.psPart == NULL)
 	{
 		mcShapes.AddRectangle(LOGIC_74_LEFT, -LOGIC_74_MARGIN, LOGIC_74_RIGHT, LOGIC_74_MARGIN, true, true);
@@ -171,7 +170,11 @@ void CLogic74PackageView::Init(int32 x, int32 y, ERotation eRotation, const char
 		meKind = msType.psPart->eBlock;
 		msParams = msType.psPart->sParams;
 		msParams.iPinSpacing = iPinSpacing;
-		msParams.bBuses = msType.psPart->sParams.bBuses && !bSinglePins;
+		msParams.Set(LBF_Buses, msType.psPart->sParams.Has(LBF_Buses) && !bSinglePins);
+		if (meKind == LBK_FlipFlops)
+		{
+			msParams.iGroups = msType.iUnitCount;  //One of a 74LVC1G74.
+		}
 		ClampParams(meKind, &msParams);
 		if (!StrEmpty(szPinLayout))
 		{
@@ -185,6 +188,7 @@ void CLogic74PackageView::Init(int32 x, int32 y, ERotation eRotation, const char
 		ClampParams(meKind, &msParams);
 		CreateGates();
 	}
+	CreatePowerPortViews();
 	CalculateBounds();
 }
 
@@ -311,6 +315,48 @@ void CLogic74PackageView::AddGateShapes(EGateFunction eFunction, float64 y, int 
 		fOutputX += 0.5 + PORT_BUBBLE_DIAMETER / 2;
 	}
 	mcShapes.AddLine(fOutputX, y, iOutputX, y);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pins of the part's kind, labelled as the part's are (see
+// SLogic74Part's szPinLabels).
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogic74PackageView::GetBlockPins(CArrayLogicBlockPin* pasPins)
+{
+	CChars			szLabels;
+	CArrayChars		aszLabels;
+	CChars*			pszLabel;
+	size			i;
+	size			j;
+	size			uiEquals;
+	SLogicBlockPin*	psPin;
+
+	CLogicBlockView::GetBlockPins(pasPins);
+	if (StrEmpty(msType.psPart->szPinLabels))
+	{
+		return;
+	}
+	szLabels.Init(msType.psPart->szPinLabels);
+	aszLabels.Init();
+	szLabels.Split(&aszLabels, ',');
+	for (i = 0; i < pasPins->NumElements(); i++)
+	{
+		psPin = pasPins->Get(i);
+		for (j = 0; j < aszLabels.NumElements(); j++)
+		{
+			pszLabel = aszLabels.Get(j);
+			uiEquals = pszLabel->Find('=');
+			if ((StrLen(psPin->szPortName) == uiEquals) && (strncmp(psPin->szPortName, pszLabel->Text(), uiEquals) == 0))
+			{
+				StrCpySafe(psPin->szLabel, pszLabel->Text(uiEquals + 1), LOGIC_BLOCK_NAME_LENGTH);
+			}
+		}
+	}
+	aszLabels.Kill();
+	szLabels.Kill();
 }
 
 
@@ -452,7 +498,7 @@ void CLogic74PackageView::SaveXMLAttributes(CXMLWriter* pcWriter)
 	{
 		pcWriter->Attribute("pinSpacing", (int32)msParams.iPinSpacing);
 	}
-	if (IsBlockWithBuses() && msParams.bBuses)
+	if (IsBlockWithBuses() && msParams.Has(LBF_Buses))
 	{
 		pcWriter->Attribute("singlePins", false);
 	}
@@ -539,8 +585,8 @@ const char* CLogic74PackageView::GetPartType(void) const { return mszPartType.Te
 SLogic74Part* CLogic74PackageView::GetPart(void) const { return msType.psPart; }
 int CLogic74PackageView::GetUnitCount(void) const { return msType.iUnitCount; }
 const char* CLogic74PackageView::GetPinLayout(void) const { return mszPinLayout.Text(); }
-bool CLogic74PackageView::IsBlockWithBuses(void) const { return (msType.psPart != NULL) && (msType.psPart->eKind == L74K_Block) && msType.psPart->sParams.bBuses; }
-bool CLogic74PackageView::HasSinglePins(void) const { return IsBlockWithBuses() && !msParams.bBuses; }
+bool CLogic74PackageView::IsBlockWithBuses(void) const { return (msType.psPart != NULL) && (msType.psPart->eKind == L74K_Block) && msType.psPart->sParams.Has(LBF_Buses); }
+bool CLogic74PackageView::HasSinglePins(void) const { return IsBlockWithBuses() && !msParams.Has(LBF_Buses); }
 
 
 //////////////////////////////////////////////////////////////////////////

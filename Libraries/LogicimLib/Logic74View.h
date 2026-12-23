@@ -82,6 +82,7 @@ public:
 
 protected:
 	virtual	void					SaveXMLAttributes(CXMLWriter* pcWriter);
+	virtual	void					GetBlockPins(CArrayLogicBlockPin* pasPins) override;
 			bool					IsBlockWithBuses(void) const;
 			void					CreateGates(void);
 			void					CreatePartBlock(void);

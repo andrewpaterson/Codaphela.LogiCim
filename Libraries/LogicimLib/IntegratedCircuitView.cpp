@@ -48,6 +48,8 @@ void CIntegratedCircuitView::Init(int32 x, int32 y, ERotation eRotation, const c
 	mfImpliedVcc = 0;
 	mszVccRail.Init();
 	mszGndRail.Init();
+	mfSecondImpliedVcc = 0;
+	mszSecondVccRail.Init();
 }
 
 
@@ -57,6 +59,7 @@ void CIntegratedCircuitView::Init(int32 x, int32 y, ERotation eRotation, const c
 //////////////////////////////////////////////////////////////////////////
 void CIntegratedCircuitView::Kill(void)
 {
+	mszSecondVccRail.Kill();
 	mszGndRail.Kill();
 	mszVccRail.Kill();
 	mszFamily.Kill();
@@ -77,18 +80,27 @@ void CIntegratedCircuitView::SaveXMLAttributes(CXMLWriter* pcWriter)
 	{
 		pcWriter->Attribute("impliedVCC", mfImpliedVcc);
 	}
+	if (mfSecondImpliedVcc > 0)
+	{
+		pcWriter->Attribute("impliedVCCB", mfSecondImpliedVcc);
+	}
 	if (HasPowerRails())
 	{
 		pcWriter->Attribute("vccRail", mszVccRail.Text());
 		pcWriter->Attribute("gndRail", mszGndRail.Text());
+		if (!mszSecondVccRail.Empty())
+		{
+			pcWriter->Attribute("vccBRail", mszSecondVccRail.Text());
+		}
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The implied Vcc, after what every view loads.  Only saved when there is
-// one, so files from before are the same: missing is the family's default.
+// The implied Vccs and rails, after what every view loads.  Only saved
+// when there are any, so files from before are the same: missing is the
+// family's default.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIntegratedCircuitView::LoadXMLAfterInit(CMarkupTag* pcTag)
@@ -97,23 +109,34 @@ bool CIntegratedCircuitView::LoadXMLAfterInit(CMarkupTag* pcTag)
 	{
 		return false;
 	}
-	mfImpliedVcc = 0;
 	if (pcTag->GetStringAttribute("vccRail") != NULL)
 	{
 		if (pcTag->GetStringAttribute("gndRail") == NULL)
 		{
 			return gcLogger.Error2(__METHOD__, " [", pcTag->GetName(), "] has a vccRail and needs a gndRail.", NULL);
 		}
-		SetPowerRails(pcTag->GetStringAttribute("vccRail"), pcTag->GetStringAttribute("gndRail"));
+		SetPowerRails(pcTag->GetStringAttribute("vccRail"), pcTag->GetStringAttribute("gndRail"), pcTag->GetStringAttribute("vccBRail"));
 	}
-	if (pcTag->GetStringAttribute("impliedVCC") == NULL)
+	return LoadImpliedVcc(pcTag, "impliedVCC", &mfImpliedVcc) && LoadImpliedVcc(pcTag, "impliedVCCB", &mfSecondImpliedVcc);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// 0 if the tag has no attribute szName.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIntegratedCircuitView::LoadImpliedVcc(CMarkupTag* pcTag, const char* szName, float32* pfImpliedVcc)
+{
+	*pfImpliedVcc = 0;
+	if (pcTag->GetStringAttribute(szName) == NULL)
 	{
 		return true;
 	}
-	if (!pcTag->GetFloat32Attribute("impliedVCC", &mfImpliedVcc) || (mfImpliedVcc < 0))
+	if (!pcTag->GetFloat32Attribute(szName, pfImpliedVcc) || (*pfImpliedVcc < 0))
 	{
-		mfImpliedVcc = 0;
-		return gcLogger.Error2(__METHOD__, " [", pcTag->GetName(), "] impliedVCC must be a voltage, 0 or more.", NULL);
+		*pfImpliedVcc = 0;
+		return gcLogger.Error2(__METHOD__, " [", pcTag->GetName(), "] ", szName, " must be a voltage, 0 or more.", NULL);
 	}
 	return true;
 }
@@ -121,14 +144,15 @@ bool CIntegratedCircuitView::LoadXMLAfterInit(CMarkupTag* pcTag)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Its power ports, hidden, join the nets of szVccRail and szGndRail
-// rather than its own supply.  Not for an IC whose power ports are
-// explicit, which are wired.  Set once.
+// Its power ports, hidden, join the nets of szVccRail and szGndRail (and
+// szSecondVccRail, for one with two supplies, which needs it) rather than
+// its own supplies.  Not for an IC whose power ports are explicit, which
+// are wired.  Set once.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIntegratedCircuitView::SetPowerRails(const char* szVccRail, const char* szGndRail)
+void CIntegratedCircuitView::SetPowerRails(const char* szVccRail, const char* szGndRail, const char* szSecondVccRail)
 {
-	if (mbExplicitPowerPorts || HasPowerRails() || StrEmpty(szVccRail) || StrEmpty(szGndRail))
+	if (mbExplicitPowerPorts || HasPowerRails() || StrEmpty(szVccRail) || StrEmpty(szGndRail) || (HasTwoSupplies() && StrEmpty(szSecondVccRail)))
 	{
 		return;
 	}
@@ -136,6 +160,11 @@ void CIntegratedCircuitView::SetPowerRails(const char* szVccRail, const char* sz
 	mszGndRail.Set(szGndRail);
 	AddHiddenPortView(POWER_PIN_VCC, szVccRail);
 	AddHiddenPortView(POWER_PIN_GND, szGndRail);
+	if (HasTwoSupplies())
+	{
+		mszSecondVccRail.Set(szSecondVccRail);
+		AddHiddenPortView(POWER_PIN_VCC_B, szSecondVccRail);
+	}
 }
 
 
@@ -146,14 +175,11 @@ void CIntegratedCircuitView::SetPowerRails(const char* szVccRail, const char* sz
 void CIntegratedCircuitView::InitAfterProperties(CComponentProperties* pcProperties)
 {
 	CComponentView::InitAfterProperties(pcProperties);
-	mfImpliedVcc = (float32)pcProperties->GetFloat("impliedVCC", mfImpliedVcc);
-	if (mfImpliedVcc < 0)
-	{
-		mfImpliedVcc = 0;
-	}
+	SetImpliedVcc((float32)pcProperties->GetFloat("impliedVCC", mfImpliedVcc));
+	SetSecondImpliedVcc((float32)pcProperties->GetFloat("impliedVCCB", mfSecondImpliedVcc));
 	if (!StrEmpty(pcProperties->GetText("vccRail", "")) && !StrEmpty(pcProperties->GetText("gndRail", "")))
 	{
-		SetPowerRails(pcProperties->GetText("vccRail", ""), pcProperties->GetText("gndRail", ""));
+		SetPowerRails(pcProperties->GetText("vccRail", ""), pcProperties->GetText("gndRail", ""), pcProperties->GetText("vccBRail", ""));
 	}
 }
 
@@ -352,12 +378,26 @@ CCircuitComponent* CIntegratedCircuitView::CreateComponent(CViewPath* pcViewPath
 //////////////////////////////////////////////////////////////////////////
 //
 // A supply at the implied Vcc (the family's default voltage without one)
-// and a ground, on traces of their own.
+// and a ground, on traces of their own, and a supply at the second
+// implied Vcc if it has two.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIntegratedCircuitView::PowerImplicitly(CIntegratedCircuit* pcIntegratedCircuit, CFamilyVoltageConfiguration* pcFamily, CArrayCircuitComponentPtr* papcSupplies)
 {
-	return PowerPortsImplicitly(pcIntegratedCircuit->GetContainingSubcircuitSimulation(), pcIntegratedCircuit->GetPins()->GetVoltageCommon(), pcIntegratedCircuit->GetPins()->GetVoltageGround(), pcFamily, papcSupplies, mfImpliedVcc);
+	CSubcircuitSimulation*	pcSimulation;
+	CPins*					pcPins;
+
+	pcSimulation = pcIntegratedCircuit->GetContainingSubcircuitSimulation();
+	pcPins = pcIntegratedCircuit->GetPins();
+	if (!PowerPortsImplicitly(pcSimulation, pcPins->GetVoltageCommon(), pcPins->GetVoltageGround(), pcFamily, papcSupplies, mfImpliedVcc))
+	{
+		return false;
+	}
+	if (pcPins->GetSecondVoltageCommon() != NULL)
+	{
+		AddImplicitSupply(pcSimulation, pcPins->GetSecondVoltageCommon(), (mfSecondImpliedVcc > 0) ? mfSecondImpliedVcc : pcFamily->GetDefaultVoltageConfiguration(DEFAULT_LOGIC_LEVEL)->GetVcc(), papcSupplies);
+	}
+	return true;
 }
 
 
@@ -405,8 +445,9 @@ void AddImplicitSupply(CSubcircuitSimulation* pcSimulation, CPort* pcPort, float
 
 //////////////////////////////////////////////////////////////////////////
 //
-// VCC on the top of the shapes and GND on the bottom, in the middle.  Call
-// after the shapes are added.
+// VCC on the top of the shapes and GND on the bottom, in the middle, and a
+// second supply's VCC two grid units right of the first.  Call after the
+// shapes are added.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIntegratedCircuitView::CreatePowerPortViews(void)
@@ -427,6 +468,11 @@ void CIntegratedCircuitView::CreatePowerPortViews(void)
 
 	AddPortView(POWER_PIN_VCC, 0, iTop);
 	AddPortView(POWER_PIN_GND, 0, iBottom);
+	if (HasTwoSupplies())
+	{
+		AddPortView(POWER_PIN_VCC_B, 2, iTop);
+		mcShapes.AddLine(2, iTop, 2, iTop + 1);
+	}
 	mcShapes.AddLine(0, iTop, 0, iTop + 1);
 	mcShapes.AddLine(0, iBottom, 0, iBottom - 1);
 }
@@ -563,7 +609,11 @@ size CIntegratedCircuitView::AddDetail(float64 y, int32 iWidth, const char* szNa
 const char* CIntegratedCircuitView::GetFamily(void) const { return mszFamily.Text(); }
 bool CIntegratedCircuitView::IsExplicitPowerPorts(void) const { return mbExplicitPowerPorts; }
 CIntegratedCircuitView* CIntegratedCircuitView::GetIntegratedCircuitView(void) { return this; }
-void CIntegratedCircuitView::SetImpliedVcc(float32 fImpliedVcc) { mfImpliedVcc = fImpliedVcc; }
+void CIntegratedCircuitView::SetImpliedVcc(float32 fImpliedVcc) { mfImpliedVcc = (fImpliedVcc > 0) ? fImpliedVcc : 0; }
+void CIntegratedCircuitView::SetSecondImpliedVcc(float32 fImpliedVcc) { mfSecondImpliedVcc = (fImpliedVcc > 0) ? fImpliedVcc : 0; }
+float32 CIntegratedCircuitView::GetSecondImpliedVcc(void) const { return mfSecondImpliedVcc; }
+const char* CIntegratedCircuitView::GetSecondVccRail(void) const { return mszSecondVccRail.Text(); }
+bool CIntegratedCircuitView::HasTwoSupplies(void) const { return false; }
 bool CIntegratedCircuitView::HasPowerRails(void) const { return !mszVccRail.Empty(); }
 const char* CIntegratedCircuitView::GetPartType(void) const { return NULL; }
 const char* CIntegratedCircuitView::GetVccRail(void) const { return mszVccRail.Text(); }
@@ -609,9 +659,17 @@ void CIntegratedCircuitView::AddPowerProperties(CComponentProperties* pcProperti
 	AddFamilyProperty(pcProperties, psContext);
 	pcProperties->AddBoolean("explicitPowerPorts", mbExplicitPowerPorts);
 	pcProperties->AddFloat("impliedVCC", "V", mfImpliedVcc, 0.0, 100.0);
+	if (HasTwoSupplies())
+	{
+		pcProperties->AddFloat("impliedVCCB", "V", mfSecondImpliedVcc, 0.0, 100.0);
+	}
 	if (HasPowerRails())
 	{
 		pcProperties->AddText("vccRail", mszVccRail.Text());
 		pcProperties->AddText("gndRail", mszGndRail.Text());
+		if (HasTwoSupplies())
+		{
+			pcProperties->AddText("vccBRail", mszSecondVccRail.Text());
+		}
 	}
 }

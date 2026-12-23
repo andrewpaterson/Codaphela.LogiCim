@@ -43,6 +43,23 @@ static SKicadSchemFlipFlopPin gasKicadSchemFlipFlopPins[] =
 };
 
 
+//A name a pin's label goes by in some symbols, and the label.
+struct SKicadSchemPinLabelAlias
+{
+	const char*		szLabel;
+	const char*		szAlias;
+};
+
+
+//A 74F283's carries, and a 74LVC543's latch and output enables named by the side they're of: LEA latches the A side's
+//data on its way to B, OEA lets the A side be driven, from B.
+static SKicadSchemPinLabelAlias gasKicadSchemPinLabelAliases[] =
+{
+	{ "C0", "CIN" },	{ "C4", "COUT" },
+	{ "LEA", "LEAB" },	{ "LEB", "LEBA" },	{ "OEA", "OEBA" },	{ "OEB", "OEAB" },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The parts of a pin's name: the gate number it starts with and the
@@ -303,27 +320,25 @@ void GetKicadSchemPinLabel(const char* szName, CChars* pszLabel, bool* pbNegated
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The other names a pin's label goes by: a 74F283's carries ("C0", "C4")
-// are a 74LVC283's "CIN" and "COUT", and a bus switch's channel letter
+// The other names a pin's label goes by, from the list of them or a bus switch's channel letter
 // after the name ("I0A", "YA", "EA") is the channel's number before it
 // ("1I0", "1Y", "1E").  False if there's no other name.
 //
 //////////////////////////////////////////////////////////////////////////
 bool GetKicadSchemPinLabelAlias(const char* szLabel, CChars* pszAlias)
 {
+	size	i;
 	size	uiLength;
 	char	cChannel;
 	CChars	szName;
 
-	if (StringCompare(szLabel, "C0") == 0)
+	for (i = 0; i < sizeof(gasKicadSchemPinLabelAliases) / sizeof(SKicadSchemPinLabelAlias); i++)
 	{
-		pszAlias->Set("CIN");
-		return true;
-	}
-	if (StringCompare(szLabel, "C4") == 0)
-	{
-		pszAlias->Set("COUT");
-		return true;
+		if (StringCompare(szLabel, gasKicadSchemPinLabelAliases[i].szLabel) == 0)
+		{
+			pszAlias->Set(gasKicadSchemPinLabelAliases[i].szAlias);
+			return true;
+		}
 	}
 	uiLength = StrLen(szLabel);
 	if ((uiLength >= 2) && ((szLabel[0] == 'I') || (szLabel[0] == 'Y') || (szLabel[0] == 'E')))
@@ -341,5 +356,49 @@ bool GetKicadSchemPinLabelAlias(const char* szLabel, CChars* pszAlias)
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The label a pin would have in a symbol whose bits were numbered from 0,
+// "A0" for "A1", if the library symbol numbers them from 1: it has no pin
+// labelled "A0".  pszFirst is the first's label.  False for a label with no
+// number at its end, or in a symbol that numbers them from 0.
+//
+//////////////////////////////////////////////////////////////////////////
+bool GetKicadSchemZeroBasedLabel(CKicadSchemLibSymbol* pcLibSymbol, const char* szLabel, CChars* pszZeroBased, CChars* pszFirst)
+{
+	size	i;
+	size	uiDigits;
+	int		iBit;
+	CChars	szOther;
+	bool	bNegated;
+	bool	bFromZero;
+
+	uiDigits = StrLen(szLabel);
+	while ((uiDigits > 0) && (szLabel[uiDigits - 1] >= '0') && (szLabel[uiDigits - 1] <= '9'))
+	{
+		uiDigits--;
+	}
+	if ((uiDigits == 0) || (szLabel[uiDigits] == '\0') || (szLabel[uiDigits] == '0'))
+	{
+		return false;
+	}
+	iBit = atoi(&szLabel[uiDigits]);
+	pszZeroBased->AppendSubString(szLabel, 0, uiDigits);
+	pszFirst->Append(pszZeroBased);
+	pszZeroBased->Append((int32)(iBit - 1));
+	pszFirst->Append('0');
+
+	bFromZero = false;
+	for (i = 0; (i < pcLibSymbol->NumPins()) && !bFromZero; i++)
+	{
+		szOther.Init();
+		GetKicadSchemPinLabel(pcLibSymbol->GetPin(i)->GetName(), &szOther, &bNegated);
+		bFromZero = szOther.Equals(pszFirst);
+		szOther.Kill();
+	}
+	return !bFromZero;
 }
 
