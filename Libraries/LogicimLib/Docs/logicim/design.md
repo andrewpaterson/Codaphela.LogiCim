@@ -2,7 +2,7 @@
 
 LogicimLib is LogiCim's circuit library: the views that draw a circuit's components and wires, the wiring that
 makes a running simulation of them in MicroprocessorLib, the circuit and simulation files, and the editor.  It
-draws onto SupportLib's maps and knows nothing of windows; the application ([The LogiCim Application](app.md)) puts
+draws onto SupportLib's maps and knows nothing of windows; the application ([LogiCim Application](app.md)) puts
 it in a WindowLib window.  It is a library of its own, not part of MicroprocessorLib, which stays simulation only, on
 BaseLib and StandardLib.
 
@@ -371,7 +371,7 @@ neither high nor low is an error.
 
 Each output's active addresses are written as ranges, a line each.  A range that repeats because the board doesn't
 decode some address lines (a register decoded by A0 to A3 alone, repeating every 16 bytes) is one line, with how far
-apart the repeats are and where they end (`LogiCim --decode`, [The LogiCim Application](app.md#kicad-import)).
+apart the repeats are and where they end (`LogiCim --decode`, [LogiCim Application](app.md#kicad-import)).
 
 ## Tests
 

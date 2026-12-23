@@ -10,7 +10,7 @@ inspiration, not ported line by line: each class says in its header which Logici
 
 | Part | Folder | Is |
 |---|---|---|
-| LogiCim | `#!text LogiCim/LogiCim` | The application: the window, its panes, dialogs and commands ([The LogiCim Application](app.md)). |
+| LogiCim | `#!text LogiCim/LogiCim` | The application: the window, its panes, dialogs and commands ([LogiCim Application](app.md)). |
 | LogicimLib | `#!text Libraries/LogicimLib` | The views of components and wires, drawing, wiring a simulation, files, and the editor ([LogiCim Design](design.md)). |
 | KicadImporterLib | `#!text Libraries/KicadImporterLib` | KiCad schematics, read with CommonLibraries' KicadLib, made into LogiCim circuits ([KiCad import](design.md#kicad-import)). |
 | TestLogicimLib, TestKicadImporterLib | `#!text Tests` | The libraries' tests. |
@@ -33,7 +33,7 @@ StandardLib the objects; ThreadLib the threads a KiCad import lays its boards ou
 ## Pages
 
 - [LogiCim Design](design.md): LogicimLib and KicadImporterLib.
-- [The LogiCim Application](app.md): the window, navigation, checks and the WindowLib port.
+- [LogiCim Application](app.md): the window, navigation, checks and the WindowLib port.
 
 ## Plans
 

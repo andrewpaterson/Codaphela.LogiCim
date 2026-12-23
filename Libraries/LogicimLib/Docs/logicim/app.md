@@ -1,4 +1,4 @@
-# The LogiCim Application
+# LogiCim Application
 
 The LogiCim application puts LogicimLib's editor ([LogiCim Design](design.md)) in a WindowLib window laid out like
 Logicim's, in IntelliJ IDEA's dark style.  It runs on Windows (GDI) and Linux (X11).
