@@ -1,4 +1,4 @@
-Status: finished 2026-12-23 — all 13 steps built: every board drawn on a real board is found and joined (seven by the DIP rule, three by their Pinout field), an import says which boards it couldn't make whole, the survey of the 20 boards passes, and every HCP65 schematic lays out with nothing unrouted, the slowest in 25 s; the questions for the user at the end are open
+Status: finished 2026-12-23 — all 13 steps built: every board drawn on a real board is found and joined (seven by the DIP rule, three by their Pinout field), an import says which boards it couldn't make whole, the survey of the 20 boards passes, and every HCP65 schematic lays out with nothing unrouted, the slowest in 25 s; the user answered the questions at the end the same day
 
 Importing every HCP65 board with its sub-boards
 ===============================================
@@ -249,21 +249,19 @@ Not in this plan
 Questions for the user
 ----------------------
 
-Kept as the steps are built; none stops a step.  Each says what was done meanwhile.
+Kept as the steps were built, and all answered by the user on 2026-12-23.  None changed what was built.
 
-1. The `Pinout` field's name and form (`J2 1-9, J1 1-9, J3 1-8, J4 1-8`) are mine. Should it be called or written
-   otherwise? (Step 7 reads this form; step 8 writes it on three symbols.)
-2. "Do the check once, then trust" was said of the DIP rule. I took it to cover the three `Pinout` fields too: their
-   orders were worked out once from the PCBs and aren't checked again by anything.
-3. This machine's global symbol library table got all 57 libraries of `HCP65/Kicad/Symbols`, not only the 41 the
-   boards use. Leave the other 16 in?
-4. A `Schematic` path that isn't absolute is now from the directory of the schematic it's drawn in; it was from the
-   working directory. Every real field starts with `${_658_COMPUTER_}`, so nothing real changed.
-5. A board symbol whose pin count fits no connector, rule or field is now drawn with none of its pins joined. Before,
-   it was joined pin for pin to the board's connector with the most pins, which was wrong for the seven two-header
-   boards. Is no join right, or should such a board be a placeholder instead?
-6. A board's symbol that names no schematic is recognised by its reference, B and a number (step 9). That holds for
-   all of `HCP65/Kicad` today. Is it a rule you keep, or should a board's symbol be marked another way (a field)?
-7. Eight placed board symbols name no schematic and aren't in the mapping: `GPIO_32bit_Board` (4) and
-   `GPIO_Controller_Board` (1), which you left out, and `GPIO Bus`, `Pico_GPIO_Address_Decode` and `Pico_Power` (1
-   each), on the Pico boards. An import of a board that draws one now says so. Have the last three schematics?
+1. The `Pinout` field's name and form (`J2 1-9, J1 1-9, J3 1-8, J4 1-8`): both stay.
+2. "Do the check once, then trust" covers the three `Pinout` fields too, as it does the DIP rule: their orders were
+   worked out once from the PCBs and nothing checks them again. If one of those PCBs changes, its field is updated by
+   hand.
+3. This machine's global symbol library table keeps all 57 libraries of `HCP65/Kicad/Symbols`, not only the 41 the
+   boards use.
+4. A `Schematic` path that isn't absolute is from the directory of the schematic it's drawn in.
+5. A board whose pins fit no connector, rule or field is drawn with none of its pins joined, and is a fault; it isn't
+   made a placeholder.
+6. A reference of B and a number (or B?) means a board: it's how a board's symbol that names no schematic is
+   recognised.
+7. `GPIO Bus`, `Pico_GPIO_Address_Decode` and `Pico_Power` are left out, as `GPIO_32bit_Board` and
+   `GPIO_Controller_Board` are: they name no schematic, an import of a board that draws one says so, and they aren't
+   to be chased.
