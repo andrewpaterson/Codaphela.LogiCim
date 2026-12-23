@@ -53,6 +53,9 @@ enum ELogicBlockKind
 	LBK_ResetRegister,
 	LBK_LatchedTransceiver,
 	LBK_Memory,
+	LBK_CrystalDriver,
+	LBK_SerialOscillator,
+	LBK_Processor,
 	LBK_NumKinds
 };
 
@@ -109,7 +112,8 @@ typedef CArrayTemplate<SLogicBlockPin>	CArrayLogicBlockPin;
 
 //How a real part's block is drawn: its pin spacing, its pin layout (see CLogicBlockView) or NULL, and whether a part with
 //buses has a pin for each bit instead.  Init is one placed in Logicim's.  LoadXML's is as it was saved
-//(CLogicBlockView::SaveXMLLayout): one saved before its part had buses has no singlePins, and has them single.
+//(CLogicBlockView::SaveXMLLayout): one saved before its part had buses has no singlePins, and has them single.  A part that
+//always had them passes false for what no singlePins is, to both.
 struct SLogicBlockLayout
 {
 	int				iPinSpacing;
@@ -117,7 +121,7 @@ struct SLogicBlockLayout
 	bool			bSinglePins;
 
 	void	Init(void) { iPinSpacing = 1; szPinLayout = NULL; bSinglePins = false; }
-	void	LoadXML(CMarkupTag* pcTag);
+	void	LoadXML(CMarkupTag* pcTag, bool bDefaultSinglePins = true);
 };
 
 
@@ -170,7 +174,9 @@ public:
 protected:
 	virtual	void						SaveXMLAttributes(CXMLWriter* pcWriter);
 	virtual	bool						CanHaveBuses(void) const;
-			void						SaveXMLLayout(CXMLWriter* pcWriter);
+			void						SaveXMLLayout(CXMLWriter* pcWriter, bool bDefaultSinglePins = true);
+	virtual	int							GetBlockHalfWidth(void) const;
+	virtual	int							GetBlockMinHeight(void) const;
 			void						AddLayoutProperties(CComponentProperties* pcProperties);
 			void						GetLayoutFromProperties(CComponentProperties* pcProperties, SLogicBlockLayout* psLayout);
 			void						CreatePartBlock(const char* szDescription, const char* szPartNumber);

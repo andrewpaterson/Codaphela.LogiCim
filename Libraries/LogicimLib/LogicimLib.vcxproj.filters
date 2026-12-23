@@ -108,6 +108,12 @@
     <ClCompile Include="TunnelView.cpp">
       <Filter>Source\Components\Wiring</Filter>
     </ClCompile>
+    <ClCompile Include="ChipBlockView.cpp">
+      <Filter>Source\Components\Chips</Filter>
+    </ClCompile>
+    <ClCompile Include="LTC6903View.cpp">
+      <Filter>Source\Components\Sequential</Filter>
+    </ClCompile>
     <ClCompile Include="W65C816View.cpp">
       <Filter>Source\Components\Processors</Filter>
     </ClCompile>
@@ -310,6 +316,12 @@
     </ClInclude>
     <ClInclude Include="TunnelView.h">
       <Filter>Source\Components\Wiring</Filter>
+    </ClInclude>
+    <ClInclude Include="ChipBlockView.h">
+      <Filter>Source\Components\Chips</Filter>
+    </ClInclude>
+    <ClInclude Include="LTC6903View.h">
+      <Filter>Source\Components\Sequential</Filter>
     </ClInclude>
     <ClInclude Include="W65C816View.h">
       <Filter>Source\Components\Processors</Filter>

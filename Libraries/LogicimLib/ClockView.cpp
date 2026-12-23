@@ -29,7 +29,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CClockView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, float64 fFrequency, bool bInverseOut)
+void CClockView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, float64 fFrequency, bool bInverseOut, bool bEnable)
 {
 	SFloat64Vec2	asWave[CLOCK_WAVEFORM_LINES + 1];
 	float64			fCentre;
@@ -37,6 +37,7 @@ void CClockView::Init(int32 x, int32 y, ERotation eRotation, const char* szName,
 	CIntegratedCircuitView::Init(x, y, eRotation, szName, szFamily, bExplicitPowerPorts);
 	mfFrequency = fFrequency;
 	mbInverseOut = bInverseOut;
+	mbEnable = bEnable;
 
 	if (!mbInverseOut)
 	{
@@ -64,6 +65,10 @@ void CClockView::Init(int32 x, int32 y, ERotation eRotation, const char* szName,
 	if (mbInverseOut)
 	{
 		AddPortView("Output2", 1, 2);
+	}
+	if (mbEnable)
+	{
+		AddPortView("Enable", -1, 0);
 	}
 	CalculateBounds();
 }
@@ -123,6 +128,10 @@ void CClockView::SaveXMLAttributes(CXMLWriter* pcWriter)
 	CIntegratedCircuitView::SaveXMLAttributes(pcWriter);
 	pcWriter->Attribute("frequency", mfFrequency);
 	pcWriter->Attribute("inverseOut", mbInverseOut);
+	if (mbEnable)
+	{
+		pcWriter->Attribute("enable", mbEnable);
+	}
 }
 
 
@@ -136,6 +145,7 @@ bool CClockView::LoadXML(CMarkupTag* pcTag)
 	SIntegratedCircuitXML	sIntegratedCircuit;
 	float64		fFrequency;
 	bool		bInverseOut;
+	bool		bEnable;
 
 	if (!LoadIntegratedCircuitXML(pcTag, &sIntegratedCircuit))
 	{
@@ -149,7 +159,11 @@ bool CClockView::LoadXML(CMarkupTag* pcTag)
 	{
 		return gcLogger.Error2(__METHOD__, " [", pcTag->GetName(), "] inverseOut must be true or false.", NULL);
 	}
-	Init(sIntegratedCircuit.x, sIntegratedCircuit.y, sIntegratedCircuit.eRotation, sIntegratedCircuit.szName, sIntegratedCircuit.szFamily, sIntegratedCircuit.bExplicitPowerPorts, fFrequency, bInverseOut);
+	if (!pcTag->GetBoolAttribute("enable", &bEnable))
+	{
+		bEnable = false;
+	}
+	Init(sIntegratedCircuit.x, sIntegratedCircuit.y, sIntegratedCircuit.eRotation, sIntegratedCircuit.szName, sIntegratedCircuit.szFamily, sIntegratedCircuit.bExplicitPowerPorts, fFrequency, bInverseOut, bEnable);
 	return true;
 }
 
@@ -162,7 +176,7 @@ CIntegratedCircuit* CClockView::CreateIntegratedCircuit(CSubcircuitSimulation* p
 {
 	CClockOscillator*		pcClock;
 
-	pcClock = &OTMalloc<CClockOscillator>(pcSimulation, mszName.Text(), OTMalloc<CClockOscillatorPins>(pcFamily, mbInverseOut), (float32)mfFrequency);
+	pcClock = &OTMalloc<CClockOscillator>(pcSimulation, mszName.Text(), OTMalloc<CClockOscillatorPins>(pcFamily, mbInverseOut, mbEnable), (float32)mfFrequency);
 	return pcClock;
 }
 
@@ -173,6 +187,7 @@ CIntegratedCircuit* CClockView::CreateIntegratedCircuit(CSubcircuitSimulation* p
 //////////////////////////////////////////////////////////////////////////
 float64 CClockView::GetFrequency(void) const { return mfFrequency; }
 bool CClockView::IsInverseOut(void) const { return mbInverseOut; }
+bool CClockView::HasEnable(void) const { return mbEnable; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -186,6 +201,7 @@ void CClockView::GetProperties(CComponentProperties* pcProperties, SComponentPro
 	AddPowerProperties(pcProperties, psContext);
 	pcProperties->AddFloat("frequency", "MHz", mfFrequency / 1000000.0, 0.000001, 999000.0);
 	pcProperties->AddBoolean("inverseOut", mbInverseOut);
+	pcProperties->AddBoolean("enable", mbEnable);
 }
 
 
@@ -212,6 +228,6 @@ bool CClockView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView*
 //////////////////////////////////////////////////////////////////////////
 bool CClockView::InitFromProperties(int32 x, int32 y, ERotation eRotation, CComponentProperties* pcProperties, SComponentPropertiesContext* psContext)
 {
-	Init(x, y, eRotation, pcProperties->GetText("name", ""), pcProperties->GetText("family", ""), pcProperties->GetBoolean("explicitPowerPorts", mbExplicitPowerPorts), pcProperties->GetFloat("frequency", mfFrequency / 1000000.0) * 1000000.0, pcProperties->GetBoolean("inverseOut", mbInverseOut));
+	Init(x, y, eRotation, pcProperties->GetText("name", ""), pcProperties->GetText("family", ""), pcProperties->GetBoolean("explicitPowerPorts", mbExplicitPowerPorts), pcProperties->GetFloat("frequency", mfFrequency / 1000000.0) * 1000000.0, pcProperties->GetBoolean("inverseOut", mbInverseOut), pcProperties->GetBoolean("enable", mbEnable));
 	return true;
 }

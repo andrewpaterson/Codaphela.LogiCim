@@ -2179,7 +2179,7 @@ void TestCircuitEditorComponentLibraries(void)
 	AssertString("74LVC00 Unit", GetComponentLibrary(1)->asEntries[1].szName);
 	AssertString("Memory", GetComponentLibrary(2)->szName);
 	AssertString("Sources", GetComponentLibrary(3)->szName);
-	AssertSize(2, GetComponentLibrary(3)->uiNumEntries);
+	AssertSize(3, GetComponentLibrary(3)->uiNumEntries);
 	AssertString("Power", GetComponentLibrary(4)->szName);
 	AssertString("PositivePower", GetComponentLibrary(4)->asEntries[0].szXMLName);
 	AssertString("Ground", GetComponentLibrary(4)->asEntries[1].szXMLName);

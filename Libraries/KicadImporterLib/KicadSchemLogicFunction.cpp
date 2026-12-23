@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <stdlib.h>
 #include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "LogicimLib/Logic74Parts.h"
@@ -32,6 +33,39 @@ static const char* gaszKicadSchemLogicimFamilies[] = { "ABT", "AHC", "AHCT", "AL
 //The analog comparators simulated (CAnalogComparator), by the start of their part numbers: each has the MAX9010's
 //levels and 5ns delay, from its datasheet, until another part needs its own.
 static const char* gaszKicadSchemComparatorParts[] = { "MAX9010" };
+
+
+//A make of oscillator: how its part numbers start and where in them its frequency is, in MHz unless KHZ follows it; or,
+//for a part whose number only has a code, that frequency.
+struct SKicadSchemOscillatorPart
+{
+	const char*		szStart;
+	size			uiFrequencyAt;
+	float64			fFrequency;  //Hertz, 0 if the number has it.
+};
+
+
+//The LFSPXO020733's is from its symbol's description.
+static SKicadSchemOscillatorPart gasKicadSchemOscillatorParts[] =
+{
+	{ "XLH73",			6,	0 },
+	{ "ASVK-",			5,	0 },
+	{ "LFSPXO020733",	0,	1843200 },
+};
+
+
+struct SKicadSchemChipPart
+{
+	const char*			szStart;
+	ELogicBlockKind		eKind;
+};
+
+
+static SKicadSchemChipPart gasKicadSchemChipParts[] =
+{
+	{ "W65C816S",	LBK_Processor },
+	{ "LTC6903",	LBK_SerialOscillator },
+};
 
 
 struct SKicadSchemLogicPartFunction
@@ -95,8 +129,8 @@ static bool IsKicadSchemUpper(char c)
 // A part number's family and type from uiStart, after its "74": the
 // family's letters then the type's digits, with a small part's count before
 // them ("1G08", "2T45").  The T of a small part with TTL inputs
-// ("74VHC1GT32") is its family's: "VHCT" and "1G32".  Returns where the type
-// ends, uiStart if there isn't one.
+// ("74VHC1GT32") is its family's: "VHCT" and "1G32".  The X of a crystal
+// driver ("74LVC1GX04") is its type's.  The type is empty if there isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection DataClump: a part number and the two names it is taken apart into, which the callers use one at a time.
@@ -124,6 +158,10 @@ static void SplitKicadSchemPartNumber(const char* szPartNumber, size uiStart, CC
 			pszPartType->AppendSubString(szPartNumber, uiTypeStart, uiEnd);
 			uiEnd++;
 			uiTypeStart = uiEnd;
+		}
+		else if ((szPartNumber[uiEnd] == 'X') && IsKicadSchemDigit(szPartNumber[uiEnd + 1]))
+		{
+			uiEnd++;
 		}
 	}
 	uiDigits = uiEnd;
@@ -290,3 +328,56 @@ bool IsKicadSchemComparatorPart(const char* szValue)
 	}
 	return false;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 GetKicadSchemOscillatorFrequency(const char* szValue)
+{
+	size						i;
+	SKicadSchemOscillatorPart*	psPart;
+	float64						fFrequency;
+	char*						szUnits;
+
+	for (i = 0; (szValue != NULL) && (i < sizeof(gasKicadSchemOscillatorParts) / sizeof(SKicadSchemOscillatorPart)); i++)
+	{
+		psPart = &gasKicadSchemOscillatorParts[i];
+		if (strncmp(szValue, psPart->szStart, StrLen(psPart->szStart)) != 0)
+		{
+			continue;
+		}
+		if (psPart->fFrequency != 0)
+		{
+			return psPart->fFrequency;
+		}
+		if ((StrLen(szValue) <= psPart->uiFrequencyAt) || !IsKicadSchemDigit(szValue[psPart->uiFrequencyAt]))
+		{
+			return 0;
+		}
+		fFrequency = strtod(&szValue[psPart->uiFrequencyAt], &szUnits);
+		return fFrequency * ((strncmp(szUnits, "KHZ", 3) == 0) ? 1000.0 : 1000000.0);
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+ELogicBlockKind GetKicadSchemChipKind(const char* szValue)
+{
+	size	i;
+
+	for (i = 0; (szValue != NULL) && (i < sizeof(gasKicadSchemChipParts) / sizeof(SKicadSchemChipPart)); i++)
+	{
+		if (strncmp(szValue, gasKicadSchemChipParts[i].szStart, StrLen(gasKicadSchemChipParts[i].szStart)) == 0)
+		{
+			return gasKicadSchemChipParts[i].eKind;
+		}
+	}
+	return LBK_NumKinds;
+}
+

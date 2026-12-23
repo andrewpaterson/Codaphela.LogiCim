@@ -52,6 +52,7 @@ public:
 	virtual const char*				GetXMLName(void) const override;
 	virtual void					GetProperties(CComponentProperties* pcProperties, SComponentPropertiesContext* psContext) override;
 	virtual bool					InitFromProperties(int32 x, int32 y, ERotation eRotation, CComponentProperties* pcProperties, SComponentPropertiesContext* psContext) override;
+	virtual bool					InitIntegratedCircuit(SIntegratedCircuitXML* psIntegratedCircuit) override;
 	virtual bool					InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView* pcCircuit, CCircuitFonts* pcFonts) override;
 	virtual bool					LoadXML(CMarkupTag* pcTag) override;
 	virtual void					ChangeFilePaths(const char* szDirectory, bool bRelative) override;

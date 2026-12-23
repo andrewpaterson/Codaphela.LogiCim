@@ -85,7 +85,8 @@ static SComponentLibraryEntry gasArithmetic[] =
 
 static SComponentLibraryEntry gasSources[] =
 {
-	{ "Clock", "Clock", "A square wave oscillator, with an inverted output if wanted.", "clock oscillator square wave" },
+	{ "Clock", "Clock", "A square wave oscillator, with an inverted output or an enable if wanted.", "clock oscillator square wave" },
+	{ "LTC6903", "LTC6903", "An oscillator of 1kHz to 68MHz, its frequency set over its serial pins.", "clock oscillator serial spi programmable frequency ltc6903" },
 	{ "Constant", "Constant", "Drives its bus with a fixed value.", "constant value bus source" },
 };
 

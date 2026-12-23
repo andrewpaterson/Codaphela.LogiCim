@@ -14,6 +14,8 @@
 #include "LogicimLib/TunnelView.h"
 #include "LogicimLib/SubcircuitInstanceView.h"
 #include "LogicimLib/MemoryView.h"
+#include "LogicimLib/W65C816View.h"
+#include "LogicimLib/ClockView.h"
 #include "KicadLib/KicadSchemSubnetGraph.h"
 #include "KicadLib/KicadPathVariables.h"
 #include "KicadLib/KicadSymbolLibraries.h"
@@ -94,9 +96,23 @@ void TestKicadSchemLogicFunction(void)
 	AssertString("1G125", szPartType.Text());
 	AssertTrue(ParseKicadSchemLogic74Part("Quality:QS3253S1G", &szFamily, &szPartType));
 	AssertString("3253", szPartType.Text());
+	AssertTrue(ParseKicadSchemLogic74Part("Nexperia:74LVC1GX04GW,125", &szFamily, &szPartType));
+	AssertString("1GX04", szPartType.Text());
+	AssertString("LVC", szFamily.Text());
 	AssertFalse(ParseKicadSchemLogic74Part("Texas_Instruments:SN74CBT3244CPWR", &szFamily, &szPartType));
 	szPartType.Kill();
 	szFamily.Kill();
+
+	//An oscillator's frequency is in its part number.
+	AssertDouble(100000000, GetKicadSchemOscillatorFrequency("XLH735100.000000I"), 3);
+	AssertDouble(25175000, GetKicadSchemOscillatorFrequency("XLH736025.175000I"), 3);
+	AssertDouble(32768, GetKicadSchemOscillatorFrequency("ASVK-32.768KHZ-LJT"), 3);
+	AssertDouble(1843200, GetKicadSchemOscillatorFrequency("LFSPXO020733"), 3);
+	AssertDouble(0, GetKicadSchemOscillatorFrequency("74LVC1G04"), 3);
+	AssertDouble(0, GetKicadSchemOscillatorFrequency(""), 3);
+	AssertInt(LBK_Processor, GetKicadSchemChipKind("W65C816S6TQG-14"));
+	AssertInt(LBK_SerialOscillator, GetKicadSchemChipKind("LTC6903CMS8#PBF"));
+	AssertInt(GetKicadSchemChipKind(""), GetKicadSchemChipKind("W65C22S6TQG-14"));
 
 	AssertString("Nand", KicadSchemLogicFunctionName(KSLF_Nand));
 	AssertTrue(IsKicadSchemLogicimFamily("HCT"));
@@ -857,7 +873,7 @@ void TestKicadSchemLogicimConvert(void)
 	AssertKicadSchemLogicimConverts("Netlist Test", 0, 1, NULL, gszKicadSchemNetlistTestFile, 0);
 	AssertKicadSchemLogicimConverts("Bus Test", 0, 2, NULL, gszKicadSchemBusTestFile, 0, 3);
 	//The boards name their supplies with labels: a supply for each of those nets that has a part drawn.
-	AssertKicadSchemLogicimConverts("Clock Oscillator", 0, 1, NULL, NULL, 2, 0, 4);
+	AssertKicadSchemLogicimConverts("Clock Oscillator", 0, 0, NULL, NULL, 2, 0, 4);
 	AssertKicadSchemLogicimConverts("Clock Hold V1 to V2", 0, 2, NULL, NULL, 3, 1, 25);
 	AssertKicadSchemLogicimConverts("LSF0204", 0, 1, NULL, NULL, 3);
 	AssertKicadSchemLogicimConverts("LED Display", 0, 2, NULL, NULL, 1);
@@ -870,7 +886,7 @@ void TestKicadSchemLogicimConvert(void)
 	//Its three 74LVC273s are registers with a master reset, so no chip on it is left a placeholder.
 	AssertKicadSchemLogicimConverts("HCP65 Device Reset", 0, 0, NULL, NULL, 2, 2, 33);
 	//Its AP7365 is a 3.3V supply fed from the 5V rail.
-	AssertKicadSchemLogicimConverts("Triple MPU Clock Generator", 8, 1, NULL, NULL, 2, 0, 53);
+	AssertKicadSchemLogicimConverts("Triple MPU Clock Generator", 8, 0, NULL, NULL, 2, 0, 53);
 	//Its AP7365 is a 3.3V supply fed from the 5V rail.
 	AssertKicadSchemLogicimConverts("Flags Enable Interrupt", 0, 0, NULL, NULL, 2, 4, 26);
 	//Its LD1117S50C is a 5V supply fed from the 12V rail.
@@ -1761,6 +1777,67 @@ void TestKicadSchemLogicimMemories(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A W65C816S is the processor, its data, below the symbol, on its left under
+// BE and its address a bus.  An LTC6903 is its chip, and an oscillator a
+// clock at its part number's frequency, with an enable if its symbol has one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemLogicimChips(void)
+{
+	Ptr<CCircuitFonts>			pFonts;
+	CKicadPathVariables			cVariables;
+	CCircuitViews				cCircuits;
+	CKicadSchemBoardImporter	cImporter;
+	CCircuitView*				pcTop;
+	CW65C816View*				pcMPU;
+	CClockView*					pcClock;
+
+	ObjectsInit();
+	pFonts = LoadCircuitFonts(KICAD_SCHEM_LOGICIM_FONTS, CCO_Unknown);
+	ORoot()->Add(pFonts);
+	InitKicadSchemTestVariables(&cVariables);
+
+	cCircuits.Init();
+	cImporter.Init(&cCircuits, &pFonts, &cVariables);
+	pcTop = cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Chips/Chips.kicad_sch");
+	AssertNotNull(pcTop);
+	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
+	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiUnconnected);
+	AssertSize(0, cImporter.NumFaults());
+
+	pcMPU = (CW65C816View*)FindKicadSchemLogicimComponent(pcTop, "IC1");
+	AssertNotNull(pcMPU);
+	AssertString("W65C816", pcMPU->GetXMLName());
+	AssertFalse(pcMPU->HasSinglePins());
+	AssertSize(8, pcMPU->GetPortView("Data 0")->NumPortNames());
+	AssertInt(pcMPU->GetPortView("BE")->GetGridPosition().x, pcMPU->GetPortView("Data 0")->GetGridPosition().x);
+	AssertTrue(pcMPU->GetPortView("Data 0")->GetGridPosition().y > pcMPU->GetPortView("BE")->GetGridPosition().y);
+	AssertTrue(pcMPU->GetPortView("Address 0")->GetGridPosition().x > pcMPU->GetPosition().x);
+	AssertTrue(pcMPU->GetPortView("Address 0")->GetGridPosition().y < pcMPU->GetPortView("MLB")->GetGridPosition().y);
+
+	AssertString("LTC6903", FindKicadSchemLogicimComponent(pcTop, "IC2")->GetXMLName());
+	AssertSize(6, FindKicadSchemLogicimComponent(pcTop, "IC2")->NumPortViews());
+	pcClock = (CClockView*)FindKicadSchemLogicimComponent(pcTop, "Y1");
+	AssertString("Clock", pcClock->GetXMLName());
+	AssertDouble(1843200, pcClock->GetFrequency(), 3);
+	AssertTrue(pcClock->HasEnable());
+	pcClock = (CClockView*)FindKicadSchemLogicimComponent(pcTop, "Y2");
+	AssertDouble(25175000, pcClock->GetFrequency(), 3);
+	AssertFalse(pcClock->HasEnable());
+	cImporter.Kill();
+	cCircuits.Kill();
+	cVariables.Kill();
+
+	ORoot()->Remove(pFonts);
+	pFonts = NULL;
+	ORoot()->RemoveAll();
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A connector of a board made by hand: uiNumPins pins numbered from 1,
 // in a column at fX, pin 1 at fY and each next one fStep further down
 // the sheet (up it, for a negative step).  Each pin's circuit pin is a
@@ -2230,6 +2307,7 @@ void TestKicadSchemLogicim(void)
 	TestKicadSchemLogicimBoardFaults();
 	TestKicadSchemLogicimFamilyFaults();
 	TestKicadSchemLogicimMemories();
+	TestKicadSchemLogicimChips();
 	TestKicadSchemLogicimBoardsJobs();
 	TestKicadSchemLogicimBoardsCancelled();
 

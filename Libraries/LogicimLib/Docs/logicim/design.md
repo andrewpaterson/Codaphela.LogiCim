@@ -24,6 +24,7 @@ are MicroprocessorLib's ([Logic Simulation](../libraries/microprocessorlib/logic
 | [`CMemoryView`] | a real SRAM or flash, from the table in [`MemoryParts.h`], with the file of its contents |
 | [`CDTypeFlipFlopView`], [`CCounterView`], [`CClockView`], [`CConstantView`], [`CProbeView`], [`COscilloscopeView`] | Logicim's chips and instruments |
 | [`CW65C816View`], [`C65C64View`] | the processors, with their registers and flags shown live |
+| [`CLTC6903View`] | an oscillator set over its serial pins, a [`CChipBlockView`]: a box of one real chip's pins, of which only the layout can be chosen, as a W65C816's can |
 | [`CPositivePowerView`], [`CGroundView`], [`CPinView`] | supplies (on at start or not, a rise time), and a subcircuit's pins |
 | [`CRegulatorView`] | a voltage regulator: a three pin box, an upside down tombstone; its IN, OUT and GND wired like any chip's pins; its voltage, dropout and part |
 | [`CResetSupervisorView`] | a power-on reset supervisor, a DS1813: its RST, its trip voltage and reset time |
@@ -251,6 +252,9 @@ KicadImporterLib makes LogiCim circuits from KiCad schematics read by CommonLibr
 - a real 74 series part: a 74 series package or units, as KiCad draws it; a unit with only its power pins on it, as
   a 74LVC16373's third is, is no component;
 - a memory there is a model for: one, with its contents;
+- an oscillator whose part number gives its frequency ([`GetKicadSchemOscillatorFrequency`]): a clock, with an enable if
+  the symbol has a pin for it that isn't drawn as unconnected;
+- a W65C816S or an LTC6903 ([`GetKicadSchemChipKind`]): that chip;
 - any other 74 series gate or flip flop: generic ones;
 - a power symbol: a supply;
 - a board's edge connector: the circuit's pins;
@@ -264,7 +268,8 @@ symbols differ: a 74LVC245's has its A side on the left or on the right.  The pa
 ([`CLogicBlockView`]), saved as its `pinLayout`.  A package placed in LogiCim has none, and its kind's own order.
 Power pins aren't drawn.  A block has no pins above or below it, so a symbol with some there and a side with none, as a
 memory's data is below it, has them up that side in their order round the symbol, which keeps their wires from
-crossing ([`SKicadSchemPinSides`]).  Any other symbol with pins above or below it keeps the kind's order.
+crossing ([`SKicadSchemPinSides`]).  If both sides have pins, those below it (a W65C816S's data) go under the ones on
+the side with fewer.  Any other symbol with pins above or below it keeps the kind's order.
 
 A symbol's pins are matched to the package's by their labels.  A symbol that numbers its bits from 1 where the
 package's are from 0 (a 74LCX540's A1 to A8) has each one lower ([`GetKicadSchemZeroBasedLabel`]), and a 74LVC543's
@@ -435,10 +440,11 @@ apart the repeats are and where they end (`LogiCim --decode`, [LogiCim Applicati
 |---|---|
 | [`TestLogicimLib/TestGateViews.cpp`], [`TestLogicimLib/TestTextViews.cpp`], [`TestLogicimLib/TestLogic74Views.cpp`] | views drawn, compared with reference images in Input |
 | [`TestLogicimLib/TestCircuitFile.cpp`], [`TestLogicimLib/TestSimulationState.cpp`] | every view type round trip; a ring oscillator, one through an RC element, and a W65C816 saved mid-run run on identically once loaded; both processors' cores round trip; pulls on their own supply and on a rail |
+| [`TestLogicimLib/TestMemoryView.cpp`], [`TestLogicimLib/TestChipBlockView.cpp`] | the memories, their contents' files and what is saved of them; a W65C816 with and without a layout, a clock's enable, a 74LVC1GX04 and an LTC6903 |
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing (a blocked connection and its place, a port that is shut in, a port on another's port), and editing with undo |
-| [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps |
+| [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps; memories with and without their files; a W65C816S, an LTC6903 and oscillators |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
 | [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 and its software reset; a small sheet's 74LVC4245 between 5V and 3.3V, with a part numbered from 1 and one with a power unit |
 | [`TestKicadImporterLib/TestKicadSchemDecode.cpp`] | the decode of a small board (a series resistor, a pull up, a GND label) and of the HCP65 MPU Address Decode board |

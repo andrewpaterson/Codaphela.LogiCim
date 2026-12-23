@@ -24,15 +24,17 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define W65C816_VIEW_FONT_SIZE	10.0
+#define W65C816_VIEW_HALF_WIDTH	11
+#define W65C816_VIEW_MIN_HEIGHT	26  //Its title, its registers and flags and its part number.
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The details and then the flags run down the middle of the box from the
-// title.
+// Its details run down the middle of the box from the title, whichever way
+// its pins are.
 //
 //////////////////////////////////////////////////////////////////////////
-void CW65C816View::Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts)
+void CW65C816View::CreateChipBlock(void)
 {
 	SPortViewCreator	asLeft[] = {		{ "PHI2", "PHI2", 1, true, false },
 										{ "RESB", "RESB", 1, false, true },
@@ -50,39 +52,55 @@ void CW65C816View::Init(int32 x, int32 y, ERotation eRotation, const char* szNam
 										{ "E", "E", 1, false, false },
 										{ "MX", "MX", 1, false, false },
 										{ "Data", "Data", 8, false, false } };
-	float64				fFlag;
+	SFloat64Bounds		sBounds;
 
-	CIntegratedCircuitView::Init(x, y, eRotation, szName, szFamily, bExplicitPowerPorts);
+	if ((msParams.iPinSpacing > 1) || HasSinglePins() || !mszPinLayout.Empty())
+	{
+		CChipBlockView::CreateChipBlock();
+		sBounds.Init();
+		mcShapes.IncludeBounds(&sBounds);
+		AddRegisters((sBounds.sMinimum.y + sBounds.sMaximum.y) / 2);
+		return;
+	}
 
-	mcShapes.AddRectangle(-11, -13, 11, 13, true, true);
-	CreatePowerPortViews();
-	CreateLabelledPortViews(asLeft, 7, asRight, 9, -11, 11, -6, -8, 2);
+	mcShapes.AddRectangle(-W65C816_VIEW_HALF_WIDTH, -13, W65C816_VIEW_HALF_WIDTH, 13, true, true);
+	CreateLabelledPortViews(asLeft, 7, asRight, 9, -W65C816_VIEW_HALF_WIDTH, W65C816_VIEW_HALF_WIDTH, -6, -8, 2);
+	mcShapes.AddText(0, -12, GetDescription(), CF_SansSerifBold, W65C816_VIEW_FONT_SIZE, TA_Centre);
+	AddRegisters(0);
+	mcShapes.AddText(0, 12, GetPartNumber(), CF_SansSerifBold, W65C816_VIEW_FONT_SIZE, TA_Centre);
+}
 
-	mcShapes.AddText(0, -12, "Microprocessor", CF_SansSerifBold, W65C816_VIEW_FONT_SIZE, TA_Centre);
-	mauiDetails[W65C816_OpCodeName] = AddDetail(-10, 4, "Op-code", "RES");
-	mauiDetails[W65C816_OpCodeNumber] = AddDetail(-8, 4, "Op-code", "###");
-	mauiDetails[W65C816_Cycle] = AddDetail(-6, 2, "Cycle", "0");
-	mauiDetails[W65C816_Accumulator] = AddDetail(-4, 5, "Accumulator", "0x0000");
-	mauiDetails[W65C816_XIndex] = AddDetail(-2, 5, "X Index", "0x0000");
-	mauiDetails[W65C816_YIndex] = AddDetail(0, 5, "Y Index", "0x0000");
-	mauiDetails[W65C816_Stack] = AddDetail(2, 5, "Stack", "0x01ff");
-	mauiDetails[W65C816_DirectPage] = AddDetail(4, 5, "Direct page", "0x0000");
-	mauiDetails[W65C816_ProgramCounter] = AddDetail(6, 7, "P-Counter", "0x00:0000");
-	mauiDetails[W65C816_DataBank] = AddDetail(8, 4, "Data Bank", "0x00");
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The registers and then the flags.
+//
+//////////////////////////////////////////////////////////////////////////
+void CW65C816View::AddRegisters(float64 fMiddle)
+{
+	float64		fFlag;
+
+	mauiDetails[W65C816_OpCodeName] = AddDetail(fMiddle - 10, 4, "Op-code", "RES");
+	mauiDetails[W65C816_OpCodeNumber] = AddDetail(fMiddle - 8, 4, "Op-code", "###");
+	mauiDetails[W65C816_Cycle] = AddDetail(fMiddle - 6, 2, "Cycle", "0");
+	mauiDetails[W65C816_Accumulator] = AddDetail(fMiddle - 4, 5, "Accumulator", "0x0000");
+	mauiDetails[W65C816_XIndex] = AddDetail(fMiddle - 2, 5, "X Index", "0x0000");
+	mauiDetails[W65C816_YIndex] = AddDetail(fMiddle, 5, "Y Index", "0x0000");
+	mauiDetails[W65C816_Stack] = AddDetail(fMiddle + 2, 5, "Stack", "0x01ff");
+	mauiDetails[W65C816_DirectPage] = AddDetail(fMiddle + 4, 5, "Direct page", "0x0000");
+	mauiDetails[W65C816_ProgramCounter] = AddDetail(fMiddle + 6, 7, "P-Counter", "0x00:0000");
+	mauiDetails[W65C816_DataBank] = AddDetail(fMiddle + 8, 4, "Data Bank", "0x00");
 
 	fFlag = 5.5;
-	AddFlag(W65C816_Emulation, "E", -fFlag, 10, true, true);
-	AddFlag(W65C816_Carry, "C", -fFlag + 1.4, 10, false, true);
-	AddFlag(W65C816_Zero, "Z", -fFlag + 1.4 * 2, 10, false, true);
-	AddFlag(W65C816_MemoryWidth, "M", -fFlag + 1.4 * 3, 10, false, false);
-	AddFlag(W65C816_IndexWidthOrBreak, "B", -fFlag + 1.4 * 4, 10, false, true);
-	AddFlag(W65C816_DecimalMode, "D", -fFlag + 1.4 * 5, 10, false, true);
-	AddFlag(W65C816_InterruptDisable, "I", -fFlag + 1.4 * 6, 10, false, true);
-	AddFlag(W65C816_Negative, "N", -fFlag + 1.4 * 7, 10, false, true);
-	AddFlag(W65C816_Overflow, "V", -fFlag + 1.4 * 8, 10, false, true);
-
-	mcShapes.AddText(0, 12, "W65C816", CF_SansSerifBold, W65C816_VIEW_FONT_SIZE, TA_Centre);
-	CalculateBounds();
+	AddFlag(W65C816_Emulation, "E", -fFlag, fMiddle + 10, true, true);
+	AddFlag(W65C816_Carry, "C", -fFlag + 1.4, fMiddle + 10, false, true);
+	AddFlag(W65C816_Zero, "Z", -fFlag + 1.4 * 2, fMiddle + 10, false, true);
+	AddFlag(W65C816_MemoryWidth, "M", -fFlag + 1.4 * 3, fMiddle + 10, false, false);
+	AddFlag(W65C816_IndexWidthOrBreak, "B", -fFlag + 1.4 * 4, fMiddle + 10, false, true);
+	AddFlag(W65C816_DecimalMode, "D", -fFlag + 1.4 * 5, fMiddle + 10, false, true);
+	AddFlag(W65C816_InterruptDisable, "I", -fFlag + 1.4 * 6, fMiddle + 10, false, true);
+	AddFlag(W65C816_Negative, "N", -fFlag + 1.4 * 7, fMiddle + 10, false, true);
+	AddFlag(W65C816_Overflow, "V", -fFlag + 1.4 * 8, fMiddle + 10, false, true);
 }
 
 
@@ -200,7 +218,7 @@ void CW65C816View::Paint(CCircuitPainter* pcPainter)
 			SetFlag(W65C816_MemoryWidth, pcMPU->IsMemory8Bit());
 		}
 	}
-	CIntegratedCircuitView::Paint(pcPainter);
+	CChipBlockView::Paint(pcPainter);
 }
 
 
@@ -221,16 +239,6 @@ const char* CW65C816View::GetType(void)
 const char* CW65C816View::GetXMLName(void) const
 {
 	return "W65C816";
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//////////////////////////////////////////////////////////////////////////
-bool CW65C816View::InitIntegratedCircuit(SIntegratedCircuitXML* psIntegratedCircuit)
-{
-	Init(psIntegratedCircuit->x, psIntegratedCircuit->y, psIntegratedCircuit->eRotation, psIntegratedCircuit->szName, psIntegratedCircuit->szFamily, psIntegratedCircuit->bExplicitPowerPorts);
-	return true;
 }
 
 
@@ -292,9 +300,11 @@ bool CW65C816View::IsFlagVisible(EW65C816ViewFlag eFlag)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CW65C816View::GetProperties(CComponentProperties* pcProperties, SComponentPropertiesContext* psContext)
-{
-	CComponentView::GetProperties(pcProperties, psContext);
-	AddPowerProperties(pcProperties, psContext);
-}
+ELogicBlockKind CW65C816View::GetBlockKind(void) const { return LBK_Processor; }
+const char* CW65C816View::GetPartType(void) const { return "W65C816S"; }
+const char* CW65C816View::GetDescription(void) const { return "Microprocessor"; }
+const char* CW65C816View::GetPartNumber(void) const { return "W65C816"; }
+bool CW65C816View::CanHaveBuses(void) const { return true; }
+int CW65C816View::GetBlockHalfWidth(void) const { return W65C816_VIEW_HALF_WIDTH; }
+int CW65C816View::GetBlockMinHeight(void) const { return W65C816_VIEW_MIN_HEIGHT; }
 

@@ -60,6 +60,9 @@
     <ClCompile Include="TestLogic74Views.cpp">
       <Filter>Source\Components\Chips</Filter>
     </ClCompile>
+    <ClCompile Include="TestChipBlockView.cpp">
+      <Filter>Source\Components\Chips</Filter>
+    </ClCompile>
     <ClCompile Include="TestMemoryView.cpp">
       <Filter>Source\Components\Chips</Filter>
     </ClCompile>

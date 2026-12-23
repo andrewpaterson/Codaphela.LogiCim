@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
@@ -33,6 +34,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/Counter.h"
 #include "MicroprocessorLib/FlipFlopArray.h"
 #include "MicroprocessorLib/MemoryChip.h"
+#include "MicroprocessorLib/LTC6903.h"
 #include "ComponentProperties.h"
 #include "CircuitTextMarkupParser.h"
 #include "ComponentPlacement.h"
@@ -43,8 +45,8 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Each kind's element name and title.  The counter, flip flops and register with a master reset are only parts' (see
-//CLogic74PackageView): the generic counter and flip flop are CCounterView and CDTypeFlipFlopView.  A memory is only
-//CMemoryView's.
+//CLogic74PackageView): the generic counter and flip flop are CCounterView and CDTypeFlipFlopView.  A crystal driver is a
+//part's too, and a memory, a serial oscillator and a processor only CMemoryView's, CLTC6903View's and CW65C816View's.
 struct SLogicBlockKind
 {
 	const char*		szXMLName;
@@ -67,6 +69,9 @@ static SLogicBlockKind gasLogicBlockKinds[LBK_NumKinds] =
 	{ NULL,					"Register" },
 	{ NULL,					"Latched Transceiver" },
 	{ NULL,					"Memory" },
+	{ NULL,					"Crystal Driver" },
+	{ NULL,					"Oscillator" },
+	{ NULL,					"Microprocessor" },
 };
 
 
@@ -508,6 +513,101 @@ static void GetMemoryPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasP
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A 74LVC1GX04's: X2 is X1 inverted, unbuffered to drive a crystal, and Y is
+// it back again.  It's a decoder of one bit, whose low output is the one
+// picked.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetCrystalDriverPins(CArrayLogicBlockPin* pasPins)
+{
+	AddLogicBlockPin(pasPins, "X1", "A", false, 0);
+	AddLogicBlockPin(pasPins, "Y", "Y0", true, 0);
+	AddLogicBlockPin(pasPins, "X2", "Y1", true, 1, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An LTC6903's.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetSerialOscillatorPins(CArrayLogicBlockPin* pasPins)
+{
+	AddLogicBlockPin(pasPins, "SDI", "SDI", false, 0);
+	AddLogicBlockPin(pasPins, "SCK", "SCK", false, 1, false, true);
+	AddLogicBlockPin(pasPins, "SEN", "SEN", false, 2, true);
+	AddLogicBlockPin(pasPins, "OE", "OE", false, 3);
+	AddLogicBlockPin(pasPins, "CLK", "CLK", true, 0);
+	AddLogicBlockPin(pasPins, "CLK", "CLKB", true, 1, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bus of a W65C816's down its right from iRow: one port, or a pin for each
+// bit with the highest at the top, as its pins are.  Returns the row after.
+//
+//////////////////////////////////////////////////////////////////////////
+static int AddProcessorBus(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins, const char* szBus, const char* szBit, int iBits, int iRow)
+{
+	CChars	szPortName;
+	CChars	szLabel;
+	int		i;
+
+	if (psParams->Has(LBF_Buses))
+	{
+		szPortName.Init(szBus);
+		szPortName.Append(' ');
+		AddLogicBlockPin(pasPins, szBus, szPortName.Text(), true, iRow);
+		pasPins->Tail()->iBits = iBits;
+		szPortName.Kill();
+		return iRow + 1;
+	}
+	for (i = 0; i < iBits; i++)
+	{
+		szPortName.Init(szBus);
+		szPortName.Append(' ');
+		szPortName.Append(iBits - 1 - i);
+		szLabel.Init(szBit);
+		szLabel.Append(iBits - 1 - i);
+		AddLogicBlockPin(pasPins, szLabel.Text(), szPortName.Text(), true, iRow + i);
+		szLabel.Kill();
+		szPortName.Kill();
+	}
+	return iRow + iBits;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A W65C816's, as CW65C816View has them.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetProcessorPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
+{
+	const char*	aszInputs[] = { "PHI2", "RESB", "NMIB", "IRQB", "ABORTB", "RDY", "BE" };
+	const char*	aszOutputs[] = { "RWB", "VDA", "VPA", "VPB" };
+	int			i;
+	int			iRow;
+
+	for (i = 0; i < 7; i++)
+	{
+		AddLogicBlockPin(pasPins, aszInputs[i], aszInputs[i], false, i, (i >= 1) && (i <= 4), i == 0);
+	}
+	for (i = 0; i < 4; i++)
+	{
+		AddLogicBlockPin(pasPins, aszOutputs[i], aszOutputs[i], true, i, i == 3);
+	}
+	iRow = AddProcessorBus(psParams, pasPins, "Address", "A", 16, 4);
+	AddLogicBlockPin(pasPins, "MLB", "MLB", true, iRow, true);
+	AddLogicBlockPin(pasPins, "E", "E", true, iRow + 1);
+	AddLogicBlockPin(pasPins, "MX", "MX", true, iRow + 2);
+	AddProcessorBus(psParams, pasPins, "Data", "D", 8, iRow + 3);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The pins a block of the kind has, labelled and on its chip's ports.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -528,6 +628,9 @@ void CLogicBlockView::GetPins(ELogicBlockKind eKind, SLogicBlockParams* psParams
 	case LBK_ResetRegister:		GetRegisterPins(psParams, false, true, pasPins);	break;
 	case LBK_LatchedTransceiver:	GetLatchedTransceiverPins(psParams, pasPins);	break;
 	case LBK_Memory:			GetMemoryPins(psParams, pasPins);			break;
+	case LBK_CrystalDriver:		GetCrystalDriverPins(pasPins);				break;
+	case LBK_SerialOscillator:	GetSerialOscillatorPins(pasPins);			break;
+	case LBK_Processor:			GetProcessorPins(psParams, pasPins);		break;
 	default:					break;
 	}
 }
@@ -572,6 +675,9 @@ CIntegratedCircuit* CLogicBlockView::CreateChip(ELogicBlockKind eKind, SLogicBlo
 	case LBK_Decoder:
 		uiRoles = CDecoder::GetRoles(asRoles, psParams->iBits, psParams->iEnables);
 		return &OTMalloc<CDecoder>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily), (size)psParams->iLowEnables);
+	case LBK_CrystalDriver:
+		uiRoles = CDecoder::GetRoles(asRoles, 1, 0);
+		return &OTMalloc<CDecoder>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily), (size)0);
 	case LBK_Adder:
 		uiRoles = CAdder::GetRoles(asRoles, psParams->iBits);
 		return &OTMalloc<CAdder>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
@@ -910,6 +1016,9 @@ bool CLogicBlockView::CreateBlock(const char* szTitle, const char* szSubtitle, c
 	int32					iFirst;
 	float64					fTop;
 	float64					fBottom;
+	float64					fShort;
+	int						iLeft;
+	int						iRight;
 	SPortViewCreator		sCreator;
 	CPortView*				pcPortView;
 	int32					y;
@@ -938,7 +1047,15 @@ bool CLogicBlockView::CreateBlock(const char* szTitle, const char* szSubtitle, c
 	iFirst = -(iLast / iSpacing / 2) * iSpacing;
 	fTop = iFirst - LOGIC_BLOCK_MARGIN;
 	fBottom = iFirst + iLast + LOGIC_BLOCK_MARGIN;
-	mcShapes.AddRectangle(LOGIC_BLOCK_LEFT, fTop, LOGIC_BLOCK_RIGHT, fBottom, true, true);
+	fShort = GetBlockMinHeight() - (fBottom - fTop);
+	if (fShort > 0)
+	{
+		fTop -= floor(fShort / 2);
+		fBottom += ceil(fShort / 2);
+	}
+	iRight = GetBlockHalfWidth();
+	iLeft = -iRight;
+	mcShapes.AddRectangle(iLeft, fTop, iRight, fBottom, true, true);
 
 	for (i = 0; i < asPins.NumElements(); i++)
 	{
@@ -951,27 +1068,36 @@ bool CLogicBlockView::CreateBlock(const char* szTitle, const char* szSubtitle, c
 		y = iFirst + psPin->iRow;
 		if (psPin->bRight)
 		{
-			pcPortView = (psPin->iBits > 1) ? CreateBusPortView(&sCreator, psPin->iBits, LOGIC_BLOCK_RIGHT, y, ROT_East) : CreateLabelledPortView(&sCreator, LOGIC_BLOCK_RIGHT, y, ROT_East);
-			mcShapes.AddText(LOGIC_BLOCK_RIGHT - 0.6, y, pcPortView->GetText(), CF_SansSerif, LOGIC_BLOCK_FONT_SIZE, TA_Right);
+			pcPortView = (psPin->iBits > 1) ? CreateBusPortView(&sCreator, psPin->iBits, iRight, y, ROT_East) : CreateLabelledPortView(&sCreator, iRight, y, ROT_East);
+			mcShapes.AddText(iRight - 0.6, y, pcPortView->GetText(), CF_SansSerif, LOGIC_BLOCK_FONT_SIZE, TA_Right);
 		}
 		else
 		{
-			pcPortView = (psPin->iBits > 1) ? CreateBusPortView(&sCreator, psPin->iBits, LOGIC_BLOCK_LEFT, y, ROT_West) : CreateLabelledPortView(&sCreator, LOGIC_BLOCK_LEFT, y, ROT_West);
-			mcShapes.AddText(LOGIC_BLOCK_LEFT + (psPin->bClock ? 1.2 : 0.6), y, pcPortView->GetText(), CF_SansSerif, LOGIC_BLOCK_FONT_SIZE, TA_Left);
+			pcPortView = (psPin->iBits > 1) ? CreateBusPortView(&sCreator, psPin->iBits, iLeft, y, ROT_West) : CreateLabelledPortView(&sCreator, iLeft, y, ROT_West);
+			mcShapes.AddText(iLeft + (psPin->bClock ? 1.2 : 0.6), y, pcPortView->GetText(), CF_SansSerif, LOGIC_BLOCK_FONT_SIZE, TA_Left);
 		}
 	}
 	asPins.Kill();
 
 	if (!StrEmpty(szTitle))
 	{
-		mcShapes.AddText((LOGIC_BLOCK_LEFT + LOGIC_BLOCK_RIGHT) / 2.0, fTop + 1.2, szTitle, CF_SansSerifBold, LOGIC_BLOCK_FONT_SIZE, TA_Centre);
+		mcShapes.AddText((iLeft + iRight) / 2.0, fTop + 1.2, szTitle, CF_SansSerifBold, LOGIC_BLOCK_FONT_SIZE, TA_Centre);
 	}
 	if (!StrEmpty(szSubtitle))
 	{
-		mcShapes.AddText((LOGIC_BLOCK_LEFT + LOGIC_BLOCK_RIGHT) / 2.0, fBottom - 1.2, szSubtitle, CF_SansSerifBold, LOGIC_BLOCK_FONT_SIZE, TA_Centre);
+		mcShapes.AddText((iLeft + iRight) / 2.0, fBottom - 1.2, szSubtitle, CF_SansSerifBold, LOGIC_BLOCK_FONT_SIZE, TA_Centre);
 	}
 	return bLayout;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Half how wide the box is, and how high it is at least.
+//
+//////////////////////////////////////////////////////////////////////////
+int CLogicBlockView::GetBlockHalfWidth(void) const { return LOGIC_BLOCK_RIGHT; }
+int CLogicBlockView::GetBlockMinHeight(void) const { return 0; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1100,15 +1226,15 @@ void CLogicBlockView::CreatePartBlock(const char* szDescription, const char* szP
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogicBlockView::SaveXMLLayout(CXMLWriter* pcWriter)
+void CLogicBlockView::SaveXMLLayout(CXMLWriter* pcWriter, bool bDefaultSinglePins)
 {
 	if (msParams.iPinSpacing > 1)
 	{
 		pcWriter->Attribute("pinSpacing", (int32)msParams.iPinSpacing);
 	}
-	if (CanHaveBuses() && msParams.Has(LBF_Buses))
+	if (CanHaveBuses() && (HasSinglePins() != bDefaultSinglePins))
 	{
-		pcWriter->Attribute("singlePins", false);
+		pcWriter->Attribute("singlePins", !bDefaultSinglePins);
 	}
 	if (!mszPinLayout.Empty())
 	{
@@ -1121,7 +1247,7 @@ void CLogicBlockView::SaveXMLLayout(CXMLWriter* pcWriter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SLogicBlockLayout::LoadXML(CMarkupTag* pcTag)
+void SLogicBlockLayout::LoadXML(CMarkupTag* pcTag, bool bDefaultSinglePins)
 {
 	if (!pcTag->GetInt32Attribute("pinSpacing", &iPinSpacing))
 	{
@@ -1130,7 +1256,7 @@ void SLogicBlockLayout::LoadXML(CMarkupTag* pcTag)
 	szPinLayout = pcTag->GetStringAttribute("pinLayout");
 	if (!pcTag->GetBoolAttribute("singlePins", &bSinglePins))
 	{
-		bSinglePins = true;
+		bSinglePins = bDefaultSinglePins;
 	}
 }
 

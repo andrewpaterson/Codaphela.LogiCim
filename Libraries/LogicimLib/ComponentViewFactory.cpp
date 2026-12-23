@@ -38,6 +38,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "LabelView.h"
 #include "TunnelView.h"
 #include "W65C816View.h"
+#include "LTC6903View.h"
 #include "65C64View.h"
 #include "OscilloscopeView.h"
 #include "SplitterView.h"
@@ -104,6 +105,7 @@ SComponentViewType gasComponentViewTypes[] =
 	{ "PositivePower", NewComponentViewOfClass<CPositivePowerView> },
 	{ "Regulator", NewComponentViewOfClass<CRegulatorView> },
 	{ "Pin", NewComponentViewOfClass<CPinView> },
+	{ "LTC6903", NewComponentViewOfClass<CLTC6903View> },
 	{ "W65C816", NewComponentViewOfClass<CW65C816View> },
 	{ "MPU65C64", NewComponentViewOfClass<C65C64View> },
 	{ "Oscilloscope", NewComponentViewOfClass<COscilloscopeView> },

@@ -360,19 +360,19 @@ bool CKicadSchemLogicimConverter::AddSymbol(CKicadSchemSymbol* pcSymbol)
 	{
 		return true;
 	}
-	if ((mapcRegulators.Find(pcSymbol) != ARRAY_ELEMENT_NOT_FOUND) || AddSupervisor(pcSymbol, pcLibSymbol) || AddAnalogComparator(pcSymbol, pcLibSymbol) || AddBoardPins(pcSymbol, pcLibSymbol) || AddBoard(pcSymbol, pcLibSymbol))
+	if ((mapcRegulators.Find(pcSymbol) != ARRAY_ELEMENT_NOT_FOUND) || AddSupervisor(pcSymbol, pcLibSymbol) || AddOscillator(pcSymbol, pcLibSymbol) || AddAnalogComparator(pcSymbol, pcLibSymbol) || AddBoardPins(pcSymbol, pcLibSymbol) || AddBoard(pcSymbol, pcLibSymbol))
 	{
 		return true;
 	}
 
-	//A real 74 series part that isn't gates, a memory, or gates or flip flops.
+	//A real 74 series part that isn't gates, a memory, a chip with its own view, or gates or flip flops.
 	sPart.Init(pcSymbol, pcLibSymbol);
 	if (sPart.Parse74Part() && IsPowerUnit(&sPart))
 	{
 		sPart.Kill();
 		return true;
 	}
-	bAdded = (sPart.Parse74Part() && AddLogic74Block(&sPart)) || (sPart.ParseMemoryPart() && AddMemory(&sPart)) || (sPart.ParseFunction() && AddLogicParts(&sPart));
+	bAdded = (sPart.Parse74Part() && AddLogic74Block(&sPart)) || (sPart.ParseMemoryPart() && AddMemory(&sPart)) || (sPart.ParseChipPart() && AddLogicBlock(&sPart, false, 0, true)) || (sPart.ParseFunction() && AddLogicParts(&sPart));
 	if (bAdded && sPart.bUnknownFamily)
 	{
 		AddFamilyFault(&sPart);

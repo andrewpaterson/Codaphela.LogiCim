@@ -79,6 +79,7 @@ static SLogic74Part gasLogic74Parts[] =
 	{ "1G125",	"Three State Buffer",						L74K_Block, GF_And, 1, 0,	"buffer three state tri enable",							LBK_BusBuffer,		{ 1, 1, 1, 0, 0, 0 }, NULL, NULL },
 	{ "1G126",	"Three State Buffer",						L74K_Block, GF_And, 1, 0,	"buffer three state tri enable high",						LBK_BusBuffer,		{ 1, 1, 1, 0, LBF_HighEnables, 0 }, NULL, NULL },
 	{ "1G157",	"2-Input Multiplexer",						L74K_Block, GF_And, 1, 0,	"multiplexer selector data",								LBK_Multiplexer,	{ 1, 1, 0, 0, 0, 0 }, NULL, NULL },
+	{ "1GX04",	"Crystal Driver",							L74K_Block, GF_And, 1, 0,	"inverter buffer crystal oscillator driver unbuffered",		LBK_CrystalDriver,	{ 1, 1, 0, 0, 0, 0 }, NULL, NULL },
 	{ "2G125",	"Dual Three State Buffer",					L74K_Block, GF_And, 1, 0,	"buffer three state tri enable",							LBK_BusBuffer,		{ 1, 2, 1, 0, 0, 0 }, NULL, NULL },
 	{ "2T45",	"Dual Translator",							L74K_Block, GF_And, 1, 0,	"transceiver bidirectional level translator dual supply",	LBK_BusTransceiver,	{ 2, 1, 0, 0, LBF_TwoSupplies, 0 }, NULL, "8" },
 };

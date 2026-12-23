@@ -35,6 +35,8 @@
     <ClCompile Include="PullView.cpp" />
     <ClCompile Include="LabelView.cpp" />
     <ClCompile Include="TunnelView.cpp" />
+    <ClCompile Include="ChipBlockView.cpp" />
+    <ClCompile Include="LTC6903View.cpp" />
     <ClCompile Include="W65C816View.cpp" />
     <ClCompile Include="65C64View.cpp" />
     <ClCompile Include="OscilloscopeView.cpp" />
@@ -104,6 +106,8 @@
     <ClInclude Include="PullView.h" />
     <ClInclude Include="LabelView.h" />
     <ClInclude Include="TunnelView.h" />
+    <ClInclude Include="ChipBlockView.h" />
+    <ClInclude Include="LTC6903View.h" />
     <ClInclude Include="W65C816View.h" />
     <ClInclude Include="65C64View.h" />
     <ClInclude Include="OscilloscopeView.h" />

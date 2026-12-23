@@ -335,6 +335,7 @@ void TestMemoryViewSimulationSaved(void)
 	AssertInt(0x5a, pcChip->GetByte(1));
 	AssertInt('P', pcChip->GetByte(2));
 
+	//noinspection DuplicatedCode: kills this test's own two circuits and simulations; TestViewPathTwoSimulations has one circuit.
 	cLoaded.Kill();
 	cCircuit.Kill();
 	cPaths.Kill();

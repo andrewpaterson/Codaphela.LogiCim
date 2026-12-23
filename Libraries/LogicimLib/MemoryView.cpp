@@ -23,7 +23,6 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Logger.h"
 #include "MicroprocessorLib/GroupPins.h"
 #include "MicroprocessorLib/MemoryChip.h"
-#include "ComponentPlacement.h"
 #include "ComponentProperties.h"
 #include "MemoryView.h"
 
@@ -45,7 +44,7 @@ void CMemoryView::Init(int32 x, int32 y, ERotation eRotation, const char* szName
 	GetDefaultParams(meKind, &msParams);
 	msParams.iPinSpacing = psLayout->iPinSpacing;
 	msParams.Set(LBF_Buses, !psLayout->bSinglePins);
-	if (mpsPart != NULL)
+	if (CanHaveBuses())
 	{
 		msParams.iBits = mpsPart->iAddressBits;
 		ClampParams(meKind, &msParams);
@@ -166,6 +165,7 @@ void CMemoryView::SaveXMLAttributes(CXMLWriter* pcWriter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: checks and makes the chip as CResetSupervisorView's does, but what it reads and checks is its own.
 bool CMemoryView::LoadXML(CMarkupTag* pcTag)
 {
 	SIntegratedCircuitXML	sIntegratedCircuit;
@@ -231,19 +231,15 @@ bool CMemoryView::InitFromProperties(int32 x, int32 y, ERotation eRotation, CCom
 
 
 //////////////////////////////////////////////////////////////////////////
-//
+// Placed new as MEMORY_VIEW_PLACED_PART, with no contents.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMemoryView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView* pcCircuit, CCircuitFonts* pcFonts)
+bool CMemoryView::InitIntegratedCircuit(SIntegratedCircuitXML* psIntegratedCircuit)
 {
 	SLogicBlockLayout	sLayout;
-	CChars				szName;
 
-	szName.Init();
-	GetFreeReference(&szName, pcCircuit, PLACED_REFERENCE);
 	sLayout.Init();
-	Init(x, y, eRotation, szName.Text(), PLACED_FAMILY, false, MEMORY_VIEW_PLACED_PART, NULL, &sLayout);
-	szName.Kill();
+	Init(psIntegratedCircuit->x, psIntegratedCircuit->y, psIntegratedCircuit->eRotation, psIntegratedCircuit->szName, psIntegratedCircuit->szFamily, psIntegratedCircuit->bExplicitPowerPorts, MEMORY_VIEW_PLACED_PART, NULL, &sLayout);
 	return true;
 }
 
@@ -255,6 +251,7 @@ bool CMemoryView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView
 const char* CMemoryView::GetType(void) { return "Memory"; }
 const char* CMemoryView::GetXMLName(void) const { return "Memory"; }
 void CMemoryView::AppendPartName(CChars* pszDest) { pszDest->Append(mszPartNumber.Text()); }
+bool CMemoryView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView* pcCircuit, CCircuitFonts* pcFonts) { return CIntegratedCircuitView::InitPlaced(x, y, eRotation, pcCircuit, pcFonts); }
 const char* CMemoryView::GetPartType(void) const { return (mpsPart != NULL) ? mpsPart->szLevels : NULL; }
 SMemoryPart* CMemoryView::GetPart(void) const { return mpsPart; }
 const char* CMemoryView::GetPartNumber(void) const { return mszPartNumber.Text(); }

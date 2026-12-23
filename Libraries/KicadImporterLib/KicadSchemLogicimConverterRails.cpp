@@ -26,6 +26,9 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "LogicimLib/PowerSourceView.h"
 #include "LogicimLib/RegulatorView.h"
 #include "LogicimLib/ResetSupervisorView.h"
+#include "LogicimLib/ClockView.h"
+#include "KicadSchemLogicFunction.h"
+#include "KicadSchemLogicPins.h"
 #include "LogicimLib/AnalogComparatorView.h"
 #include "LogicimLib/ComponentPlacement.h"
 #include "KicadSchemSupplyNames.h"
@@ -333,6 +336,69 @@ void CKicadSchemLogicimConverter::ApplyPowerRails(void)
 			}
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The unit's pin of the name, NULL if it hasn't one or it's typed as
+// connected to nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+static CKicadSchemLibPin* FindOscillatorPin(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, const char* szName)
+{
+	size				i;
+	CKicadSchemLibPin*	pcPin;
+
+	for (i = 0; i < pcLibSymbol->NumPins(); i++)
+	{
+		pcPin = pcLibSymbol->GetPin(i);
+		if (pcSymbol->IsUnitPin(pcPin) && (pcPin->GetType() != KSPT_NoConnect) && (StringCompare(pcPin->GetName(), szName) == 0))
+		{
+			return pcPin;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An oscillator (GetKicadSchemOscillatorFrequency) as a clock of its
+// frequency, its OUT pin its output and its EN, if the sheet connects one, its
+// enable.  An E/D nothing is on is pulled up inside, so it's left out.  A unit
+// with neither is its power's, which isn't drawn.  False if the symbol isn't
+// one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemLogicimConverter::AddOscillator(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol)
+{
+	float64				fFrequency;
+	CKicadSchemLibPin*	pcOutput;
+	CKicadSchemLibPin*	pcEnable;
+	CClockView*			pcView;
+	size				uiItem;
+
+	fFrequency = GetKicadSchemOscillatorFrequency(pcSymbol->GetValue());
+	if (fFrequency == 0)
+	{
+		return false;
+	}
+	pcOutput = FindOscillatorPin(pcSymbol, pcLibSymbol, "OUT");
+	if (pcOutput == NULL)
+	{
+		return true;
+	}
+	pcEnable = FindOscillatorPin(pcSymbol, pcLibSymbol, "EN");
+	pcView = NewMalloc<CClockView>();
+	pcView->Init(0, 0, GetKicadSchemRotation(ROT_East, pcSymbol->GetAngle()), pcSymbol->GetReference(), PLACED_FAMILY, false, fFrequency, false, pcEnable != NULL);
+	uiItem = mcModel.AddItem(pcView, KSLIK_Part, pcSymbol->GetPosition(), NULL, pcSymbol);
+	AddPinTerminal(pcSymbol, pcOutput, pcView->GetPortView("Output"), uiItem);
+	if (pcEnable != NULL)
+	{
+		AddPinTerminal(pcSymbol, pcEnable, pcView->GetPortView("Enable"), uiItem);
+	}
+	return true;
 }
 
 

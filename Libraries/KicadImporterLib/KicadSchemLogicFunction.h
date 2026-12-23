@@ -21,6 +21,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #ifndef __KICAD_SCHEM_LOGIC_FUNCTION_H__
 #define __KICAD_SCHEM_LOGIC_FUNCTION_H__
 #include "BaseLib/Chars.h"
+#include "LogicimLib/LogicBlockView.h"
 
 
 //What one gate of a 74 series logic part does.
@@ -54,6 +55,13 @@ bool						IsKicadSchemLogicimFamily(const char* szFamily);
 
 //Whether a part number is an analog comparator's on the list of those simulated, as a MAX9010.
 bool						IsKicadSchemComparatorPart(const char* szValue);
+
+//An oscillator's frequency in hertz from its part number: "XLH735010.000000X" is 10MHz and "ASVK-32.768KHZ-LJT" 32.768kHz.
+//A few have only a code for it, and a row of their own.  0 if it isn't one of the makes it knows.
+float64						GetKicadSchemOscillatorFrequency(const char* szValue);
+
+//The chip a part number is that Logicim has a view of its own for (see CChipBlockView), LBK_NumKinds if it isn't one.
+ELogicBlockKind				GetKicadSchemChipKind(const char* szValue);
 
 
 #endif // __KICAD_SCHEM_LOGIC_FUNCTION_H__

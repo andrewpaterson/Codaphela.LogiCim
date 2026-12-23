@@ -94,7 +94,8 @@ enum EKicadSchemPowerPin
 
 
 //A symbol's logic part as its name says: a real 74 series part (see Parse74Part), the function of its gates or flip
-//flops (KSLF_None if it isn't parsed as one), or a memory (see ParseMemoryPart), with its family ("LVC") and part type
+//flops (KSLF_None if it isn't parsed as one), a memory (see ParseMemoryPart), or a chip with its own view (see
+//ParseChipPart), with its family ("LVC") and part type
 //("74LVC00").
 struct SKicadSchemLogicPart
 {
@@ -106,6 +107,7 @@ struct SKicadSchemLogicPart
 	CChars						szUnknownFamily;  //szUnknownFamily: szFamily is LVC.
 	CChars						szPartType;
 	SMemoryPart*				psMemory;  //NULL if it isn't a memory.
+	ELogicBlockKind				eChip;  //LBK_NumKinds if it isn't a chip with its own view.
 	CChars						szContents;  //A memory's contents' file, its full path, or empty.
 
 	void	Init(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
@@ -113,6 +115,7 @@ struct SKicadSchemLogicPart
 	bool	Parse74Part(void);
 	bool	ParseFunction(void);
 	bool	ParseMemoryPart(void);
+	bool	ParseChipPart(void);
 	void	UseKnownFamily(void);
 };
 
@@ -181,7 +184,7 @@ typedef CArrayTemplate<SKicadSchemLogicimRegulated>		CArrayKicadSchemLogicimRegu
 //net's name, not a supply: the regulator is the net's only supply.  A series resistor (neither end on a supply)
 //joins its two nets into one, unless it's an RC filter, which becomes an RC element from its driven net to the other
 //(see JoinSeriesResistors, AddRCFilters); one from a supply to a net something reads is a pull (see AddPulls).  A
-//DS1813 becomes a reset supervisor (see AddSupervisor), a comparator on IsKicadSchemComparatorPart's list an analog
+//DS1813 becomes a reset supervisor (see AddSupervisor), an oscillator a clock (see AddOscillator), a comparator on IsKicadSchemComparatorPart's list an analog
 //comparator (see AddAnalogComparator).  Every supply made rises over KICAD_SCHEM_LOGICIM_RISE_TIME as the simulation
 //starts.  A connector (a board's edge connector) becomes the circuit's pins, one for each net on it that isn't a
 //supply's (see AddBoardPins).  Resistors and resistor networks, capacitors and capacitor networks, inductors, diodes,
@@ -321,6 +324,7 @@ protected:
 	bool							HasNetSupply(CKicadSchemNet* pcNet);
 	void							AddRegulatorSupplies(void);
 	void							ApplyPowerRails(void);
+	bool							AddOscillator(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	bool							AddSupervisor(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	bool							AddAnalogComparator(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	void							AddNamedPinTerminals(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, CComponentView* pcView, size uiItem);

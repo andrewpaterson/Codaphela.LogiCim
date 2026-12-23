@@ -51,12 +51,13 @@ struct SKicadSchemPinLabelAlias
 };
 
 
-//A 74F283's carries, and a 74LVC543's latch and output enables named by the side they're of: LEA latches the A side's
-//data on its way to B, OEA lets the A side be driven, from B.
+//A 74F283's carries; a 74LVC543's latch and output enables named by the side they're of: LEA latches the A side's data on
+//its way to B, OEA lets the A side be driven, from B; and a W65C816's active low pins, which are named with a B.
 static SKicadSchemPinLabelAlias gasKicadSchemPinLabelAliases[] =
 {
 	{ "C0", "CIN" },	{ "C4", "COUT" },
 	{ "LEA", "LEAB" },	{ "LEB", "LEBA" },	{ "OEA", "OEBA" },	{ "OEB", "OEAB" },
+	{ "RES", "RESB" },	{ "NMI", "NMIB" },	{ "IRQ", "IRQB" },	{ "ABORT", "ABORTB" },	{ "VP", "VPB" },	{ "ML", "MLB" },	{ "RW", "RWB" },
 };
 
 
