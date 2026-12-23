@@ -21,7 +21,6 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/Logger.h"
-#include "BaseLib/PointerFunctions.h"
 #include "LogicimLib/ValueView.h"
 #include "LogicimLib/SubcircuitInstanceView.h"
 #include "KicadSchemLogicimConverter.h"
