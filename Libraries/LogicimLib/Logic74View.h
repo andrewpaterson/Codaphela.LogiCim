@@ -46,7 +46,9 @@ struct SLogic74XML
 //and part number.  It's simulated as one generic chip: a part of gates as a gate array, any other as its block's chip.
 //A part type there's no row for draws an empty box and can't be simulated.
 //
-//A block's pins can have a pin layout (see CLogicBlockView): a KiCad import's are where the schematic's symbol has them.
+//A part whose row says it has buses, a 74LVC273, has each as one port, or a pin for each bit instead (bSinglePins).
+//A block's single pins can have a pin layout (see CLogicBlockView): a KiCad import's are single, and where the
+//schematic's symbol has them.
 class CLogic74PackageView : public CLogicBlockView
 {
 CONSTRUCTABLE(CLogic74PackageView);
@@ -56,7 +58,7 @@ protected:
 	CChars				mszPinLayout;
 
 public:
-			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, int iPinSpacing = 1, const char* szPinLayout = NULL);
+			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, int iPinSpacing = 1, const char* szPinLayout = NULL, bool bSinglePins = false);
 	virtual void					Kill(void);
 
 	virtual const char*				GetType(void);
@@ -72,6 +74,7 @@ public:
 			SLogic74Part*			GetPart(void) const;
 			int						GetUnitCount(void) const;
 			const char*				GetPinLayout(void) const;
+			bool					HasSinglePins(void) const;
 			void					GetPartNumber(CChars* psz);
 			void					GetDescription(CChars* psz);
 
@@ -79,6 +82,7 @@ public:
 
 protected:
 	virtual	void					SaveXMLAttributes(CXMLWriter* pcWriter);
+			bool					IsBlockWithBuses(void) const;
 			void					CreateGates(void);
 			void					CreatePartBlock(void);
 			void					AddGateShapes(EGateFunction eFunction, float64 y, int iInputCount, int32 iInputX, int32 iOutputX);

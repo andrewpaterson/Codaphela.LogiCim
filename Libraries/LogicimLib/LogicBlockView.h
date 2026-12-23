@@ -65,17 +65,19 @@ struct SLogicBlockParams
 	bool	bSynchronousLoad;
 	bool	bOneBased;
 	int		iPinSpacing;  //Grid units between pins down a side: 1, or 2 for a KiCad import.  0 (a part table's) is 1.
+	bool	bBuses;       //A register's data and outputs are each one port as wide as the group, not a port a bit.
 };
 
 
 //One of a block's pins: its label, the name of its chip's port, which side and row it's on, and whether it's
-//inverted (a bubble) or a clock (a notch).
+//inverted (a bubble) or a clock (a notch).  A bus is one pin of iBits bits, its ports szPortName with 0 up after it.
 struct SLogicBlockPin
 {
 	char	szLabel[LOGIC_BLOCK_NAME_LENGTH];
 	char	szPortName[LOGIC_BLOCK_NAME_LENGTH];
 	bool	bRight;
 	int		iRow;
+	int		iBits;
 	bool	bInverted;
 	bool	bClock;
 };
@@ -127,6 +129,7 @@ public:
 
 protected:
 	virtual	void						SaveXMLAttributes(CXMLWriter* pcWriter);
+			CPortView*					CreateBusPortView(SLogicBlockPin* psPin, int32 x, int32 y);
 			void						GetBlockPins(CArrayLogicBlockPin* pasPins, int iSpacing);
 			bool						CreateBlock(const char* szTitle, const char* szSubtitle, const char* szPinLayout);
 };

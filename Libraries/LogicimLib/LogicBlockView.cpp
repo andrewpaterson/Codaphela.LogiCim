@@ -88,6 +88,7 @@ static void AddLogicBlockPin(CArrayLogicBlockPin* pasPins, const char* szLabel, 
 	StrCpySafe(psPin->szPortName, szPortName, LOGIC_BLOCK_NAME_LENGTH);
 	psPin->bRight = bRight;
 	psPin->iRow = iRow;
+	psPin->iBits = 1;
 	psPin->bInverted = bInverted;
 	psPin->bClock = bClock;
 }
@@ -111,6 +112,19 @@ static void AddLogicBlockGroupPin(CArrayLogicBlockPin* pasPins, int iGroup, int 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// All the bits of a group chip's pin as one, labelled as the first bit is
+// without its number ("D", "1D").
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddLogicBlockGroupBus(CArrayLogicBlockPin* pasPins, int iGroup, int iGroups, const char* szName, int iBits, bool bRight, int iRow)
+{
+	AddLogicBlockGroupPin(pasPins, iGroup, iGroups, szName, 0, 1, bRight, iRow);
+	pasPins->Tail()->iBits = iBits;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each group's data in and out side by side, then its clock (or latch
 // enable) and output enable (or master reset).
 //
@@ -120,18 +134,28 @@ static void GetRegisterPins(SLogicBlockParams* psParams, bool bTransparent, bool
 	int		g;
 	int		i;
 	int		iRow;
+	int		iRows;
 
+	iRows = psParams->bBuses ? 1 : psParams->iBits;
 	iRow = 0;
 	for (g = 0; g < psParams->iGroups; g++)
 	{
-		for (i = 0; i < psParams->iBits; i++)
+		if (psParams->bBuses)
 		{
-			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "D", i, psParams->iBits, false, iRow + i);
-			AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "Q", i, psParams->iBits, true, iRow + i);
+			AddLogicBlockGroupBus(pasPins, g, psParams->iGroups, "D", psParams->iBits, false, iRow);
+			AddLogicBlockGroupBus(pasPins, g, psParams->iGroups, "Q", psParams->iBits, true, iRow);
 		}
-		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, bTransparent ? "LE" : "CP", 0, 1, false, iRow + psParams->iBits + 1, false, !bTransparent);
-		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, bMasterReset ? "MR" : "OE", 0, 1, false, iRow + psParams->iBits + 2, true);
-		iRow += psParams->iBits + 4;
+		else
+		{
+			for (i = 0; i < psParams->iBits; i++)
+			{
+				AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "D", i, psParams->iBits, false, iRow + i);
+				AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, "Q", i, psParams->iBits, true, iRow + i);
+			}
+		}
+		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, bTransparent ? "LE" : "CP", 0, 1, false, iRow + iRows + 1, false, !bTransparent);
+		AddLogicBlockGroupPin(pasPins, g, psParams->iGroups, bMasterReset ? "MR" : "OE", 0, 1, false, iRow + iRows + 2, true);
+		iRow += iRows + 4;
 	}
 }
 
@@ -715,6 +739,33 @@ static bool ApplyLogicBlockPinLayout(CArrayLogicBlockPin* pasPins, const char* s
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One port of all the bus's bits.
+//
+//////////////////////////////////////////////////////////////////////////
+CPortView* CLogicBlockView::CreateBusPortView(SLogicBlockPin* psPin, int32 x, int32 y)
+{
+	CArrayChars		aszNames;
+	CChars			szName;
+	int				i;
+	CPortView*		pcPortView;
+
+	aszNames.Init();
+	for (i = 0; i < psPin->iBits; i++)
+	{
+		szName.Init(psPin->szPortName);
+		szName.Append(i);
+		aszNames.Add(szName.Text());
+		szName.Kill();
+	}
+	pcPortView = AddPortView(&aszNames, x, y);
+	aszNames.Kill();
+	pcPortView->SetText(psPin->szLabel);
+	return pcPortView;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The block's pins as its kind has them, their rows in grid units.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -788,12 +839,12 @@ bool CLogicBlockView::CreateBlock(const char* szTitle, const char* szSubtitle, c
 		y = iFirst + psPin->iRow;
 		if (psPin->bRight)
 		{
-			pcPortView = CreateLabelledPortView(&sCreator, LOGIC_BLOCK_RIGHT, y, ROT_East);
+			pcPortView = (psPin->iBits > 1) ? CreateBusPortView(psPin, LOGIC_BLOCK_RIGHT, y) : CreateLabelledPortView(&sCreator, LOGIC_BLOCK_RIGHT, y, ROT_East);
 			mcShapes.AddText(LOGIC_BLOCK_RIGHT - 0.6, y, pcPortView->GetText(), CF_SansSerif, LOGIC_BLOCK_FONT_SIZE, TA_Right);
 		}
 		else
 		{
-			pcPortView = CreateLabelledPortView(&sCreator, LOGIC_BLOCK_LEFT, y, ROT_West);
+			pcPortView = (psPin->iBits > 1) ? CreateBusPortView(psPin, LOGIC_BLOCK_LEFT, y) : CreateLabelledPortView(&sCreator, LOGIC_BLOCK_LEFT, y, ROT_West);
 			mcShapes.AddText(LOGIC_BLOCK_LEFT + (psPin->bClock ? 1.2 : 0.6), y, pcPortView->GetText(), CF_SansSerif, LOGIC_BLOCK_FONT_SIZE, TA_Left);
 		}
 	}

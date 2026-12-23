@@ -146,10 +146,10 @@ static void AddLogic74GateBody(CComponentShapes* pcShapes, EGateFunction eFuncti
 //
 // A part type with no row is kept, so it's saved as it was, but draws an
 // empty box.  A pin layout that isn't one of the part's pins (the part
-// type was changed, say) is dropped.
+// type was changed, say, or one of single pins for buses) is dropped.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogic74PackageView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, int iPinSpacing, const char* szPinLayout)
+void CLogic74PackageView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, const char* szPartType, int iPinSpacing, const char* szPinLayout, bool bSinglePins)
 {
 	CIntegratedCircuitView::Init(x, y, eRotation, szName, szFamily, bExplicitPowerPorts);
 	mszPartType.Init(szPartType);
@@ -171,6 +171,7 @@ void CLogic74PackageView::Init(int32 x, int32 y, ERotation eRotation, const char
 		meKind = msType.psPart->eBlock;
 		msParams = msType.psPart->sParams;
 		msParams.iPinSpacing = iPinSpacing;
+		msParams.bBuses = msType.psPart->sParams.bBuses && !bSinglePins;
 		ClampParams(meKind, &msParams);
 		if (!StrEmpty(szPinLayout))
 		{
@@ -451,6 +452,10 @@ void CLogic74PackageView::SaveXMLAttributes(CXMLWriter* pcWriter)
 	{
 		pcWriter->Attribute("pinSpacing", (int32)msParams.iPinSpacing);
 	}
+	if (IsBlockWithBuses() && msParams.bBuses)
+	{
+		pcWriter->Attribute("singlePins", false);
+	}
 	if (!mszPinLayout.Empty())
 	{
 		pcWriter->Attribute("pinLayout", mszPinLayout.Text());
@@ -460,17 +465,23 @@ void CLogic74PackageView::SaveXMLAttributes(CXMLWriter* pcWriter)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One saved before a part had buses has no singlePins, and has them single.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLogic74PackageView::LoadXML(CMarkupTag* pcTag)
 {
 	SLogic74XML	sPart;
+	bool		bSinglePins;
 
 	if (!LoadLogic74XML(pcTag, &sPart))
 	{
 		return false;
 	}
-	Init(sPart.sIntegratedCircuit.x, sPart.sIntegratedCircuit.y, sPart.sIntegratedCircuit.eRotation, sPart.sIntegratedCircuit.szName, sPart.sIntegratedCircuit.szFamily, sPart.sIntegratedCircuit.bExplicitPowerPorts, sPart.szPartType, sPart.iPinSpacing, pcTag->GetStringAttribute("pinLayout"));
+	if (!pcTag->GetBoolAttribute("singlePins", &bSinglePins))
+	{
+		bSinglePins = true;
+	}
+	Init(sPart.sIntegratedCircuit.x, sPart.sIntegratedCircuit.y, sPart.sIntegratedCircuit.eRotation, sPart.sIntegratedCircuit.szName, sPart.sIntegratedCircuit.szFamily, sPart.sIntegratedCircuit.bExplicitPowerPorts, sPart.szPartType, sPart.iPinSpacing, pcTag->GetStringAttribute("pinLayout"), bSinglePins);
 	return true;
 }
 
@@ -486,6 +497,10 @@ void CLogic74PackageView::GetProperties(CComponentProperties* pcProperties, SCom
 	AddPowerProperties(pcProperties, psContext);
 	pcProperties->AddText("partType", mszPartType.Text());
 	pcProperties->AddInteger("pinSpacing", (msParams.iPinSpacing >= 1) ? msParams.iPinSpacing : 1, 1, LOGIC_BLOCK_MAX_PIN_SPACING);
+	if (IsBlockWithBuses())
+	{
+		pcProperties->AddBoolean("singlePins", HasSinglePins());
+	}
 	if (!mszPinLayout.Empty())
 	{
 		pcProperties->AddText("pinLayout", mszPinLayout.Text());
@@ -511,7 +526,7 @@ bool CLogic74PackageView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCir
 //////////////////////////////////////////////////////////////////////////
 bool CLogic74PackageView::InitFromProperties(int32 x, int32 y, ERotation eRotation, CComponentProperties* pcProperties, SComponentPropertiesContext* psContext)
 {
-	Init(x, y, eRotation, pcProperties->GetText("name", ""), pcProperties->GetText("family", ""), pcProperties->GetBoolean("explicitPowerPorts", mbExplicitPowerPorts), pcProperties->GetText("partType", ""), (int)pcProperties->GetInteger("pinSpacing", msParams.iPinSpacing), pcProperties->GetText("pinLayout", ""));
+	Init(x, y, eRotation, pcProperties->GetText("name", ""), pcProperties->GetText("family", ""), pcProperties->GetBoolean("explicitPowerPorts", mbExplicitPowerPorts), pcProperties->GetText("partType", ""), (int)pcProperties->GetInteger("pinSpacing", msParams.iPinSpacing), pcProperties->GetText("pinLayout", ""), pcProperties->GetBoolean("singlePins", false));
 	return true;
 }
 
@@ -524,6 +539,8 @@ const char* CLogic74PackageView::GetPartType(void) const { return mszPartType.Te
 SLogic74Part* CLogic74PackageView::GetPart(void) const { return msType.psPart; }
 int CLogic74PackageView::GetUnitCount(void) const { return msType.iUnitCount; }
 const char* CLogic74PackageView::GetPinLayout(void) const { return mszPinLayout.Text(); }
+bool CLogic74PackageView::IsBlockWithBuses(void) const { return (msType.psPart != NULL) && (msType.psPart->eKind == L74K_Block) && msType.psPart->sParams.bBuses; }
+bool CLogic74PackageView::HasSinglePins(void) const { return IsBlockWithBuses() && !msParams.bBuses; }
 
 
 //////////////////////////////////////////////////////////////////////////

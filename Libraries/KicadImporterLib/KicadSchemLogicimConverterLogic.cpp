@@ -618,7 +618,8 @@ bool CKicadSchemLogicimConverter::AddLogic74Part(SKicadSchemLogicPart* psPart, S
 //////////////////////////////////////////////////////////////////////////
 //
 // A package (or unit) view of the part turned eRotation, a package's pins
-// where szPinLayout (see CLogicBlockView) has them if it isn't NULL.
+// single, as KiCad's are, and where szPinLayout (see CLogicBlockView) has
+// them if it isn't NULL.
 //
 //////////////////////////////////////////////////////////////////////////
 static CComponentView* NewKicadSchemLogic74View(SKicadSchemLogicPart* psPart, ERotation eRotation, bool bUnit, int iUnit, const char* szPinLayout = NULL)
@@ -633,7 +634,7 @@ static CComponentView* NewKicadSchemLogic74View(SKicadSchemLogicPart* psPart, ER
 		return pcUnit;
 	}
 	pcPackage = NewMalloc<CLogic74PackageView>();
-	pcPackage->Init(0, 0, eRotation, psPart->pcSymbol->GetReference(), psPart->szFamily.Text(), false, psPart->szPartType.Text(), KICAD_SCHEM_LOGICIM_PIN_SPACING, szPinLayout);
+	pcPackage->Init(0, 0, eRotation, psPart->pcSymbol->GetReference(), psPart->szFamily.Text(), false, psPart->szPartType.Text(), KICAD_SCHEM_LOGICIM_PIN_SPACING, szPinLayout, true);
 	return pcPackage;
 }
 

@@ -3,6 +3,7 @@
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/DataMemory.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/TextFile.h"
 #include "StandardLib/Objects.h"
 #include "MicroprocessorLib/CircuitSimulation.h"
 #include "MicroprocessorLib/FamilyVoltageConfigurationStore.h"
@@ -464,12 +465,188 @@ void TestLogic74ResetRegister(void)
 	pcPackage->GetDescription(&sz);
 	AssertString("Octal Reset Register", sz.Text());
 	sz.Kill();
-	AssertSize(18, pcPackage->NumPortViews());
+	AssertSize(4, pcPackage->NumPortViews());
 	AssertNotNull(pcPackage->GetPortView("MR"));
 	AssertTrue(pcPackage->GetPortView("MR")->IsInverting());
 	AssertTrue(pcPackage->GetPortViewByLabel("MR", true) == pcPackage->GetPortView("MR"));
 	AssertNull(pcPackage->GetPortView("OE"));
 	SafeKill(pcPackage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The 273's data and outputs are each one port of 8 bits.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertLogic74Buses(CLogic74PackageView* pcPackage)
+{
+	AssertFalse(pcPackage->HasSinglePins());
+	AssertSize(4, pcPackage->NumPortViews());
+	AssertSize(8, pcPackage->GetPortView("D0")->NumPortNames());
+	AssertString("D7", pcPackage->GetPortView("D0")->GetPortName(7));
+	AssertString("D", pcPackage->GetPortView("D0")->GetText());
+	AssertTrue(pcPackage->GetPortView("D7") == pcPackage->GetPortView("D0"));
+	AssertSize(8, pcPackage->GetPortView("Q0")->NumPortNames());
+	AssertString("Q", pcPackage->GetPortView("Q0")->GetText());
+	AssertSize(1, pcPackage->GetPortView("CP")->NumPortNames());
+	AssertSize(1, pcPackage->GetPortView("MR")->NumPortNames());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The 273 has a port for each bit.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertLogic74SinglePins(CLogic74PackageView* pcPackage)
+{
+	AssertTrue(pcPackage->HasSinglePins());
+	AssertSize(18, pcPackage->NumPortViews());
+	AssertSize(1, pcPackage->GetPortView("D0")->NumPortNames());
+	AssertTrue(pcPackage->GetPortView("D7") != pcPackage->GetPortView("D0"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 273 has buses unless it's asked for single pins, by its property too,
+// and either is kept when it's saved.  One saved before it had buses has
+// single pins.  A part that hasn't buses has no such property.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogic74Buses(void)
+{
+	CCircuitView						cSaved;
+	CCircuitView						cLoaded;
+	CLogic74PackageView*				pcPackage;
+	CLogic74PackageView*				pcChanged;
+	CComponentProperties				cProperties;
+	SComponentPropertiesContext			sContext;
+	CFileUtil							cFileUtil;
+	CTextFile							cTextFile;
+	CChars								szBefore;
+	CFamilyVoltageConfigurationStore	cFamilies;
+
+	cFamilies.Init();
+	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
+	memset(&sContext, 0, sizeof(SComponentPropertiesContext));
+	sContext.pcFamilies = &cFamilies;
+	cSaved.Init();
+	pcPackage = NewMalloc<CLogic74PackageView>();
+	pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, "273");
+	AssertLogic74Buses(pcPackage);
+	cSaved.Add(pcPackage);
+
+	cProperties.Init();
+	pcPackage->GetProperties(&cProperties, &sContext);
+	AssertFalse(cProperties.GetBoolean("singlePins", true));
+	AssertTrue(cProperties.SetValue("singlePins", "true"));
+	pcChanged = NewMalloc<CLogic74PackageView>();
+	AssertTrue(pcChanged->InitFromProperties(40, 0, ROT_East, &cProperties, &sContext));
+	AssertLogic74SinglePins(pcChanged);
+	cSaved.Add(pcChanged);
+	cProperties.Kill();
+
+	cFileUtil.MakeDir("Output");
+	AssertTrue(SaveCircuitFile(&cSaved, "Output" _FS_ "Logic74Buses.xml"));
+	cLoaded.Init();
+	AssertTrue(LoadCircuitFile(&cLoaded, "Output" _FS_ "Logic74Buses.xml"));
+	AssertSize(2, cLoaded.NumComponents());
+	AssertLogic74Buses((CLogic74PackageView*)cLoaded.GetComponent(0));
+	AssertLogic74SinglePins((CLogic74PackageView*)cLoaded.GetComponent(1));
+	cLoaded.Kill();
+	cSaved.Kill();
+
+	cTextFile.Init();
+	AssertTrue(cTextFile.Read("Output" _FS_ "Logic74Buses.xml"));
+	szBefore.Init(cTextFile.Text());
+	AssertSize(1, szBefore.Occurrences(" singlePins=\"false\""));
+	AssertSize(0, szBefore.Occurrences(" singlePins=\"true\""));
+	szBefore.Replace(" singlePins=\"false\"", "");
+	cTextFile.Kill();
+	cTextFile.Init(szBefore.Text());
+	AssertTrue(cTextFile.Write("Output" _FS_ "Logic74Buses.xml"));
+	cTextFile.Kill();
+	szBefore.Kill();
+	cLoaded.Init();
+	AssertTrue(LoadCircuitFile(&cLoaded, "Output" _FS_ "Logic74Buses.xml"));
+	AssertLogic74SinglePins((CLogic74PackageView*)cLoaded.GetComponent(0));
+	cLoaded.Kill();
+	cFileUtil.Delete("Output" _FS_ "Logic74Buses.xml");
+
+	pcPackage = NewMalloc<CLogic74PackageView>();
+	pcPackage->Init(0, 0, ROT_East, "U2", "LVC", false, "374");
+	AssertFalse(pcPackage->HasSinglePins());
+	AssertSize(18, pcPackage->NumPortViews());
+	cProperties.Init();
+	pcPackage->GetProperties(&cProperties, &sContext);
+	AssertFalse(cProperties.SetValue("singlePins", "true"));
+	cProperties.Kill();
+	SafeKill(pcPackage);
+	cFamilies.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each bit of a 273's buses is its chip's pin of that bit: two joined by
+// one 8 bit trace.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogic74BusSimulation(void)
+{
+	CFamilyVoltageConfigurationStore	cFamilies;
+	Ptr<CCircuitSimulation>				pSimulation;
+	CCircuitView						cCircuit;
+	CViewPaths							cPaths;
+	CViewPath*							pcPath;
+	CLogic74PackageView*				pcFirst;
+	CLogic74PackageView*				pcSecond;
+	CTraceView*							pcTrace;
+	SInt32Vec2							sOut;
+	SInt32Vec2							sIn;
+	size								i;
+
+	ObjectsInit();
+	CEvent::ResetNextID();
+	CTrace::ResetNextID();
+	cFamilies.Init();
+	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Logic 74 Buses");
+	cCircuit.Init();
+	cPaths.Init();
+	pcPath = cPaths.AddTop(&cCircuit);
+
+	pcFirst = NewMalloc<CLogic74PackageView>();
+	pcFirst->Init(0, 0, ROT_East, "U1", "LVC", false, "273");
+	cCircuit.Add(pcFirst);
+	pcSecond = NewMalloc<CLogic74PackageView>();
+	pcSecond->Init(30, 0, ROT_East, "U2", "LVC", false, "273");
+	cCircuit.Add(pcSecond);
+	sOut = pcFirst->GetPortView("Q0")->GetGridPosition();
+	sIn = pcSecond->GetPortView("D0")->GetGridPosition();
+	AssertInt(sOut.y, sIn.y);
+	pcTrace = cCircuit.AddTrace(sOut.x, sOut.y, sIn.x, sIn.y);
+
+	AssertTrue(cCircuit.CreateSimulation(pcPath, &pSimulation, &cFamilies));
+	AssertSize(8, pcFirst->GetPortView("Q0")->NumPorts(pcPath, &pSimulation));
+	AssertSize(8, pcSecond->GetPortView("D0")->NumPorts(pcPath, &pSimulation));
+	for (i = 0; i < 8; i++)
+	{
+		AssertNotNull(pcTrace->GetTrace(pcPath, &pSimulation, i));
+		AssertTrue(pcFirst->GetPortView("Q0")->GetPort(pcPath, &pSimulation, i)->GetTrace() == pcTrace->GetTrace(pcPath, &pSimulation, i));
+		AssertTrue(pcSecond->GetPortView("D0")->GetPort(pcPath, &pSimulation, i)->GetTrace() == pcTrace->GetTrace(pcPath, &pSimulation, i));
+		AssertTrue((i == 0) || (pcTrace->GetTrace(pcPath, &pSimulation, i) != pcTrace->GetTrace(pcPath, &pSimulation, i - 1)));
+	}
+
+	cCircuit.Kill();
+	cPaths.Kill();
+	ORoot()->Remove(pSimulation);
+	pSimulation = NULL;
+	cFamilies.Kill();
+	ObjectsDiscard();
+	ObjectsKill();
 }
 
 
@@ -508,12 +685,12 @@ void TestLogic74PinLayout(void)
 
 	cSaved.Init();
 	pcPackage = NewMalloc<CLogic74PackageView>();
-	pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, "273", 2, szLayout);
+	pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, "273", 2, szLayout, true);
 	cSaved.Add(pcPackage);
 
 	//Without one, its clock and reset are below its data.
 	pcPackage = NewMalloc<CLogic74PackageView>();
-	pcPackage->Init(40, 0, ROT_East, "U2", "LVC", false, "273", 2);
+	pcPackage->Init(40, 0, ROT_East, "U2", "LVC", false, "273", 2, NULL, true);
 	AssertString("", pcPackage->GetPinLayout());
 	AssertTrue(pcPackage->GetPortView("CP")->GetGridPosition().y > pcPackage->GetPortView("D7")->GetGridPosition().y);
 	cSaved.Add(pcPackage);
@@ -549,7 +726,7 @@ void TestLogic74PinLayout(void)
 	for (i = 0; i < sizeof(aszWrong) / sizeof(const char*); i++)
 	{
 		pcPackage = NewMalloc<CLogic74PackageView>();
-		pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, "273", 2, aszWrong[i]);
+		pcPackage->Init(0, 0, ROT_East, "U1", "LVC", false, "273", 2, aszWrong[i], true);
 		AssertString("", pcPackage->GetPinLayout());
 		AssertSize(18, pcPackage->NumPortViews());
 		AssertTrue(pcPackage->GetPortView("MR")->GetGridPosition().y > pcPackage->GetPortView("D7")->GetGridPosition().y);
@@ -694,6 +871,8 @@ void TestLogic74Views(void)
 	TestLogic74ViewsRender();
 	TestLogic74BlocksRender();
 	TestLogic74ResetRegister();
+	TestLogic74Buses();
+	TestLogic74BusSimulation();
 	TestLogic74PinLayout();
 
 	DataMemoryKill();

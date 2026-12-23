@@ -241,6 +241,10 @@ symbols differ: a 74LVC245's has its A side on the left or on the right.  The pa
 ([`CLogicBlockView`]), saved as its `pinLayout`.  A package placed in LogiCim has none, and its kind's own order.
 Power pins aren't drawn, and a symbol with pins above or below it keeps the kind's order.
 
+A 74LVC273 placed in LogiCim has its data and its outputs each as one 8 bit port, as it's more often between two buses
+than eight flip flops ([`SLogicBlockParams`]'s `bBuses`, in the part's row).  Its Single Pins property gives it a pin for each bit instead, as
+an imported one always has.
+
 KicadLib reads a symbol library too, a `.kicad_sym` file: its symbols are the file's library symbols, named without
 the library, `#!text Audio_Clock` where a schematic's copy is `#!text HCP65:Audio_Clock`
 ([`CKicadSchemFile::IsLibrary`]).  [`CKicadSymbolLibraries`] finds a symbol's library as KiCad does, by the name
