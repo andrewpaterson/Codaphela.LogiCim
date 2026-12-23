@@ -31,7 +31,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 //////////////////////////////////////////////////////////////////////////
 const char* GetKicadSchemFaultName(EKicadSchemFault eFault)
 {
-	static const char*	aszNames[KSF_Count] = { "No supply", "Wrong supply", "Supplies joined", "Two sources", "Not driven", "Outputs joined", "Output on a supply", "Signal on another pin", "Signal left open", "Bits out of order" };
+	static const char*	aszNames[KSF_Count] = { "No supply", "Wrong supply", "Supplies joined", "Two sources", "Not driven", "Outputs joined", "Output on a supply", "Signal on another pin", "Signal left open", "Bits out of order", "Wrong pinout" };
 
 	return aszNames[eFault];
 }
@@ -103,6 +103,7 @@ void CKicadSchemFaults::Init(void)
 {
 	mapsFaults.Init();
 	maszSchematics.Init();
+	maszNoPinouts.Init();
 	muiDesigns = 0;
 }
 
@@ -115,6 +116,7 @@ void CKicadSchemFaults::Kill(void)
 {
 	size	i;
 
+	maszNoPinouts.Kill();
 	maszSchematics.Kill();
 	for (i = 0; i < mapsFaults.NumElements(); i++)
 	{
@@ -252,7 +254,7 @@ void CKicadSchemFaults::AddFirsts(EKicadSchemFault eFault, CKicadSchemDesign* pc
 // their numbers and then the numbers.
 //
 //////////////////////////////////////////////////////////////////////////
-static int CompareKicadSchemNumbered(const char* szText1, const char* szText2)
+int CompareKicadSchemNumbered(const char* szText1, const char* szText2)
 {
 	size	i;
 	size	uiLength1;
@@ -302,7 +304,26 @@ static int CompareKicadSchemFaults(const void* pvFault1, const void* pvFault2)
 // By the board's name, then the part's reference and the pin.
 //
 //////////////////////////////////////////////////////////////////////////
-void CKicadSchemFaults::Sort(void) { mapsFaults.QuickSort(CompareKicadSchemFaults); }
+void CKicadSchemFaults::Sort(void)
+{
+	mapsFaults.QuickSort(CompareKicadSchemFaults);
+	maszNoPinouts.QuickSort();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A part whose symbol's pins aren't checked, as it has no pinout to check them
+// against.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFaults::AddNoPinout(const char* szPartNumber)
+{
+	if (maszNoPinouts.GetIndex(szPartNumber) == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		maszNoPinouts.Add(szPartNumber);
+	}
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -312,6 +333,7 @@ void CKicadSchemFaults::Sort(void) { mapsFaults.QuickSort(CompareKicadSchemFault
 size CKicadSchemFaults::NumDesigns(void) const { return muiDesigns; }
 size CKicadSchemFaults::NumFaults(void) const { return mapsFaults.NumElements(); }
 SKicadSchemFault* CKicadSchemFaults::GetFault(size uiIndex) { return mapsFaults.SafeGetPtr(uiIndex); }
+CArrayChars* CKicadSchemFaults::GetNoPinouts(void) { return &maszNoPinouts; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -425,6 +447,11 @@ void CKicadSchemFaults::GetReport(CChars* pszText)
 		}
 		szPlaces.Kill();
 		pszText->AppendNewLine();
+	}
+	if (maszNoPinouts.NumElements() > 0)
+	{
+		pszText->AppendNewLine();
+		AppendKicadSchemList(pszText, KICAD_SCHEM_NO_PINOUTS, &maszNoPinouts, MAX_SIZE);
 	}
 }
 

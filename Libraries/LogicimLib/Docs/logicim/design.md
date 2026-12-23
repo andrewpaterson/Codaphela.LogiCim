@@ -620,6 +620,16 @@ A bus that arrives turned round at another board and goes no further is a fault 
 arrives the right way round.  One that is a board's only bus isn't told of, so a register read backwards is left for the
 simulation to find.
 
+[`CKicadSchemPinoutCheck`] compares each symbol's pins with its part's datasheet: a symbol whose pins are numbered wrong
+is wired wrong on the PCB, though the circuit converted from it works.  The pinouts are a table read from the datasheets
+in `HCP65/Datasheets`
+([Pinouts](../libraries/microprocessorlib/logic.md#pinouts)), found by the symbol's value.  A symbol whose pins differ is a
+fault, Wrong pinout, told once for each part number a schematic has.  Bars and subscripts don't count, unless the part
+has a pin with a bar and one without; one supply's name is as good as another's, and so is a ground's.
+
+A chip that isn't in the table is listed after the faults, not guessed at, and so is a maker's connector or switch
+whose pins have names.
+
 A fault keeps the uuid of its KiCad symbol, by which [`FindFaultPart`] finds the part in the project, or by its
 reference if the project was converted before the symbol was drawn again.
 
@@ -636,7 +646,7 @@ reference if the project was converted before the symbol was drawn again.
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing (a blocked connection and its place, a port that is shut in, a port on another's port), and editing with undo |
 | [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps; memories with and without their files; a W65C816S, an LTC6903 and oscillators; the bus switches; the counters, shift register and FIFO; one schematic drawn as two sheets, its values from the sheets' fields, simulated through both |
 | [`TestKicadImporterLib/TestKicadSchemBoardFiles.cpp`] | a file for each board: made, used again, its missing includes, changes in KiCad, converted again with undo, a folder converted again; the part a fault is of; a machine read by its plugs; the importer's version |
-| [`TestKicadImporterLib/TestKicadSchemFaults.cpp`] | small schematics written by the test: nets through boards, sheets and plugs, each fault of the supplies, inputs, outputs and names, buses turned round and back, and a fault told with its places |
+| [`TestKicadImporterLib/TestKicadSchemFaults.cpp`] | small schematics written by the test: nets through boards, sheets and plugs, each fault of the supplies, inputs, outputs and names, buses turned round and back, symbols with other pins than their datasheets, and a fault told with its places |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
 | [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 and its software reset; a small sheet's 74LVC4245 between 5V and 3.3V, with a part numbered from 1 and one with a power unit |
 | [`TestKicadImporterLib/TestKicadSchemDecode.cpp`] | the decode of a small board (a series resistor, a pull up, a GND label) and of the HCP65 MPU Address Decode board |

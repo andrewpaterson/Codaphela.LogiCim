@@ -146,6 +146,7 @@ protected:
 	bool				IsOutOfPlace(SKicadSchemBusRelation* psRelation, SKicadSchemBusBit* psBit);
 
 	void				CheckBuses(void);
+	SKicadSchemBusBit*	GetFirstBit(size uiRelation);
 	bool				IsBetweenOutsides(SKicadSchemBusRelation* psRelation);
 	bool				ReachesOut(SKicadSchemBusRelation* psRelation, size uiBus);
 	bool				IsAloneTurned(SKicadSchemBusRelation* psRelation);

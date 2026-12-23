@@ -114,7 +114,8 @@ void CLogicimWindowContent::FollowProjectFaults(void)
 //
 // The Faults tool window's tree: each schematic with a fault, and its faults
 // under it.  A fault that isn't at every place its board is has those under
-// it, unless there's only one, which it's told with.
+// it, unless there's only one, which it's told with.  Last are the parts whose
+// pins weren't checked.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::ListFaults(void)
@@ -132,7 +133,6 @@ void CLogicimWindowContent::ListFaults(void)
 	if (pcFaults->NumFaults() == 0)
 	{
 		mpFaultTree->AddNode(TREE_NO_NODE, (pcFaults->NumDesigns() > 0) ? "No faults" : "Not checked", NULL, LOGICIM_NO_FAULT);
-		return;
 	}
 	iBoard = TREE_NO_NODE;
 	for (i = 0; i < pcFaults->NumFaults(); i++)
@@ -161,6 +161,14 @@ void CLogicimWindowContent::ListFaults(void)
 			mpFaultTree->AddNode(iFault, szText.Text(), NULL, GetFaultNodeData(i, j));
 			szText.Kill();
 		}
+	}
+	if (pcFaults->GetNoPinouts()->NumElements() > 0)
+	{
+		iBoard = mpFaultTree->AddNode(TREE_NO_NODE, KICAD_SCHEM_NO_PINOUTS, NULL, LOGICIM_NO_FAULT);
+	}
+	for (i = 0; i < pcFaults->GetNoPinouts()->NumElements(); i++)
+	{
+		mpFaultTree->AddNode(iBoard, pcFaults->GetNoPinouts()->GetText(i), NULL, LOGICIM_NO_FAULT);
 	}
 	mpFaultTree->ExpandAll();
 }

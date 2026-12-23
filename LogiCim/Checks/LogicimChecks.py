@@ -453,7 +453,7 @@ def CheckFaults(szExecutable):
 		szFaults = os.path.join(szDirectory, 'Faults.txt')
 		asEnv = {'LOGICIM_SETTINGS': os.path.join(szDirectory, 'Settings.xml'), 'LOGICIM_RECENT': os.path.join(szDirectory, 'RecentProjects.xml')}
 		bPassed = Check(szExecutable, 'faults-none', ','.join(['faults', 'import:' + szReset, 'faults', 'import:' + szMain, 'save:' + szMainFile]),
-			[r'^Faults tree: 1$', r'^Faults node: Not checked', r'^Import .*: imported$', r'^Faults tree: 1$', r'^Faults node: No faults', r'^Import .*: imported$', r'^Save .*: saved$'],
+			[r'^Faults tree: 1$', r'^Faults node: \+Not checked', r'^Import .*: imported$', r'^Faults tree: 3$', r'^Faults node: \+No faults', r'^Faults node: \+Parts whose pins', r'^Faults node:   \+448-376', r'^Import .*: imported$', r'^Save .*: saved$'],
 			[r'Unknown check step', r'ERROR'], asEnv)
 		#The two boards' resets are joined.  One of the labels that join the chips to the 3.3V regulator renamed: nothing supplies IC7.
 		with open(szReset, 'w') as cFile:

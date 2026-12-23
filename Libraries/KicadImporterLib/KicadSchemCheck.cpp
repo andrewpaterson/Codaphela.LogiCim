@@ -22,6 +22,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/PointerFunctions.h"
 #include "KicadSchemDriverCheck.h"
 #include "KicadSchemNameCheck.h"
+#include "KicadSchemPinoutCheck.h"
 #include "KicadSchemSupplyCheck.h"
 #include "KicadSchemCheck.h"
 
@@ -36,6 +37,7 @@ void CheckKicadSchemDesign(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFau
 	CKicadSchemSupplyCheck	cSupplies;
 	CKicadSchemDriverCheck	cDrivers;
 	CKicadSchemNameCheck	cNames;
+	CKicadSchemPinoutCheck	cPinouts;
 
 	pcFaults->StartDesign(pcDesign);
 	cSupplies.Init(pcDesign, pcFaults);
@@ -44,6 +46,9 @@ void CheckKicadSchemDesign(CKicadSchemDesign* pcDesign, CKicadSchemFaults* pcFau
 	cDrivers.Check();
 	cNames.Init(pcDesign, &cSupplies, pcFaults);
 	cNames.Check();
+	cPinouts.Init(pcDesign, pcFaults);
+	cPinouts.Check();
+	cPinouts.Kill();
 	cNames.Kill();
 	cDrivers.Kill();
 	cSupplies.Kill();

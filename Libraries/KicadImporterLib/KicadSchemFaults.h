@@ -29,6 +29,9 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 //The most places of a fault that a list names; the rest are counted.
 #define KICAD_SCHEM_FAULT_PLACES_SHOWN	4
 
+//The list of the parts that have no pinout.
+#define KICAD_SCHEM_NO_PINOUTS	"Parts whose pins weren't checked, as they have no datasheet"
+
 
 class CKicadSchemDesign;
 class CKicadSchemSymbol;
@@ -48,6 +51,7 @@ enum EKicadSchemFault
 	KSF_SignalMoved,  //A signal that crosses to another board on a pin the other side has something else on.
 	KSF_SignalOpen,  //A signal a board needs, on a pin the other side leaves open.
 	KSF_BitsOutOfOrder,  //A bus whose bits come back in another order than they left.
+	KSF_WrongPinout,  //A symbol whose pins aren't where its part's datasheet has them.
 	KSF_Count
 };
 
@@ -88,6 +92,7 @@ class CKicadSchemFaults
 protected:
 	CArrayTemplatePtr<SKicadSchemFault>	mapsFaults;
 	CArrayChars							maszSchematics;  //Each place checked, by its schematic.
+	CArrayChars							maszNoPinouts;  //Each part number once.
 	size								muiDesigns;
 
 public:
@@ -97,11 +102,13 @@ public:
 	void				StartDesign(CKicadSchemDesign* pcDesign);
 	void				Add(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign, SKicadSchemDesignPin* psPin, const char* szText);
 	void				AddFirsts(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign, CArrayTemplate<SKicadSchemDesignPin>* pasPins, const char* szBefore, const char* szOn);
+	void				AddNoPinout(const char* szPartNumber);
 	void				Sort(void);
 
 	size				NumDesigns(void) const;
 	size				NumFaults(void) const;
 	SKicadSchemFault*	GetFault(size uiIndex);
+	CArrayChars*		GetNoPinouts(void);
 	bool				IsEverywhere(SKicadSchemFault* psFault);
 	void				GetText(SKicadSchemFault* psFault, CChars* pszText);
 	void				GetPlacesText(SKicadSchemFault* psFault, CChars* pszText, size uiMost);
@@ -110,6 +117,7 @@ public:
 
 
 const char*	GetKicadSchemFaultName(EKicadSchemFault eFault);
+int			CompareKicadSchemNumbered(const char* szText1, const char* szText2);
 
 
 #endif // __KICAD_SCHEM_FAULTS_H__

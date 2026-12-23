@@ -90,17 +90,24 @@ static void WriteFaultsSchematic(const char* szName, const char* szParts)
 //////////////////////////////////////////////////////////////////////////
 //
 // The report of the schematics (see SKicadSchemFaultsTest::Check), which are
-// those written, szExpected after its count of boards.
+// those written.  The parts' names are made up, so the list of those with no
+// datasheet is left out unless bNoPinouts.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AssertFaults(const char* szExpected, const char* szNames)
+static void AssertFaults(const char* szExpected, const char* szNames, bool bNoPinouts = false)
 {
 	SKicadSchemFaultsTest	sTest;
 	CChars					szReport;
+	const char*				szList;
 	CFileUtil				cFileUtil;
 
 	sTest.Init();
 	sTest.Check(szNames, &szReport);
+	szList = strstr(szReport.Text(), "\n" KICAD_SCHEM_NO_PINOUTS);
+	if ((szList != NULL) && !bNoPinouts)
+	{
+		szReport.Remove(szList - szReport.Text(), szReport.Length());
+	}
 	AssertString(szExpected, szReport.Text());
 	szReport.Kill();
 	sTest.Kill();
@@ -347,7 +354,7 @@ static void TestKicadSchemMachineNets(void)
 	szReport.Init();
 	cFaults.GetReport(&szReport);
 	szReport.Replace("\r", "");
-	AssertString("Boards checked: 1\nFaults: 2\n\nCard\n  Not driven, IC1 pin 2: nothing drives or pulls its B\n\nMain\n  Outputs joined, IC6 pin 2: its Y is joined to IC1 pin 3 of Card, and both are always on\n", szReport.Text());
+	AssertString("Boards checked: 1\nFaults: 2\n\nCard\n  Not driven, IC1 pin 2: nothing drives or pulls its B\n\nMain\n  Outputs joined, IC6 pin 2: its Y is joined to IC1 pin 3 of Card, and both are always on\n\n" KICAD_SCHEM_NO_PINOUTS ": 3\n    Gate\n    Power\n    Spare\n", szReport.Text());
 	szReport.Kill();
 	cFaults.Kill();
 	cDesign.Kill();
@@ -440,6 +447,31 @@ static void TestKicadSchemBusTurnedAlone(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A symbol's pins are its datasheet's, whichever of the datasheet's names or
+// supplies it has, and it's told of once however many of the part there are.
+// A part with no datasheet is listed, but not a connector whose pins aren't
+// named.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemPinouts(void)
+{
+	WriteFaultsSchematic("Good", "J1 In; pas 1 1 A; pas 2 2 B; pas VIN 3 5V; pas X 4 GND; pas Y 5 3V\n"
+		"IC1 74LVC2G08DP; in 1A 1 A; in 1B 2 B; out 2Y 3 -; pin GND 4 GND; in 2A 5 A; in 2B 6 B; out 1Y 7 -; pin 3V 8 3V\n"
+		"IC2 LD1117S33CTR; pin GND 1 GND; out 3.3VOut 2 3V; pin 15VIn 3 5V; out 3.3VOut 4 3V\n"
+		"IC3 74LVC2G74DP; in CP 1 A; in D 2 B; out ~{Q} 3 -; pin GND 4 GND; out Q 5 -; in ~{RD} 6 B; in ~{SD} 7 B; pin VCC 8 3V\n"
+		"IC4 74LVC2T45; pin 3V 1 3V; pas A0 2 A; pin GND 4 GND; pin 5V 8 5V\nIC5 SN74LVC2T45DCTR; pin 3V 1 3V; pas A0 2 A; in DIR 5 A; pas B0 7 B; pin GND 4 GND; pin 5V 8 5V\n");
+	WriteFaultsSchematic("Wrong", "J1 74LVC00; pas 1 1 A; pas 2 2 B; pas 3 3 GND; pas 4 4 3V\n"
+		"IC1 74LVC02APW,118; in 1A 1 A; in 1B 2 B; out 1Y 3 -; pin GND 7 GND; pin 3V 14 3V\nIC2 74LVC02APW,118; in 1A 1 A; in 1B 2 B; out 1Y 3 -; pin GND 7 GND; pin 3V 14 3V\n"
+		"IC3 74LVC2G74DP; in CP 1 A; in D 2 B; out Q 3 -; pin GND 4 GND; out ~{Q} 5 -; in ~{RD} 6 B; in ~{SD} 7 B; pin VCC 8 3V\n");
+	AssertFaults("Boards checked: 2\nFaults: 2\n\nWrong\n"
+		"  Wrong pinout, IC1 pin 1: its symbol calls the pin 1A, and the 74LVC02A's datasheet 1Y, one of 3 pins that differ\n"
+		"  Wrong pinout, IC3 pin 3: its symbol calls the pin Q, and the 74LVC2G74's datasheet ~Q, one of 2 pins that differ\n\n"
+		"Parts whose pins weren't checked, as they have no datasheet: 2\n    74LVC2T45\n    In\n", "Good,Wrong", true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemFaults(void)
@@ -456,6 +488,7 @@ void TestKicadSchemFaults(void)
 	TestKicadSchemSignals();
 	TestKicadSchemBuses();
 	TestKicadSchemBusTurnedAlone();
+	TestKicadSchemPinouts();
 
 	TestStatistics();
 }

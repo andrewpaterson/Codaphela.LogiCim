@@ -93,6 +93,9 @@
     <ClCompile Include="KicadSchemNameCheck.cpp">
       <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
+    <ClCompile Include="KicadSchemPinoutCheck.cpp">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClCompile>
     <ClCompile Include="KicadSchemFaults.cpp">
       <Filter>Source\Logicim\Parts</Filter>
     </ClCompile>
@@ -162,6 +165,9 @@
       <Filter>Source\Logicim\Parts</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemNameCheck.h">
+      <Filter>Source\Logicim\Parts</Filter>
+    </ClInclude>
+    <ClInclude Include="KicadSchemPinoutCheck.h">
       <Filter>Source\Logicim\Parts</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemFaults.h">

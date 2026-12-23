@@ -34,7 +34,8 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 //////////////////////////////////////////////////////////////////////////
 static bool IsKicadSchemUnnamed(const char* szName)
 {
-	return StrEmpty(szName) || (strcmp(szName, "~") == 0) || IsKicadSchemNoConnectName(szName);
+	//noinspection HelperBypassed: IsSamePath compares paths; this is a name.
+	return StrEmpty(szName) || (StringCompare(szName, "~") == 0) || IsKicadSchemNoConnectName(szName);
 }
 
 
@@ -1037,7 +1038,7 @@ void CKicadSchemNameCheck::CheckBuses(void)
 		bFault = psBit->bJoin ? IsAloneTurned(psRelation) : IsBetweenOutsides(psRelation);
 		for (j = 0; (j < i) && bFault && !psBit->bJoin && (psBit->uiThrough != ARRAY_ELEMENT_NOT_FOUND); j++)
 		{
-			psTold = masBits.Get(masRelations.Get(j)->uiFirst);
+			psTold = GetFirstBit(j);
 			if (masRelations.Get(j)->bFault && (psTold->uiThrough == ARRAY_ELEMENT_NOT_FOUND) && (psTold->uiPlace == psBit->uiPlace))
 			{
 				bFault = (psTold->auiBuses[0] != psBit->auiBuses[0]) && (psTold->auiBuses[0] != psBit->auiBuses[1]) && (psTold->auiBuses[1] != psBit->auiBuses[0]) && (psTold->auiBuses[1] != psBit->auiBuses[1]);
@@ -1050,6 +1051,14 @@ void CKicadSchemNameCheck::CheckBuses(void)
 		}
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first of the relation's bits.
+//
+//////////////////////////////////////////////////////////////////////////
+SKicadSchemBusBit* CKicadSchemNameCheck::GetFirstBit(size uiRelation) { return masBits.Get(masRelations.Get(uiRelation)->uiFirst); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1079,7 +1088,7 @@ bool CKicadSchemNameCheck::IsBetweenOutsides(SKicadSchemBusRelation* psRelation)
 		bStraight = false;
 		for (j = 0; j < masRelations.NumElements(); j++)
 		{
-			psOther = masBits.Get(masRelations.Get(j)->uiFirst);
+			psOther = GetFirstBit(j);
 			bStraight |= !psOther->bJoin && (masRelations.Get(j)->eOrder == KSBO_Straight) && (psOther->uiPlace == psBit->uiPlace) && ((psOther->auiBuses[0] == uiBus) || (psOther->auiBuses[1] == uiBus));
 		}
 		if (!bStraight)
@@ -1154,7 +1163,7 @@ bool CKicadSchemNameCheck::IsAloneTurned(SKicadSchemBusRelation* psRelation)
 	bStraight = false;
 	for (i = 0; i < masRelations.NumElements(); i++)
 	{
-		psJoined = masBits.Get(masRelations.Get(i)->uiFirst);
+		psJoined = GetFirstBit(i);
 		if (!psJoined->bJoin || (psJoined->uiPlace != psBit->uiPlace) || (psJoined->uiThrough != psBit->uiThrough) || (psJoined->auiBuses[0] == psBit->auiBuses[0]))
 		{
 			continue;
@@ -1163,7 +1172,7 @@ bool CKicadSchemNameCheck::IsAloneTurned(SKicadSchemBusRelation* psRelation)
 		uiReturned = psJoined->auiBuses[0];
 		for (j = 0; j < masRelations.NumElements(); j++)
 		{
-			psOther = masBits.Get(masRelations.Get(j)->uiFirst);
+			psOther = GetFirstBit(j);
 			if (!psOther->bJoin && (psOther->uiPlace == psBit->uiPlace) && (masRelations.Get(j)->eOrder != KSBO_Unknown) &&
 				(((psOther->auiBuses[0] == psBit->auiBuses[0]) && (psOther->auiBuses[1] == uiReturned)) || ((psOther->auiBuses[1] == psBit->auiBuses[0]) && (psOther->auiBuses[0] == uiReturned))))
 			{
