@@ -111,6 +111,32 @@ static void AddLogicBlockPin(CArrayLogicBlockPin* pasPins, const char* szLabel, 
 }
 
 
+//A pin whose label is its port's name, as AddLogicBlockPin takes it.
+struct SLogicBlockNamedPin
+{
+	const char*		szName;
+	bool			bRight;
+	int				iRow;
+	bool			bInverted;
+	bool			bClock;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddLogicBlockPins(CArrayLogicBlockPin* pasPins, const SLogicBlockNamedPin* pasNamed, size uiNumPins)
+{
+	size	i;
+
+	for (i = 0; i < uiNumPins; i++)
+	{
+		AddLogicBlockPin(pasPins, pasNamed[i].szName, pasNamed[i].szName, pasNamed[i].bRight, pasNamed[i].iRow, pasNamed[i].bInverted, pasNamed[i].bClock);
+	}
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A pin of a group chip (see CGroupPins), labelled as its port is named.
@@ -496,12 +522,17 @@ static void GetCounterPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pas
 //////////////////////////////////////////////////////////////////////////
 static void GetUpDownCounterPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
 {
-	AddLogicBlockPin(pasPins, "MR", "MR", false, 0);
-	AddLogicBlockPin(pasPins, "PL", "PL", false, 1, true);
-	AddLogicBlockPin(pasPins, "CPU", "CPU", false, 2, false, true);
-	AddLogicBlockPin(pasPins, "CPD", "CPD", false, 3, false, true);
-	AddLogicBlockPin(pasPins, "TCU", "TCU", true, 2, true);
-	AddLogicBlockPin(pasPins, "TCD", "TCD", true, 3, true);
+	static const SLogicBlockNamedPin	asControls[] =
+	{
+		{ "MR",		false,	0,	false,	false },
+		{ "PL",		false,	1,	true,	false },
+		{ "CPU",	false,	2,	false,	true },
+		{ "CPD",	false,	3,	false,	true },
+		{ "TCU",	true,	2,	true,	false },
+		{ "TCD",	true,	3,	true,	false },
+	};
+
+	AddLogicBlockPins(pasPins, asControls, sizeof(asControls) / sizeof(SLogicBlockNamedPin));
 	AddLogicBlockGroupSides(psParams, pasPins, 0, "D", "Q", 5);
 }
 
@@ -550,12 +581,17 @@ static void GetStorageRegisterPins(SLogicBlockParams* psParams, bool bShift, CAr
 //////////////////////////////////////////////////////////////////////////
 static void GetFifoPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
 {
-	AddLogicBlockPin(pasPins, "SI", "SI", false, 0);
-	AddLogicBlockPin(pasPins, "SO", "SO", false, 1, true);
-	AddLogicBlockPin(pasPins, "MR", "MR", false, 2);
-	AddLogicBlockPin(pasPins, "OE", "OE", false, 3, true);
-	AddLogicBlockPin(pasPins, "DIR", "DIR", true, 0);
-	AddLogicBlockPin(pasPins, "DOR", "DOR", true, 1);
+	static const SLogicBlockNamedPin	asControls[] =
+	{
+		{ "SI",		false,	0,	false,	false },
+		{ "SO",		false,	1,	true,	false },
+		{ "MR",		false,	2,	false,	false },
+		{ "OE",		false,	3,	true,	false },
+		{ "DIR",	true,	0,	false,	false },
+		{ "DOR",	true,	1,	false,	false },
+	};
+
+	AddLogicBlockPins(pasPins, asControls, sizeof(asControls) / sizeof(SLogicBlockNamedPin));
 	AddLogicBlockGroupSides(psParams, pasPins, 0, "D", "Q", 5);
 }
 
