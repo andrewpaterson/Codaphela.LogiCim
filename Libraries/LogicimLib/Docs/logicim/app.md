@@ -3,7 +3,7 @@
 The LogiCim application puts LogicimLib's editor ([LogiCim Design](design.md)) in a WindowLib window laid out like
 Logicim's, in IntelliJ IDEA's dark style.  It runs on Windows (GDI) and Linux (X11).
 
-## The window
+## Window
 
 [`CLogicimApp`] makes the window, its content and the input, and runs them.  The content,
 [`CLogicimWindowContent`], is the menu bar, the main toolbar (projects, the simulation's controls, rotate and
@@ -174,7 +174,7 @@ symbol library table is to have the libraries of `HCP65/Kicad/Symbols`.
 | `#!text LOGICIM_KEYMAP_EDITS`, `#!text LOGICIM_CHOOSER_EDITS` | What the `#!text keymap` step does on Settings' Keymap, and the `#!text chooser` step with the component chooser's shortcut. |
 | `#!text LOGICIM_SETTINGS`, `#!text LOGICIM_RECENT`, `#!text LOGICIM_LAYOUT`, `#!text LOGICIM_KEYMAP` | Where the user's files are. |
 
-## The WindowLib port
+## WindowLib port
 
 The goal: a C++ WindowLib version of Logicim's interface in IntelliJ IDEA's style rather than Logicim's KiCad style.
 The target: a main toolbar with a Run widget and a simulation combo; a Project tool window (the subcircuits) and a
