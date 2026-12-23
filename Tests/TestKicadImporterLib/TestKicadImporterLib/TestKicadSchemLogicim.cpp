@@ -1941,6 +1941,42 @@ void TestKicadSchemLogicimSwitches(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The counters, shift register and FIFO as the boards draw them, the
+// FIFO's EN(TSC) its output enable.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemLogicimCounters(void)
+{
+	SKicadSchemTestImport	sImport;
+	CCircuitView*			pcTop;
+	CLogic74PackageView*	pcCounter;
+	CChars					szPartNumber;
+	const char*				aszReferences[] = { "IC1", "IC2", "IC3", "IC4", "IC5" };
+	const char*				aszPartNumbers[] = { "74HCT193", "74HCT4040", "74HC590", "74LVC595", "74HCT40105" };
+	const char*				aszRails[] = { "5V", "5V", "5V", "3.3V", "5V" };
+	size					i;
+
+	sImport.Init();
+	pcTop = sImport.cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Counters/Counters.kicad_sch");
+	sImport.AssertWhole(pcTop);
+	for (i = 0; i < 5; i++)
+	{
+		pcCounter = (CLogic74PackageView*)FindKicadSchemLogicimComponent(pcTop, aszReferences[i]);
+		AssertNotNull(pcCounter);
+		AssertString("Logic74Package", pcCounter->GetXMLName());
+		szPartNumber.Init();
+		pcCounter->GetPartNumber(&szPartNumber);
+		AssertString(aszPartNumbers[i], szPartNumber.Text());
+		szPartNumber.Kill();
+		AssertString(aszRails[i], pcCounter->GetVccRail());
+	}
+	AssertSize(14, FindKicadSchemLogicimComponent(pcTop, "IC2")->NumPortViews());
+	sImport.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A connector of a board made by hand: uiNumPins pins numbered from 1,
 // in a column at fX, pin 1 at fY and each next one fStep further down
 // the sheet (up it, for a negative step).  Each pin's circuit pin is a
@@ -2412,6 +2448,7 @@ void TestKicadSchemLogicim(void)
 	TestKicadSchemLogicimMemories();
 	TestKicadSchemLogicimChips();
 	TestKicadSchemLogicimSwitches();
+	TestKicadSchemLogicimCounters();
 	TestKicadSchemLogicimBoardsJobs();
 	TestKicadSchemLogicimBoardsCancelled();
 

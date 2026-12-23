@@ -1242,6 +1242,81 @@ void TestLogic74BusSwitches(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each cleared, loaded or disabled, and what that puts on its outputs.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogic74Counters(void)
+{
+	SLogic74TestDrive	asDrives[] =
+	{
+		{ "193", "HCT", 5.0f, 0.0f, { "MR", "PL", "CPU", "CPD" }, { 5.0f, 5.0f, 5.0f, 0.0f }, "TCD", 0.0f, 0.2f },
+		{ "193", "HCT", 5.0f, 0.0f, { "MR", "PL", "CPU", "CPD", "D2" }, { 0.0f, 0.0f, 5.0f, 5.0f, 5.0f }, "Q2", 4.8f, 5.0f },
+		{ "4040", "HCT", 5.0f, 0.0f, { "MR", "CP" }, { 5.0f, 5.0f }, "Q11", 0.0f, 0.2f },
+		{ "590", "HC", 5.0f, 0.0f, { "MRC", "CE", "OE", "CPC", "CPR" }, { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }, "RCO", 4.8f, 5.0f },
+		{ "595", "LVC", 3.3f, 0.0f, { "MR", "DS", "OE", "SHCP", "STCP" }, { 0.0f, 3.3f, 0.0f, 0.0f, 0.0f }, "Q7S", 0.0f, 0.3f },
+		{ "40105", "HCT", 5.0f, 0.0f, { "MR", "SI", "SO", "OE" }, { 5.0f, 0.0f, 5.0f, 0.0f }, "DIR", 4.8f, 5.0f },
+		{ "40105", "HCT", 5.0f, 0.0f, { "MR", "SI", "SO", "OE" }, { 5.0f, 0.0f, 5.0f, 5.0f }, "Q0", 0.0f, 0.0f },
+	};
+	CLogic74PackageView*	pcPackage;
+	size					i;
+
+	for (i = 0; i < sizeof(asDrives) / sizeof(SLogic74TestDrive); i++)
+	{
+		AssertLogic74PackageDrives(&asDrives[i]);
+	}
+
+	//The outputs of the two with a storage register are a bus, and a 74HCT4040's clock counts as it falls.
+	pcPackage = NewLogic74TestPackage("595");
+	AssertSize(8, pcPackage->GetPortView("Q0")->NumPortNames());
+	AssertFalse(pcPackage->GetPortView("Q7S")->IsInverting());
+	SafeKill(pcPackage);
+	pcPackage = NewLogic74TestPackage("590");
+	AssertSize(8, pcPackage->GetPortView("Q0")->NumPortNames());
+	AssertTrue(pcPackage->GetPortView("RCO")->IsInverting());
+	SafeKill(pcPackage);
+	pcPackage = NewLogic74TestPackage("4040");
+	AssertTrue(pcPackage->GetPortView("CP")->IsInverting());
+	AssertSize(1, pcPackage->GetPortView("Q11")->NumPortNames());
+	SafeKill(pcPackage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The counters, the shift register and the FIFO.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogic74CountersRender(void)
+{
+	CCircuitView			cCircuit;
+	CCircuitColours			cColours;
+	Ptr<CCircuitFonts>		pFonts;
+	CLogic74PackageView*	pcPackage;
+	int						i;
+	const char*				aszPackages[][2] = { { "193", "HCT" }, { "4040", "HCT" }, { "590", "HC" }, { "595", "LVC" }, { "40105", "HCT" } };
+
+	ObjectsInit();
+	pFonts = LoadTestCircuitFonts();
+	cColours.InitLogicim();
+	cCircuit.Init();
+	for (i = 0; i < 5; i++)
+	{
+		pcPackage = NewMalloc<CLogic74PackageView>();
+		pcPackage->Init(-32 + 16 * i, 0, ROT_East, "U2", aszPackages[i][1], false, aszPackages[i][0]);
+		cCircuit.Add(pcPackage);
+	}
+	AssertRenderedCircuit(&cCircuit, &cColours, 1800, 600, 2, NULL, NULL, true, "Logic74Counters", &pFonts);
+
+	cCircuit.Kill();
+	KillTestCircuitFonts(&pFonts);
+	pFonts = NULL;
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The parts whose pins aren't another part's, and explicit power ports.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1301,6 +1376,8 @@ void TestLogic74Views(void)
 	TestLogic74TwoSupplies();
 	TestLogic74TwoSuppliesSimulation();
 	TestLogic74BusSwitches();
+	TestLogic74Counters();
+	TestLogic74CountersRender();
 	TestLogic74MoreBlocksRender();
 
 	DataMemoryKill();

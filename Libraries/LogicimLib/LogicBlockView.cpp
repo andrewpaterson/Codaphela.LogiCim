@@ -28,6 +28,10 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/BusTransceiver.h"
 #include "MicroprocessorLib/LatchedTransceiver.h"
 #include "MicroprocessorLib/BusSwitch.h"
+#include "MicroprocessorLib/UpDownCounter.h"
+#include "MicroprocessorLib/RippleCounter.h"
+#include "MicroprocessorLib/StorageRegister.h"
+#include "MicroprocessorLib/Fifo.h"
 #include "MicroprocessorLib/Multiplexer.h"
 #include "MicroprocessorLib/Decoder.h"
 #include "MicroprocessorLib/Adder.h"
@@ -45,7 +49,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #define LOGIC_BLOCK_MAX_ROLES	8
 
 
-//Each kind's element name and title.  The counter, flip flops and register with a master reset are only parts' (see
+//Each kind's element name and title.  The counters, shift register, FIFO, flip flops and register with a master reset are only parts' (see
 //CLogic74PackageView): the generic counter and flip flop are CCounterView and CDTypeFlipFlopView.  A crystal driver is a
 //part's too, and a memory, a serial oscillator and a processor only CMemoryView's, CLTC6903View's and CW65C816View's.
 struct SLogicBlockKind
@@ -74,6 +78,11 @@ static SLogicBlockKind gasLogicBlockKinds[LBK_NumKinds] =
 	{ NULL,					"Oscillator" },
 	{ NULL,					"Microprocessor" },
 	{ NULL,					"Bus Switch" },
+	{ NULL,					"Up Down Counter" },
+	{ NULL,					"Ripple Counter" },
+	{ NULL,					"Shift Register" },
+	{ NULL,					"Counter" },
+	{ NULL,					"FIFO" },
 };
 
 
@@ -115,6 +124,30 @@ static void AddLogicBlockGroupPin(CArrayLogicBlockPin* pasPins, int iGroup, int 
 	CPins::CalculateGroupPortName(&sz, iGroup, iGroups, szName, iBit, iBits);
 	AddLogicBlockPin(pasPins, sz.Text(), sz.Text(), bRight, iRow, bInverted, bClock);
 	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The only group's outputs down the right from the top: a pin a bit, or one
+// port if the block has buses.  Returns how many rows they take.
+//
+//////////////////////////////////////////////////////////////////////////
+static int AddLogicBlockOutputs(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
+{
+	int		i;
+
+	if (psParams->Has(LBF_Buses))
+	{
+		AddLogicBlockPin(pasPins, "Q", "Q", true, 0);
+		pasPins->Tail()->iBits = psParams->iBits;
+		return 1;
+	}
+	for (i = 0; i < psParams->iBits; i++)
+	{
+		AddLogicBlockGroupPin(pasPins, 0, 1, "Q", i, psParams->iBits, true, i);
+	}
+	return psParams->iBits;
 }
 
 
@@ -457,6 +490,78 @@ static void GetCounterPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pas
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A 74HCT193's: its controls and clocks, each clock's carry opposite it, then
+// its data and count side by side.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetUpDownCounterPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
+{
+	AddLogicBlockPin(pasPins, "MR", "MR", false, 0);
+	AddLogicBlockPin(pasPins, "PL", "PL", false, 1, true);
+	AddLogicBlockPin(pasPins, "CPU", "CPU", false, 2, false, true);
+	AddLogicBlockPin(pasPins, "CPD", "CPD", false, 3, false, true);
+	AddLogicBlockPin(pasPins, "TCU", "TCU", true, 2, true);
+	AddLogicBlockPin(pasPins, "TCD", "TCD", true, 3, true);
+	AddLogicBlockGroupSides(psParams, pasPins, 0, "D", "Q", 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 74HCT4040's, which counts on its clock's falling edge.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetRippleCounterPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
+{
+	AddLogicBlockPin(pasPins, "CP", "CP", false, 0, true, true);
+	AddLogicBlockPin(pasPins, "MR", "MR", false, 1);
+	AddLogicBlockOutputs(psParams, pasPins);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 74LVC595's, or a 74HC590's, named as each names them (see
+// CStorageRegister::GetRoles).
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetStorageRegisterPins(SLogicBlockParams* psParams, bool bShift, CArrayLogicBlockPin* pasPins)
+{
+	SGroupPinRole	asRoles[LOGIC_BLOCK_MAX_ROLES];
+	size			i;
+	int				iRows;
+
+	CStorageRegister::GetRoles(asRoles, psParams->iBits, bShift);
+	for (i = 0; i < SGR_Output; i++)
+	{
+		AddLogicBlockPin(pasPins, asRoles[i].szName, asRoles[i].szName, false, (int)i + ((i >= SGR_StorageClock) ? 1 : 0),
+			(i == SGR_Reset) || (i == SGR_OutputEnable) || ((i == SGR_Input) && !bShift), (i == SGR_InputClock) || (i == SGR_StorageClock));
+	}
+	iRows = AddLogicBlockOutputs(psParams, pasPins);
+	AddLogicBlockPin(pasPins, asRoles[SGR_Last].szName, asRoles[SGR_Last].szName, true, iRows + 1, !bShift);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 74HCT40105's: its shifts, what each is ready for opposite it, then its
+// data in and out side by side.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetFifoPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins)
+{
+	AddLogicBlockPin(pasPins, "SI", "SI", false, 0);
+	AddLogicBlockPin(pasPins, "SO", "SO", false, 1, true);
+	AddLogicBlockPin(pasPins, "MR", "MR", false, 2);
+	AddLogicBlockPin(pasPins, "OE", "OE", false, 3, true);
+	AddLogicBlockPin(pasPins, "DIR", "DIR", true, 0);
+	AddLogicBlockPin(pasPins, "DOR", "DOR", true, 1);
+	AddLogicBlockGroupSides(psParams, pasPins, 0, "D", "Q", 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each flip flop's set, data, clock and reset, and its Q and inverted Q
 // opposite its data and clock; or only its data, clock and Q.
 //
@@ -654,6 +759,11 @@ void CLogicBlockView::GetPins(ELogicBlockKind eKind, SLogicBlockParams* psParams
 	case LBK_SerialOscillator:	GetSerialOscillatorPins(pasPins);			break;
 	case LBK_Processor:			GetProcessorPins(psParams, pasPins);		break;
 	case LBK_BusSwitch:			GetBusSwitchPins(psParams, pasPins);		break;
+	case LBK_UpDownCounter:		GetUpDownCounterPins(psParams, pasPins);	break;
+	case LBK_RippleCounter:		GetRippleCounterPins(psParams, pasPins);	break;
+	case LBK_ShiftRegister:		GetStorageRegisterPins(psParams, true, pasPins);	break;
+	case LBK_RegisteredCounter:	GetStorageRegisterPins(psParams, false, pasPins);	break;
+	case LBK_Fifo:				GetFifoPins(psParams, pasPins);				break;
 	default:					break;
 	}
 }
@@ -723,6 +833,19 @@ CIntegratedCircuit* CLogicBlockView::CreateChip(ELogicBlockKind eKind, SLogicBlo
 		return &OTMalloc<CComparator>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
 	case LBK_Counter:
 		return &OTMalloc<CCounter>(pcSimulation, szName, OTMalloc<CCounterPins>(pcFamily, (size)psParams->iBits), (size)psParams->iBits, (uint32)((1LL << psParams->iBits) - 1), psParams->Has(LBF_SynchronousLoad), psParams->Has(LBF_SynchronousReset));
+	case LBK_UpDownCounter:
+		uiRoles = CUpDownCounter::GetRoles(asRoles, psParams->iBits);
+		return &OTMalloc<CUpDownCounter>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
+	case LBK_RippleCounter:
+		uiRoles = CRippleCounter::GetRoles(asRoles, psParams->iBits);
+		return &OTMalloc<CRippleCounter>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
+	case LBK_ShiftRegister:
+	case LBK_RegisteredCounter:
+		uiRoles = CStorageRegister::GetRoles(asRoles, psParams->iBits, eKind == LBK_ShiftRegister);
+		return &OTMalloc<CStorageRegister>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily), eKind == LBK_ShiftRegister);
+	case LBK_Fifo:
+		uiRoles = CFifo::GetRoles(asRoles, psParams->iBits);
+		return &OTMalloc<CFifo>(pcSimulation, szName, OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily));
 	case LBK_FlipFlops:
 		uiRoles = CFlipFlopArray::GetRoles(asRoles, psParams->Has(LBF_ClockOnly));
 		return &OTMalloc<CFlipFlopArray>(pcSimulation, szName, OTMalloc<CGroupPins>((size)psParams->iGroups, asRoles, uiRoles, pcFamily));
@@ -758,6 +881,8 @@ void CLogicBlockView::GetDefaultParams(ELogicBlockKind eKind, SLogicBlockParams*
 		break;
 	case LBK_Adder:
 	case LBK_Counter:
+	case LBK_UpDownCounter:
+	case LBK_Fifo:
 		psParams->iBits = 4;
 		break;
 	case LBK_FlipFlops:
@@ -809,6 +934,9 @@ void CLogicBlockView::ClampParams(ELogicBlockKind eKind, SLogicBlockParams* psPa
 		break;
 	case LBK_Counter:
 		psParams->iBits = ClampLogicBlockInt(psParams->iBits, 1, 31);
+		break;
+	case LBK_RippleCounter:
+		psParams->iBits = ClampLogicBlockInt(psParams->iBits, 1, RIPPLE_COUNTER_MAX_BITS);
 		break;
 	case LBK_Memory:
 		psParams->iBits = ClampLogicBlockInt(psParams->iBits, 1, MEMORY_CHIP_MAX_ADDRESS);

@@ -57,6 +57,11 @@ enum ELogicBlockKind
 	LBK_SerialOscillator,
 	LBK_Processor,
 	LBK_BusSwitch,
+	LBK_UpDownCounter,
+	LBK_RippleCounter,
+	LBK_ShiftRegister,
+	LBK_RegisteredCounter,
+	LBK_Fifo,
 	LBK_NumKinds
 };
 
@@ -73,7 +78,7 @@ enum ELogicBlockFlag
 	LBF_HighEnables				= 0x040,	//A bus buffer's or switch's enables are active high, as a 74LVC126's are.
 	LBF_ClockOnly				= 0x080,	//Flip flops without a set, reset and inverted output, as a 74LVC1G79.
 	LBF_TwoSupplies				= 0x100,	//A transceiver's or bus switch's B side is powered from a second VCC, as a 74LVC4245's is.
-	LBF_Buses					= 0x200,	//A register's, bus buffer's or transceiver's sides, or a memory's address and data, are each one port as wide, not a port a bit.
+	LBF_Buses					= 0x200,	//A register's, bus buffer's or transceiver's sides, a shift register's outputs, or a memory's address and data, are each one port as wide, not a port a bit.
 	LBF_BusSwitch				= 0x400,	//A multiplexer joins its output to the input it selects, both ways, as a 74CBT3257 does.
 	LBF_Translator				= 0x800,	//A bus switch between two supplies, as an LSF0204 is.
 };

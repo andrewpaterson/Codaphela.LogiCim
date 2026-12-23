@@ -280,6 +280,10 @@ A bus switch is a 74 series part too, though most aren't numbered with a 74 ([`F
 QS3253, LSF0204, and CBT3244 with or without it.  How it joins the two sides is [`CBusSwitch`]'s.  An LSF0204's REFA and
 REFB pins are its two supplies, its levels' reference on each side.
 
+A 74HCT193, 74HCT4040, 74HC590, 74LVC595 and CD74HCT40105 are the counters, shift register and FIFO of
+MicroprocessorLib ([`CUpDownCounter`], [`CRippleCounter`], [`CStorageRegister`], [`CFifo`]).  The 74HC590's and
+74LVC595's outputs are one 8 bit port, as a register's are.
+
 A register, latch, buffer or transceiver of 8 or 16 bits placed in LogiCim (a 74LVC273, a 74LVC245, a 74LVC16373) has
 each side of each 8 bits as one 8 bit port, as it's more often between two buses than eight flip flops or gates
 ([`LBF_Buses`], in the part's row).  Its Single Pins property gives it a pin for each bit instead.  A circuit
@@ -448,7 +452,7 @@ apart the repeats are and where they end (`LogiCim --decode`, [LogiCim Applicati
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing (a blocked connection and its place, a port that is shut in, a port on another's port), and editing with undo |
-| [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps; memories with and without their files; a W65C816S, an LTC6903 and oscillators |
+| [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps; memories with and without their files; a W65C816S, an LTC6903 and oscillators; the bus switches; the counters, shift register and FIFO |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
 | [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 and its software reset; a small sheet's 74LVC4245 between 5V and 3.3V, with a part numbered from 1 and one with a power unit |
 | [`TestKicadImporterLib/TestKicadSchemDecode.cpp`] | the decode of a small board (a series resistor, a pull up, a GND label) and of the HCP65 MPU Address Decode board |
