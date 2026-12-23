@@ -67,6 +67,10 @@ void CKicadSchemLogicimWiring::AddConnections(void)
 	{
 		AddSubnetConnections(mpcNetlist->GetBus(i)->GetSubnet());
 	}
+	for (i = 0; i < mpcBuses->NumMadeSubnets(); i++)
+	{
+		AddSubnetConnections(mpcBuses->GetMadeSubnet(i));
+	}
 	JoinSplitterPins();
 }
 

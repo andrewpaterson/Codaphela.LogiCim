@@ -40,7 +40,6 @@ struct SKicadSchemLogicimCounts
 	size	uiLeftOutPulls;			//Resistors from a supply to a net nothing made reads (an LED's), left out.
 	size	uiTunnels;				//Labels' and buses' tunnels.
 	size	uiSplitters;			//Buses' splitters.
-	size	uiSkipped;				//Symbols left out: passive parts, mechanical symbols, power flags and units of only power pins.
 	size	uiUnconnected;			//Connections that couldn't be routed.
 	size	uiOverlaps;				//Items that couldn't be placed clear of the others.
 	size	uiExplosions;			//Explosions of dense areas that were kept.

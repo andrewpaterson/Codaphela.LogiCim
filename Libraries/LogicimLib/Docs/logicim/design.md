@@ -256,8 +256,15 @@ row of its own in [`Logic74Parts.h`]'s table unless it is gates or flip flops of
 
 A register, latch, buffer or transceiver of 8 or 16 bits placed in LogiCim (a 74LVC273, a 74LVC245, a 74LVC16373) has
 each side of each 8 bits as one 8 bit port, as it's more often between two buses than eight flip flops or gates
-([`LBF_Buses`], in the part's row).  Its Single Pins property gives it a pin for each bit instead, as an imported one
-always has.  A circuit saved before a part had buses has none saved for it, and keeps its single pins.
+([`LBF_Buses`], in the part's row).  Its Single Pins property gives it a pin for each bit instead.  A circuit
+saved before a part had buses has none saved for it, and keeps its single pins.
+
+An imported one has the ports if every one of them is a bus's lines in order, and a pin for each bit where the symbol
+has it otherwise ([`CKicadSchemLogicimBuses::FindBusLines`]); D7 to D0 down a D0 to D7 port is not in order.  Few
+schematics draw their buses, so lines that are only labelled as one (DM0 to DM7) are a bus too.  The ports on such a
+bus are joined by a tunnel on each (DM\[0..7\]), and a splitter takes the bus to a tunnel for each line that something
+else is on.  A port that has the bus to itself has the splitter beside it, with the tunnels where KiCad has the
+labels.  [`CKicadSchemLogicimBuses::GetPortLine`] is the KiCad line of a port's bit.
 
 KicadLib reads a symbol library too, a `.kicad_sym` file: its symbols are the file's library symbols, named without
 the library, `#!text Audio_Clock` where a schematic's copy is `#!text HCP65:Audio_Clock`
@@ -337,7 +344,7 @@ that goes somewhere else too: such a net's wire can only join there, and with to
 any spread, since the splitter moves with its component.  Where connections are still blocked, space is put in across
 each blocked place and at each splitter with an unwired end, and the circuit is wired again, for as long as that
 wires more ([`CKicadSchemLogicimPlacer::MakeRoom`]).  Every schematic in HCP65/Kicad/Computer lays out with nothing
-unrouted (2026-12-23).
+unrouted, and with each of its nets one bit of the circuit's wiring (2026-12-23).
 
 [`CKicadSchemBoardImporter`] imports a board with every board drawn on it, each made once as a circuit whose
 instances are its symbols.  A symbol is a board if it has a Schematic field, which names the board's own schematic.

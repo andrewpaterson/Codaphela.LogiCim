@@ -27,6 +27,10 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "KicadSchemLogicimBuses.h"
 
 
+//Past any line's number, so a long run of digits in a name doesn't overflow.
+#define KICAD_SCHEM_LOGICIM_MAX_LINE	1000000
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Adds to pcModel's circuit, counting what it adds in psCounts.
@@ -40,6 +44,9 @@ void CKicadSchemLogicimBuses::Init(CKicadSchemNetlist* pcNetlist, CCircuitFonts*
 	mpsCounts = psCounts;
 	masSplitters.Init();
 	masSplitterPairs.Init();
+	masPorts.Init();
+	mapcPortLines.Init();
+	mapcMadeSubnets.Init();
 }
 
 
@@ -49,6 +56,17 @@ void CKicadSchemLogicimBuses::Init(CKicadSchemNetlist* pcNetlist, CCircuitFonts*
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimBuses::Kill(void)
 {
+	size				i;
+	CKicadSchemSubnet*	pcSubnet;
+
+	for (i = 0; i < mapcMadeSubnets.NumElements(); i++)
+	{
+		pcSubnet = mapcMadeSubnets.GetPtr(i);
+		SafeKill(pcSubnet);
+	}
+	mapcMadeSubnets.Kill();
+	mapcPortLines.Kill();
+	masPorts.Kill();
 	masSplitterPairs.Kill();
 	masSplitters.Kill();
 	mpsCounts = NULL;
@@ -70,6 +88,7 @@ void CKicadSchemLogicimBuses::AddBuses(void)
 	{
 		AddBus(mpcNetlist->GetBus(i));
 	}
+	AddLabelledPorts();
 }
 
 
@@ -156,10 +175,11 @@ bool SKicadSchemTapOrder::IsBefore(size uiTap, size uiOther)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The bus's taps of its members, sorted (see IsKicadSchemTapBefore).
+// The bus's taps of its members, sorted (see IsKicadSchemTapBefore), but
+// not those of a port's lines (see AddBusPort).
 //
 //////////////////////////////////////////////////////////////////////////
-static void SortKicadSchemBusTaps(CKicadSchemBus* pcBus, CArraySize* pauiTaps)
+void CKicadSchemLogicimBuses::SortBusTaps(CKicadSchemBus* pcBus, CArraySize* pauiTaps)
 {
 	size					i;
 	SKicadSchemBusTap*		psTap;
@@ -169,7 +189,7 @@ static void SortKicadSchemBusTaps(CKicadSchemBus* pcBus, CArraySize* pauiTaps)
 	for (i = 0; i < pcBus->NumTaps(); i++)
 	{
 		psTap = pcBus->GetTap(i);
-		if (pcBus->GetMemberIndex(psTap->pcMember->GetNet()->GetName()) != ARRAY_ELEMENT_NOT_FOUND)
+		if ((pcBus->GetMemberIndex(psTap->pcMember->GetNet()->GetName()) != ARRAY_ELEMENT_NOT_FOUND) && (mapcPortLines.Find(psTap->pcMember) == ARRAY_ELEMENT_NOT_FOUND))
 		{
 			pauiTaps->InsertInOrder(i, &sOrder);
 		}
@@ -179,13 +199,15 @@ static void SortKicadSchemBusTaps(CKicadSchemBus* pcBus, CArraySize* pauiTaps)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A splitter for each run of the bus's taps on one side of it, and a tunnel at each of
-// its labels if its name is on another bus too.
+// A splitter for each run of the bus's taps on one side of it and for each
+// chip's port on some of its members, and a tunnel at each of its labels
+// if its name is on another bus too.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimBuses::AddBus(CKicadSchemBus* pcBus)
 {
 	CArraySize	auiTaps;
+	size		i;
 
 	if (pcBus->NumMembers() == 0)
 	{
@@ -194,10 +216,18 @@ void CKicadSchemLogicimBuses::AddBus(CKicadSchemBus* pcBus)
 
 	AddBusTunnels(pcBus);
 	auiTaps.Init();
-	SortKicadSchemBusTaps(pcBus, &auiTaps);
+	SortBusTaps(pcBus, &auiTaps);
 	AddPinSplitters(pcBus, &auiTaps);
 	AddRunSplitters(pcBus, &auiTaps);
 	auiTaps.Kill();
+	for (i = 0; i < masPorts.NumElements(); i++)
+	{
+		if (masPorts.Get(i)->pcBus == pcBus)
+		{
+			AddBusPortSplitter(masPorts.Get(i));
+		}
+	}
+	AddBusLineTunnels(pcBus);
 }
 
 
@@ -946,7 +976,7 @@ void CKicadSchemLogicimBuses::AddBusSplitterTerminals(SKicadSchemLogicimBusRun* 
 //
 // A tunnel named as its net at each label of each subnet of a net that
 // has more than one, unless they're all members of one bus, which joins
-// them (see IsJoinedByBus).
+// them (see IsJoinedByBus), or the subnet is one of a port's lines.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimBuses::AddTunnels(void)
@@ -970,6 +1000,10 @@ void CKicadSchemLogicimBuses::AddTunnels(void)
 		for (j = 0; j < pcNet->NumSubnets(); j++)
 		{
 			pcSubnet = pcNet->GetSubnet(j);
+			if (mapcPortLines.Find(pcSubnet) != ARRAY_ELEMENT_NOT_FOUND)
+			{
+				continue;
+			}
 			for (k = 0; k < pcSubnet->NumLabels(); k++)
 			{
 				pcLabel = pcSubnet->GetLabel(k);
@@ -1051,6 +1085,592 @@ bool CKicadSchemLogicimBuses::IsJoinedByBus(CKicadSchemNet* pcNet)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The bus's tap the line is the wire of, NULL if it has none or more than
+// one.
+//
+//////////////////////////////////////////////////////////////////////////
+SKicadSchemBusTap* CKicadSchemLogicimBuses::GetOnlyTap(CKicadSchemBus* pcBus, CKicadSchemSubnet* pcLine)
+{
+	size				i;
+	SKicadSchemBusTap*	psTap;
+
+	psTap = NULL;
+	for (i = 0; i < pcBus->NumTaps(); i++)
+	{
+		if (pcBus->GetTap(i)->pcMember == pcLine)
+		{
+			if (psTap != NULL)
+			{
+				return NULL;
+			}
+			psTap = pcBus->GetTap(i);
+		}
+	}
+	return psTap;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the lines, each a pin's wire with no other pin on it, are drawn
+// onto one bus and are its members in its order, one after the other.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemLogicimBuses::FindDrawnBusLines(CArrayTemplatePtr<CKicadSchemSubnet>* papcLines, SKicadSchemLogicimBusPort* psPort)
+{
+	size				i;
+	CKicadSchemSubnet*	pcLine;
+	SKicadSchemBusTap*	psTap;
+	size				uiMember;
+
+	psPort->pcBus = GetMemberBus(papcLines->GetPtr(0));
+	if (psPort->pcBus == NULL)
+	{
+		return false;
+	}
+	for (i = 0; i < papcLines->NumElements(); i++)
+	{
+		pcLine = papcLines->GetPtr(i);
+		psTap = GetOnlyTap(psPort->pcBus, pcLine);
+		uiMember = psPort->pcBus->GetMemberIndex(pcLine->GetNet()->GetName());
+		if ((psTap == NULL) || (uiMember == ARRAY_ELEMENT_NOT_FOUND))
+		{
+			return false;
+		}
+		if (i == 0)
+		{
+			psPort->uiFirstMember = uiMember;
+			psPort->sBusPoint = psTap->sBusPoint;
+		}
+		else if (uiMember != psPort->uiFirstMember + i)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The name of the bus whose lines are named paszNames: the first's with
+// "[0..7]" in place of the number that counts up along them ("DM0" to "DM7"
+// are "DM[0..7]", "A8_{IN}" to "A15_{IN}" "A[8..15]_{IN}").  False if none of
+// its numbers does.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool GetKicadSchemLinesBusName(CArrayChars* paszNames, CChars* pszName)
+{
+	const char*		szFirst;
+	size			uiStart;
+	size			uiEnd;
+	size			i;
+	int				iNumber;
+	bool			bCounts;
+	CChars			szLine;
+
+	szFirst = paszNames->Get(0)->Text();
+	for (uiStart = 0; szFirst[uiStart] != '\0'; uiStart = uiEnd)
+	{
+		uiEnd = uiStart + 1;
+		if ((szFirst[uiStart] < '0') || (szFirst[uiStart] > '9'))
+		{
+			continue;
+		}
+		iNumber = 0;
+		for (uiEnd = uiStart; (szFirst[uiEnd] >= '0') && (szFirst[uiEnd] <= '9') && (iNumber < KICAD_SCHEM_LOGICIM_MAX_LINE); uiEnd++)
+		{
+			iNumber = iNumber * 10 + (szFirst[uiEnd] - '0');
+		}
+
+		bCounts = true;
+		for (i = 1; (i < paszNames->NumElements()) && bCounts; i++)
+		{
+			szLine.Init();
+			szLine.Append(szFirst, (int)uiStart);
+			szLine.Append(iNumber + (int)i);
+			szLine.Append(&szFirst[uiEnd]);
+			bCounts = szLine.Equals(paszNames->Get(i));
+			szLine.Kill();
+		}
+		if (bCounts)
+		{
+			pszName->Append(szFirst, (int)uiStart);
+			pszName->Append("[");
+			pszName->Append(iNumber);
+			pszName->Append("..");
+			pszName->Append(iNumber + (int)paszNames->NumElements() - 1);
+			pszName->Append("]");
+			pszName->Append(&szFirst[uiEnd]);
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the lines, each a pin's wire, are a bus's in its order, one after
+// the other: drawn onto it (see FindDrawnBusLines), or only labelled as its
+// lines are (see GetKicadSchemLinesBusName) and going somewhere by those
+// labels.  A line with another pin on it is drawn as a wire of its own, so
+// its chip needs a pin for it.  psPort is then theirs, but for its port.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemLogicimBuses::FindBusLines(CArrayTemplatePtr<CKicadSchemSubnet>* papcLines, SKicadSchemLogicimBusPort* psPort)
+{
+	size				i;
+	CKicadSchemSubnet*	pcLine;
+	CArrayChars			aszNames;
+	CChars				szName;
+	bool				bLabelled;
+	bool				bFound;
+
+	memset(psPort, 0, sizeof(SKicadSchemLogicimBusPort));
+	psPort->uiNumBits = papcLines->NumElements();
+	bLabelled = true;
+	for (i = 0; i < papcLines->NumElements(); i++)
+	{
+		pcLine = papcLines->GetPtr(i);
+		if ((pcLine == NULL) || (pcLine->NumPins() != 1) || (pcLine->NumSheetPins() != 0) || (mapcPortLines.Find(pcLine) != ARRAY_ELEMENT_NOT_FOUND))
+		{
+			return false;
+		}
+		bLabelled &= (GetMemberBus(pcLine) == NULL) && (pcLine->GetNet()->NumSubnets() >= 2);
+	}
+	if (!bLabelled)
+	{
+		return FindDrawnBusLines(papcLines, psPort);
+	}
+
+	aszNames.Init();
+	for (i = 0; i < papcLines->NumElements(); i++)
+	{
+		aszNames.Add(papcLines->GetPtr(i)->GetNet()->GetName());
+	}
+	szName.Init();
+	bFound = GetKicadSchemLinesBusName(&aszNames, &szName);
+	szName.Kill();
+	aszNames.Kill();
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The item's port (psPort's, see FindBusLines) in place of its lines, which
+// aren't drawn: on the bus itself if it's as wide, otherwise on a subnet of
+// its own, which AddBuses joins to its bus.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimBuses::AddBusPort(SKicadSchemLogicimBusPort* psPort, CArrayTemplatePtr<CKicadSchemSubnet>* papcLines, SFloat64Vec2* psPinPosition, size uiItem)
+{
+	size	i;
+
+	psPort->uiFirstLine = mapcPortLines.NumElements();
+	psPort->sPinPosition = *psPinPosition;
+	psPort->uiItem = uiItem;
+	for (i = 0; i < papcLines->NumElements(); i++)
+	{
+		mapcPortLines.Add(papcLines->GetPtr(i));
+	}
+	if ((psPort->pcBus != NULL) && (psPort->uiNumBits == psPort->pcBus->NumMembers()))
+	{
+		mpcModel->AddTerminal(psPort->pcBus->GetSubnet(), &psPort->sBusPoint, psPort->pcPortView, uiItem, true);
+	}
+	else
+	{
+		psPort->pcSubnet = MakeSubnet(papcLines->GetPtr(0)->GetNet());
+		mpcModel->AddTerminal(psPort->pcSubnet, psPinPosition, psPort->pcPortView, uiItem, true);
+	}
+	masPorts.Add(psPort);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CKicadSchemSubnet* CKicadSchemLogicimBuses::MakeSubnet(CKicadSchemNet* pcNet)
+{
+	CKicadSchemSubnet*	pcSubnet;
+
+	pcSubnet = NewMalloc<CKicadSchemSubnet>();
+	pcSubnet->Init();
+	pcSubnet->SetNet(pcNet);
+	mapcMadeSubnets.Add(pcSubnet);
+	return pcSubnet;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CKicadSchemNet* CKicadSchemLogicimBuses::GetPortNet(SKicadSchemLogicimBusPort* psPort, size uiBit)
+{
+	return GetPortLine(psPort, uiBit)->GetNet();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two ports whose lines only labels make a bus are on the same nets,
+// bit by bit.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemLogicimBuses::IsSamePortBus(SKicadSchemLogicimBusPort* psPort, SKicadSchemLogicimBusPort* psOther)
+{
+	size	i;
+
+	if ((psPort->pcBus != NULL) || (psOther->pcBus != NULL) || (psPort->uiNumBits != psOther->uiNumBits))
+	{
+		return false;
+	}
+	for (i = 0; i < psPort->uiNumBits; i++)
+	{
+		if (mpcModel->GetGroup(GetPortNet(psPort, i)) != mpcModel->GetGroup(GetPortNet(psOther, i)))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the net (or one joined to it) goes anywhere but to bus ports.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemLogicimBuses::HasOtherLines(CKicadSchemNet* pcNet)
+{
+	size				i;
+	size				j;
+	CKicadSchemNet*		pcOther;
+	CKicadSchemSubnet*	pcSubnet;
+
+	for (i = 0; i < mpcNetlist->NumNets(); i++)
+	{
+		pcOther = mpcNetlist->GetNet(i);
+		if (mpcModel->GetGroup(pcOther) != mpcModel->GetGroup(pcNet))
+		{
+			continue;
+		}
+		for (j = 0; j < pcOther->NumSubnets(); j++)
+		{
+			pcSubnet = pcOther->GetSubnet(j);
+			if ((mapcPortLines.Find(pcSubnet) == ARRAY_ELEMENT_NOT_FOUND) && ((pcSubnet->NumPins() != 0) || (pcSubnet->NumSheetPins() != 0) || (GetMemberBus(pcSubnet) != NULL)))
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ports whose lines only labels make a bus, those on the same nets
+// together (see AddLabelledPortGroup).
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimBuses::AddLabelledPorts(void)
+{
+	CArraySize	auiPorts;
+	CArraySize	auiDone;
+	size		i;
+	size		j;
+
+	auiDone.Init();
+	for (i = 0; i < masPorts.NumElements(); i++)
+	{
+		if ((masPorts.Get(i)->pcBus != NULL) || (auiDone.Find(i) != ARRAY_ELEMENT_NOT_FOUND))
+		{
+			continue;
+		}
+		auiPorts.Init();
+		for (j = i; j < masPorts.NumElements(); j++)
+		{
+			if (IsSamePortBus(masPorts.Get(i), masPorts.Get(j)))
+			{
+				auiPorts.Add(j);
+				auiDone.Add(j);
+			}
+		}
+		AddLabelledPortGroup(&auiPorts);
+		auiPorts.Kill();
+	}
+	auiDone.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ports, all on the same nets, joined by a tunnel on each named as the
+// bus their labels make, and if anything else is on a line, by a splitter
+// from the bus to a tunnel for each such line.  A port on its own has the
+// splitter beside it and needs no tunnel of its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimBuses::AddLabelledPortGroup(CArraySize* pauiPorts)
+{
+	SKicadSchemLogicimBusPort*			psPort;
+	CArrayTemplatePtr<CKicadSchemNet>	apcNets;
+	CArrayChars							aszNames;
+	CChars								szName;
+	CKicadSchemSubnet*					pcSubnet;
+	size								i;
+	bool								bOthers;
+
+	psPort = masPorts.Get(pauiPorts->GetValue(0));
+	apcNets.Init();
+	aszNames.Init();
+	bOthers = false;
+	for (i = 0; i < psPort->uiNumBits; i++)
+	{
+		aszNames.Add(GetPortNet(psPort, i)->GetName());
+		apcNets.Add(HasOtherLines(GetPortNet(psPort, i)) ? GetPortNet(psPort, i) : NULL);
+		bOthers |= (apcNets.GetPtr(i) != NULL);
+	}
+	if (pauiPorts->NumElements() == 1)
+	{
+		if (bOthers)
+		{
+			AddLineSplitter(psPort, psPort->pcSubnet, &psPort->sPinPosition, psPort->uiNumBits, &apcNets, true);
+		}
+	}
+	else
+	{
+		szName.Init();
+		GetKicadSchemLinesBusName(&aszNames, &szName);
+		for (i = 0; i < pauiPorts->NumElements(); i++)
+		{
+			AddAttachedTunnel(masPorts.Get(pauiPorts->GetValue(i))->pcSubnet, &masPorts.Get(pauiPorts->GetValue(i))->sPinPosition, szName.Text(), true);
+		}
+		if (bOthers)
+		{
+			pcSubnet = MakeSubnet(GetPortNet(psPort, 0));
+			AddLineSplitter(psPort, pcSubnet, &psPort->sPinPosition, psPort->uiNumBits, &apcNets, false);
+			AddAttachedTunnel(pcSubnet, &psPort->sPinPosition, szName.Text(), true);
+		}
+		szName.Kill();
+	}
+	aszNames.Kill();
+	apcNets.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tunnel at a place on the subnet where a component's port is, so it's
+// attached to that port.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimBuses::AddAttachedTunnel(CKicadSchemSubnet* pcSubnet, SFloat64Vec2* psPosition, const char* szName, bool bBus)
+{
+	CTunnelView*	pcTunnel;
+	size			uiItem;
+
+	pcTunnel = NewMalloc<CTunnelView>();
+	pcTunnel->Init(0, 0, ROT_East, szName, false, mpcFonts);
+	uiItem = mpcModel->AddItem(pcTunnel, KSLIK_Tunnel, psPosition, pcTunnel->GetPortView((size)0), NULL);
+	mpcModel->AddTerminal(pcSubnet, psPosition, pcTunnel->GetPortView((size)0), uiItem, bBus);
+	mpsCounts->uiTunnels++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lines of the ports drawn onto the bus that go elsewhere by their labels
+// too: one splitter off the bus with a tunnel for each, as their own labels
+// aren't drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimBuses::AddBusLineTunnels(CKicadSchemBus* pcBus)
+{
+	CArrayTemplatePtr<CKicadSchemNet>	apcNets;
+	SKicadSchemLogicimBusPort*			psPort;
+	SKicadSchemLogicimBusPort*			psFirst;
+	size								i;
+	size								j;
+
+	psFirst = NULL;
+	apcNets.Init();
+	for (i = 0; i < pcBus->NumMembers(); i++)
+	{
+		apcNets.Add(NULL);
+	}
+	for (i = 0; i < masPorts.NumElements(); i++)
+	{
+		psPort = masPorts.Get(i);
+		for (j = 0; (j < psPort->uiNumBits) && (psPort->pcBus == pcBus); j++)
+		{
+			if (!IsJoinedByBus(GetPortNet(psPort, j)) && HasOtherLines(GetPortNet(psPort, j)))
+			{
+				apcNets.SetPtr(psPort->uiFirstMember + j, GetPortNet(psPort, j));
+				psFirst = (psFirst == NULL) ? psPort : psFirst;
+			}
+		}
+	}
+	if (psFirst != NULL)
+	{
+		AddLineSplitter(psFirst, pcBus->GetSubnet(), &psFirst->sBusPoint, pcBus->NumMembers(), &apcNets, false);
+	}
+	apcNets.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A splitter from uiNumMembers lines, on pcSubnet at psStart, to an end with
+// a tunnel for each that has a net in papcNets, and one end for the rest.
+// Its ends face away from psPort's chip: it's wired straight to the port if
+// bBesidePort, and otherwise further out from it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimBuses::AddLineSplitter(SKicadSchemLogicimBusPort* psPort, CKicadSchemSubnet* pcSubnet, SFloat64Vec2* psStart, size uiNumMembers, CArrayTemplatePtr<CKicadSchemNet>* papcNets, bool bBesidePort)
+{
+	CSplitterView*			pcSplitter;
+	SSplitterParams			sParams;
+	CArrayInt				aiFans;
+	CArrayInt				aiSplitIndices;
+	CArrayTemplatePtr<CKicadSchemNet>	apcEndNets;
+	CKicadSchemSubnet*		pcEndSubnet;
+	SFloat64Vec2			sPosition;
+	ERotation				eRotation;
+	size					uiFanOut;
+	size					uiItem;
+	size					i;
+	int						iFacing;
+	float64					fOut;
+
+	apcEndNets.Init();
+	for (i = 0; i < uiNumMembers; i++)
+	{
+		if (papcNets->GetPtr(i) != NULL)
+		{
+			apcEndNets.Add(papcNets->GetPtr(i));
+		}
+	}
+	uiFanOut = apcEndNets.NumElements() + ((apcEndNets.NumElements() < uiNumMembers) ? 1 : 0);
+	iFacing = CTraceAutoConnector::GetPortFacing(psPort->pcPortView);
+	aiFans.Init();
+	eRotation = OrderKicadSchemSplitterEnds((int32)uiNumMembers, (int32)uiFanOut, KICAD_SCHEM_LOGICIM_SPLITTER_SPACING, iFacing, IsDirectionHorizontal(iFacing), &aiFans);
+
+	uiFanOut = 0;
+	aiSplitIndices.Init();
+	for (i = 0; i < uiNumMembers; i++)
+	{
+		aiSplitIndices.Add((papcNets->GetPtr(i) != NULL) ? aiFans.GetValue(uiFanOut++) : aiFans.GetValue(apcEndNets.NumElements()));
+	}
+	pcSplitter = NewMalloc<CSplitterView>();
+	sParams.Init((int32)uiNumMembers, (int32)aiFans.NumElements());
+	sParams.iGridSpacing = KICAD_SCHEM_LOGICIM_SPLITTER_SPACING;
+
+	//Its start level with its middle end, as the port is with the middle of the pins it's in place of (see
+	//CKicadSchemLogicimConverter::AddLogic74BusPort): the ends keep clear of the ways out of the chip's other pins.
+	sParams.iEndOffset = (int32)(aiFans.NumElements() - 1) / 2 * KICAD_SCHEM_LOGICIM_SPLITTER_SPACING;
+	pcSplitter->Init(0, 0, eRotation, "", &sParams, aiSplitIndices.GetData());
+	aiSplitIndices.Kill();
+
+	fOut = bBesidePort ? 0 : KICAD_SCHEM_LOGICIM_PORT_SPLITTER_DISTANCE * KICAD_SCHEM_LOGICIM_GRID / KICAD_SCHEM_LOGICIM_SCALE;
+	sPosition.Init(psPort->sPinPosition.x + gaiDirectionX[iFacing] * fOut, psPort->sPinPosition.y + gaiDirectionY[iFacing] * fOut);
+	uiItem = mpcModel->AddItem(pcSplitter, KSLIK_Splitter, &sPosition, NULL, NULL);
+	mpcModel->AddTerminal(pcSubnet, psStart, pcSplitter->GetStartPortView(), uiItem, true);
+	for (i = 0; i < apcEndNets.NumElements(); i++)
+	{
+		pcEndSubnet = MakeSubnet(apcEndNets.GetPtr(i));
+		mpcModel->AddTerminal(pcEndSubnet, &sPosition, pcSplitter->GetEndPortView(aiFans.GetValue(i)), uiItem);
+		AddAttachedTunnel(pcEndSubnet, &sPosition, mpcModel->GetNetName(apcEndNets.GetPtr(i)), false);
+	}
+	if (bBesidePort)
+	{
+		AddPortSplitterPair(psPort, pcSplitter, pcSplitter->GetStartPortView(), uiItem);
+	}
+	aiFans.Kill();
+	apcEndNets.Kill();
+	mpsCounts->uiSplitters++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The splitter kept beside the port, its pcEnd wired straight to it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimBuses::AddPortSplitterPair(SKicadSchemLogicimBusPort* psPort, CSplitterView* pcSplitter, CPortView* pcEnd, size uiItem)
+{
+	SKicadSchemLogicimSplitter*		psSplitter;
+	SKicadSchemLogicimSplitterPair*	psPair;
+
+	mpcModel->GetItem(uiItem)->bPlacedSplitter = true;
+	psPair = masSplitterPairs.Add();
+	psPair->pcPin = psPort->pcPortView;
+	psPair->pcEnd = pcEnd;
+	psSplitter = masSplitters.Add();
+	psSplitter->pcSplitter = pcSplitter;
+	psSplitter->iFacing = CTraceAutoConnector::GetPortFacing(psPort->pcPortView);
+	psSplitter->iGap = KICAD_SCHEM_LOGICIM_SPLITTER_GAP;
+	psSplitter->uiFirstPair = masSplitterPairs.NumElements() - 1;
+	psSplitter->uiNumPairs = 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A splitter beside the port's chip taking its members out of a wider bus,
+// one end as wide as the port and the other the rest of the bus.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimBuses::AddBusPortSplitter(SKicadSchemLogicimBusPort* psPort)
+{
+	CSplitterView*	pcSplitter;
+	SSplitterParams	sParams;
+	CArrayInt		aiFans;
+	CArrayInt		aiSplitIndices;
+	ERotation		eRotation;
+	size			uiBitWidth;
+	size			uiItem;
+	size			i;
+	int				iFacing;
+	bool			bPort;
+
+	uiBitWidth = psPort->pcBus->NumMembers();
+	if (psPort->uiNumBits == uiBitWidth)
+	{
+		return;
+	}
+
+	iFacing = CTraceAutoConnector::GetPortFacing(psPort->pcPortView);
+	aiFans.Init();
+	eRotation = OrderKicadSchemSplitterEnds((int32)uiBitWidth, 2, KICAD_SCHEM_LOGICIM_SPLITTER_SPACING, OppositeDirection(iFacing), IsDirectionHorizontal(iFacing), &aiFans);
+	aiSplitIndices.Init();
+	for (i = 0; i < uiBitWidth; i++)
+	{
+		bPort = (i >= psPort->uiFirstMember) && (i < psPort->uiFirstMember + psPort->uiNumBits);
+		aiSplitIndices.Add(aiFans.GetValue(bPort ? 0 : 1));
+	}
+	pcSplitter = NewMalloc<CSplitterView>();
+	sParams.Init((int32)uiBitWidth, 2);
+	sParams.iGridSpacing = KICAD_SCHEM_LOGICIM_SPLITTER_SPACING;
+	sParams.iEndOffset = 0;
+	pcSplitter->Init(0, 0, eRotation, "", &sParams, aiSplitIndices.GetData());
+	aiSplitIndices.Kill();
+
+	uiItem = mpcModel->AddItem(pcSplitter, KSLIK_Splitter, &psPort->sBusPoint, NULL, NULL);
+	mpcModel->AddTerminal(psPort->pcBus->GetSubnet(), &psPort->sBusPoint, pcSplitter->GetStartPortView(), uiItem, true);
+	mpcModel->AddTerminal(psPort->pcSubnet, &psPort->sPinPosition, pcSplitter->GetEndPortView(aiFans.GetValue(0)), uiItem, true);
+	AddPortSplitterPair(psPort, pcSplitter, pcSplitter->GetEndPortView(aiFans.GetValue(0)), uiItem);
+	aiFans.Kill();
+	mpsCounts->uiSplitters++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the port is a component's pin a splitter beside it is wired
 // straight to.
 //
@@ -1074,6 +1694,11 @@ bool CKicadSchemLogicimBuses::IsSplitterPin(CPortView* pcPortView)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+size CKicadSchemLogicimBuses::NumMadeSubnets(void) const { return mapcMadeSubnets.NumElements(); }
+CKicadSchemSubnet* CKicadSchemLogicimBuses::GetMadeSubnet(size uiIndex) { return mapcMadeSubnets.SafeGetPtr(uiIndex); }
+size CKicadSchemLogicimBuses::NumPorts(void) const { return masPorts.NumElements(); }
+SKicadSchemLogicimBusPort* CKicadSchemLogicimBuses::GetPort(size uiIndex) { return masPorts.SafeGet(uiIndex); }
+CKicadSchemSubnet* CKicadSchemLogicimBuses::GetPortLine(SKicadSchemLogicimBusPort* psPort, size uiBit) { return mapcPortLines.GetPtr(psPort->uiFirstLine + uiBit); }
 size CKicadSchemLogicimBuses::NumSplitters(void) const { return masSplitters.NumElements(); }
 SKicadSchemLogicimSplitter* CKicadSchemLogicimBuses::GetSplitter(size uiIndex) { return masSplitters.SafeGet(uiIndex); }
 size CKicadSchemLogicimBuses::NumSplitterPairs(void) const { return masSplitterPairs.NumElements(); }

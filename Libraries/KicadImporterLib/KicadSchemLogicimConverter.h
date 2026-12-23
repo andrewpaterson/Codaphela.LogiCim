@@ -66,6 +66,22 @@ struct SKicadSchemLogicLayout
 };
 
 
+//The ports of a part drawn with its buses, in its view's order: where each one's pin is on the sheet, its name in a pin
+//layout, its first bit's pin (an index into the part's), its bus (uiNumBits 0 for a port that isn't one), and the lines
+//of the buses, one bus's after another's.
+struct SKicadSchemLogicBusPorts
+{
+	CArrayFloat64Vec2						asPositions;
+	CArrayChars								aszNames;
+	CArraySize								auiFirstPins;
+	CArrayKicadSchemLogicimBusPort			asBuses;
+	CArrayTemplatePtr<CKicadSchemSubnet>	apcLines;
+
+	void	Init(void);
+	void	Kill(void);
+};
+
+
 //Which of a part's supplies a power pin is: its VCC, or for a part with two its VCC(A), its VCC(B) (see SLogic74Part's
 //szSecondVccPins) or its ground.
 enum EKicadSchemPowerPin
@@ -245,6 +261,7 @@ public:
 	size							NumRCFilters(void) const;
 	SKicadSchemLogicimRC*			GetRCFilter(size uiIndex);
 	CKicadSchemLogicimModel*		GetModel(void);
+	CKicadSchemLogicimBuses*		GetBuses(void);
 
 protected:
 	bool							AddSymbol(CKicadSchemSymbol* pcSymbol);
@@ -266,6 +283,9 @@ protected:
 	bool							AddLogic74Block(SKicadSchemLogicPart* psPart);
 	void							AddLogic74BlockView(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CComponentView* pcView, bool bUnit);
 	bool							IsPowerUnit(SKicadSchemLogicPart* psPart);
+	bool							AddLogic74BusPort(SKicadSchemLogicPart* psPart, CPortView* pcPortView, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CArrayPortViewPtr* papcPorts, SKicadSchemLogicBusPorts* psPorts);
+	void							AddLogic74BusView(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CComponentView* pcUnplaced, SKicadSchemLogicBusPorts* psPorts);
+	bool							AddLogic74Buses(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions);
 	void							CollectLogic74Pins(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions);
 	void							CollectLogicPins(SKicadSchemLogicPart* psPart, SKicadSchemLogicPins* psPins);
 	void							AddLogicPart(SKicadSchemLogicPart* psPart, SKicadSchemLogicPins* psPins, size uiGroup);

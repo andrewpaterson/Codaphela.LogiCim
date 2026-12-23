@@ -654,7 +654,7 @@ bool CKicadSchemLogicimConverter::AddLogic74Part(SKicadSchemLogicPart* psPart, S
 // them if it isn't NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-static CComponentView* NewKicadSchemLogic74View(SKicadSchemLogicPart* psPart, ERotation eRotation, bool bUnit, int iUnit, const char* szPinLayout = NULL)
+static CComponentView* NewKicadSchemLogic74View(SKicadSchemLogicPart* psPart, ERotation eRotation, bool bUnit, int iUnit, const char* szPinLayout = NULL, bool bSinglePins = true)
 {
 	CLogic74PackageView*	pcPackage;
 	CLogic74UnitView*		pcUnit;
@@ -668,7 +668,7 @@ static CComponentView* NewKicadSchemLogic74View(SKicadSchemLogicPart* psPart, ER
 	}
 	sLayout.iPinSpacing = KICAD_SCHEM_LOGICIM_PIN_SPACING;
 	sLayout.szPinLayout = szPinLayout;
-	sLayout.bSinglePins = true;
+	sLayout.bSinglePins = bSinglePins;
 	pcPackage = NewMalloc<CLogic74PackageView>();
 	pcPackage->Init(0, 0, eRotation, psPart->pcSymbol->GetReference(), psPart->szFamily.Text(), false, psPart->szPartType.Text(), &sLayout);
 	return pcPackage;
@@ -893,14 +893,14 @@ static ERotation GetKicadSchemUnturned(ERotation eRotation)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pin layout (see CLogicBlockView) that has papcPorts where the sheet
-// has their pins, and the rotation of the part it's for: East for a symbol
+// The pin layout (see CLogicBlockView) that has the pins named paszNames
+// where the sheet has them, pasPositions, and the rotation of the part it's for: East for a symbol
 // that isn't turned on its side, however it's turned over or mirrored, so
 // it reads as it does on the sheet.  False if the symbol has any of the
 // pins above or below it, which a block can't.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool GetKicadSchemLogic74PinLayout(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CArrayPortViewPtr* papcPorts, CChars* pszPinLayout, ERotation* peRotation)
+static bool GetKicadSchemLogic74PinLayout(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CArrayChars* paszNames, CChars* pszPinLayout, ERotation* peRotation)
 {
 	CArrayFloat64Vec2	asUnturned;
 	SFloat64Vec2		sPosition;
@@ -935,7 +935,7 @@ static bool GetKicadSchemLogic74PinLayout(SKicadSchemLogicPart* psPart, CArrayTe
 	{
 		sPosition = *asUnturned.Get(i);
 		iRow = (int)floor((sPosition.y - sBounds.sMinimum.y) / KICAD_SCHEM_LOGICIM_GRID * KICAD_SCHEM_LOGICIM_SCALE + 0.5);
-		CLogicBlockView::AppendPinLayout(pszPinLayout, papcPorts->GetPtr(i)->GetPortName(0), sPosition.x > (sBounds.sMinimum.x + sBounds.sMaximum.x) / 2, iRow);
+		CLogicBlockView::AppendPinLayout(pszPinLayout, paszNames->Get(i)->Text(), sPosition.x > (sBounds.sMinimum.x + sBounds.sMaximum.x) / 2, iRow);
 	}
 	asUnturned.Kill();
 	*peRotation = eRotation;
@@ -957,6 +957,8 @@ static bool GetKicadSchemLogic74Turn(SKicadSchemLogicPart* psPart, CArrayTemplat
 {
 	CComponentView*		pcView;
 	CArrayPortViewPtr	apcPorts;
+	CArrayChars			aszNames;
+	size				i;
 	bool				bMapped;
 
 	if (papcPins->NumElements() == 0)
@@ -966,10 +968,16 @@ static bool GetKicadSchemLogic74Turn(SKicadSchemLogicPart* psPart, CArrayTemplat
 	pcView = NewKicadSchemLogic74View(psPart, ROT_East, bUnit, iUnit);
 	apcPorts.Init();
 	bMapped = MapKicadSchemLogic74Pins(pcView, psPart->pcLibSymbol, papcPins, &apcPorts, bUnit);
-	if (bMapped && (bUnit || !GetKicadSchemLogic74PinLayout(psPart, papcPins, pasPositions, &apcPorts, pszPinLayout, peRotation)))
+	aszNames.Init();
+	for (i = 0; bMapped && (i < apcPorts.NumElements()); i++)
+	{
+		aszNames.Add(apcPorts.GetPtr(i)->GetPortName(0));
+	}
+	if (bMapped && (bUnit || !GetKicadSchemLogic74PinLayout(psPart, papcPins, pasPositions, &aszNames, pszPinLayout, peRotation)))
 	{
 		*peRotation = GetKicadSchemLogic74Rotation(pasPositions, &apcPorts);
 	}
+	aszNames.Kill();
 	apcPorts.Kill();
 	SafeKill(pcView);
 	return bMapped;
@@ -982,8 +990,8 @@ static bool GetKicadSchemLogic74Turn(SKicadSchemLogicPart* psPart, CArrayTemplat
 // the whole part, or a unit of a part KiCad draws as units (a 74LVC74's
 // flip flop).  Each KiCad pin is on the port its name labels (see
 // GetKicadSchemPinLabel), and the view has its pins where the sheet does
-// (see GetKicadSchemLogic74Turn).  False (and nothing added) if a logic
-// pin has no port.
+// (see GetKicadSchemLogic74Turn), or its buses if they fit (see
+// AddLogic74Buses).  False (and nothing added) if a logic pin has no port.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CKicadSchemLogicimConverter::AddLogic74Block(SKicadSchemLogicPart* psPart)
@@ -1009,7 +1017,7 @@ bool CKicadSchemLogicimConverter::AddLogic74Block(SKicadSchemLogicPart* psPart)
 	CollectLogic74Pins(psPart, &apcPins, &asPositions);
 	szPinLayout.Init();
 	bMapped = GetKicadSchemLogic74Turn(psPart, &apcPins, &asPositions, bUnit, iUnit, &eRotation, &szPinLayout);
-	if (bMapped)
+	if (bMapped && (bUnit || !sType.psPart->sParams.Has(LBF_Buses) || !AddLogic74Buses(psPart, &apcPins, &asPositions)))
 	{
 		AddLogic74BlockView(psPart, &apcPins, &asPositions, NewKicadSchemLogic74View(psPart, eRotation, bUnit, iUnit, szPinLayout.Text()), bUnit);
 	}
@@ -1042,6 +1050,201 @@ static void GetKicadSchemLogic74Centre(CArrayFloat64Vec2* pasPositions, CArrayPo
 		sBounds.Include(psPosition->x - sPort.x * KICAD_SCHEM_LOGICIM_GRID / KICAD_SCHEM_LOGICIM_SCALE, psPosition->y - sPort.y * KICAD_SCHEM_LOGICIM_GRID / KICAD_SCHEM_LOGICIM_SCALE);
 	}
 	psCentre->Init((sBounds.sMinimum.x + sBounds.sMaximum.x) / 2, (sBounds.sMinimum.y + sBounds.sMaximum.y) / 2);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bus view's ports, in order, as the sheet has them: where each one's
+// pin is (the fourth line's, for a bus, near its middle and on the pins'
+// grid), its name in a pin layout, and its bus and lines if it is one.
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemLogicBusPorts::Init(void)
+{
+	asPositions.Init();
+	aszNames.Init();
+	auiFirstPins.Init();
+	asBuses.Init();
+	apcLines.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SKicadSchemLogicBusPorts::Kill(void)
+{
+	apcLines.Kill();
+	asBuses.Kill();
+	auiFirstPins.Kill();
+	aszNames.Kill();
+	asPositions.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The next port, its bits the pins papcPorts has on the single pins of its
+// names.  False if a bit has no pin, or the lines of a bus aren't one bus's
+// in order (see CKicadSchemLogicimBuses::FindBusLines).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemLogicimConverter::AddLogic74BusPort(SKicadSchemLogicPart* psPart, CPortView* pcPortView, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CArrayPortViewPtr* papcPorts, SKicadSchemLogicBusPorts* psPorts)
+{
+	CArrayTemplatePtr<CKicadSchemSubnet>	apcLines;
+	SKicadSchemLogicimBusPort				sBus;
+	size									uiBits;
+	size									uiBit;
+	size									uiPin;
+	bool									bFits;
+	CChars									szName;
+
+	uiBits = pcPortView->NumPortNames();
+	bFits = true;
+	apcLines.Init();
+	for (uiBit = 0; (uiBit < uiBits) && bFits; uiBit++)
+	{
+		for (uiPin = 0; (uiPin < papcPorts->NumElements()) && (StringCompare(papcPorts->GetPtr(uiPin)->GetPortName(0), pcPortView->GetPortName(uiBit)) != 0); uiPin++)
+		{
+		}
+		bFits = (uiPin < papcPorts->NumElements());
+		if (!bFits)
+		{
+			break;
+		}
+		apcLines.Add(mpcNetlist->GetPinSubnet(psPart->pcSymbol, papcPins->GetPtr(uiPin)));
+		if (uiBit == 0)
+		{
+			psPorts->auiFirstPins.Add(uiPin);
+		}
+		if (uiBit == (uiBits - 1) / 2)
+		{
+			psPorts->asPositions.Add(pasPositions->Get(uiPin));
+		}
+	}
+
+	memset(&sBus, 0, sizeof(SKicadSchemLogicimBusPort));
+	szName.Init(pcPortView->GetPortName(0));
+	if (bFits && (uiBits > 1))
+	{
+		szName.RemoveLastCharacter();  //The bit: "D0" is bit 0 of "D".
+		bFits = mcBuses.FindBusLines(&apcLines, &sBus);
+	}
+	psPorts->aszNames.Add(szName.Text());
+	szName.Kill();
+	psPorts->asBuses.Add(&sBus);
+	for (uiBit = 0; (uiBit < apcLines.NumElements()) && (uiBits > 1); uiBit++)
+	{
+		psPorts->apcLines.Add(apcLines.GetPtr(uiBit));
+	}
+	apcLines.Kill();
+	return bFits;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The part drawn with its buses, each a port on the side the symbol has its
+// lines, if all of them are a bus's in order; False, and nothing added, if
+// one isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemLogicimConverter::AddLogic74Buses(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions)
+{
+	CComponentView*				pcSingles;
+	CComponentView*				pcBuses;
+	CArrayPortViewPtr			apcSinglePorts;
+	SKicadSchemLogicBusPorts	sPorts;
+	size						i;
+	bool						bFits;
+
+	pcSingles = NewKicadSchemLogic74View(psPart, ROT_East, false, 0);
+	pcBuses = NewKicadSchemLogic74View(psPart, ROT_East, false, 0, NULL, false);
+	apcSinglePorts.Init();
+	sPorts.Init();
+	bFits = MapKicadSchemLogic74Pins(pcSingles, psPart->pcLibSymbol, papcPins, &apcSinglePorts, false);
+	for (i = 0; (i < pcBuses->NumPortViews()) && bFits; i++)
+	{
+		bFits = AddLogic74BusPort(psPart, pcBuses->GetPortView(i), papcPins, pasPositions, &apcSinglePorts, &sPorts);
+	}
+	if (bFits)
+	{
+		AddLogic74BusView(psPart, papcPins, pasPositions, pcBuses, &sPorts);
+	}
+	sPorts.Kill();
+	apcSinglePorts.Kill();
+	SafeKill(pcBuses);
+	SafeKill(pcSingles);
+	return bFits;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The part's view with its buses, laid out as psPorts has its ports, which
+// are pcUnplaced's in order: each bus on its bus, and each other port on its
+// pin.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimConverter::AddLogic74BusView(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CComponentView* pcUnplaced, SKicadSchemLogicBusPorts* psPorts)
+{
+	CComponentView*							pcView;
+	CArrayPortViewPtr						apcPorts;
+	CArrayTemplatePtr<CKicadSchemSubnet>	apcLines;
+	SKicadSchemLogicimBusPort*				psBus;
+	ERotation								eRotation;
+	CChars									szPinLayout;
+	SFloat64Vec2							sCentre;
+	size									uiItem;
+	size									uiPin;
+	size									uiLine;
+	size									i;
+	size									j;
+
+	apcPorts.Init();
+	for (i = 0; i < pcUnplaced->NumPortViews(); i++)
+	{
+		apcPorts.Add(pcUnplaced->GetPortView(i));
+	}
+	szPinLayout.Init();
+	if (!GetKicadSchemLogic74PinLayout(psPart, papcPins, &psPorts->asPositions, &psPorts->aszNames, &szPinLayout, &eRotation))
+	{
+		eRotation = GetKicadSchemLogic74Rotation(&psPorts->asPositions, &apcPorts);
+	}
+	pcView = NewKicadSchemLogic74View(psPart, eRotation, false, 0, szPinLayout.Text(), false);
+	szPinLayout.Kill();
+	apcPorts.ReInit();
+	for (i = 0; i < pcView->NumPortViews(); i++)
+	{
+		apcPorts.Add(pcView->GetPortView(i));
+	}
+	GetKicadSchemLogic74Centre(&psPorts->asPositions, &apcPorts, &sCentre);
+	uiItem = mcModel.AddItem(pcView, KSLIK_Part, &sCentre, NULL, psPart->pcSymbol);
+
+	uiLine = 0;
+	for (i = 0; i < apcPorts.NumElements(); i++)
+	{
+		psBus = psPorts->asBuses.Get(i);
+		uiPin = psPorts->auiFirstPins.GetValue(i);
+		if (psBus->uiNumBits == 0)
+		{
+			AddPinTerminal(psPart->pcSymbol, papcPins->GetPtr(uiPin), apcPorts.GetPtr(i), uiItem);
+			continue;
+		}
+		apcLines.Init();
+		for (j = 0; j < psBus->uiNumBits; j++)
+		{
+			apcLines.Add(psPorts->apcLines.GetPtr(uiLine + j));
+		}
+		uiLine += psBus->uiNumBits;
+		psBus->pcPortView = apcPorts.GetPtr(i);
+		mcBuses.AddBusPort(psBus, &apcLines, pasPositions->Get(uiPin), uiItem);
+		apcLines.Kill();
+	}
+	apcPorts.Kill();
+	msCounts.uiBlocks++;
 }
 
 

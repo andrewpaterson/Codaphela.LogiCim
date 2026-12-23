@@ -42,7 +42,6 @@ void SKicadSchemLogicimCounts::Init(void)
 	uiLeftOutPulls = 0;
 	uiTunnels = 0;
 	uiSplitters = 0;
-	uiSkipped = 0;
 	uiUnconnected = 0;
 	uiOverlaps = 0;
 	uiExplosions = 0;

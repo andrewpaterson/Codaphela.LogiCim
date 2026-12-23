@@ -282,11 +282,112 @@ void AppendKicadSchemLogicimPort(CChars* psz, CPortView* pcPortView)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The bit is joined to the others of its net (pcNet, a group's), the first of
+// which is kept in papcNets and paiBits.  szCircuit and pcPortView name it if
+// it isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertKicadSchemLogicimNetBit(CArrayTemplatePtr<CKicadSchemNet>* papcNets, CArrayInt* paiBits, CKicadSchemNet* pcNet, int iBit, const char* szCircuit, CPortView* pcPortView)
+{
+	size	uiNet;
+	CChars	szJoined;
+	CChars	szApart;
+
+	uiNet = papcNets->Find(pcNet);
+	if (uiNet == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		papcNets->Add(pcNet);
+		paiBits->Add(iBit);
+		return;
+	}
+	if (paiBits->GetValue(uiNet) != iBit)
+	{
+		szJoined.Init(szCircuit);
+		szJoined.Append(": all of ");
+		szJoined.Append(pcNet->GetName());
+		szApart.Init("apart: ");
+		AppendKicadSchemLogicimPort(&szApart, pcPortView);
+		AssertString(szJoined.Text(), szApart.Text());
+		szApart.Kill();
+		szJoined.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each net KiCad has is one bit of the circuit's wiring (a bit of pcBits, of
+// the port groups pcParents, whose ports are papcPorts after uiTraces): every
+// component's pin on it, and every line of a bus port.  Not a net with
+// supplies, which are each a supply of their own.
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertKicadSchemLogicimNets(CKicadSchemLogicimConverter* pcConverter, CArrayPortViewPtr* papcPorts, size uiTraces, CUnionFind* pcParents, CUnionFind* pcBits)
+{
+	CKicadSchemLogicimModel*			pcModel;
+	CKicadSchemLogicimBuses*			pcBuses;
+	SKicadSchemLogicimTerminal*			psTerminal;
+	SKicadSchemLogicimBusPort*			psPort;
+	CArrayTemplatePtr<CKicadSchemNet>	apcSupplies;
+	CArrayTemplatePtr<CKicadSchemNet>	apcNets;
+	CArrayInt							aiBits;
+	CKicadSchemNet*						pcNet;
+	const char*							szCircuit;
+	size								uiGroup;
+	size								i;
+	size								j;
+
+	pcModel = pcConverter->GetModel();
+	pcBuses = pcConverter->GetBuses();
+	szCircuit = pcConverter->GetCircuit()->GetTypeName();
+	apcSupplies.Init();
+	apcNets.Init();
+	aiBits.Init();
+	for (i = 0; i < pcModel->NumTerminals(); i++)
+	{
+		psTerminal = pcModel->GetTerminal(i);
+		if (pcModel->GetItem(psTerminal->uiItem)->eKind == KSLIK_Supply)
+		{
+			apcSupplies.Add(pcModel->GetGroup(psTerminal->pcSubnet->GetNet()));
+		}
+	}
+	for (i = 0; i < pcModel->NumTerminals(); i++)
+	{
+		psTerminal = pcModel->GetTerminal(i);
+		pcNet = pcModel->GetGroup(psTerminal->pcSubnet->GetNet());
+		if (!psTerminal->bBus && (apcSupplies.Find(pcNet) == ARRAY_ELEMENT_NOT_FOUND))
+		{
+			uiGroup = pcParents->Find(uiTraces + papcPorts->Find(psTerminal->pcPortView));
+			AssertKicadSchemLogicimNetBit(&apcNets, &aiBits, pcNet, (int)pcBits->Find(uiGroup * KICAD_SCHEM_LOGICIM_TEST_BITS), szCircuit, psTerminal->pcPortView);
+		}
+	}
+	for (i = 0; i < pcBuses->NumPorts(); i++)
+	{
+		psPort = pcBuses->GetPort(i);
+		uiGroup = pcParents->Find(uiTraces + papcPorts->Find(psPort->pcPortView));
+		for (j = 0; j < psPort->uiNumBits; j++)
+		{
+			pcNet = pcModel->GetGroup(pcBuses->GetPortLine(psPort, j)->GetNet());
+			if (apcSupplies.Find(pcNet) == ARRAY_ELEMENT_NOT_FOUND)
+			{
+				AssertKicadSchemLogicimNetBit(&apcNets, &aiBits, pcNet, (int)pcBits->Find(uiGroup * KICAD_SCHEM_LOGICIM_TEST_BITS + j), szCircuit, psPort->pcPortView);
+			}
+		}
+	}
+	aiBits.Kill();
+	apcNets.Kill();
+	apcSupplies.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The circuit's ports joined as Logicim's wiring joins them (see
 // CCircuitWiring::JoinLevel): wires that touch, ports on wires, ports at
 // the same place and ports of tunnels with the same name; and their bits
-// where splitters join them.  Every subnet's terminals must be joined, and
-// no bit can be of two different nets.
+// where splitters join them.  Every subnet's terminals must be joined, no
+// bit can be of two different nets, and each net must be one bit (see
+// AssertKicadSchemLogicimNets).
 //
 //////////////////////////////////////////////////////////////////////////
 void AssertKicadSchemLogicimWired(CKicadSchemLogicimConverter* pcConverter)
@@ -430,6 +531,8 @@ void AssertKicadSchemLogicimWired(CKicadSchemLogicimConverter* pcConverter)
 			AssertString(szFirst.Text(), szThis.Text());
 		}
 	}
+
+	AssertKicadSchemLogicimNets(pcConverter, &apcPorts, uiTraces, &cParents, &cBits);
 
 	aiSubnetGroups.Kill();
 	apcGroupNets.Kill();
@@ -764,7 +867,7 @@ void TestKicadSchemLogicimConvert(void)
 	//Its AP7365 is a 3.3V supply fed from the 5V rail.
 	AssertKicadSchemLogicimConverts("HCP65 MPU NMI", 10, 0, "IC8", NULL, 2, 0, 25);
 	//Its three 74LVC273s are registers with a master reset, so no chip on it is left a placeholder.
-	AssertKicadSchemLogicimConverts("HCP65 Device Reset", 0, 0, NULL, NULL, 2, 0, 33);
+	AssertKicadSchemLogicimConverts("HCP65 Device Reset", 0, 0, NULL, NULL, 2, 2, 33);
 	//Its AP7365 is a 3.3V supply fed from the 5V rail.
 	AssertKicadSchemLogicimConverts("Triple MPU Clock Generator", 8, 1, NULL, NULL, 2, 0, 53);
 	//Its AP7365 is a 3.3V supply fed from the 5V rail.
@@ -776,14 +879,25 @@ void TestKicadSchemLogicimConvert(void)
 	//Its connector's labels are on the nets its buses' splitters join to its boards, so each splitter needs a track for
 	//each of them between it and its board's pins (CKicadSchemLogicimPlacer::CountSplitterTees).
 	AssertKicadSchemLogicimConverts("Default Board", 0, 3, NULL, NULL, 3, 2, 90);
+	//Its two chips are on the same two buses, that only labels make: a tunnel at each port, and a splitter off each bus
+	//for its board pins.
+	AssertKicadSchemLogicimConverts("Register 8bit with IO", 0, 0, NULL, NULL, 2, 2, 26);
+	//Two of its chips have their lines on a bus in its order and two have them reversed, which keep a pin for each.
+	AssertKicadSchemLogicimConverts("Counter 16bit with IO", 0, 0, NULL, NULL, 2, 16, 34);
 
 	//A 74 series part drawn as units is units, and drawn whole is a package.
 	AssertKicadSchemLogicimElements("HCP65 MPU NMI", "Logic74Unit", 15);
 	AssertKicadSchemLogicimElements("HCP65 MPU NMI", "Logic74Package", 6);
 	AssertKicadSchemLogicimElements("HCP65 Device Reset", "Logic74Package", 5);
 	AssertKicadSchemLogicimAttributes("HCP65 Device Reset", "partType=\"273\"", 3);
-	//Their pins are where the symbol has them: the reset and clock above the data.
-	AssertKicadSchemLogicimAttributes("HCP65 Device Reset", "pinLayout=\"CP=L2,D0=L4,D1=L6,D2=L8,D3=L10,D4=L12,D5=L14,D6=L16,D7=L18,Q0=R4,Q1=R6,Q2=R8,Q3=R10,Q4=R12,Q5=R14,Q6=R16,Q7=R18,MR=L0\"", 3);
+	//Their pins are where the symbol has them: the reset and clock above the data.  One's data and outputs are each a
+	//bus's lines in order, so they are a port each, where the middle of their pins was.
+	AssertKicadSchemLogicimAttributes("HCP65 Device Reset", "pinLayout=\"CP=L2,D0=L4,D1=L6,D2=L8,D3=L10,D4=L12,D5=L14,D6=L16,D7=L18,Q0=R4,Q1=R6,Q2=R8,Q3=R10,Q4=R12,Q5=R14,Q6=R16,Q7=R18,MR=L0\"", 2);
+	AssertKicadSchemLogicimAttributes("HCP65 Device Reset", "singlePins=\"false\" pinLayout=\"D=L10,Q=R10,CP=L2,MR=L0\"", 1);
+	AssertKicadSchemLogicimAttributes("Register 8bit with IO", "singlePins=\"false\"", 2);
+	AssertKicadSchemLogicimAttributes("Register 8bit with IO", "<Tunnel name=\"D[0..7]\"", 3);
+	AssertKicadSchemLogicimAttributes("Register 8bit with IO", "<Tunnel name=\"Q[0..7]\"", 3);
+	AssertKicadSchemLogicimAttributes("Counter 16bit with IO", "singlePins=\"false\"", 2);
 	AssertKicadSchemLogicimElements("HCP65 Device Reset", "SubcircuitInstance", 0);
 	AssertKicadSchemLogicimElements("Flags Enable Interrupt", "Logic74Unit", 11);
 	AssertKicadSchemLogicimElements("Flags Enable Interrupt", "Logic74Package", 3);

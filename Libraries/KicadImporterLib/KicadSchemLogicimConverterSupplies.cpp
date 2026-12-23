@@ -99,7 +99,6 @@ bool CKicadSchemLogicimConverter::AddPower(CKicadSchemSymbol* pcSymbol, CKicadSc
 	szName = (pcPin != NULL) ? CKicadSchemNetlist::GetGlobalPowerName(pcSymbol, pcLibSymbol, pcPin) : NULL;
 	if ((pcPin == NULL) || StrEmpty(szName) || IsKicadSchemPowerFlag(szName, pcLibSymbol))
 	{
-		msCounts.uiSkipped++;
 		return true;
 	}
 

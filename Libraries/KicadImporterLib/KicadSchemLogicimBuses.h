@@ -82,6 +82,29 @@ struct SKicadSchemLogicimBusRun
 };
 
 
+//The grid units from a chip's port to a splitter that isn't wired to it (see AddLabelledPorts), before it's moved clear.
+#define KICAD_SCHEM_LOGICIM_PORT_SPLITTER_DISTANCE	12
+
+
+//A chip's port on uiNumBits lines that are a bus's in order (see CKicadSchemLogicimBuses::FindBusLines), from
+//uiFirstLine in the buses' port lines.  Lines drawn onto a bus are its members from uiFirstMember up, and sBusPoint is
+//where the first meets it; pcBus is NULL for lines that only their labels make a bus.  sPinPosition is the first line's
+//pin.
+struct SKicadSchemLogicimBusPort
+{
+	CKicadSchemBus*		pcBus;
+	size				uiFirstMember;
+	size				uiFirstLine;
+	size				uiNumBits;
+	SFloat64Vec2		sBusPoint;
+	SFloat64Vec2		sPinPosition;
+	CPortView*			pcPortView;
+	size				uiItem;
+	CKicadSchemSubnet*	pcSubnet;  //What the port is wired on, if it isn't the bus.
+};
+
+
+typedef CArrayTemplate<SKicadSchemLogicimBusPort>		CArrayKicadSchemLogicimBusPort;
 typedef CArrayTemplate<SKicadSchemLogicimSplitter>		CArrayKicadSchemLogicimSplitter;
 typedef CArrayTemplate<SKicadSchemLogicimSplitterPair>	CArrayKicadSchemLogicimSplitterPair;
 
@@ -97,6 +120,9 @@ protected:
 	SKicadSchemLogicimCounts*			mpsCounts;
 	CArrayKicadSchemLogicimSplitter		masSplitters;
 	CArrayKicadSchemLogicimSplitterPair	masSplitterPairs;
+	CArrayKicadSchemLogicimBusPort		masPorts;
+	CArrayTemplatePtr<CKicadSchemSubnet>	mapcPortLines;  //The lines of the ports in masPorts, which aren't drawn.
+	CArrayTemplatePtr<CKicadSchemSubnet>	mapcMadeSubnets;  //For wires KiCad doesn't have, with no wires of their own.  Owned.
 
 public:
 	void							Init(CKicadSchemNetlist* pcNetlist, CCircuitFonts* pcFonts, CKicadSchemLogicimModel* pcModel, SKicadSchemLogicimCounts* psCounts);
@@ -104,8 +130,15 @@ public:
 
 	void							AddTunnels(void);
 	void							AddBuses(void);
+	bool							FindBusLines(CArrayTemplatePtr<CKicadSchemSubnet>* papcLines, SKicadSchemLogicimBusPort* psPort);
+	void							AddBusPort(SKicadSchemLogicimBusPort* psPort, CArrayTemplatePtr<CKicadSchemSubnet>* papcLines, SFloat64Vec2* psPinPosition, size uiItem);
 
 	bool							IsSplitterPin(CPortView* pcPortView);
+	size							NumMadeSubnets(void) const;
+	CKicadSchemSubnet*				GetMadeSubnet(size uiIndex);
+	size							NumPorts(void) const;
+	SKicadSchemLogicimBusPort*		GetPort(size uiIndex);
+	CKicadSchemSubnet*				GetPortLine(SKicadSchemLogicimBusPort* psPort, size uiBit);
 	size							NumSplitters(void) const;
 	SKicadSchemLogicimSplitter*		GetSplitter(size uiIndex);
 	size							NumSplitterPairs(void) const;
@@ -116,6 +149,20 @@ protected:
 	bool							IsJoinedByBus(CKicadSchemNet* pcNet);
 	void							AddBus(CKicadSchemBus* pcBus);
 	void							AddBusTunnels(CKicadSchemBus* pcBus);
+	void							AddBusPortSplitter(SKicadSchemLogicimBusPort* psPort);
+	void							AddBusLineTunnels(CKicadSchemBus* pcBus);
+	void							AddLabelledPorts(void);
+	void							AddLabelledPortGroup(CArraySize* pauiPorts);
+	void							AddLineSplitter(SKicadSchemLogicimBusPort* psPort, CKicadSchemSubnet* pcSubnet, SFloat64Vec2* psStart, size uiNumMembers, CArrayTemplatePtr<CKicadSchemNet>* papcNets, bool bBesidePort);
+	void							AddPortSplitterPair(SKicadSchemLogicimBusPort* psPort, CSplitterView* pcSplitter, CPortView* pcEnd, size uiItem);
+	void							AddAttachedTunnel(CKicadSchemSubnet* pcSubnet, SFloat64Vec2* psPosition, const char* szName, bool bBus);
+	CKicadSchemSubnet*				MakeSubnet(CKicadSchemNet* pcNet);
+	CKicadSchemNet*					GetPortNet(SKicadSchemLogicimBusPort* psPort, size uiBit);
+	bool							IsSamePortBus(SKicadSchemLogicimBusPort* psPort, SKicadSchemLogicimBusPort* psOther);
+	bool							HasOtherLines(CKicadSchemNet* pcNet);
+	bool							FindDrawnBusLines(CArrayTemplatePtr<CKicadSchemSubnet>* papcLines, SKicadSchemLogicimBusPort* psPort);
+	SKicadSchemBusTap*				GetOnlyTap(CKicadSchemBus* pcBus, CKicadSchemSubnet* pcLine);
+	void							SortBusTaps(CKicadSchemBus* pcBus, CArraySize* pauiTaps);
 	void							AddPinSplitters(CKicadSchemBus* pcBus, CArraySize* pauiTaps);
 	void							AddRunSplitters(CKicadSchemBus* pcBus, CArraySize* pauiTaps);
 	void							AddBusSplitter(CKicadSchemBus* pcBus, CArraySize* pauiTaps, int iSide);

@@ -358,7 +358,6 @@ bool CKicadSchemLogicimConverter::AddSymbol(CKicadSchemSymbol* pcSymbol)
 	}
 	if (IsKicadSchemSkippedSymbol(pcSymbol))
 	{
-		msCounts.uiSkipped++;
 		return true;
 	}
 	if ((mapcRegulators.Find(pcSymbol) != ARRAY_ELEMENT_NOT_FOUND) || AddSupervisor(pcSymbol, pcLibSymbol) || AddAnalogComparator(pcSymbol, pcLibSymbol) || AddBoardPins(pcSymbol, pcLibSymbol) || AddBoard(pcSymbol, pcLibSymbol))
@@ -371,7 +370,6 @@ bool CKicadSchemLogicimConverter::AddSymbol(CKicadSchemSymbol* pcSymbol)
 	if (sPart.Parse74Part() && IsPowerUnit(&sPart))
 	{
 		sPart.Kill();
-		msCounts.uiSkipped++;
 		return true;
 	}
 	bAdded = (sPart.Parse74Part() && AddLogic74Block(&sPart)) || (sPart.ParseFunction() && AddLogicParts(&sPart));
@@ -526,3 +524,4 @@ void CKicadSchemLogicimConverter::SetJoinFilters(bool bJoinFilters) { mbJoinFilt
 size CKicadSchemLogicimConverter::NumRCFilters(void) const { return masRCFilters.NumElements(); }
 SKicadSchemLogicimRC* CKicadSchemLogicimConverter::GetRCFilter(size uiIndex) { return masRCFilters.Get(uiIndex); }
 CKicadSchemLogicimModel* CKicadSchemLogicimConverter::GetModel(void) { return &mcModel; }
+CKicadSchemLogicimBuses* CKicadSchemLogicimConverter::GetBuses(void) { return &mcBuses; }
