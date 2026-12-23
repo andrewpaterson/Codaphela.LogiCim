@@ -32,13 +32,15 @@ class CKicadSchemSubnetGraph;
 
 //Wires the model's terminals (see CKicadSchemLogicimConverter): each subnet's terminals as a tree in the order KiCad's
 //wires join them, each splitter beside its component wired straight to its pins, and the circuit routed from those
-//connections.
+//connections.  Where a connection couldn't be routed because other wires are in its way, the place is kept
+//(GetBlockedPlaces) for the placer to make room at.
 class CKicadSchemLogicimWiring
 {
 protected:
 	CKicadSchemNetlist*			mpcNetlist;
 	CKicadSchemLogicimModel*	mpcModel;
 	CKicadSchemLogicimBuses*	mpcBuses;
+	CArrayTemplate<SInt32Vec2>	masBlockedPlaces;  //Where the last Route's unrouted connections were blocked.
 
 public:
 	void	Init(CKicadSchemNetlist* pcNetlist, CKicadSchemLogicimModel* pcModel, CKicadSchemLogicimBuses* pcBuses);
@@ -46,6 +48,7 @@ public:
 
 	void	AddConnections(void);
 	size	Route(void);
+	CArrayTemplate<SInt32Vec2>*	GetBlockedPlaces(void);
 
 protected:
 	void	AddSubnetConnections(CKicadSchemSubnet* pcSubnet);

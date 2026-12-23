@@ -579,6 +579,185 @@ void TestTraceAutoConnectorErrors(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two columns of four ports facing each other three grid units apart,
+// each port wired to the other column's in the opposite order.  The cells
+// in front of the ports are kept for them, which is all of the gap but
+// the row between the middle two ports: the outer two nets go round the
+// buffers, but the middle two both have to change over in that row, so
+// one of them can't be wired, and where it's blocked is in the gap.
+// Further apart they all wire.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTraceAutoConnectorBlocked(void)
+{
+	CCircuitView			cCircuit;
+	CTraceAutoConnector		cConnector;
+	CBufferView*			pcFrom;
+	CBufferView*			pcTo;
+	size					uiPass;
+	size					i;
+	int32					iFromX;
+	int32					iToX;
+	SInt32Vec2				sPlace;
+	size					uiBlocked;
+
+	cCircuit.Init();
+	pcFrom = AddAutoConnectBuffer(&cCircuit, 0, 0, 4);
+	pcTo = AddAutoConnectBuffer(&cCircuit, 20, 0, 4);
+	iFromX = pcFrom->GetPortView((size)4)->GetGridPosition().x;
+	iToX = pcTo->GetPortView((size)0)->GetGridPosition().x;
+	AssertInt(2, pcFrom->GetPortView((size)6)->GetGridPosition().y - pcFrom->GetPortView((size)5)->GetGridPosition().y);
+
+	for (uiPass = 0; uiPass < 2; uiPass++)
+	{
+		//Three apart, then eleven.
+		pcTo->SetPosition(20 + iFromX + 3 + (int32)uiPass * 8 - iToX, 0);
+		cCircuit.KillTraces();
+
+		cConnector.Init(&cCircuit);
+		for (i = 0; i < 4; i++)
+		{
+			AssertSize(i, cConnector.AddConnection(cConnector.AddNet(), pcFrom->GetPortView(4 + i), pcTo->GetPortView(3 - i), 0.5));
+		}
+		if (uiPass == 0)
+		{
+			AssertFalse(cConnector.Connect());
+			AssertTrue(cConnector.NumUnconnected() >= 1);
+			uiBlocked = 0;
+			for (i = 0; i < 4; i++)
+			{
+				if (cConnector.IsConnected(i))
+				{
+					AssertFalse(cConnector.GetBlockedPlace(i, &sPlace));
+					AssertTrue(AreAutoConnected(&cCircuit, pcFrom->GetPortView(4 + i), pcTo->GetPortView(3 - i)));
+				}
+				else
+				{
+					AssertTrue(cConnector.GetBlockedPlace(i, &sPlace));
+					AssertTrue((sPlace.x > iFromX) && (sPlace.x < iFromX + 3));
+					AssertFalse(AreAutoConnected(&cCircuit, pcFrom->GetPortView(4 + i), pcTo->GetPortView(3 - i)));
+					uiBlocked++;
+				}
+			}
+			AssertSize(cConnector.NumUnconnected(), uiBlocked);
+			AssertFalse(cConnector.GetBlockedPlace(4, &sPlace));
+		}
+		else
+		{
+			AssertTrue(cConnector.Connect());
+			for (i = 0; i < 4; i++)
+			{
+				AssertFalse(cConnector.GetBlockedPlace(i, &sPlace));
+				AssertTrue(AreAutoConnected(&cCircuit, pcFrom->GetPortView(4 + i), pcTo->GetPortView(3 - i)));
+				AssertSize(2, NumAutoConnectedPorts(&cCircuit, pcTo->GetPortView(3 - i)));
+			}
+		}
+		cConnector.Kill();
+	}
+
+	cCircuit.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A port with a port that isn't being connected right in front of it is
+// shut in: nothing can be wired to it, and there's no place to make room
+// (nothing that could be moved is in the way).  The search for it gives
+// up without going over the whole circuit (see
+// CTraceAutoConnector::IsShutOut); the other connection is still wired.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTraceAutoConnectorShutIn(void)
+{
+	CCircuitView			cCircuit;
+	CTraceAutoConnector		cConnector;
+	CBufferView*			pcFrom;
+	CBufferView*			pcTo;
+	CBufferView*			pcInFront;
+	SInt32Vec2				sIn;
+	SInt32Vec2				sOut;
+	SInt32Vec2				sPlace;
+
+	cCircuit.Init();
+	pcFrom = AddAutoConnectBuffer(&cCircuit, 0, 0, 2);
+	pcTo = AddAutoConnectBuffer(&cCircuit, 90, 0, 2);
+	pcInFront = AddAutoConnectBuffer(&cCircuit, 60, 0, 1);
+	sIn = pcTo->GetPortView((size)0)->GetGridPosition();
+	sOut = pcInFront->GetPortView((size)1)->GetGridPosition();
+	pcInFront->SetPosition(60 + sIn.x - 1 - sOut.x, sIn.y - sOut.y);
+	sOut = pcInFront->GetPortView((size)1)->GetGridPosition();
+	AssertInt(sIn.x - 1, sOut.x);
+	AssertInt(sIn.y, sOut.y);
+
+	cConnector.Init(&cCircuit);
+	AssertSize(0, cConnector.AddConnection(cConnector.AddNet(), pcFrom->GetPortView((size)2), pcTo->GetPortView((size)0), 0.5));
+	AssertSize(1, cConnector.AddConnection(cConnector.AddNet(), pcFrom->GetPortView((size)3), pcTo->GetPortView((size)1), 0.5));
+	AssertFalse(cConnector.Connect());
+	AssertSize(1, cConnector.NumUnconnected());
+	AssertFalse(cConnector.IsConnected(0));
+	AssertTrue(cConnector.IsConnected(1));
+	AssertFalse(cConnector.GetBlockedPlace(0, &sPlace));
+	AssertFalse(cConnector.GetBlockedPlace(1, &sPlace));
+	cConnector.Kill();
+
+	AssertFalse(AreAutoConnected(&cCircuit, pcFrom->GetPortView((size)2), pcTo->GetPortView((size)0)));
+	AssertTrue(AreAutoConnected(&cCircuit, pcFrom->GetPortView((size)3), pcTo->GetPortView((size)1)));
+
+	cCircuit.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A component with its port on another's port faces into the other (a
+// tunnel on a pin): its way out goes through the other's body but stops
+// at the other's ports, whichever of the two is first in the circuit, so
+// the other's port on the far side keeps the cell in front of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTraceAutoConnectorPortOnPort(void)
+{
+	CCircuitView			cCircuit;
+	CTraceAutoConnector		cConnector;
+	CBufferView*			pcOnPort;
+	CBufferView*			pcHost;
+	CBufferView*			pcTo;
+	SInt32Vec2				sIn;
+	SInt32Vec2				sOut;
+	size					uiNet1;
+	size					uiNet2;
+
+	cCircuit.Init();
+	pcOnPort = AddAutoConnectBuffer(&cCircuit, 0, 0, 1);
+	pcHost = AddAutoConnectBuffer(&cCircuit, 10, 0, 1);
+	pcTo = AddAutoConnectBuffer(&cCircuit, 30, 0, 1);
+	sIn = pcHost->GetPortView((size)0)->GetGridPosition();
+	sOut = pcOnPort->GetPortView((size)1)->GetGridPosition();
+	pcOnPort->SetPosition(sIn.x - sOut.x, sIn.y - sOut.y);
+	AssertInt(sIn.x, pcOnPort->GetPortView((size)1)->GetGridPosition().x);
+	AssertInt(sIn.y, pcOnPort->GetPortView((size)1)->GetGridPosition().y);
+	AssertInt(sIn.y, pcHost->GetPortView((size)1)->GetGridPosition().y);
+
+	cConnector.Init(&cCircuit);
+	uiNet1 = cConnector.AddNet();
+	uiNet2 = cConnector.AddNet();
+	AssertSize(0, cConnector.AddConnection(uiNet1, pcOnPort->GetPortView((size)1), pcHost->GetPortView((size)0), 0.5));
+	AssertSize(1, cConnector.AddConnection(uiNet2, pcHost->GetPortView((size)1), pcTo->GetPortView((size)0), 0.5));
+	AssertTrue(cConnector.Connect());
+	AssertSize(0, cConnector.NumUnconnected());
+	cConnector.Kill();
+
+	AssertTrue(AreAutoConnected(&cCircuit, pcOnPort->GetPortView((size)1), pcHost->GetPortView((size)0)));
+	AssertTrue(AreAutoConnected(&cCircuit, pcHost->GetPortView((size)1), pcTo->GetPortView((size)0)));
+	AssertFalse(AreAutoConnected(&cCircuit, pcHost->GetPortView((size)0), pcHost->GetPortView((size)1)));
+
+	cCircuit.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTraceAutoConnector(void)
@@ -593,6 +772,9 @@ void TestTraceAutoConnector(void)
 	TestTraceAutoConnectorFanOut();
 	TestTraceAutoConnectorExisting();
 	TestTraceAutoConnectorErrors();
+	TestTraceAutoConnectorBlocked();
+	TestTraceAutoConnectorShutIn();
+	TestTraceAutoConnectorPortOnPort();
 
 	TestStatistics();
 }

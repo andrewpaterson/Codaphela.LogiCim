@@ -144,6 +144,8 @@ void CTraceAutoConnector::Init(CCircuitView* pcCircuit)
 	masHeap.Init();
 	maiGoalStamps.Init();
 	maiGoalQueue.Init();
+	maiBackStamps.Init();
+	maiBackQueue.Init();
 
 	mapcAddedTraces.Init();
 	maiAddedTraceNets.Init();
@@ -175,6 +177,8 @@ void CTraceAutoConnector::Kill(void)
 	maiNetsWithExisting.Kill();
 	maiAddedTraceNets.Kill();
 	mapcAddedTraces.Kill();
+	maiBackQueue.Kill();
+	maiBackStamps.Kill();
 	maiGoalQueue.Kill();
 	maiGoalStamps.Kill();
 	masHeap.Kill();
@@ -317,6 +321,8 @@ size CTraceAutoConnector::AddConnection(size uiNet, CPortView* pcFrom, CPortView
 	psConnection->bFailed = false;
 	psConnection->uiFailedRips = 0;
 	psConnection->iFailedNetWires = 0;
+	psConnection->bBlocked = false;
+	psConnection->sBlocked.Init(0, 0);
 	return masConnections.NumElements() - 1;
 }
 
@@ -480,10 +486,47 @@ bool CTraceAutoConnector::Connect(void)
 			Route(masConnections.Get(auiOrder.GetValue(i)), false, NULL);
 		}
 	}
+	FindBlockedPlaces();
 	auiFailed.Kill();
 	auiOrder.Kill();
 
 	return NumUnconnected() == 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where each connection left unconnected is blocked: the cell nearest its
+// to port where the way it would take through the other nets' wires
+// (see Route, ripping) meets one of them.  One with no way even through
+// them (it's shut in by components or by wires that were already there)
+// has no place.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTraceAutoConnector::FindBlockedPlaces(void)
+{
+	CArrayInt				aiConflicts;
+	size					i;
+	STraceAutoConnection*	psConnection;
+	int						iCell;
+
+	aiConflicts.Init();
+	for (i = 0; i < masConnections.NumElements(); i++)
+	{
+		psConnection = masConnections.Get(i);
+		psConnection->bBlocked = false;
+		if (!psConnection->bConnected)
+		{
+			aiConflicts.ReInit();
+			iCell = -1;
+			if (Route(psConnection, true, &aiConflicts, &iCell) && (iCell != -1))
+			{
+				psConnection->bBlocked = true;
+				psConnection->sBlocked.Init(iCell % miGridWidth + msGridMinimum.x, iCell / miGridWidth + msGridMinimum.y);
+			}
+		}
+	}
+	aiConflicts.Kill();
 }
 
 
@@ -550,6 +593,8 @@ void CTraceAutoConnector::InitSearch(void)
 	maiStamps.GrowToAtLeastNumElements(uiStates, true, 0);
 	maiGoalStamps.ReInit();
 	maiGoalStamps.GrowToAtLeastNumElements(uiStates / 2, true, 0);
+	maiBackStamps.ReInit();
+	maiBackStamps.GrowToAtLeastNumElements(uiStates, true, 0);
 	miStamp = 0;
 	CacheArrays();
 }
@@ -764,7 +809,11 @@ void CTraceAutoConnector::MarkComponents(void)
 //
 // A port, the way out from it to the edge of its component's body and the
 // cells straight out in front of it are kept for its net; a port that isn't being
-// connected is kept clear of.
+// connected is kept clear of.  Every port is marked before any way out,
+// so a way out stops at another port whichever component comes first: a
+// tunnel on a splitter's pin faces into the splitter, and its way out
+// would otherwise go through the splitter's end and take the cell in
+// front of it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTraceAutoConnector::MarkPorts(void)
@@ -788,11 +837,21 @@ void CTraceAutoConnector::MarkPorts(void)
 			pcPortView = pcComponent->GetPortView(j);
 			iNet = GetPortNet(pcPortView);
 			iOwner = (iNet == -1) ? OWNER_FOREIGN : iNet;
-			sPosition = pcPortView->GetGridPosition();
-			iCell = GetCell(sPosition);
+			iCell = GetCell(pcPortView->GetGridPosition());
 			maiOwners.SetValue(iCell, iOwner);
 			maiNodes.SetValue(iCell, iOwner);
+		}
+	}
 
+	for (i = 0; i < mpcCircuit->NumComponents(); i++)
+	{
+		pcComponent = mpcCircuit->GetComponent(i);
+		for (j = 0; j < pcComponent->NumPortViews(); j++)
+		{
+			pcPortView = pcComponent->GetPortView(j);
+			iNet = GetPortNet(pcPortView);
+			iOwner = (iNet == -1) ? OWNER_FOREIGN : iNet;
+			sPosition = pcPortView->GetGridPosition();
 			iFacing = GetPortFacing(pcPortView);
 			for (;;)
 			{
@@ -1280,10 +1339,12 @@ void CTraceAutoConnector::SortConnections(CArraySize* pauiOrder)
 // A search from the from port, leaving the way it faces, to its to port
 // (arriving the way it faces in) or to a wire already on its net.  While
 // ripping it may go through other nets' new wires, at a cost, and the
-// route isn't added: the nets in its way are collected.
+// route isn't added: the nets in its way are collected, and
+// *piConflictCell, if it's asked for, is the cell nearest the to port
+// where one is in the way (-1 if none is).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTraceAutoConnector::Route(STraceAutoConnection* psConnection, bool bRipping, CArrayInt* paiConflicts)
+bool CTraceAutoConnector::Route(STraceAutoConnection* psConnection, bool bRipping, CArrayInt* paiConflicts, int* piConflictCell)
 {
 	STraceAutoConnectSearch		sSearch;
 	STraceAutoConnectHeapNode	sNode;
@@ -1323,6 +1384,10 @@ bool CTraceAutoConnector::Route(STraceAutoConnection* psConnection, bool bRippin
 		{
 			break;
 		}
+		if ((uiPops == TRACE_AUTO_CONNECT_BACK_AFTER) && IsShutOut(&sSearch))
+		{
+			break;
+		}
 
 		iCell = sNode.iState / 4;
 		iDirection = sNode.iState % 4;
@@ -1336,7 +1401,11 @@ bool CTraceAutoConnector::Route(STraceAutoConnection* psConnection, bool bRippin
 		{
 			if (bRipping)
 			{
-				CollectConflicts(sNode.iState, iNet, paiConflicts);
+				iCell = CollectConflicts(sNode.iState, iNet, paiConflicts);
+				if (piConflictCell != NULL)
+				{
+					*piConflictCell = iCell;
+				}
 				return true;
 			}
 			AddRoute(sNode.iState, iNet);
@@ -1430,6 +1499,105 @@ void CTraceAutoConnector::ExpandRoute(STraceAutoConnectSearch* psSearch, STraceA
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the search can't get from its start to its goal at all, found by
+// going back from the goal over the steps the search takes (see
+// ExpandRoute).  A search that fails has been over every cell it can get
+// to, most of the grid, before it knows; a port that is shut in is known
+// here in a few steps back from it.  It's only told when going back runs
+// out within TRACE_AUTO_CONNECT_BACK_LIMIT states: false doesn't say that
+// the search will succeed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTraceAutoConnector::IsShutOut(STraceAutoConnectSearch* psSearch)
+{
+	size	i;
+	size	uiHead;
+	int		iNet;
+	int		iState;
+	int		iCell;
+	int		iDirection;
+	int		iFromCell;
+	int		iFromDirection;
+	int32	x;
+	int32	y;
+	bool	bHorizontal;
+	bool	bNode;
+
+	iNet = (int)psSearch->psConnection->uiNet;
+	maiBackQueue.ReInit();
+	AddBackState(psSearch->iTarget * 4 + psSearch->iArriving);
+	for (i = 0; i < maiGoalQueue.NumElements(); i++)
+	{
+		iCell = maiGoalQueue.GetValue(i) / 2;
+		if ((iCell != psSearch->iTarget) && (iCell != psSearch->iStart) && CanNode(iCell, iNet))
+		{
+			for (iDirection = 0; iDirection < 4; iDirection++)
+			{
+				AddBackState(iCell * 4 + iDirection);
+			}
+		}
+	}
+
+	for (uiHead = 0; uiHead < maiBackQueue.NumElements(); uiHead++)
+	{
+		if (maiBackQueue.NumElements() > TRACE_AUTO_CONNECT_BACK_LIMIT)
+		{
+			return false;
+		}
+
+		//The step that came into this state's cell in its direction, and the states it could have come from.
+		iState = maiBackQueue.GetValue(uiHead);
+		iCell = iState / 4;
+		iDirection = iState % 4;
+		bHorizontal = IsDirectionHorizontal(iDirection);
+		if (!CanPass(iCell, iNet, bHorizontal) && (!psSearch->bRipping || !CanPassRipping(iCell, iNet, bHorizontal)))
+		{
+			continue;
+		}
+		x = iCell % miGridWidth - gaiDirectionX[iDirection];
+		y = iCell / miGridWidth - gaiDirectionY[iDirection];
+		if ((x < 0) || (x >= miGridWidth) || (y < 0) || (y >= miGridHeight))
+		{
+			continue;
+		}
+		iFromCell = x + y * miGridWidth;
+		if (iFromCell == psSearch->iStart)
+		{
+			if (iDirection == psSearch->iFacing)
+			{
+				return false;
+			}
+			continue;
+		}
+		bNode = CanNode(iFromCell, iNet) || (psSearch->bRipping && CanNodeRipping(iFromCell, iNet));
+		for (iFromDirection = 0; iFromDirection < 4; iFromDirection++)
+		{
+			if ((iFromDirection != OppositeDirection(iDirection)) && ((iFromDirection == iDirection) || bNode))
+			{
+				AddBackState(iFromCell * 4 + iFromDirection);
+			}
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTraceAutoConnector::AddBackState(int iState)
+{
+	if (maiBackStamps.GetValue(iState) != miStamp)
+	{
+		maiBackStamps.SetValue(iState, miStamp);
+		maiBackQueue.Add(iState);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The route back from the goal as straight wires, one for each run
 // between turns.
 //
@@ -1474,49 +1642,61 @@ void CTraceAutoConnector::AddRoute(int iGoalState, int iNet)
 //
 // The nets a route found while ripping goes through: along their wires,
 // or turning or ending on them, or over their turns and ends.  Crossing a
-// wire is no conflict.
+// wire is no conflict.  Gives the first cell, going back from the goal,
+// that one of them is in, -1 if there is none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CTraceAutoConnector::CollectConflicts(int iGoalState, int iNet, CArrayInt* paiConflicts)
+int CTraceAutoConnector::CollectConflicts(int iGoalState, int iNet, CArrayInt* paiConflicts)
 {
 	int		iState;
 	int		iCell;
 	int		iDirection;
 	int		iNextDirection;
+	int		iFirstCell;
 	bool	bNode;
+	bool	bConflict;
 
 	iState = iGoalState;
 	iNextDirection = -1;
+	iFirstCell = -1;
 	while (iState != -1)
 	{
 		iCell = iState / 4;
 		iDirection = iState % 4;
 		bNode = (iNextDirection == -1) || (iNextDirection != iDirection) || (maiFrom.GetValue(iState) == -1);
-		AddConflict(maiNodes.GetValue(iCell), iNet, paiConflicts);
+		bConflict = AddConflict(maiNodes.GetValue(iCell), iNet, paiConflicts);
 		if (bNode || IsDirectionHorizontal(iDirection))
 		{
-			AddConflict(maiHorizontal.GetValue(iCell), iNet, paiConflicts);
+			bConflict |= AddConflict(maiHorizontal.GetValue(iCell), iNet, paiConflicts);
 		}
 		if (bNode || !IsDirectionHorizontal(iDirection))
 		{
-			AddConflict(maiVertical.GetValue(iCell), iNet, paiConflicts);
+			bConflict |= AddConflict(maiVertical.GetValue(iCell), iNet, paiConflicts);
+		}
+		if (bConflict && (iFirstCell == -1))
+		{
+			iFirstCell = iCell;
 		}
 		iNextDirection = iDirection;
 		iState = maiFrom.GetValue(iState);
 	}
+	return iFirstCell;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// True if the occupant is a net in the way of the net's route.
 //
 //////////////////////////////////////////////////////////////////////////
-void CTraceAutoConnector::AddConflict(int iOccupant, int iNet, CArrayInt* paiConflicts)
+bool CTraceAutoConnector::AddConflict(int iOccupant, int iNet, CArrayInt* paiConflicts)
 {
 	if ((iOccupant != iNet) && IsRippable(iOccupant))
 	{
 		paiConflicts->AddIfUnique(iOccupant);
+		return true;
 	}
+	return false;
 }
 
 
@@ -2025,6 +2205,28 @@ bool CTraceAutoConnector::IsVisited(int iState)
 //////////////////////////////////////////////////////////////////////////
 size CTraceAutoConnector::NumConnections(void) const { return masConnections.NumElements(); }
 bool CTraceAutoConnector::IsConnected(size uiIndex) { return (uiIndex < masConnections.NumElements()) && masConnections.Get(uiIndex)->bConnected; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTraceAutoConnector::GetBlockedPlace(size uiIndex, SInt32Vec2* psPlace)
+{
+	STraceAutoConnection*	psConnection;
+
+	if (uiIndex >= masConnections.NumElements())
+	{
+		return false;
+	}
+	psConnection = masConnections.Get(uiIndex);
+	if (!psConnection->bBlocked)
+	{
+		return false;
+	}
+	*psPlace = psConnection->sBlocked;
+	return true;
+}
 
 
 //////////////////////////////////////////////////////////////////////////

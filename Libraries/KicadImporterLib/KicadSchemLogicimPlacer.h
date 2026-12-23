@@ -48,6 +48,13 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #define KICAD_SCHEM_LOGICIM_EXPLODE_PASSES	4
 
 
+//Room is made where connections couldn't be wired (see CKicadSchemLogicimPlacer::MakeRoom): ROOM_SPACE grid units
+//each way across the place each one was blocked and between a splitter and its component, as many times as
+//ROOM_PASSES.
+#define KICAD_SCHEM_LOGICIM_ROOM_SPACE		2
+#define KICAD_SCHEM_LOGICIM_ROOM_PASSES		6
+
+
 //How far a component is moved to keep it clear of the others before giving up.
 #define KICAD_SCHEM_LOGICIM_SEPARATE_RADIUS	400
 
@@ -94,8 +101,8 @@ typedef CArrayTemplate<SKicadSchemLogicimGroupMember>		CArrayKicadSchemLogicimGr
 
 //Places the model's items (see CKicadSchemLogicimConverter): where KiCad has them, spread out, with tunnels and
 //supplies on their pins, splitters beside their components and components a straight wire joins lined up, moved clear
-//of each other.  A connector's pins stay together in its rows and columns (see GroupConnectorPins).  Dense areas are
-//exploded and rewired.
+//of each other.  A connector's pins stay together in its rows and columns (see GroupConnectorPins).  Room is made
+//where connections couldn't be wired (MakeRoom), and dense areas are exploded and rewired.
 //
 //Stopping: laying a circuit out is long, and whoever asked for it may not want it any more.  Once *piStop (SetStop)
 //isn't zero, which another thread may make it (AtomicStore), IsStopped says so and no more areas are exploded; the
@@ -126,6 +133,7 @@ public:
 	void		GroupConnectorPins(void);
 	void		FindAlignments(void);
 	void		Place(float64 fSpread);
+	void		MakeRoom(void);
 	void		Explode(void);
 
 protected:
@@ -136,6 +144,8 @@ protected:
 	void		PlaceSplitter(SKicadSchemLogicimSplitter* psSplitter);
 	int32		MeasureSplitterPairs(SKicadSchemLogicimSplitter* psSplitter, bool bAcrossX, int iOut, int32* piPinAcross, int32* piEndAcross);
 	int32		GetSplitterStep(SKicadSchemLogicimSplitter* psSplitter, bool bAcrossX, int32 iAlong);
+	int32		CountSplitterTees(SKicadSchemLogicimSplitter* psSplitter);
+	size		WidenSplitterGaps(void);
 	void		PlaceAttachedItems(void);
 	void		AlignItems(void);
 	void		AlignItem(SKicadSchemLogicimAlignment* psAlignment, CArrayInt* paiFixed);
@@ -146,7 +156,7 @@ protected:
 	void		GetSeparateOrder(CArraySize* pauiOrder);
 	bool		GetItemBox(size uiItem, SFloat64Bounds* psBox);
 	size		FindDenseAreas(CArrayTemplate<SFloat64Vec2>* pasCentres);
-	void		ExplodeAreas(CArrayTemplate<SFloat64Vec2>* pasCentres);
+	void		ExplodeAreas(CArrayTemplate<SFloat64Vec2>* pasCentres, int32 iSpace);
 	void		GetOffsets(CArrayTemplate<SInt32Vec2>* pasOffsets);
 	void		RestoreOffsets(CArrayTemplate<SInt32Vec2>* pasOffsets);
 };

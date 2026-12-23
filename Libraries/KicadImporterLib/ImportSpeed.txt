@@ -1,10 +1,10 @@
-Status: reference 2026-12-08 — where the Processor Board's slow import goes (the router, up to six spreads); ways in 1-3 unbuilt until it matters
+Status: reference 2026-12-23 — where the Processor Board's slow import went (searches that could not succeed) and what was done: 152 s to 18 s; way in 2 built, 1 measured and left out, 3 not needed
 
 Import speed: large boards
 ==========================
 
-A note, not a plan (2026-12-08): what was found when the Processor Board's import was profiled, kept for when large
-imports matter.  Nothing is changed by it.
+A note, not a plan (2026-12-08): what was found when the Processor Board's import was profiled.  What was done about it
+(2026-12-23, SubBoardsPlan.txt step 13) is at the end.
 
 
 What was seen
@@ -58,3 +58,32 @@ Ways in, when it matters
 
 Proof for any of them: the Processor Board's import timed before and after, and the expected circuits unchanged
 (TestKicadImporterLib, TestLogicimLib, the boards' regenerated circuits).
+
+
+What was done (2026-12-23)
+--------------------------
+
+The profile showed where the time went but not why.  Counting each search's states did: most of the time was in searches
+for connections that had no way to their goal, and each of those went over nearly the whole grid before it failed, on
+every spread and every explosion.
+
+- Searches that can't succeed stop early (CTraceAutoConnector::IsShutOut).  Every route is the same; this alone took the
+  Processor Board from 152 s to 17 s.
+- The connections themselves are wired now, as the placer makes the room they need (the design page's KiCad import).
+- Way in 2, fewer spreads: the least spread is tried first and kept if it wires everything.
+- Way in 1, the heap's memory: built and measured on three boards, the same routes and no difference in time beyond the
+  noise, so it was left out.
+- Way in 3, each spread from the last: not built.  Nearly every board has one spread now.
+
+Each board's top sheet laid out, Release x64, seconds of CPU and connections left unrouted:
+
+                              before          after
+  Video Board - Signals       363 s   24      25 s    0
+  Processor Board             152 s   25      18 s    0
+  Coprocessor Board - Main     74 s    6       8 s    0
+  Default Board                19 s    5       2 s    0
+  Video Board - Memory         18 s    1       8 s    0
+  SD Card Board                10 s    0       8 s    0
+
+All 142 schematics in HCP65/Kicad/Computer: nothing unrouted, nothing overlapping, 93 s of CPU together.  The machine was
+busy for both, so the times are good to about a quarter.

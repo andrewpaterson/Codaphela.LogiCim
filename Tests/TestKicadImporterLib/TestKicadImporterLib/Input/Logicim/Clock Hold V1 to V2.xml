@@ -85,11 +85,11 @@
       <Tunnel name="CLK" x="117" y="36" rotation="West" doubleSided="false" left="0" top="-0.65000000000000002" right="3.2249999999999996" bottom="0.65000000000000002"/>
       <Tunnel name="C2" x="137" y="76" rotation="East" doubleSided="false" left="0" top="-0.65000000000000002" right="2.3249999999999997" bottom="0.65000000000000002"/>
       <Tunnel name="C2" x="47" y="65" rotation="East" doubleSided="false" left="0" top="-0.65000000000000002" right="2.3249999999999997" bottom="0.65000000000000002"/>
-      <Splitter name="" x="11" y="55" rotation="West" bitWidth="4" fanOut="4" gridSpacing="2" appearance="left_handed" endOffset="0" splitIndices="3 2 1 0"/>
-      <Trace x0="13" y0="55" x1="21" y1="55"/>
-      <Trace x0="13" y0="57" x1="21" y1="57"/>
-      <Trace x0="13" y0="59" x1="21" y1="59"/>
-      <Trace x0="13" y0="61" x1="21" y1="61"/>
+      <Splitter name="" x="7" y="55" rotation="West" bitWidth="4" fanOut="4" gridSpacing="2" appearance="left_handed" endOffset="0" splitIndices="3 2 1 0"/>
+      <Trace x0="9" y0="55" x1="21" y1="55"/>
+      <Trace x0="9" y0="57" x1="21" y1="57"/>
+      <Trace x0="9" y0="59" x1="21" y1="59"/>
+      <Trace x0="9" y0="61" x1="21" y1="61"/>
       <Trace x0="20" y0="51" x1="21" y1="51"/>
       <Trace x0="20" y0="48" x1="20" y1="51"/>
       <Trace x0="22" y0="48" x1="20" y1="48"/>
@@ -144,8 +144,8 @@
       <Trace x0="58" y0="51" x1="47" y1="51"/>
       <Trace x0="58" y0="61" x1="58" y1="51"/>
       <Trace x0="68" y0="61" x1="58" y1="61"/>
-      <Trace x0="15" y0="77" x1="15" y1="55"/>
-      <Trace x0="33" y0="77" x1="15" y1="77"/>
+      <Trace x0="14" y0="77" x1="14" y1="55"/>
+      <Trace x0="33" y0="77" x1="14" y1="77"/>
       <Trace x0="33" y0="76" x1="33" y1="77"/>
       <Trace x0="32" y0="76" x1="33" y1="76"/>
       <Trace x0="18" y0="12" x1="22" y1="12"/>
@@ -160,16 +160,12 @@
       <Trace x0="70" y0="63" x1="57" y1="63"/>
       <Trace x0="70" y0="61" x1="70" y1="63"/>
       <Trace x0="80" y0="61" x1="70" y1="61"/>
-      <Trace x0="16" y0="62" x1="16" y1="59"/>
-      <Trace x0="14" y0="62" x1="16" y1="62"/>
-      <Trace x0="14" y0="78" x1="14" y1="62"/>
-      <Trace x0="38" y0="78" x1="14" y1="78"/>
+      <Trace x0="13" y0="78" x1="13" y1="59"/>
+      <Trace x0="38" y0="78" x1="13" y1="78"/>
       <Trace x0="38" y0="76" x1="38" y1="78"/>
       <Trace x0="37" y0="76" x1="38" y1="76"/>
-      <Trace x0="19" y0="54" x1="19" y1="57"/>
-      <Trace x0="8" y0="54" x1="19" y1="54"/>
-      <Trace x0="8" y0="79" x1="8" y1="54"/>
-      <Trace x0="33" y0="79" x1="8" y1="79"/>
+      <Trace x0="12" y0="79" x1="12" y1="57"/>
+      <Trace x0="33" y0="79" x1="12" y1="79"/>
       <Trace x0="33" y0="80" x1="33" y1="79"/>
       <Trace x0="32" y0="80" x1="33" y1="80"/>
       <Trace x0="67" y0="36" x1="56" y1="36"/>

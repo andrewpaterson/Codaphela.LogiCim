@@ -251,10 +251,12 @@ void CKicadSchemLogicimConverter::ReportProgress(const char* szStage, size uiSte
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Placed at fSpread and wired, told as the next placing step (the last
-// placing step once there have been as many as there are).  Gives how
-// many connections couldn't be wired.  A stopped layout isn't placed
-// again: it has as many unwired as it had.
+// Placed at fSpread and wired, with room made where connections couldn't
+// be (see CKicadSchemLogicimPlacer::MakeRoom; the room stays for the
+// spreads after), told as the next placing step (the last placing step
+// once there have been as many as there are).  Gives how many connections
+// couldn't be wired.  A stopped layout isn't placed again: it has as many
+// unwired as it had.
 //
 //////////////////////////////////////////////////////////////////////////
 size CKicadSchemLogicimConverter::PlaceAndRouteAt(float64 fSpread, size* puiPass)
@@ -270,22 +272,27 @@ size CKicadSchemLogicimConverter::PlaceAndRouteAt(float64 fSpread, size* puiPass
 	ReportProgress("Placing", uiStep);
 	(*puiPass)++;
 	mcPlacer.Place(fSpread);
-	return mcWiring.Route();
+	msCounts.uiUnconnected = mcWiring.Route();
+	mcPlacer.MakeRoom();
+	return msCounts.uiUnconnected;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Placed and wired spread out, then as close as it wires as well: the
-// least spread if that does, otherwise halfway between the closest that
-// does and the widest that doesn't, a few times.  The circuit is left
-// placed and wired at the chosen spread.
+// Placed and wired as close as it wires as well as it does spread out.
+// The least spread first: if everything is wired there, as it is for
+// most circuits, that's all.  Otherwise spread out and, if that wires
+// more, halfway between the closest that wires as well and the widest
+// that doesn't, a few times.  The circuit is left placed and wired at the
+// chosen spread.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimConverter::PlaceAndRoute(void)
 {
 	size	i;
 	size	uiFirstUnconnected;
+	size	uiLeastUnconnected;
 	float64	fClosest;
 	float64	fWorse;
 	float64	fSpread;
@@ -293,11 +300,16 @@ void CKicadSchemLogicimConverter::PlaceAndRoute(void)
 	size	uiPass;
 
 	uiPass = 0;
+	uiLeastUnconnected = PlaceAndRouteAt(KICAD_SCHEM_LOGICIM_SPREAD_MINIMUM, &uiPass);
+	if (uiLeastUnconnected == 0)
+	{
+		return;
+	}
 	uiFirstUnconnected = PlaceAndRouteAt(KICAD_SCHEM_LOGICIM_SPREAD_MAXIMUM, &uiPass);
 	fClosest = KICAD_SCHEM_LOGICIM_SPREAD_MAXIMUM;
-	msCounts.uiUnconnected = PlaceAndRouteAt(KICAD_SCHEM_LOGICIM_SPREAD_MINIMUM, &uiPass);
-	if (msCounts.uiUnconnected <= uiFirstUnconnected)
+	if (uiLeastUnconnected <= uiFirstUnconnected)
 	{
+		PlaceAndRouteAt(KICAD_SCHEM_LOGICIM_SPREAD_MINIMUM, &uiPass);
 		return;
 	}
 

@@ -744,6 +744,11 @@ void TestKicadSchemLogicimConvert(void)
 	AssertKicadSchemLogicimConverts("Flags Enable Interrupt", 0, 0, NULL, NULL, 2, 4, 26);
 	//Its LD1117S50C is a 5V supply fed from the 12V rail.
 	AssertKicadSchemLogicimConverts("UART Board", 0, 1, NULL, NULL, 3, 10, 90);
+	//Its wires don't all fit between its parts until room is made for them (CKicadSchemLogicimPlacer::MakeRoom).
+	AssertKicadSchemLogicimConverts("Main Memory Small Enable", 2, 1, NULL, NULL, 2, 0, 25);
+	//Its connector's labels are on the nets its buses' splitters join to its boards, so each splitter needs a track for
+	//each of them between it and its board's pins (CKicadSchemLogicimPlacer::CountSplitterTees).
+	AssertKicadSchemLogicimConverts("Default Board", 0, 3, NULL, NULL, 3, 2, 90);
 
 	//A 74 series part drawn as units is units, and drawn whole is a package.
 	AssertKicadSchemLogicimElements("HCP65 MPU NMI", "Logic74Unit", 15);

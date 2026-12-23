@@ -95,6 +95,127 @@ bool CKicadSchemLogicimPlacer::IsStopped(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes room where connections couldn't be wired.  Where the router was
+// blocked there are more wires than tracks between the components (two
+// columns of pins facing each other across a gap have only the gap's
+// width to leave by), which no routing can cure: space is put in across
+// each blocked place (see ExplodeAreas), each splitter with an unwired
+// connection is put further from its component (see WidenSplitterGaps),
+// and the circuit is placed and wired again, while that leaves fewer
+// unwired, as many times as KICAD_SCHEM_LOGICIM_ROOM_PASSES.  A pass that
+// doesn't is put back.  Stopped, no more room is made.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimPlacer::MakeRoom(void)
+{
+	CArrayTemplate<SFloat64Vec2>	asCentres;
+	CArrayTemplate<SInt32Vec2>		asOffsets;
+	CArrayInt						aiGaps;
+	CArrayTemplate<SInt32Vec2>*		pasBlocked;
+	SFloat64Vec2					sCentre;
+	size							uiPass;
+	size							i;
+	size							uiUnconnected;
+	size							uiWidened;
+
+	asCentres.Init();
+	asOffsets.Init();
+	aiGaps.Init();
+	for (uiPass = 0; (uiPass < KICAD_SCHEM_LOGICIM_ROOM_PASSES) && (mpsCounts->uiUnconnected > 0) && !IsStopped(); uiPass++)
+	{
+		asCentres.ReInit();
+		pasBlocked = mpcWiring->GetBlockedPlaces();
+		for (i = 0; i < pasBlocked->NumElements(); i++)
+		{
+			sCentre.Init(pasBlocked->Get(i)->x, pasBlocked->Get(i)->y);
+			asCentres.Add(&sCentre);
+		}
+
+		GetOffsets(&asOffsets);
+		aiGaps.ReInit();
+		for (i = 0; i < mpcBuses->NumSplitters(); i++)
+		{
+			aiGaps.Add(mpcBuses->GetSplitter(i)->iGap);
+		}
+		uiWidened = WidenSplitterGaps();
+		if ((uiWidened == 0) && (asCentres.NumElements() == 0))
+		{
+			break;
+		}
+		ExplodeAreas(&asCentres, KICAD_SCHEM_LOGICIM_ROOM_SPACE);
+		Place(mfSpread);
+		uiUnconnected = mpcWiring->Route();
+		if (uiUnconnected >= mpsCounts->uiUnconnected)
+		{
+			for (i = 0; i < mpcBuses->NumSplitters(); i++)
+			{
+				mpcBuses->GetSplitter(i)->iGap = aiGaps.GetValue(i);
+			}
+			RestoreOffsets(&asOffsets);
+			break;
+		}
+		mpsCounts->uiUnconnected = uiUnconnected;
+		mpsCounts->uiRoomsMade++;
+	}
+	aiGaps.Kill();
+	asOffsets.Kill();
+	asCentres.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each splitter put KICAD_SCHEM_LOGICIM_ROOM_SPACE further from its
+// component for each unwired connection to one of its ends or their pins:
+// a splitter is placed from its component (see PlaceSplitter), so space
+// put in between them doesn't part them, and one that was moved clear of
+// something after it was placed has ends off their pins' lines with no
+// track to step across in.  Gives how many unwired connections it was.
+//
+//////////////////////////////////////////////////////////////////////////
+size CKicadSchemLogicimPlacer::WidenSplitterGaps(void)
+{
+	size							i;
+	size							j;
+	size							k;
+	SKicadSchemLogicimSplitter*		psSplitter;
+	SKicadSchemLogicimSplitterPair*	psPair;
+	SKicadSchemLogicimConnection*	psConnection;
+	CPortView*						pcFrom;
+	CPortView*						pcTo;
+	size							uiWidened;
+
+	uiWidened = 0;
+	for (i = 0; i < mpcModel->NumConnections(); i++)
+	{
+		psConnection = mpcModel->GetConnection(i);
+		if (psConnection->bConnected)
+		{
+			continue;
+		}
+		pcFrom = mpcModel->GetTerminal(psConnection->uiFrom)->pcPortView;
+		pcTo = mpcModel->GetTerminal(psConnection->uiTo)->pcPortView;
+		for (j = 0; j < mpcBuses->NumSplitters(); j++)
+		{
+			psSplitter = mpcBuses->GetSplitter(j);
+			for (k = 0; k < psSplitter->uiNumPairs; k++)
+			{
+				psPair = mpcBuses->GetSplitterPair(psSplitter->uiFirstPair + k);
+				if ((pcFrom == psPair->pcPin) || (pcFrom == psPair->pcEnd) || (pcTo == psPair->pcPin) || (pcTo == psPair->pcEnd))
+				{
+					psSplitter->iGap += KICAD_SCHEM_LOGICIM_ROOM_SPACE;
+					uiWidened++;
+					break;
+				}
+			}
+		}
+	}
+	return uiWidened;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Explodes the dense areas while that wires as well and leaves fewer
 // knots over the dense areas' limit, as many times as
 // KICAD_SCHEM_LOGICIM_EXPLODE_PASSES.  If exploding them all is worse,
@@ -124,7 +245,7 @@ void CKicadSchemLogicimPlacer::Explode(void)
 		{
 			asCentres.RemoveTail();
 		}
-		ExplodeAreas(&asCentres);
+		ExplodeAreas(&asCentres, KICAD_SCHEM_LOGICIM_EXPLODE_SPACE);
 		Place(mfSpread);
 		uiUnconnected = mpcWiring->Route();
 		asCentres.ReInit();
@@ -191,15 +312,15 @@ void CKicadSchemLogicimPlacer::RestoreOffsets(CArrayTemplate<SInt32Vec2>* pasOff
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Makes room through each dense area by putting space in along a line
-// across it each way: everything right of its centre moves right and
-// everything below it moves down, by KICAD_SCHEM_LOGICIM_EXPLODE_SPACE.
+// Makes room through each area by putting space in along a line across
+// it each way: everything right of its centre moves right and everything
+// below it moves down, by iSpace.
 // Things on the same side of a line move together, so what was lined up
 // stays lined up and a wire across a line only gets longer.  Attached
 // items move with their pins.
 //
 //////////////////////////////////////////////////////////////////////////
-void CKicadSchemLogicimPlacer::ExplodeAreas(CArrayTemplate<SFloat64Vec2>* pasCentres)
+void CKicadSchemLogicimPlacer::ExplodeAreas(CArrayTemplate<SFloat64Vec2>* pasCentres, int32 iSpace)
 {
 	size						i;
 	size						j;
@@ -220,11 +341,11 @@ void CKicadSchemLogicimPlacer::ExplodeAreas(CArrayTemplate<SFloat64Vec2>* pasCen
 			psCentre = pasCentres->Get(j);
 			if (sPosition.x > psCentre->x)
 			{
-				psItem->sOffset.x += KICAD_SCHEM_LOGICIM_EXPLODE_SPACE;
+				psItem->sOffset.x += iSpace;
 			}
 			if (sPosition.y > psCentre->y)
 			{
-				psItem->sOffset.y += KICAD_SCHEM_LOGICIM_EXPLODE_SPACE;
+				psItem->sOffset.y += iSpace;
 			}
 		}
 	}
@@ -774,7 +895,9 @@ void CKicadSchemLogicimPlacer::PlaceSplitters(void)
 // their pins (KICAD_SCHEM_LOGICIM_SPLITTER_TUNNEL_GAP if a member has a
 // tunnel too), and along the side as near as they can be to their pins.
 // Ends that can't all line up with their pins are put that much further
-// out again, so the wires have room to step across.
+// out again, so the wires have room to step across, and a grid unit
+// further for each pair that something else is wired to (see
+// CountSplitterTees).
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimPlacer::PlaceSplitter(SKicadSchemLogicimSplitter* psSplitter)
@@ -791,7 +914,7 @@ void CKicadSchemLogicimPlacer::PlaceSplitter(SKicadSchemLogicimSplitter* psSplit
 	bAcrossX = IsDirectionHorizontal(psSplitter->iFacing);
 	iOut = gaiDirectionX[psSplitter->iFacing] + gaiDirectionY[psSplitter->iFacing];
 	iAlong = MeasureSplitterPairs(psSplitter, bAcrossX, iOut, &iPinAcross, &iEndAcross);
-	iAcross = iPinAcross + iOut * (psSplitter->iGap + GetSplitterStep(psSplitter, bAcrossX, iAlong)) - iEndAcross;
+	iAcross = iPinAcross + iOut * (psSplitter->iGap + GetSplitterStep(psSplitter, bAcrossX, iAlong) + CountSplitterTees(psSplitter)) - iEndAcross;
 
 	sPosition = psSplitter->pcSplitter->GetPosition();
 	if (bAcrossX)
@@ -873,6 +996,45 @@ int32 CKicadSchemLogicimPlacer::GetSplitterStep(SKicadSchemLogicimSplitter* psSp
 		}
 	}
 	return iStep;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of the splitter's pairs have something else wired to them: a
+// connection from elsewhere to the pin or to the end.  Its wire joins the
+// pair's in the gap between the pin and the end, the only place it can,
+// and runs along the gap to get out, so each needs a track of its own
+// there; with fewer tracks than that some of them can't be wired at all.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CKicadSchemLogicimPlacer::CountSplitterTees(SKicadSchemLogicimSplitter* psSplitter)
+{
+	size							i;
+	size							j;
+	SKicadSchemLogicimSplitterPair*	psPair;
+	SKicadSchemLogicimConnection*	psConnection;
+	CPortView*						pcFrom;
+	CPortView*						pcTo;
+	int32							iTees;
+
+	iTees = 0;
+	for (i = 0; i < psSplitter->uiNumPairs; i++)
+	{
+		psPair = mpcBuses->GetSplitterPair(psSplitter->uiFirstPair + i);
+		for (j = 0; j < mpcModel->NumConnections(); j++)
+		{
+			psConnection = mpcModel->GetConnection(j);
+			pcFrom = mpcModel->GetTerminal(psConnection->uiFrom)->pcPortView;
+			pcTo = mpcModel->GetTerminal(psConnection->uiTo)->pcPortView;
+			if (((pcFrom == psPair->pcPin) || (pcFrom == psPair->pcEnd)) != ((pcTo == psPair->pcPin) || (pcTo == psPair->pcEnd)))
+			{
+				iTees++;
+				break;
+			}
+		}
+	}
+	return iTees;
 }
 
 

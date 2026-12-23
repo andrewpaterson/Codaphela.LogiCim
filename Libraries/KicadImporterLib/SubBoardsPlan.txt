@@ -1,5 +1,4 @@
-Status: in progress 2026-12-22 — steps 1 to 12 built: every board drawn on a real board is found and joined (seven by the DIP rule, three by their Pinout field), an import says which boards it couldn't make whole, the survey of the 20 boards passes, and the Audio Board and Mainboard Full are shown imported
-Next: step 13, routing and speed
+Status: finished 2026-12-23 — all 13 steps built: every board drawn on a real board is found and joined (seven by the DIP rule, three by their Pinout field), an import says which boards it couldn't make whole, the survey of the 20 boards passes, and every HCP65 schematic lays out with nothing unrouted, the slowest in 25 s; the questions for the user at the end are open
 
 Importing every HCP65 board with its sub-boards
 ===============================================
@@ -126,6 +125,14 @@ after looking for one that exists.
 13. Routing and speed, for looking at a board, not for checking it [LogiCim, CommonLibraries]. Six boards leave 60
     connections unrouted between them and three take 43 to 229 s. Find why the router gives up, then
     `ImportSpeed.txt`'s ways in, each proved by the dry run's numbers before and after.
+    Built 2026-12-23, all in LogiCim. The router gave up because there was no way: a bus's splitter stood too close
+    to its component for the nets that also go elsewhere, and wires filled the gaps between facing pins. Splitters
+    now leave a track for each such net, the router says where a connection is blocked and the placer makes room
+    there. Taking any one of these out leaves 4 to 6 unrouted on the Processor Board. A tunnel on a splitter's pin
+    also took the cell in front of the splitter's end (Video Board - Memory). The time went on searches that couldn't
+    succeed, which now stop early. Six boards: 61 unrouted to 0, and 636 s of CPU to 69 s (`ImportSpeed.txt` has each).
+    Three expected circuits were regenerated (Clock Hold V1 to V2, Flags Enable Interrupt, Audio Board), and Main
+    Memory Small Enable and Default Board added.
 
 Steps 1 to 4 make the Audio Board import whole from the real files. Steps 5 to 8 do the same for every board. Steps 9
 to 12 prove it. Step 13 can wait for the check stages.

@@ -47,6 +47,12 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TRACE_AUTO_CONNECT_APPROACH		1
 
 
+//A search that has taken TRACE_AUTO_CONNECT_BACK_AFTER states off its heap asks whether its goal can be reached at all
+//(see CTraceAutoConnector::IsShutOut), which looks at up to TRACE_AUTO_CONNECT_BACK_LIMIT states.
+#define TRACE_AUTO_CONNECT_BACK_AFTER	4096
+#define TRACE_AUTO_CONNECT_BACK_LIMIT	4096
+
+
 //The grid margin around everything in the circuit that routes can use.
 #define TRACE_AUTO_CONNECT_MARGIN		8
 
@@ -70,6 +76,8 @@ struct STraceAutoConnection
 	bool			bFailed;			//A plain search for it found no way: it can't until the way is cleared or its net
 	size			uiFailedRips;		//has more wires to end on, so it isn't searched for again until then (the rips
 	int				iFailedNetWires;	//and the net's wires when it failed).
+	bool			bBlocked;			//Left unconnected, and where another net's wire is in its way (see
+	SInt32Vec2		sBlocked;			//CTraceAutoConnector::GetBlockedPlace).
 };
 
 
@@ -132,7 +140,8 @@ typedef CArrayTemplate<STraceAutoConnectHeapNode>	CArrayTraceAutoConnectHeapNode
 //the same run, which is meant to be a bundle) and for its turn being away from its bend.  A connection that
 //can't be routed is tried again through the other nets' new wires (at a cost); the nets it went through are ripped
 //up, it's routed, and they're routed again.  A connection that still can't be routed is left unconnected and the
-//others are still routed.
+//others are still routed.  Where it's another net's wire that is in its way there are more wires than room, and
+//GetBlockedPlace gives the place, for whoever placed the components to make room there and connect again.
 //
 //It's used to wire a circuit made from somewhere else (a KiCad schematic) and to rewire a component's connections
 //when it is moved.
@@ -165,6 +174,8 @@ protected:
 	CArrayTraceAutoConnectHeapNode	masHeap;
 	CArrayInt						maiGoalStamps;
 	CArrayInt						maiGoalQueue;
+	CArrayInt						maiBackStamps;
+	CArrayInt						maiBackQueue;
 
 	CArrayTraceViewPtr				mapcAddedTraces;
 	CArrayInt						maiAddedTraceNets;
@@ -201,6 +212,7 @@ public:
 	size			NumConnections(void) const;
 	bool			IsConnected(size uiIndex);
 	size			NumUnconnected(void);
+	bool			GetBlockedPlace(size uiIndex, SInt32Vec2* psPlace);
 
 	static int		GetPortFacing(CPortView* pcPortView);
 
@@ -227,11 +239,14 @@ protected:
 	void			AddRunInStairOrder(size uiRun, CArraySize* pauiOrder);
 	void			AddSinglesByLength(CArraySize* pauiOrder);
 	bool			IsInRun(STraceAutoConnection* psConnection);
-	bool			Route(STraceAutoConnection* psConnection, bool bRipping, CArrayInt* paiConflicts);
+	bool			Route(STraceAutoConnection* psConnection, bool bRipping, CArrayInt* paiConflicts, int* piConflictCell = NULL);
+	void			FindBlockedPlaces(void);
 	void			ExpandRoute(STraceAutoConnectSearch* psSearch, STraceAutoConnectHeapNode* psNode);
+	bool			IsShutOut(STraceAutoConnectSearch* psSearch);
+	void			AddBackState(int iState);
 	void			AddRoute(int iGoalState, int iNet);
-	void			CollectConflicts(int iGoalState, int iNet, CArrayInt* paiConflicts);
-	void			AddConflict(int iOccupant, int iNet, CArrayInt* paiConflicts);
+	int				CollectConflicts(int iGoalState, int iNet, CArrayInt* paiConflicts);
+	bool			AddConflict(int iOccupant, int iNet, CArrayInt* paiConflicts);
 	void			RipNet(int iNet);
 	void			CacheArrays(void);
 	bool			IsRippable(int iOccupant);

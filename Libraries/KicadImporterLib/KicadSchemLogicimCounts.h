@@ -43,6 +43,7 @@ struct SKicadSchemLogicimCounts
 	size	uiSkipped;				//Symbols left out: passive parts, mechanical symbols and power flags.
 	size	uiUnconnected;			//Connections that couldn't be routed.
 	size	uiOverlaps;				//Items that couldn't be placed clear of the others.
+	size	uiRoomsMade;			//Times room was made where connections couldn't be routed, that were kept.
 	size	uiExplosions;			//Explosions of dense areas that were kept.
 	size	uiExcessKnotsBefore;	//Knots over the dense areas' limit, before and after exploding them.
 	size	uiExcessKnotsAfter;

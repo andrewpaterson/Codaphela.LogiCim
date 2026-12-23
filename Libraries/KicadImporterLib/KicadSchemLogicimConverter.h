@@ -173,10 +173,12 @@ typedef CArrayTemplate<SKicadSchemLogicimRegulated>		CArrayKicadSchemLogicimRegu
 //(the one with fewer connections is moved), and moving them clear of the others would rather move them along their
 //line than off it (see KICAD_SCHEM_LOGICIM_ALIGN_WEIGHT).
 //
-//The components are first placed spread out from where KiCad has them (like raisins in rising dough,
-//KICAD_SCHEM_LOGICIM_SPREAD_MAXIMUM) and wired, then at the least spread (KICAD_SCHEM_LOGICIM_SPREAD_MINIMUM).  If that
-//wires as many connections it's kept; otherwise the spread halfway between the closest that wired as many and the
-//widest that didn't is tried, KICAD_SCHEM_LOGICIM_SPREAD_HALVINGS times, and the closest that wired as many is kept.
+//The components are first placed as close as KiCad has them (KICAD_SCHEM_LOGICIM_SPREAD_MINIMUM) and wired, with room
+//made where connections couldn't be (CKicadSchemLogicimPlacer::MakeRoom).  If that wires them all it's kept, as it is
+//for nearly every circuit.  Otherwise they're spread out (like raisins in rising dough,
+//KICAD_SCHEM_LOGICIM_SPREAD_MAXIMUM) and, if that wires more, the spread halfway between the closest that wired as many
+//and the widest that didn't is tried, KICAD_SCHEM_LOGICIM_SPREAD_HALVINGS times, and the closest that wired as many is
+//kept.
 //
 //Then dense areas, where the wires knot (turn and cross a lot), are exploded a few times: space is put in across
 //each one, up and down and left and right (so what's lined up stays lined up), and it's rewired.  An explosion is

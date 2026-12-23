@@ -207,7 +207,14 @@ running beside a component or another net's wire, and turning away from a hint. 
 wire but never run along it, turn or end on it, or pass over another net's port.  The connections between the same
 two components (a bus) are a run, routed together with their bends stepped into a stair.  A connection that can't
 be routed is tried again through the other nets' new wires; those nets are ripped up and routed again, and one that
-still can't is left unconnected.
+still can't is left unconnected.  Where other wires are in its way the router gives the place
+([`CTraceAutoConnector::GetBlockedPlace`]): there are more wires than room there, which no routing cures, and whoever
+placed the components can make room and connect again.
+
+A search that has no way to its goal would go over nearly the whole grid before it knew.  A connection is nearly
+always shut out close to its goal, so a search that has gone on for a while looks back from the goal
+([`CTraceAutoConnector::IsShutOut`]) and gives up if that soon runs out.  This changes no route, and took the
+Processor Board's layout from 152 s to 17 s.
 
 Undo is Logicim's: after each change the whole project, simulation and all, is saved onto BaseLib's [`CUndoStack`],
 and undoing loads one again.  A change only to the selection is skipped by Undo and Redo, not by stepping.  Moving
@@ -295,8 +302,16 @@ A negative voltage (the Audio DAC's `#!text -5V`) stays an ordinary net: LogiCim
 supplies.
 
 The pieces are [`CKicadSchemLogicimModel`] (the items, terminals and connections), [`CKicadSchemLogicimBuses`],
-[`CKicadSchemLogicimPlacer`] (spread out from KiCad's places, lined up, moved clear, dense areas exploded) and
-[`CKicadSchemLogicimWiring`], which routes with [`CTraceAutoConnector`].
+[`CKicadSchemLogicimPlacer`] (spread out from KiCad's places, lined up, moved clear, room made, dense areas exploded)
+and [`CKicadSchemLogicimWiring`], which routes with [`CTraceAutoConnector`].
+
+The components are placed as close as KiCad has them first, and spread out only if that leaves connections unrouted.
+A bus's splitter stands a gap away from the component its ends go to, and that gap has a track for each of its nets
+that goes somewhere else too: such a net's wire can only join there, and with too few tracks some can't be wired at
+any spread, since the splitter moves with its component.  Where connections are still blocked, space is put in across
+each blocked place and at each splitter with an unwired end, and the circuit is wired again, for as long as that
+wires more ([`CKicadSchemLogicimPlacer::MakeRoom`]).  Every schematic in HCP65/Kicad/Computer lays out with nothing
+unrouted (2026-12-23).
 
 [`CKicadSchemBoardImporter`] imports a board with every board drawn on it, each made once as a circuit whose
 instances are its symbols.  A symbol is a board if it has a Schematic field, which names the board's own schematic.
@@ -366,7 +381,7 @@ apart the repeats are and where they end (`LogiCim --decode`, [The LogiCim Appli
 | [`TestLogicimLib/TestCircuitFile.cpp`], [`TestLogicimLib/TestSimulationState.cpp`] | every view type round trip; a ring oscillator, one through an RC element, and a W65C816 saved mid-run run on identically once loaded; both processors' cores round trip; pulls on their own supply and on a rail |
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
-| [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing, and editing with undo |
+| [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing (a blocked connection and its place, a port that is shut in, a port on another's port), and editing with undo |
 | [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
 | [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 |

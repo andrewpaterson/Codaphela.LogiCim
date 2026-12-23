@@ -34,6 +34,7 @@ void CKicadSchemLogicimWiring::Init(CKicadSchemNetlist* pcNetlist, CKicadSchemLo
 	mpcNetlist = pcNetlist;
 	mpcModel = pcModel;
 	mpcBuses = pcBuses;
+	masBlockedPlaces.Init();
 }
 
 
@@ -43,6 +44,7 @@ void CKicadSchemLogicimWiring::Init(CKicadSchemNetlist* pcNetlist, CKicadSchemLo
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimWiring::Kill(void)
 {
+	masBlockedPlaces.Kill();
 	mpcBuses = NULL;
 	mpcModel = NULL;
 	mpcNetlist = NULL;
@@ -455,7 +457,8 @@ void CKicadSchemLogicimWiring::AddRouteConnections(CTraceAutoConnector* pcConnec
 //
 // Rewires the circuit from nothing and returns how many connections
 // couldn't be routed.  Each subnet is a net, and connections between the
-// same two items are a run.
+// same two items are a run.  Where the router says an unrouted connection
+// is blocked is kept (GetBlockedPlaces).
 //
 //////////////////////////////////////////////////////////////////////////
 size CKicadSchemLogicimWiring::Route(void)
@@ -465,7 +468,9 @@ size CKicadSchemLogicimWiring::Route(void)
 	size							i;
 	SKicadSchemLogicimConnection*	psConnection;
 	size							uiUnconnected;
+	SInt32Vec2						sPlace;
 
+	masBlockedPlaces.ReInit();
 	mpcModel->GetCircuit()->KillTraces();
 	cConnector.Init(mpcModel->GetCircuit());
 	SetRouteBoxes(&cConnector);
@@ -481,9 +486,23 @@ size CKicadSchemLogicimWiring::Route(void)
 		if (!psConnection->bConnected)
 		{
 			uiUnconnected++;
+			if (cConnector.GetBlockedPlace(auiRouted.GetValue(i), &sPlace))
+			{
+				masBlockedPlaces.Add(&sPlace);
+			}
 		}
 	}
 	auiRouted.Kill();
 	cConnector.Kill();
 	return uiUnconnected;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CArrayTemplate<SInt32Vec2>* CKicadSchemLogicimWiring::GetBlockedPlaces(void)
+{
+	return &masBlockedPlaces;
 }
