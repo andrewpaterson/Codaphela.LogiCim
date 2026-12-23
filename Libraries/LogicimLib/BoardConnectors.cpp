@@ -29,7 +29,6 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 //
 //
-//
 //////////////////////////////////////////////////////////////////////////
 void SConnectorPin::Init(const char* szPinNumber, CPinView* pcCircuitPin, CCircuitInstanceView* pcOnSocket)
 {
@@ -42,28 +41,10 @@ void SConnectorPin::Init(const char* szPinNumber, CPinView* pcCircuitPin, CCircu
 //////////////////////////////////////////////////////////////////////////
 //
 //
-//
 //////////////////////////////////////////////////////////////////////////
 void SConnectorPin::Kill(void)
 {
 	szNumber.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void KillConnectorPins(CArrayConnectorPin* pasPins)
-{
-	size	i;
-
-	for (i = 0; i < pasPins->NumElements(); i++)
-	{
-		pasPins->Get(i)->Kill();
-	}
-	pasPins->Kill();
 }
 
 
@@ -113,20 +94,10 @@ static SCircuitSource* GetBoardSource(CCircuitView* pcBoard)
 //////////////////////////////////////////////////////////////////////////
 static CCircuitInstanceView* FindBoardSocket(CCircuitView* pcBoard, const char* szName)
 {
-	size					i;
-	CComponentView*			pcComponent;
-	CCircuitInstanceView*	pcInstance;
+	CComponentView*	pcComponent;
 
-	for (i = 0; i < pcBoard->NumComponents(); i++)
-	{
-		pcComponent = pcBoard->GetComponent(i);
-		pcInstance = pcComponent->GetCircuitInstanceView();
-		if ((pcInstance != NULL) && (StringCompare(pcComponent->GetName(), szName) == 0) && IsSocket(pcInstance->GetInstanceCircuitView()))
-		{
-			return pcInstance;
-		}
-	}
-	return NULL;
+	pcComponent = pcBoard->FindInstance(szName);
+	return ((pcComponent != NULL) && IsSocket(pcComponent->GetCircuitInstanceView()->GetInstanceCircuitView())) ? pcComponent->GetCircuitInstanceView() : NULL;
 }
 
 

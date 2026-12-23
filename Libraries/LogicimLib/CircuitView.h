@@ -98,6 +98,8 @@ public:
 	size				NumTraces(void) const;
 	CTraceView*			GetTrace(size uiIndex);
 	size				FindComponentIndex(CComponentView* pcComponent);
+	CComponentView*		FindComponent(const char* szName);
+	CComponentView*		FindInstance(const char* szName);
 	size				FindTraceIndex(CTraceView* pcTrace);
 	void				CollectPortViews(CArrayPortViewPtr* papcPortViews);
 	void				CollectHiddenPortViews(CArrayPortViewPtr* papcPortViews);

@@ -26,31 +26,12 @@ void AssertRenderedCircuit(CCircuitView* pcCircuit, CCircuitColours* pcColours, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-static CComponentView* FindNamed(CCircuitView* pcCircuit, const char* szName)
-{
-	size	i;
-
-	for (i = 0; i < pcCircuit->NumComponents(); i++)
-	{
-		if (StringCompare(pcCircuit->GetComponent(i)->GetName(), szName) == 0)
-		{
-			return pcCircuit->GetComponent(i);
-		}
-	}
-	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Where the pin of the socket in the circuit is.
 //
 //////////////////////////////////////////////////////////////////////////
 static SInt32Vec2 GetSlotPin(CCircuitView* pcCircuit, const char* szSlot, const char* szPin)
 {
-	return ((CSubcircuitInstanceView*)FindNamed(pcCircuit, szSlot))->GetPin(szPin)->pcPortView->GetGridPosition();
+	return ((CSubcircuitInstanceView*)pcCircuit->FindInstance(szSlot))->GetPin(szPin)->pcPortView->GetGridPosition();
 }
 
 
@@ -270,7 +251,7 @@ static int GetSlotLevel(SEditorTest* psTest, const char* szSlot, const char* szP
 	SInt32Vec2	sPin;
 
 	psTest->Run();
-	AssertTrue(psTest->pEditor->EnterInstance(FindNamed(psTest->pEditor->GetCircuit(), "Mother")));
+	AssertTrue(psTest->pEditor->EnterInstance(psTest->pEditor->GetCircuit()->FindInstance("Mother")));
 	sPin = GetSlotPin(psTest->pEditor->GetCircuit(), szSlot, szPin);
 	iLevel = psTest->GetLevel(-20, sPin.y);
 	AssertTrue(psTest->pEditor->LeaveInstance());
@@ -431,7 +412,7 @@ void TestPlugFaults(void)
 	AssertString("Out", asPins.Get(1)->pcPin->GetName());
 	AssertNull(asPins.Get(1)->pcSocket);
 	AssertNull(asPins.Get(2)->pcPin);
-	KillConnectorPins(&asPins);
+	KillRecords(&asPins);
 
 	KillPlugTest(&sTest);
 }
@@ -454,7 +435,7 @@ void TestPlugFollowsName(void)
 	AddPlug(&sTest.pEditor, 30, 20, "Card", "J1", "Mother", "SLOT1");
 	AssertTrue(sTest.pEditor->Simulate("Machine"));
 	sTest.pEditor->PushUndo(false);
-	pcMother = FindNamed(sTest.pEditor->GetCircuit(), "Mother");
+	pcMother = sTest.pEditor->GetCircuit()->FindInstance("Mother");
 
 	cProperties.Init();
 	sTest.pEditor->GetProperties(pcMother, &cProperties);

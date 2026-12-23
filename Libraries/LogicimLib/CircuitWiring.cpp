@@ -492,7 +492,7 @@ void CCircuitWiring::GetPlugEndNodes(size uiLevel, CPlugView* pcPlug, size uiEnd
 			}
 		}
 	}
-	KillConnectorPins(&asPins);
+	KillRecords(&asPins);
 }
 
 

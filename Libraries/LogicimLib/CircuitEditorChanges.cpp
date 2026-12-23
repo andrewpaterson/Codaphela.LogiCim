@@ -489,20 +489,11 @@ CComponentView* CCircuitEditor::SetProperties(CComponentView* pcComponent, CComp
 //////////////////////////////////////////////////////////////////////////
 void CCircuitEditor::FollowBoardName(const char* szOldName, CComponentView* pcBoard)
 {
-	size			i;
-	CComponentView*	pcComponent;
+	size	i;
 
-	if ((pcBoard->GetCircuitInstanceView() == NULL) || (StringCompare(szOldName, pcBoard->GetName()) == 0))
+	if ((pcBoard->GetCircuitInstanceView() == NULL) || (mpcCircuit->FindInstance(szOldName) != NULL))
 	{
 		return;
-	}
-	for (i = 0; i < mpcCircuit->NumComponents(); i++)
-	{
-		pcComponent = mpcCircuit->GetComponent(i);
-		if ((pcComponent->GetCircuitInstanceView() != NULL) && (StringCompare(pcComponent->GetName(), szOldName) == 0))
-		{
-			return;
-		}
 	}
 	for (i = 0; i < mpcCircuit->NumComponents(); i++)
 	{

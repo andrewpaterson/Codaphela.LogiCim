@@ -279,18 +279,10 @@ SPlugEnd* CPlugView::GetEnd(size uiEnd) { return &masEnds[uiEnd]; }
 //////////////////////////////////////////////////////////////////////////
 CCircuitInstanceView* CPlugView::FindBoard(CCircuitView* pcCircuit, size uiEnd)
 {
-	size			i;
-	CComponentView*	pcComponent;
+	CComponentView*	pcBoard;
 
-	for (i = 0; i < pcCircuit->NumComponents(); i++)
-	{
-		pcComponent = pcCircuit->GetComponent(i);
-		if ((pcComponent->GetCircuitInstanceView() != NULL) && masEnds[uiEnd].szBoard.Equals(pcComponent->GetName()))
-		{
-			return pcComponent->GetCircuitInstanceView();
-		}
-	}
-	return NULL;
+	pcBoard = pcCircuit->FindInstance(masEnds[uiEnd].szBoard.Text());
+	return (pcBoard != NULL) ? pcBoard->GetCircuitInstanceView() : NULL;
 }
 
 
@@ -326,7 +318,7 @@ bool CPlugView::AppendConnectorFault(CCircuitView* pcCircuit, size uiEnd, CChars
 	}
 	asPins.Init();
 	bFound = GetConnectorPins(pcBoard->GetInstanceCircuitView(), masEnds[uiEnd].szConnector.Text(), &asPins);
-	KillConnectorPins(&asPins);
+	KillRecords(&asPins);
 	if (!bFound)
 	{
 		pszDest->Append(masEnds[uiEnd].szBoard);
@@ -377,7 +369,7 @@ bool CPlugView::AppendPinFault(CCircuitView* pcCircuit, CChars* pszDest)
 	for (i = 0; i < NUM_PLUG_ENDS; i++)
 	{
 		aaszNumbers[i].Kill();
-		KillConnectorPins(&aasPins[i]);
+		KillRecords(&aasPins[i]);
 	}
 	return bFault;
 }

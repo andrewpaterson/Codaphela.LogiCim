@@ -447,6 +447,42 @@ size CCircuitView::FindTraceIndex(CTraceView* pcTrace) { return mapcTraces.Find(
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The circuit's first component with the name, and its first instance of a
+// subcircuit with it.  NULL if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+CComponentView* CCircuitView::FindComponent(const char* szName)
+{
+	size	i;
+
+	for (i = 0; i < mapcComponents.NumElements(); i++)
+	{
+		if (StringCompare(mapcComponents.GetPtr(i)->GetName(), szName) == 0)
+		{
+			return mapcComponents.GetPtr(i);
+		}
+	}
+	return NULL;
+}
+
+
+CComponentView* CCircuitView::FindInstance(const char* szName)
+{
+	size	i;
+
+	for (i = 0; i < mapcComponents.NumElements(); i++)
+	{
+		if ((mapcComponents.GetPtr(i)->GetCircuitInstanceView() != NULL) && (StringCompare(mapcComponents.GetPtr(i)->GetName(), szName) == 0))
+		{
+			return mapcComponents.GetPtr(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The wires from index uiFirst on: those added since there were uiFirst
 // (wires are only ever added after the others).
 //

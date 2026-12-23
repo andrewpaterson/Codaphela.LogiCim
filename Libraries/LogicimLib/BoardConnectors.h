@@ -23,6 +23,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/ArrayRecords.h"
 
 
 class CPinView;
@@ -51,7 +52,6 @@ typedef CArrayTemplate<SConnectorPin>	CArrayConnectorPin;
 //socket's pins aren't the board's, so a mainboard isn't an instance with every line of every socket around it.
 void	GetBoardConnectors(CCircuitView* pcBoard, CArrayChars* paszNames);
 bool	GetConnectorPins(CCircuitView* pcBoard, const char* szConnector, CArrayConnectorPin* pasPins);
-void	KillConnectorPins(CArrayConnectorPin* pasPins);
 bool	IsSocket(CCircuitView* pcCircuit);
 
 

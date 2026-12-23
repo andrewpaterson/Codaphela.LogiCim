@@ -128,7 +128,7 @@ public:
 	virtual void					GetBitJoins(CArrayPortBitJoin* pasJoins);
 	virtual CCircuitInstanceView*	GetCircuitInstanceView(void);
 	virtual CIntegratedCircuitView*	GetIntegratedCircuitView(void);
-	virtual CPlugView*				GetPlugView(void);
+	virtual CPlugView*				GetPlugView(void);  //noinspection BaseKnowsDerived: as GetCircuitInstanceView, for the wiring, the editor and the painting, which each want something else of it.
 	virtual CComponentView*			NewNextUnit(void);
 	virtual void					Paint(CCircuitPainter* pcPainter);
 

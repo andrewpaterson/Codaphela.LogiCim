@@ -587,25 +587,6 @@ void AssertKicadSchemLogicimWired(CKicadSchemLogicimConverter* pcConverter)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-CComponentView* FindKicadSchemLogicimComponent(CCircuitView* pcCircuit, const char* szName)
-{
-	size	i;
-
-	for (i = 0; i < pcCircuit->NumComponents(); i++)
-	{
-		if (StringCompare(pcCircuit->GetComponent(i)->GetName(), szName) == 0)
-		{
-			return pcCircuit->GetComponent(i);
-		}
-	}
-	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The converted Output/name.xml is the same, byte for byte, as the
 // expected Input/Logicim/name.xml.
 //
@@ -688,7 +669,7 @@ void AssertKicadSchemLogicimConverts(char* szName, size uiMinimumGates, size uiM
 	AssertTrue(psCounts->uiExcessKnotsAfter <= psCounts->uiExcessKnotsBefore);
 	if (szFirstGate != NULL)
 	{
-		AssertNotNull(FindKicadSchemLogicimComponent(cConverter.GetCircuit(), szFirstGate));
+		AssertNotNull(cConverter.GetCircuit()->FindComponent(szFirstGate));
 	}
 
 	cFileUtil.MakeDir("Output");
@@ -1403,7 +1384,7 @@ void TestKicadSchemLogicimBoards(void)
 	AssertSize(15, uiInstances);
 
 	//Joined by number: the Audio Board's symbol calls pin 7 Clk_Sel_{S1}, the Audio Clock's net is "Clock Select _{S1}".
-	pcInstance = (CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcTop, "B13");
+	pcInstance = (CSubcircuitInstanceView*)pcTop->FindComponent("B13");
 	AssertNotNull(pcInstance);
 	AssertString("Audio Clock", pcInstance->GetInstanceCircuitView()->GetTypeName());
 	pcBoard = cImporter.GetBoardForCircuit(pcInstance->GetInstanceCircuitView());
@@ -1413,13 +1394,13 @@ void TestKicadSchemLogicimBoards(void)
 	AssertNull(pcBoard->FindConnector(32)->GetPin("5"));  //GND.
 
 	//The Audio DAC's symbol is its 32 pin edge connector, J1, not its audio jack, J2.
-	pcInstance = (CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcTop, "B9");
+	pcInstance = (CSubcircuitInstanceView*)pcTop->FindComponent("B9");
 	AssertNotNull(pcInstance);
 	pcBoard = cImporter.GetBoardForCircuit(pcInstance->GetInstanceCircuitView());
 	AssertKicadSchemBoardPin(pcBoard, 32, "J1", "4", pcInstance, "~{Enable}");
 
 	//Both Selector 12bits are instances of one circuit.
-	AssertTrue(((CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcTop, "B3"))->GetInstanceCircuitView() == ((CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcTop, "B5"))->GetInstanceCircuitView());
+	AssertTrue(((CSubcircuitInstanceView*)pcTop->FindComponent("B3"))->GetInstanceCircuitView() == ((CSubcircuitInstanceView*)pcTop->FindComponent("B5"))->GetInstanceCircuitView());
 
 	cFileUtil.MakeDir("Output");
 	AssertTrue(SaveCircuitsFile(&cCircuits, pcTop, NULL, "Output" _FS_ "Audio Board.xml"));
@@ -1769,7 +1750,7 @@ void TestKicadSchemLogicimMemories(void)
 	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
 	AssertSize(5, pcTop->NumComponents());
 
-	pcMemory = (CMemoryView*)FindKicadSchemLogicimComponent(pcTop, "IC1");
+	pcMemory = (CMemoryView*)pcTop->FindComponent("IC1");
 	AssertNotNull(pcMemory);
 	AssertString("SST39VF010-70-4I-NHE", pcMemory->GetPartNumber());
 	AssertTrue(cFileUtil.IsAbsolutePath(pcMemory->GetContents()));
@@ -1780,10 +1761,10 @@ void TestKicadSchemLogicimMemories(void)
 	AssertTrue(pcMemory->GetPortView("D0")->GetGridPosition().x > pcMemory->GetPosition().x);
 	AssertTrue(pcMemory->GetPortView("D7")->GetGridPosition().y < pcMemory->GetPortView("D0")->GetGridPosition().y);
 
-	AssertString("", ((CMemoryView*)FindKicadSchemLogicimComponent(pcTop, "IC2"))->GetContents());
-	AssertFalse(cFileUtil.Exists(((CMemoryView*)FindKicadSchemLogicimComponent(pcTop, "IC3"))->GetContents()));
-	AssertString("IS61C256AL-12", ((CMemoryView*)FindKicadSchemLogicimComponent(pcTop, "IC4"))->GetPart()->szPartNumber);
-	AssertString("", ((CMemoryView*)FindKicadSchemLogicimComponent(pcTop, "IC5"))->GetContents());
+	AssertString("", ((CMemoryView*)pcTop->FindComponent("IC2"))->GetContents());
+	AssertFalse(cFileUtil.Exists(((CMemoryView*)pcTop->FindComponent("IC3"))->GetContents()));
+	AssertString("IS61C256AL-12", ((CMemoryView*)pcTop->FindComponent("IC4"))->GetPart()->szPartNumber);
+	AssertString("", ((CMemoryView*)pcTop->FindComponent("IC5"))->GetContents());
 
 	AssertSize(3, cImporter.NumFaults());
 	AssertKicadSchemBoardFault(KSBF_NoContents, "IC2 (Test:SST39VF010-70-4I-NHE) on Memories: no Contents field", &cImporter, 0);
@@ -1880,7 +1861,7 @@ void TestKicadSchemLogicimChips(void)
 	pcTop = sImport.cImporter.Import("${_658_COMPUTER_}/Kicad/Library/Chips/Chips.kicad_sch");
 	sImport.AssertWhole(pcTop);
 
-	pcMPU = (CW65C816View*)FindKicadSchemLogicimComponent(pcTop, "IC1");
+	pcMPU = (CW65C816View*)pcTop->FindComponent("IC1");
 	AssertNotNull(pcMPU);
 	AssertString("W65C816", pcMPU->GetXMLName());
 	AssertFalse(pcMPU->HasSinglePins());
@@ -1890,13 +1871,13 @@ void TestKicadSchemLogicimChips(void)
 	AssertTrue(pcMPU->GetPortView("Address 0")->GetGridPosition().x > pcMPU->GetPosition().x);
 	AssertTrue(pcMPU->GetPortView("Address 0")->GetGridPosition().y < pcMPU->GetPortView("MLB")->GetGridPosition().y);
 
-	AssertString("LTC6903", FindKicadSchemLogicimComponent(pcTop, "IC2")->GetXMLName());
-	AssertSize(6, FindKicadSchemLogicimComponent(pcTop, "IC2")->NumPortViews());
-	pcClock = (CClockView*)FindKicadSchemLogicimComponent(pcTop, "Y1");
+	AssertString("LTC6903", pcTop->FindComponent("IC2")->GetXMLName());
+	AssertSize(6, pcTop->FindComponent("IC2")->NumPortViews());
+	pcClock = (CClockView*)pcTop->FindComponent("Y1");
 	AssertString("Clock", pcClock->GetXMLName());
 	AssertDouble(1843200, pcClock->GetFrequency(), 3);
 	AssertTrue(pcClock->HasEnable());
-	pcClock = (CClockView*)FindKicadSchemLogicimComponent(pcTop, "Y2");
+	pcClock = (CClockView*)pcTop->FindComponent("Y2");
 	AssertDouble(25175000, pcClock->GetFrequency(), 3);
 	AssertFalse(pcClock->HasEnable());
 	sImport.Kill();
@@ -1926,7 +1907,7 @@ void TestKicadSchemLogicimSwitches(void)
 	sImport.AssertWhole(pcTop);
 	for (i = 0; i < 4; i++)
 	{
-		pcSwitch = (CLogic74PackageView*)FindKicadSchemLogicimComponent(pcTop, aszReferences[i]);
+		pcSwitch = (CLogic74PackageView*)pcTop->FindComponent(aszReferences[i]);
 		AssertNotNull(pcSwitch);
 		AssertString("Logic74Package", pcSwitch->GetXMLName());
 		szPartNumber.Init();
@@ -1936,11 +1917,11 @@ void TestKicadSchemLogicimSwitches(void)
 		AssertString(aszRails[i], pcSwitch->GetVccRail());
 		AssertSize(auiPorts[i], pcSwitch->NumPortViews());
 	}
-	pcSwitch = (CLogic74PackageView*)FindKicadSchemLogicimComponent(pcTop, "IC4");
+	pcSwitch = (CLogic74PackageView*)pcTop->FindComponent("IC4");
 	AssertString("5V", pcSwitch->GetSecondVccRail());
 	AssertString("EN", pcSwitch->GetPortView("OE")->GetText());
 	AssertFalse(pcSwitch->GetPortView("OE")->IsInverting());
-	pcSwitch = (CLogic74PackageView*)FindKicadSchemLogicimComponent(pcTop, "IC3");
+	pcSwitch = (CLogic74PackageView*)pcTop->FindComponent("IC3");
 	AssertString("1B2", pcSwitch->GetPortView("1I1")->GetText());
 	sImport.Kill();
 }
@@ -1968,7 +1949,7 @@ void TestKicadSchemLogicimCounters(void)
 	sImport.AssertWhole(pcTop);
 	for (i = 0; i < 5; i++)
 	{
-		pcCounter = (CLogic74PackageView*)FindKicadSchemLogicimComponent(pcTop, aszReferences[i]);
+		pcCounter = (CLogic74PackageView*)pcTop->FindComponent(aszReferences[i]);
 		AssertNotNull(pcCounter);
 		AssertString("Logic74Package", pcCounter->GetXMLName());
 		szPartNumber.Init();
@@ -1977,7 +1958,7 @@ void TestKicadSchemLogicimCounters(void)
 		szPartNumber.Kill();
 		AssertString(aszRails[i], pcCounter->GetVccRail());
 	}
-	AssertSize(14, FindKicadSchemLogicimComponent(pcTop, "IC2")->NumPortViews());
+	AssertSize(14, pcTop->FindComponent("IC2")->NumPortViews());
 	sImport.Kill();
 }
 
@@ -2003,14 +1984,14 @@ static void AssertKicadSchemTestSheet(SKicadSchemTestImport* psImport, const cha
 	AssertTrue(pcBoard->IsSheet());
 	AssertSize(1, pcBoard->GetCounts()->uiSheets);
 	AssertSize(2, pcBoard->GetCounts()->uiBoardPins);
-	AssertNotNull(FindKicadSchemLogicimComponent(pcCircuit, "A"));
-	AssertNotNull(FindKicadSchemLogicimComponent(pcCircuit, "Y"));
-	AssertNotNull(FindKicadSchemLogicimComponent(pcCircuit, szInverter));
+	AssertNotNull(pcCircuit->FindComponent("A"));
+	AssertNotNull(pcCircuit->FindComponent("Y"));
+	AssertNotNull(pcCircuit->FindComponent(szInverter));
 
-	pcMemory = (CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcCircuit, "Memory");
+	pcMemory = (CSubcircuitInstanceView*)pcCircuit->FindComponent("Memory");
 	AssertNotNull(pcMemory);
 	AssertString(szMemory, pcMemory->GetTypeName());
-	pcFlash = (CMemoryView*)FindKicadSchemLogicimComponent(pcMemory->GetInstanceCircuitView(), szFlash);
+	pcFlash = (CMemoryView*)pcMemory->GetInstanceCircuitView()->FindComponent(szFlash);
 	AssertNotNull(pcFlash);
 	AssertTrue(strstr(pcFlash->GetContents(), szContents) != NULL);
 }
@@ -2025,7 +2006,7 @@ static float32 GetKicadSchemTestPinVoltage(CCircuitView* pcCircuit, const char* 
 {
 	CPin*	pcPin;
 
-	pcPin = (CPin*)FindKicadSchemLogicimComponent(pcCircuit, szPin)->GetComponent(pcPath, pcSimulation);
+	pcPin = (CPin*)pcCircuit->FindComponent(szPin)->GetComponent(pcPath, pcSimulation);
 	AssertNotNull(pcPin);
 	return pcPin->GetTracePort(0)->GetTrace()->GetVoltage(pcSimulation->GetTime());
 }
@@ -2068,8 +2049,8 @@ void TestKicadSchemLogicimSheets(void)
 	AssertKicadSchemTestSheet(&sImport, "First", "Memory", "IC11", "IC12", "Sheets.kicad_sch");
 	AssertKicadSchemTestSheet(&sImport, "Second", "Memory 2", "IC21", "IC22", "Inverter.kicad_sch");
 
-	pcFirst = (CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcTop, "First");
-	pcSecond = (CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcTop, "Second");
+	pcFirst = (CSubcircuitInstanceView*)pcTop->FindComponent("First");
+	pcSecond = (CSubcircuitInstanceView*)pcTop->FindComponent("Second");
 	AssertNotNull(pcFirst);
 	AssertNotNull(pcSecond);
 	AssertSize(2, pcFirst->NumPins());
@@ -2383,8 +2364,8 @@ void TestKicadSchemLogicimPinoutField(void)
 	AssertSize(3, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiBoards);
 	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
 
-	AssertNotNull(FindKicadSchemLogicimComponent(pcTop, "B1"));
-	pcInstance = (CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcTop, "B3");
+	AssertNotNull(pcTop->FindComponent("B1"));
+	pcInstance = (CSubcircuitInstanceView*)pcTop->FindComponent("B3");
 	AssertNotNull(pcInstance);
 	pcBoard = cImporter.GetBoardForCircuit(pcInstance->GetInstanceCircuitView());
 	AssertInt(KSBN_Field, pcBoard->GetNumbering());
@@ -2455,7 +2436,7 @@ void TestKicadSchemLogicimTwoHeaders(void)
 	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiPlaceholders);
 	AssertSize(0, cImporter.GetBoardForCircuit(pcTop)->GetCounts()->uiUnconnected);
 
-	pcInstance = (CSubcircuitInstanceView*)FindKicadSchemLogicimComponent(pcTop, "B1");
+	pcInstance = (CSubcircuitInstanceView*)pcTop->FindComponent("B1");
 	AssertNotNull(pcInstance);
 	AssertString("Power and Reset", pcInstance->GetInstanceCircuitView()->GetTypeName());
 	pcBoard = cImporter.GetBoardForCircuit(pcInstance->GetInstanceCircuitView());

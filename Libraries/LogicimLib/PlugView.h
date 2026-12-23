@@ -57,6 +57,7 @@ protected:
 	SFloat64Bounds	msBox;
 
 public:
+			//noinspection DataClump: the place, name and fonts every view that measures text is initialised with.
 			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, SPlugEnd* asEnds, CCircuitFonts* pcFonts);
 			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, SPlugEnd* asEnds, SFloat64Bounds* psBox);
 	virtual void					Kill(void);
