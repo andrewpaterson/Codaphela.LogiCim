@@ -243,7 +243,7 @@ void CIntegratedCircuitView::GetIntegratedCircuitProperties(int32 x, int32 y, ER
 	psIntegratedCircuit->y = y;
 	psIntegratedCircuit->eRotation = eRotation;
 	psIntegratedCircuit->szName = (char*)pcProperties->GetText("name", "");
-	psIntegratedCircuit->szFamily = (char*)pcProperties->GetText("family", "");
+	psIntegratedCircuit->szFamily = (char*)pcProperties->GetText("family", HasFamily() ? "" : PLACED_FAMILY);
 	psIntegratedCircuit->bExplicitPowerPorts = pcProperties->GetBoolean("explicitPowerPorts", mbExplicitPowerPorts);
 }
 
@@ -630,6 +630,7 @@ const char* CIntegratedCircuitView::GetSecondVccRail(void) const { return mszSec
 bool CIntegratedCircuitView::HasTwoSupplies(void) const { return false; }
 bool CIntegratedCircuitView::HasPowerRails(void) const { return !mszVccRail.Empty(); }
 const char* CIntegratedCircuitView::GetPartType(void) const { return NULL; }
+bool CIntegratedCircuitView::HasFamily(void) const { return true; }
 const char* CIntegratedCircuitView::GetVccRail(void) const { return mszVccRail.Text(); }
 const char* CIntegratedCircuitView::GetGndRail(void) const { return mszGndRail.Text(); }
 float32 CIntegratedCircuitView::GetImpliedVcc(void) const { return mfImpliedVcc; }
@@ -664,13 +665,17 @@ void CIntegratedCircuitView::AddFamilyProperty(CComponentProperties* pcPropertie
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Its family and whether its power ports are explicit, as Logicim's
-// StandardIntegratedCircuitProperties, and its power rails if it has them.
+// Its family, unless it's a chip of none (HasFamily), and whether its power
+// ports are explicit, as Logicim's StandardIntegratedCircuitProperties, and
+// its power rails if it has them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIntegratedCircuitView::AddPowerProperties(CComponentProperties* pcProperties, SComponentPropertiesContext* psContext)
 {
-	AddFamilyProperty(pcProperties, psContext);
+	if (HasFamily())
+	{
+		AddFamilyProperty(pcProperties, psContext);
+	}
 	pcProperties->AddBoolean("explicitPowerPorts", mbExplicitPowerPorts);
 	pcProperties->AddFloat("impliedVCC", "V", mfImpliedVcc, 0.0, 100.0);
 	if (HasTwoSupplies())

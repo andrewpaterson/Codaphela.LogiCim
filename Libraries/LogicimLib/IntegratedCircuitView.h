@@ -89,6 +89,7 @@ public:
 
 			const char*				GetFamily(void) const;
 	virtual const char*				GetPartType(void) const;
+	virtual bool					HasFamily(void) const;
 			bool					IsExplicitPowerPorts(void) const;
 			void					SetImpliedVcc(float32 fImpliedVcc);
 			float32					GetImpliedVcc(void) const;

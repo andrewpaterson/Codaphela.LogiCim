@@ -143,6 +143,7 @@ void TestMemoryViewProperties(void)
 	sContext.pcFamilies = &cFamilies;
 	cProperties.Init();
 	pcMemory->GetProperties(&cProperties, &sContext);
+	AssertNull(cProperties.Get("family"));
 	AssertString("SST39VF010-70-4I-NHE", cProperties.GetText("partNumber", ""));
 	AssertString("Flash.bin", cProperties.GetText("contents", ""));
 	pcChanged = NewMalloc<CMemoryView>();
@@ -150,6 +151,7 @@ void TestMemoryViewProperties(void)
 	AssertString("SST39VF010-70-4I-NHE", pcChanged->GetPartNumber());
 	AssertString("Flash.bin", pcChanged->GetContents());
 	AssertString("IC1", pcChanged->GetName());
+	AssertString("LVC", pcChanged->GetFamily());
 	AssertFalse(pcChanged->HasSinglePins());
 	SafeKill(pcChanged);
 	cProperties.Kill();

@@ -43,7 +43,9 @@ that replaces the old one.  [`CComponentView::InitPlaced`] sets up a view placed
 reference).  The editor's choosers list what can be placed from the libraries in
 [`ComponentLibraries.h`].  A chip's family is its part's ([`CIntegratedCircuitView::GetPartType`],
 [`CFamilyVoltageConfigurationStore::GetPart`]): a Schmitt trigger 74 series part, a 74LVC14 or 74LVC1G17, reads its
-inputs at its VT- and VT+.
+inputs at its VT- and VT+.  A chip that is of no logic family, a W65C816, an LTC6903 or a memory, has its part's own
+levels whatever its family, so its family isn't one of its properties ([`CIntegratedCircuitView::HasFamily`]); it is
+still saved with one, as every chip is.
 
 ### Memories
 

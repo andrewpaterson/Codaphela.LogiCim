@@ -24,6 +24,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/GroupPins.h"
 #include "MicroprocessorLib/MemoryChip.h"
 #include "ComponentProperties.h"
+#include "ComponentPlacement.h"
 #include "MemoryView.h"
 
 
@@ -225,7 +226,7 @@ bool CMemoryView::InitFromProperties(int32 x, int32 y, ERotation eRotation, CCom
 	SLogicBlockLayout	sLayout;
 
 	GetLayoutFromProperties(pcProperties, &sLayout);
-	Init(x, y, eRotation, pcProperties->GetText("name", ""), pcProperties->GetText("family", ""), pcProperties->GetBoolean("explicitPowerPorts", mbExplicitPowerPorts), pcProperties->GetText("partNumber", ""), pcProperties->GetText("contents", ""), &sLayout);
+	Init(x, y, eRotation, pcProperties->GetText("name", ""), pcProperties->GetText("family", PLACED_FAMILY), pcProperties->GetBoolean("explicitPowerPorts", mbExplicitPowerPorts), pcProperties->GetText("partNumber", ""), pcProperties->GetText("contents", ""), &sLayout);
 	return true;
 }
 
@@ -253,6 +254,7 @@ const char* CMemoryView::GetXMLName(void) const { return "Memory"; }
 void CMemoryView::AppendPartName(CChars* pszDest) { pszDest->Append(mszPartNumber.Text()); }
 bool CMemoryView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView* pcCircuit, CCircuitFonts* pcFonts) { return CIntegratedCircuitView::InitPlaced(x, y, eRotation, pcCircuit, pcFonts); }
 const char* CMemoryView::GetPartType(void) const { return (mpsPart != NULL) ? mpsPart->szLevels : NULL; }
+bool CMemoryView::HasFamily(void) const { return false; }
 SMemoryPart* CMemoryView::GetPart(void) const { return mpsPart; }
 const char* CMemoryView::GetPartNumber(void) const { return mszPartNumber.Text(); }
 const char* CMemoryView::GetContents(void) const { return mszContents.Text(); }

@@ -27,6 +27,9 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 //pins' spacing, and a pin layout (see CLogicBlockView).  Its kind (GetBlockKind) has its pins.  Drawn as a part's block
 //with its description at the top and its part number at the bottom.
 //
+//It's of no logic family: its times and levels are its part's own (CFamilyVoltageConfigurationStore::GetPart).  Its family
+//is saved, as every IC's is, but isn't one of its properties.
+//
 //It's saved with only what differs from one placed in Logicim's, so one saved before it had a layout loads as it was.
 class CChipBlockView : public CLogicBlockView
 {
@@ -40,6 +43,7 @@ public:
 	virtual bool					InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView* pcCircuit, CCircuitFonts* pcFonts) override;
 	virtual bool					LoadXML(CMarkupTag* pcTag) override;
 
+	virtual bool					HasFamily(void) const override;
 	virtual const char*				GetDescription(void) const =0;
 	virtual const char*				GetPartNumber(void) const =0;
 

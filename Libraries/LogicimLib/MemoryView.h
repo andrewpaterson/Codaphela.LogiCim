@@ -59,6 +59,7 @@ public:
 	virtual CIntegratedCircuit*		CreateIntegratedCircuit(CSubcircuitSimulation* pcSimulation, CFamilyVoltageConfiguration* pcFamily) override;
 
 	virtual const char*				GetPartType(void) const override;
+	virtual bool					HasFamily(void) const override;
 			SMemoryPart*			GetPart(void) const;
 			const char*				GetPartNumber(void) const;
 			const char*				GetContents(void) const;

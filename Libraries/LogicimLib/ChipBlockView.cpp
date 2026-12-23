@@ -129,5 +129,6 @@ bool CChipBlockView::InitFromProperties(int32 x, int32 y, ERotation eRotation, C
 //////////////////////////////////////////////////////////////////////////
 bool CChipBlockView::InitIntegratedCircuit(SIntegratedCircuitXML* psIntegratedCircuit) { return InitLaidOut(psIntegratedCircuit, NULL); }
 bool CChipBlockView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView* pcCircuit, CCircuitFonts* pcFonts) { return CIntegratedCircuitView::InitPlaced(x, y, eRotation, pcCircuit, pcFonts); }
+bool CChipBlockView::HasFamily(void) const { return false; }
 bool CChipBlockView::CanHaveBuses(void) const { return false; }
 
