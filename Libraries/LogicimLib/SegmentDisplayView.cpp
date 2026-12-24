@@ -180,6 +180,7 @@ void CSegmentDisplayView::SaveXMLAttributes(CXMLWriter* pcWriter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: reads the placement and makes the view as every view does, but what it reads and checks is its own.
 bool CSegmentDisplayView::LoadXML(CMarkupTag* pcTag)
 {
 	int32		x;

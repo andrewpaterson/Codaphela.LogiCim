@@ -60,6 +60,9 @@
     <ClCompile Include="KicadSchemLogicimConverterSupplies.cpp">
       <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>
+    <ClCompile Include="KicadSchemLogicimConverterSwitches.cpp">
+      <Filter>Source\Logicim\Converter</Filter>
+    </ClCompile>
     <ClCompile Include="KicadSchemLogicimConverterRails.cpp">
       <Filter>Source\Logicim\Converter</Filter>
     </ClCompile>

@@ -52,6 +52,7 @@ struct SKicadSchemRegulatorPart
 	float32			fDropout;
 	int64			iRiseNanoseconds;
 };
+bool						IsKicadSchemPartValue(const char* szValue, const char* szPart);
 SKicadSchemRegulatorPart*	GetKicadSchemRegulatorPart(const char* szValue);
 float32						GetKicadSchemSupervisorTripVoltage(const char* szValue);
 

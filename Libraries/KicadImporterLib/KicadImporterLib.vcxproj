@@ -31,6 +31,7 @@
     <ClCompile Include="KicadSchemLogicimConverterSheets.cpp" />
     <ClCompile Include="KicadSchemLogicimConverterLogic.cpp" />
     <ClCompile Include="KicadSchemLogicimConverterSupplies.cpp" />
+    <ClCompile Include="KicadSchemLogicimConverterSwitches.cpp" />
     <ClCompile Include="KicadSchemLogicimConverterRails.cpp" />
     <ClCompile Include="KicadSchemLogicimConverterResistors.cpp" />
     <ClCompile Include="KicadSchemLogicimCounts.cpp" />

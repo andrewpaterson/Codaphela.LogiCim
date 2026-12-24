@@ -63,6 +63,7 @@ void CSwitchDebouncerView::SaveXMLAttributes(CXMLWriter* pcWriter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: reads the placement and makes the view as every view does, but what it reads and checks is its own.
 bool CSwitchDebouncerView::LoadXML(CMarkupTag* pcTag)
 {
 	SIntegratedCircuitXML	sIntegratedCircuit;
@@ -131,6 +132,7 @@ void CSwitchDebouncerView::GetProperties(CComponentProperties* pcProperties, SCo
 // Placed new as a MAX6816.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: names and makes the view as every view does, but what it is placed as is its own.
 bool CSwitchDebouncerView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView* pcCircuit, CCircuitFonts* pcFonts)
 {
 	CChars	szName;
@@ -163,5 +165,4 @@ bool CSwitchDebouncerView::InitFromProperties(int32 x, int32 y, ERotation eRotat
 //////////////////////////////////////////////////////////////////////////
 const char* CSwitchDebouncerView::GetType(void) { return SWITCH_DEBOUNCER_TYPE; }
 const char* CSwitchDebouncerView::GetXMLName(void) const { return "SwitchDebouncer"; }
-int64 CSwitchDebouncerView::GetDebounceTime(void) const { return miDebounceTime; }
 

@@ -886,11 +886,11 @@ void TestKicadSchemLogicimConvert(void)
 	AssertKicadSchemLogicimConverts("Clock Oscillator", 0, 0, NULL, NULL, 2, 0, 4);
 	AssertKicadSchemLogicimConverts("Clock Hold V1 to V2", 0, 2, NULL, NULL, 3, 1, 25);
 	AssertKicadSchemLogicimConverts("LSF0204", 0, 1, NULL, NULL, 3);
-	AssertKicadSchemLogicimConverts("LED Display", 0, 2, NULL, NULL, 1);
+	AssertKicadSchemLogicimConverts("LED Display", 0, 1, NULL, NULL, 1);
 	//Its L7805 is a supply on its output's rail, fed from its input's.
 	AssertKicadSchemLogicimConverts("LCD Dual 7 Segment Tester", 0, 1, NULL, NULL, 2, 0, 9);
 	//Its three regulators are supplies on their outputs' rails, fed from their inputs'.
-	AssertKicadSchemLogicimConverts("Power and Reset", 0, 1, NULL, NULL, 2, 0, 32);
+	AssertKicadSchemLogicimConverts("Power and Reset", 0, 0, NULL, NULL, 2, 0, 32);
 	//Its AP7365 is a 3.3V supply fed from the 5V rail.
 	AssertKicadSchemLogicimConverts("HCP65 MPU NMI", 10, 0, "IC8", NULL, 2, 0, 25);
 	//Its three 74LVC273s are registers with a master reset, so no chip on it is left a placeholder.

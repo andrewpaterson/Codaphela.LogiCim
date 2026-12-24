@@ -204,6 +204,7 @@ static SKicadSchemRegulatorPart gasKicadSchemRegulatorParts[] =
 	{ "LD1117", 1.1f, 1000000 },  //1.1V at 500mA; 1ms for the 100uF the boards put on it.
 	{ "AP7365", 0.3f, 200000 },  //Start-up 200us.
 	{ "L78", 2.0f, 1000000 },
+	{ "AP63300", 0.5f, 4000000 },  //Its soft start is 4ms.
 	{ "", 1.0f, 1000000 },
 };
 
@@ -224,12 +225,12 @@ static SKicadSchemSupervisorTrip gasKicadSchemSupervisorTrips[] =
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether szText starts with szPrefix.
+// Whether a symbol's value, NULL if it has none, starts with a part's name.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool StartsWithKicadSchemPart(const char* szText, const char* szPrefix)
+bool IsKicadSchemPartValue(const char* szValue, const char* szPart)
 {
-	return (szText != NULL) && (strncmp(szText, szPrefix, StrLen(szPrefix)) == 0);
+	return (szValue != NULL) && StringStartsWith(szValue, szPart);
 }
 
 
@@ -247,7 +248,7 @@ SKicadSchemRegulatorPart* GetKicadSchemRegulatorPart(const char* szValue)
 	uiParts = sizeof(gasKicadSchemRegulatorParts) / sizeof(SKicadSchemRegulatorPart);
 	for (i = 0; i < uiParts - 1; i++)
 	{
-		if (StartsWithKicadSchemPart(szValue, gasKicadSchemRegulatorParts[i].szPart))
+		if (IsKicadSchemPartValue(szValue, gasKicadSchemRegulatorParts[i].szPart))
 		{
 			return &gasKicadSchemRegulatorParts[i];
 		}
@@ -267,14 +268,14 @@ float32 GetKicadSchemSupervisorTripVoltage(const char* szValue)
 	size		i;
 	const char*	szSuffix;
 
-	if (!StartsWithKicadSchemPart(szValue, "DS1813"))
+	if (!IsKicadSchemPartValue(szValue, "DS1813"))
 	{
 		return 0.0f;
 	}
 	szSuffix = strchr(szValue, '-');
 	for (i = 0; (szSuffix != NULL) && (i < sizeof(gasKicadSchemSupervisorTrips) / sizeof(SKicadSchemSupervisorTrip)); i++)
 	{
-		if (StartsWithKicadSchemPart(szSuffix, gasKicadSchemSupervisorTrips[i].szSuffix))
+		if (IsKicadSchemPartValue(szSuffix, gasKicadSchemSupervisorTrips[i].szSuffix))
 		{
 			return gasKicadSchemSupervisorTrips[i].fTripVoltage;
 		}

@@ -118,7 +118,7 @@ void CContactSwitchView::Paint(CCircuitPainter* pcPainter)
 	bool				bClosed;
 
 	pcComponent = (pcPainter->GetCircuitSimulation() != NULL) ? GetComponent(pcPainter) : NULL;
-	uiClosed = (pcComponent != NULL) ? ((CContactSwitch*)pcComponent)->GetClosed() : muiClosed;
+	uiClosed = (pcComponent != NULL) ? (uint32)GetPanel(pcComponent, pcPainter->GetTime()) : muiClosed;
 	for (i = 0; i < miContacts; i++)
 	{
 		bClosed = ((uiClosed >> i) & 1) != 0;
@@ -145,6 +145,7 @@ void CContactSwitchView::SaveXMLAttributes(CXMLWriter* pcWriter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: reads the placement and makes the view as every view does, but what it reads and checks is its own.
 bool CContactSwitchView::LoadXML(CMarkupTag* pcTag)
 {
 	int32		x;
@@ -194,6 +195,7 @@ void CContactSwitchView::GetProperties(CComponentProperties* pcProperties, SComp
 // Placed new as a push button.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: names and makes the view as every view does, but what it is placed as is its own.
 bool CContactSwitchView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView* pcCircuit, CCircuitFonts* pcFonts)
 {
 	CChars	szName;

@@ -54,8 +54,11 @@ typedef CArrayTemplate<SKicadSchemPassiveElement>	CArrayKicadSchemPassiveElement
 //in a pair, as a BAW101's), to its cathode, K (K1).
 //
 //A net tie, "NT1", is a wire between two nets: an element from its first pin to each other, of KICAD_SCHEM_NET_TIE_RESISTANCE.
+//So is a P-channel transistor held on, from its drain to its source: a SUD50P04 whose gate a resistor joins to ground,
+//a supply's guard against being connected backwards.
 bool	IsKicadSchemResistor(CKicadSchemSymbol* pcSymbol);
 bool	IsKicadSchemNetTie(CKicadSchemSymbol* pcSymbol);
+bool	IsKicadSchemHeldOnTransistor(CKicadSchemFile* pcFile, CKicadSchemNetlist* pcNetlist, CKicadSchemSymbol* pcSymbol);
 bool	IsKicadSchemCapacitor(CKicadSchemSymbol* pcSymbol);
 bool	IsKicadSchemDiode(CKicadSchemSymbol* pcSymbol);
 float64	GetKicadSchemResistance(const char* szValue);
@@ -63,6 +66,7 @@ float64	GetKicadSchemCapacitance(const char* szValue);
 void	GetKicadSchemPassiveElements(CKicadSchemFile* pcFile, CKicadSchemNetlist* pcNetlist, bool bResistors, CArrayKicadSchemPassiveElement* pasElements);
 void	GetKicadSchemNetTieElements(CKicadSchemFile* pcFile, CKicadSchemNetlist* pcNetlist, CArrayKicadSchemPassiveElement* pasElements);
 void	GetKicadSchemDiodeElements(CKicadSchemFile* pcFile, CKicadSchemNetlist* pcNetlist, CArrayKicadSchemPassiveElement* pasElements);
+CKicadSchemLibPin*	FindKicadSchemNamedPin(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, const char* szName);
 CKicadSchemNet*	GetKicadSchemPinNet(CKicadSchemNetlist* pcNetlist, CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin);
 void	GetKicadSchemPassiveElementName(CChars* psz, SKicadSchemPassiveElement* psElement);
 

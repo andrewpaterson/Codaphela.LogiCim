@@ -126,6 +126,7 @@ struct SKicadSchemLogicimRegulated
 	CKicadSchemNet*		pcNet;
 	float32				fVoltage;
 	CKicadSchemSymbol*	pcSymbol;
+	CKicadSchemSymbol*	pcOutputSymbol;  //The regulator, or the inductor on a switching one's output.
 	CKicadSchemLibPin*	pcOutput;
 	CKicadSchemLibPin*	pcInput;
 	CKicadSchemNet*		pcFeed;  //The input's net.
@@ -191,7 +192,8 @@ typedef CArrayTemplate<SKicadSchemLogicimRegulated>		CArrayKicadSchemLogicimRegu
 //joins its two nets into one, its output told of it if it's large (see AddOutputResistor), unless it's an RC filter, which becomes an RC element from its driven net to the other
 //(see JoinSeriesResistors, AddRCFilters); one from a supply to a net something reads is a pull (see AddPulls).  A
 //DS1813 becomes a reset supervisor (see AddSupervisor), an oscillator a clock (see AddOscillator), a comparator on IsKicadSchemComparatorPart's list an analog
-//comparator (see AddAnalogComparator).  Every supply made rises over KICAD_SCHEM_LOGICIM_RISE_TIME as the simulation
+//comparator (see AddAnalogComparator).  The HCP65's switches, switch debouncer, low side switch and segment displays become
+//those (see KicadSchemLogicimConverterSwitches.cpp).  Every supply made rises over KICAD_SCHEM_LOGICIM_RISE_TIME as the simulation
 //starts.  A connector (a board's edge connector) becomes the circuit's pins, one for each net on it that isn't a
 //supply's (see AddBoardPins).  Resistors and resistor networks, capacitors and capacitor networks, inductors, diodes,
 //LEDs, mounting holes, net ties, test points and power flags aren't drawn themselves.  Any other symbol becomes an
@@ -294,6 +296,9 @@ protected:
 	void							FindRegulators(void);
 	bool							AddRegulator(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	void							AddRegulatedNets(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, float32 fVoltage, CKicadSchemLibPin* pcInput, CKicadSchemLibPin* pcGroundPin);
+	void							AddRegulatedNet(CKicadSchemSymbol* pcSymbol, CKicadSchemSymbol* pcOutputSymbol, CKicadSchemLibPin* pcOutput, float32 fVoltage, CKicadSchemLibPin* pcInput, CKicadSchemLibPin* pcGroundPin);
+	bool							AddSwitchingRegulator(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
+	CKicadSchemLibPin*				GetInductorOutput(CKicadSchemNet* pcNet, CKicadSchemSymbol** ppcInductor);
 	bool							AddLogicParts(SKicadSchemLogicPart* psPart);
 	bool							AddLogic74Block(SKicadSchemLogicPart* psPart);
 	bool							AddMemory(SKicadSchemLogicPart* psPart);
@@ -343,8 +348,14 @@ protected:
 	bool							AddOscillator(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	bool							AddSupervisor(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	bool							AddAnalogComparator(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
+	bool							AddSwitch(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
+	bool							AddSwitchDebouncer(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
+	bool							AddPowerSwitch(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
+	bool							AddSegmentDisplay(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
 	size							AddPartView(CComponentView* pcView, CKicadSchemSymbol* pcSymbol);
 	void							AddNamedPinTerminals(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, CComponentView* pcView, size uiItem);
+	bool							IsPinJoined(CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin);
+	void							AddLinkedPinTerminal(CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin, CPortView* pcPortView, size uiItem);
 	void							JoinSeriesResistors(void);
 	bool							IsSupplyNet(CKicadSchemNet* pcNet);
 	bool							IsNetDriven(CKicadSchemNet* pcNet);

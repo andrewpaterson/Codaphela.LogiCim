@@ -23,6 +23,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include <math.h>
 #include "BaseLib/StringHelper.h"
 #include "MicroprocessorLib/Voltage.h"
+#include "KicadSchemSupplyNames.h"
 #include "KicadSchemPassives.h"
 
 
@@ -246,6 +247,29 @@ CKicadSchemNet* GetKicadSchemPinNet(CKicadSchemNetlist* pcNetlist, CKicadSchemSy
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The unit's pin of the name, NULL if it hasn't one or it's typed as
+// connected to nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+CKicadSchemLibPin* FindKicadSchemNamedPin(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, const char* szName)
+{
+	size				i;
+	CKicadSchemLibPin*	pcPin;
+
+	for (i = 0; i < pcLibSymbol->NumPins(); i++)
+	{
+		pcPin = pcLibSymbol->GetPin(i);
+		if (pcSymbol->IsUnitPin(pcPin) && (pcPin->GetType() != KSPT_NoConnect) && (StringCompare(pcPin->GetName(), szName) == 0))
+		{
+			return pcPin;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An element of the symbol from pcPin to pcOther.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -389,8 +413,41 @@ void GetKicadSchemPassiveElements(CKicadSchemFile* pcFile, CKicadSchemNetlist* p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the transistor's gate has a resistor to a ground.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsKicadSchemHeldOnTransistor(CKicadSchemFile* pcFile, CKicadSchemNetlist* pcNetlist, CKicadSchemSymbol* pcSymbol)
+{
+	CArrayKicadSchemPassiveElement	asResistors;
+	CKicadSchemLibPin*				pcPin;
+	CKicadSchemNet*					pcGate;
+	CKicadSchemNet*					pcOther;
+	size							i;
+	bool							bHeld;
+
+	if (!IsKicadSchemPartValue(pcSymbol->GetValue(), "SUD50P04"))
+	{
+		return false;
+	}
+	pcPin = FindKicadSchemNamedPin(pcSymbol, pcFile->GetLibSymbol(pcSymbol), "G");
+	pcGate = (pcPin != NULL) ? GetKicadSchemPinNet(pcNetlist, pcSymbol, pcPin) : NULL;
+	bHeld = false;
+	asResistors.Init();
+	GetKicadSchemPassiveElements(pcFile, pcNetlist, true, &asResistors);
+	for (i = 0; (i < asResistors.NumElements()) && (pcGate != NULL); i++)
+	{
+		pcOther = (asResistors.Get(i)->apcNets[0] == pcGate) ? asResistors.Get(i)->apcNets[1] : ((asResistors.Get(i)->apcNets[1] == pcGate) ? asResistors.Get(i)->apcNets[0] : NULL);
+		bHeld |= (pcOther != NULL) && IsKicadSchemGroundName(pcOther->GetName());
+	}
+	asResistors.Kill();
+	return bHeld;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The sheet's net ties, each an element from its first pin to each of the
-// others.
+// others, and its transistors held on.
 //
 //////////////////////////////////////////////////////////////////////////
 void GetKicadSchemNetTieElements(CKicadSchemFile* pcFile, CKicadSchemNetlist* pcNetlist, CArrayKicadSchemPassiveElement* pasElements)
@@ -407,6 +464,10 @@ void GetKicadSchemNetTieElements(CKicadSchemFile* pcFile, CKicadSchemNetlist* pc
 		for (j = 1; (pcLibSymbol != NULL) && IsKicadSchemNetTie(pcSymbol) && (j < pcLibSymbol->NumPins()); j++)
 		{
 			AddKicadSchemPassiveElement(pcNetlist, pcSymbol, pcLibSymbol->GetPin(0), pcLibSymbol->GetPin(j), KICAD_SCHEM_NET_TIE_RESISTANCE, false, pasElements);
+		}
+		if ((pcLibSymbol != NULL) && IsKicadSchemHeldOnTransistor(pcFile, pcNetlist, pcSymbol))
+		{
+			AddKicadSchemPassiveElement(pcNetlist, pcSymbol, FindKicadSchemNamedPin(pcSymbol, pcLibSymbol, "D"), FindKicadSchemNamedPin(pcSymbol, pcLibSymbol, "S"), KICAD_SCHEM_NET_TIE_RESISTANCE, false, pasElements);
 		}
 	}
 }

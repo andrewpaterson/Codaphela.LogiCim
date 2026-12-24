@@ -79,6 +79,7 @@
     <ClCompile Include="TestKicadSchemBoardFiles.cpp" />
     <ClCompile Include="TestKicadSchemDecode.cpp" />
     <ClCompile Include="TestKicadSchemPower.cpp" />
+    <ClCompile Include="TestKicadSchemSwitches.cpp" />
     <ClCompile Include="TestKicadSchemFaults.cpp" />
     <ClCompile Include="TestKicadSchemMaker.cpp" />
     <ClCompile Include="TestKicadSymbolLibraries.cpp" />

@@ -19,6 +19,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/Logger.h"
 #include "MicroprocessorLib/LongTime.h"
 #include "MicroprocessorLib/ResetSupervisor.h"
 #include "MicroprocessorLib/PowerPinNames.h"
@@ -285,7 +286,7 @@ void CKicadSchemLogicimConverter::AddRegulatorSupplies(void)
 		pcView->SetRiseTime(NanosecondsToTime(psPart->iRiseNanoseconds));
 		pcView->SetRail(psRegulated->pcNet->GetName());
 		uiItem = mcModel.AddItem(pcView, KSLIK_Part, psRegulated->pcSymbol->GetPosition(), NULL, psRegulated->pcSymbol);
-		AddPinTerminal(psRegulated->pcSymbol, psRegulated->pcOutput, pcView->GetPortView(POWER_PIN_POWER), uiItem);
+		AddPinTerminal(psRegulated->pcOutputSymbol, psRegulated->pcOutput, pcView->GetPortView(POWER_PIN_POWER), uiItem);
 		AddPinTerminal(psRegulated->pcSymbol, psRegulated->pcInput, pcView->GetPortView(POWER_PIN_FEED), uiItem);
 		AddPinTerminal(psRegulated->pcSymbol, psRegulated->pcGroundPin, pcView->GetPortView(POWER_PIN_GND), uiItem);
 	}
@@ -341,29 +342,6 @@ void CKicadSchemLogicimConverter::ApplyPowerRails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The unit's pin of the name, NULL if it hasn't one or it's typed as
-// connected to nothing.
-//
-//////////////////////////////////////////////////////////////////////////
-static CKicadSchemLibPin* FindOscillatorPin(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, const char* szName)
-{
-	size				i;
-	CKicadSchemLibPin*	pcPin;
-
-	for (i = 0; i < pcLibSymbol->NumPins(); i++)
-	{
-		pcPin = pcLibSymbol->GetPin(i);
-		if (pcSymbol->IsUnitPin(pcPin) && (pcPin->GetType() != KSPT_NoConnect) && (StringCompare(pcPin->GetName(), szName) == 0))
-		{
-			return pcPin;
-		}
-	}
-	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // An oscillator (GetKicadSchemOscillatorFrequency) as a clock of its
 // frequency, its OUT pin its output and its EN, if the sheet connects one, its
 // enable.  An E/D nothing is on is pulled up inside, so it's left out.  A unit
@@ -384,12 +362,12 @@ bool CKicadSchemLogicimConverter::AddOscillator(CKicadSchemSymbol* pcSymbol, CKi
 	{
 		return false;
 	}
-	pcOutput = FindOscillatorPin(pcSymbol, pcLibSymbol, "OUT");
+	pcOutput = FindKicadSchemNamedPin(pcSymbol, pcLibSymbol, "OUT");
 	if (pcOutput == NULL)
 	{
 		return true;
 	}
-	pcEnable = FindOscillatorPin(pcSymbol, pcLibSymbol, "EN");
+	pcEnable = FindKicadSchemNamedPin(pcSymbol, pcLibSymbol, "EN");
 	pcView = NewMalloc<CClockView>();
 	pcView->Init(0, 0, GetKicadSchemRotation(ROT_East, pcSymbol->GetAngle()), pcSymbol->GetReference(), PLACED_FAMILY, false, fFrequency, false, pcEnable != NULL);
 	uiItem = AddPartView(pcView, pcSymbol);
@@ -465,7 +443,8 @@ size CKicadSchemLogicimConverter::AddPartView(CComponentView* pcView, CKicadSche
 //////////////////////////////////////////////////////////////////////////
 //
 // Each of the symbol's unit's pins whose name, active low marks aside
-// ("~{RST}" is RST), is one of the view's ports, as a terminal of it.
+// ("~{RST}" is RST), is one of the view's ports, as it is or in capitals, as a
+// terminal of it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimConverter::AddNamedPinTerminals(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, CComponentView* pcView, size uiItem)
@@ -486,11 +465,42 @@ void CKicadSchemLogicimConverter::AddNamedPinTerminals(CKicadSchemSymbol* pcSymb
 		szName.Replace("~{", "");
 		szName.Replace("}", "");
 		pcPortView = pcView->GetPortView(szName.Text());
+		if (pcPortView == NULL)
+		{
+			szName.UpperCase();
+			pcPortView = pcView->GetPortView(szName.Text());
+		}
 		if (pcPortView != NULL)
 		{
-			AddPinTerminal(pcSymbol, pcPin, pcPortView, uiItem);
+			AddLinkedPinTerminal(pcSymbol, pcPin, pcPortView, uiItem);
 		}
 		szName.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pin as the port's terminal, unless another pin already is: a part's
+// pins that are joined inside it are one port, and their net's labels join them
+// on the sheet.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimConverter::AddLinkedPinTerminal(CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin, CPortView* pcPortView, size uiItem)
+{
+	size				uiTerminal;
+	CKicadSchemNet*		pcNet;
+
+	uiTerminal = mcModel.FindPortTerminal(pcPortView);
+	if (uiTerminal == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		AddPinTerminal(pcSymbol, pcPin, pcPortView, uiItem);
+		return;
+	}
+	pcNet = GetKicadSchemPinNet(mpcNetlist, pcSymbol, pcPin);
+	if (IsPinJoined(pcSymbol, pcPin) && (pcNet != mcModel.GetTerminal(uiTerminal)->pcSubnet->GetNet()))
+	{
+		gcLogger.Warning2(__METHOD__, " Pin [", pcPin->GetNumber(), "] of [", pcSymbol->GetReference(), "] is joined inside it to a pin on another net than [", pcNet->GetName(), "], which isn't simulated.", NULL);
 	}
 }
 

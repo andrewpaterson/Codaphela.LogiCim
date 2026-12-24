@@ -433,7 +433,15 @@ The supplies and the parts that make them:
   with its part's dropout and start-up ([`CKicadSchemLogicimConverter::AddRegulatorSupplies`]).  One whose input or
   ground has no supply stays off.  A power symbol on its output is a tunnel naming the net, not a second supply
   ([`CKicadSchemLogicimConverter::FindRegulators`]).
+- A switching regulator's output is the net beyond its inductor, as the 12V Supply Board's AP63300s'
+  ([`CKicadSchemLogicimConverter::AddSwitchingRegulator`]).  Its enable has to be on its input, as a Regulator has none.
+- A P-channel transistor whose gate a resistor holds at ground is a wire from its drain to its source, as a net tie is:
+  it only stops a supply that is connected backwards ([`IsKicadSchemHeldOnTransistor`]).
 - A DS1813 becomes a reset supervisor, and a MAX9010 an analog comparator ([`IsKicadSchemComparatorPart`]'s list).
+- A switch becomes one with its contacts open, a MAX6816 a switch debouncer and a BV1LB150 a low side switch, and a
+  segment display one that is lit as its datasheet says, whatever its symbol calls its common pin
+  ([`KicadImporterLib/KicadSchemLogicimConverterSwitches.cpp`]).  Pins that a part joins inside, a display's cathodes,
+  are one port, and the first that is joined to anything is its pin.
 - Every supply made rises over 1ms as the simulation starts.
 
 The boards mark supplies with labels rather than KiCad's power symbols, as KiCad's global power symbols broke a
@@ -799,6 +807,7 @@ tests follow it when it is renamed or moved to another file.
 | [`TestKicadImporterLib/TestKicadSchemBoardFiles.cpp`] | a file for each board: made, used again, its missing includes, changes in KiCad, converted again with undo, a folder converted again; the marks on faults kept, undone and told of when their part has gone; the part a fault is of; a machine read by its plugs; the importer's version |
 | [`TestKicadImporterLib/TestKicadSchemFaults.cpp`] | small schematics written by the test: nets through boards, sheets and plugs, each fault of the supplies, inputs, outputs, levels and names, buses turned round and back, symbols with other pins than their datasheets, a fault told with its places, faults listed by their marks, a sheet's too, and faults of the signals at their pins |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
+| [`TestKicadImporterLib/TestKicadSchemSwitches.cpp`] | each of the switches, the debouncer, the low side switch and the displays imported, pressed and lit; a switching regulator and a transistor held on, and one of each that isn't |
 | [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 and its software reset; a small sheet's 74LVC4245 between 5V and 3.3V, with a part numbered from 1 and one with a power unit |
 | [`TestKicadImporterLib/TestKicadSchemDecode.cpp`] | the decode of a small board (a series resistor, a pull up, a GND label) and of the HCP65 MPU Address Decode board |
 

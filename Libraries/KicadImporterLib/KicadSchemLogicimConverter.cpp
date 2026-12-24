@@ -362,7 +362,9 @@ bool CKicadSchemLogicimConverter::AddSymbol(CKicadSchemSymbol* pcSymbol)
 	{
 		return true;
 	}
-	if ((mapcRegulators.Find(pcSymbol) != ARRAY_ELEMENT_NOT_FOUND) || AddSupervisor(pcSymbol, pcLibSymbol) || AddOscillator(pcSymbol, pcLibSymbol) || AddAnalogComparator(pcSymbol, pcLibSymbol) || AddBoardPins(pcSymbol, pcLibSymbol) || AddBoard(pcSymbol, pcLibSymbol))
+	if ((mapcRegulators.Find(pcSymbol) != ARRAY_ELEMENT_NOT_FOUND) || AddSupervisor(pcSymbol, pcLibSymbol) || AddOscillator(pcSymbol, pcLibSymbol) || AddAnalogComparator(pcSymbol, pcLibSymbol) ||
+		AddSwitch(pcSymbol, pcLibSymbol) || AddSwitchDebouncer(pcSymbol, pcLibSymbol) || AddPowerSwitch(pcSymbol, pcLibSymbol) || AddSegmentDisplay(pcSymbol, pcLibSymbol) ||
+		IsKicadSchemHeldOnTransistor(mpcFile, mpcNetlist, pcSymbol) || AddBoardPins(pcSymbol, pcLibSymbol) || AddBoard(pcSymbol, pcLibSymbol))
 	{
 		return true;
 	}

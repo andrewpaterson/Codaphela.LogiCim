@@ -44,6 +44,7 @@ void CPowerSwitchView::Init(int32 x, int32 y, ERotation eRotation, const char* s
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a view with nothing of its own to read makes itself from its placement, as a ground does.
 bool CPowerSwitchView::LoadXML(CMarkupTag* pcTag)
 {
 	int32		x;
@@ -74,6 +75,7 @@ CIntegratedCircuit* CPowerSwitchView::CreateIntegratedCircuit(CSubcircuitSimulat
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: names and makes the view as every view does, but what it is placed as is its own.
 bool CPowerSwitchView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView* pcCircuit, CCircuitFonts* pcFonts)
 {
 	CChars	szName;
