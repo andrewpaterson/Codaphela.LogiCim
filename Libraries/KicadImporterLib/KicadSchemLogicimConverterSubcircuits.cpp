@@ -490,6 +490,7 @@ bool CKicadSchemLogicimConverter::AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSc
 			pcBoard->SetLaidOut();
 		}
 		pcInstance = AddSubcircuitInstance(pcSymbol, pcBoard->GetCircuit(), &uiItem);
+		AddHiddenJoinedPins(pcSymbol, pcLibSymbol, &apcPins);
 		JoinBoardPins(pcSymbol, &apcPins, pcBoard, pcInstance, uiItem);
 	}
 	else
@@ -516,6 +517,28 @@ bool CKicadSchemLogicimConverter::AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSc
 	aszNames.Kill();
 	apcPins.Kill();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the unit's hidden pins that something is joined to: KiCad joins what
+// is drawn at a hidden pin as it does at a shown one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimConverter::AddHiddenJoinedPins(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins)
+{
+	CKicadSchemLibPin*	pcPin;
+	size				i;
+
+	for (i = 0; i < pcLibSymbol->NumPins(); i++)
+	{
+		pcPin = pcLibSymbol->GetPin(i);
+		if (pcSymbol->IsUnitPin(pcPin) && pcPin->IsHidden() && IsPinJoined(pcSymbol, pcPin))
+		{
+			papcPins->Add(pcPin);
+		}
+	}
 }
 
 

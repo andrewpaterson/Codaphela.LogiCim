@@ -499,7 +499,8 @@ pin header down each side is drawn, and they are numbered as a DIP's pins are, a
 where the connectors are drawn on the board's own sheet: down the left column, then up the right.  The HCP65's boards
 are drawn so.  A connector with no pins isn't counted (those boards also draw their pin headers as connectors
 without pins), and the pins are numbered only if exactly one set of connectors adds up to the symbol's pins and their
-pins are in two columns.
+pins are in two columns.  A hidden pin with something wired to it is joined too, as KiCad joins it
+([`CKicadSchemLogicimConverter::AddHiddenJoinedPins`]).
 
 A board that isn't drawn as a DIP has a Pinout field on its symbol, found as the Schematic field is, and its pins are
 numbered by that instead, whatever its connectors.  The field gives the connector pins in the order of the symbol's

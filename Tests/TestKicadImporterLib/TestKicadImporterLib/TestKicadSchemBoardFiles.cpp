@@ -9,6 +9,7 @@
 #include "BaseLib/UnionFind.h"
 #include "StandardLib/Objects.h"
 #include "MicroprocessorLib/Pin.h"
+#include "MicroprocessorLib/Voltage.h"
 #include "BaseLib/TextFile.h"
 #include "LogicimLib/CircuitFile.h"
 #include "LogicimLib/CircuitEditor.h"
@@ -30,7 +31,7 @@
 #define BOARD_FILES_LOGICIM	BOARD_FILES _FS_ "LogiCim"
 
 //KICAD_SCHEM_IMPORTER_VERSION and what importing the test schematics made with it (Input/Logicim).
-#define IMPORTED_HASH		0x4A95EF461FDF0303ULL
+#define IMPORTED_HASH		0x4A95EF461FDF0304ULL
 
 
 //Circuits and an importer of them, with files.
@@ -325,6 +326,55 @@ static void TestBoardFilesPresent(void)
 		AssertTrue(SaveProjectFile(&sTest.cCircuits, psFile));
 		sTest.Restart();
 	}
+	szPath.Kill();
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A wire to a hidden pin of a board's symbol joins it, as in KiCad: GND into
+// the board's inverter comes out high on the host, through the hidden Y.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBoardFilesHiddenPin(void)
+{
+	SBoardFilesTest				sTest;
+	CCircuitView*				pcTop;
+	CFileUtil					cFileUtil;
+	CChars						szPath;
+	CViewPaths					cPaths;
+	CViewPath*					pcPath;
+	CPin*						pcPin;
+	Ptr<CCircuitSimulation>		pSimulation;
+	float32						fVoltage;
+
+	sTest.Init();
+	cFileUtil.TouchDir(BOARD_FILES_KICAD _FS_ "Card" _FS_ "Card.kicad_sch", true);
+	cFileUtil.TouchDir(BOARD_FILES_KICAD _FS_ "Socket" _FS_ "Shown.kicad_sch", true);
+	WriteTestSchematic(BOARD_FILES_KICAD _FS_ "Card" _FS_ "Card.kicad_sch", "J1 Edge; pas P 1 3.3V; pas P 2 GND; pas P 3 A; pas P 4 Y\nIC1 74LVC1G04; in A 2 A; out Y 4 Y; pas GND 3 GND; pas 3V 5 3.3V\n");
+	WriteTestSchematic(BOARD_FILES_KICAD _FS_ "Socket" _FS_ "Shown.kicad_sch", "J1 Edge; pas P 1 3.3V; pas P 2 GND; pas P 3 OUT\n"
+		"B1 Card Schematic=../Card/Card.kicad_sch; pas 3V 1 3.3V; pas GND 2 GND; in In 3 GND; out Hidden 4 OUT\n");
+	CopyTestSchematic(BOARD_FILES_KICAD _FS_ "Socket" _FS_ "Shown.kicad_sch", BOARD_FILES_KICAD _FS_ "Socket" _FS_ "Socket.kicad_sch", "(length 0) (name \"Hidden\")", "(length 0) (hide yes) (name \"Hidden\")");
+	szPath.Init();
+	pcTop = sTest.cImporter.Import(GetBoardFilesPath(&szPath, BOARD_FILES_KICAD _FS_ "Socket" _FS_ "Socket.kicad_sch"));
+	AssertNotNull(pcTop);
+	AssertNotNull(pcTop->FindComponent("OUT"));
+
+	cPaths.Init();
+	pcPath = cPaths.AddTop(pcTop);
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Hidden");
+	AssertTrue(pcTop->CreateSimulation(pcPath, &pSimulation, &sTest.cFamilies));
+	pSimulation->RunToTime(NanosecondsToTime((int64)2000000));
+	pcPin = (CPin*)pcTop->FindComponent("OUT")->GetComponent(pcPath, &pSimulation);
+	AssertNotNull(pcPin);
+	fVoltage = pcPin->GetTracePort(0)->GetTrace()->GetVoltage(pSimulation->GetTime());
+	AssertTrue(IsVoltage(fVoltage));
+	//LVC's output, at next to no load, is 0.2V from its supply.
+	AssertFloat(3.1f, fVoltage, 2);
+	ORoot()->Remove(pSimulation);
+	pSimulation = NULL;
+	cPaths.Kill();
 	szPath.Kill();
 	sTest.Kill();
 }
@@ -996,6 +1046,7 @@ void TestKicadSchemBoardFiles(void)
 	TestBoardFilePaths();
 	TestBoardFilesConverted();
 	TestBoardFilesPresent();
+	TestBoardFilesHiddenPin();
 	TestBoardFilesUsed();
 	TestBoardFilesChanged();
 	TestBoardFilesConvertedAgain();
