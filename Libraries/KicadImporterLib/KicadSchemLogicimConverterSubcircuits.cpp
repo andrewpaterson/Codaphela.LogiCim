@@ -526,6 +526,7 @@ bool CKicadSchemLogicimConverter::AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSc
 // is drawn at a hidden pin as it does at a shown one.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: what is alike is going through a unit's pins.
 void CKicadSchemLogicimConverter::AddHiddenJoinedPins(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins)
 {
 	CKicadSchemLibPin*	pcPin;
