@@ -1921,7 +1921,8 @@ void TestKicadSchemLogicimPeripherals(void)
 		"pas DQ0 11 D0; pas DQ1 12 D1; pas DQ2 13 D2; pas GND 14 GND; pas DQ3 15 D3; pas DQ4 16 D4; pas DQ5 17 D5; pas DQ6 18 D6; pas DQ7 19 D7; pas GND 20 GND; "
 		"pas ~{CS} 21 T; pas ~{OE} 22 T; pas WDI 23 -; pas BC 24 -; pas ~{CE}_{OUT} 25 -; pas ~{CE}_{IN} 26 T; pas ~{WE} 27 T; pas 3V 28 3.3V\n"
 		"IC2 MAX232ECDR; pas C1+ 1 -; out VS+ 2 -; pas C1- 3 -; pas C2+ 4 -; pas C2- 5 -; out VS- 6 -; out TOUT2 7 -; in RIN2 8 T; out ROUT2 9 -; in TIN2 10 T; "
-		"in TIN1 11 T; out ROUT1 12 -; in RIN1 13 T; out TOUT1 14 -; pas GND 15 GND; pas 5V 16 5V\n"
+		"in TIN1 11 T; out ROUT1 12 -; in RIN1 13 T; out TOUT1 14 TX; pas GND 15 GND; pas 5V 16 5V\n"
+		"C3 G17C0900132EU; pas 3 3 TX\nC4 100nF; pas ~ 1 CX; pas ~ 2 GND\n"
 		"IC3 ATF16V8BQL-15XU Contents=../Input/HEX7SEG.jed; in CLK/IN 1 T; in IN1 2 T; in IN2 3 T; in IN3/PD 4 T; in IN4 5 T; in IN5 6 T; in IN6 7 T; in IN7 8 T; in IN8 9 T; pas GND 10 GND; "
 		"in IN9/~{OE} 11 T; tri I/O0 12 -; tri I/O1 13 -; tri I/O2 14 -; tri I/O3 15 -; tri I/O4 16 -; tri I/O5 17 -; tri I/O6 18 -; tri I/O7 19 -; pas 5V 20 5V\n"
 		"IC4 W65C22S6TQG-14; tri PA5 1 -; tri PA6 2 -; tri PA7 3 -; tri PB0 4 -; tri PB1 6 -; tri PB2 7 -; tri PB3 8 -; tri PB4 9 -; tri PB5 10 -; tri PB6 11 -; tri PB7 12 -; tri CB1 13 -; "
@@ -1948,6 +1949,9 @@ void TestKicadSchemLogicimPeripherals(void)
 		AssertTrue(pcTop->FindComponent(szReference)->NumPortViews() >= auiSizes[i]);
 	}
 	AssertNotNull(strstr(((CProgrammableLogicView*)pcTop->FindComponent("IC3"))->GetContents(), "HEX7SEG.jed"));
+	//A D-subminiature socket is a connector, though it's a C as a capacitor is.
+	AssertNotNull(pcTop->FindComponent("TX"));
+	AssertNull(pcTop->FindComponent("CX"));
 	sImport.Kill();
 	NumberKill();
 }

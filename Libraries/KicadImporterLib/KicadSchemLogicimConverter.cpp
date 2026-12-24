@@ -38,6 +38,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "LogicimLib/ComponentShapes.h"
 #include "KicadSchemLogicimConverter.h"
 #include "KicadSchemBoards.h"
+#include "KicadSchemBoardSymbols.h"
 #include "KicadSchemLogicimConverterInternal.h"
 #include "KicadSchemSupplyNames.h"
 
@@ -358,7 +359,7 @@ bool CKicadSchemLogicimConverter::AddSymbol(CKicadSchemSymbol* pcSymbol)
 	{
 		return AddPower(pcSymbol, pcLibSymbol);
 	}
-	if (IsKicadSchemSkippedSymbol(pcSymbol))
+	if (IsKicadSchemSkippedSymbol(pcSymbol) && !IsKicadSchemConnector(pcSymbol))
 	{
 		return true;
 	}
