@@ -850,7 +850,6 @@ bool CCircuitTestRun::RunPhase(size* puiEvents)
 	int64		iEnd;
 	bool		bAny;
 	bool		bPast;
-	size		i;
 
 	if (mePhase == CTP_PoweringUp)
 	{

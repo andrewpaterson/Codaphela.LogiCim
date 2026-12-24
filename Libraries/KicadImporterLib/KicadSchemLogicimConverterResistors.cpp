@@ -243,8 +243,9 @@ bool CKicadSchemLogicimConverter::HasNetConnector(CKicadSchemNet* pcNet)
 // The side a series resistor charges: the one its driver isn't on, or if
 // that can't be told (both or neither driven) the one with the more
 // capacitance.  KICAD_SCHEM_LOGICIM_NO_LOAD_SIDE if no capacitor is drawn on
-// them and either may drive the other, as they have the same, a line
-// between two connectors, or what drives one can let go of it, a bus.
+// them and either may drive the other: they have the same, both leave the
+// board, as a line between two connectors does, or what drives one can let
+// go of it, a bus.
 //
 //////////////////////////////////////////////////////////////////////////
 int CKicadSchemLogicimConverter::GetLoadSide(SKicadSchemPassiveElement* psResistor)
@@ -265,6 +266,10 @@ int CKicadSchemLogicimConverter::GetLoadSide(SKicadSchemPassiveElement* psResist
 	if (bDriven0 != bDriven1)
 	{
 		return bDriven0 ? 1 : 0;
+	}
+	if (!bCapacitor && HasNetConnector(psResistor->apcNets[0]) && HasNetConnector(psResistor->apcNets[1]))
+	{
+		return KICAD_SCHEM_LOGICIM_NO_LOAD_SIDE;
 	}
 	fCapacitance0 = GetNetCapacitance(psResistor->apcNets[0]);
 	fCapacitance1 = GetNetCapacitance(psResistor->apcNets[1]);

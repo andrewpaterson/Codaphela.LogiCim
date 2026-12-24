@@ -326,9 +326,9 @@ void TestKicadSchemPassiveClockDoubler(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The PS2 Timing: the PS/2 socket's clock, /Clock_{IN} (pulled up by R6,
-// driven here as a PS/2 device would), through R5 (150 ohm, an RC
-// element) to Clock, then a
-// 74VHCT14 (Schmitt, at 5V) to ~{Clock},
+// driven here as a PS/2 device would), through R5 (150 ohm) to Clock, which
+// leaves the board too: the board it is on drives the line as well as the
+// device, so R5 joins the two.  Then a 74VHCT14 (Schmitt, at 5V) to ~{Clock},
 // R3 (4.7k) and D1's first diode into C3 (0.1uF) on RC Packet Pulse, then
 // two more inverters to Packet Pulse.  A burst of eight 40us clocks
 // charges C3 through the diode on each low and R3 lets only a little go
@@ -363,8 +363,9 @@ void TestKicadSchemPassivePS2Timing(void)
 
 	sBoard.RunTo(3000000);
 	AssertNotNull(sBoard.Get("R6"));
-	AssertNotNull(sBoard.Get("R5"));
-	pcClock = TestKicadSchemPassivesDriveTrace(&sBoard, ((CRCFilter*)sBoard.Get("R5"))->GetRCFilterPins()->GetIn()->GetTrace(), "VHCT", 5.0f, true);
+	AssertNull(sBoard.Get("R5"));
+	AssertPointer(TestKicadSchemPassivesPinTrace(&sBoard, "Clock_{IN}"), TestKicadSchemPassivesPinTrace(&sBoard, "Clock"));
+	pcClock = TestKicadSchemPassivesDrive(&sBoard, "Clock", "VHCT", 5.0f, true);
 	sBoard.RunTo(4000000);
 	pcPacketPulse = TestKicadSchemPassivesPinTrace(&sBoard, "Packet Pulse");
 	pcRCPacketPulse = TestKicadSchemPassivesPinTrace(&sBoard, "RC Packet Pulse");
