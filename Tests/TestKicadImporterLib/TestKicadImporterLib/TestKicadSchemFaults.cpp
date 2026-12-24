@@ -714,7 +714,7 @@ static void TestKicadSchemSignalFaults(void)
 	psFault->bAssumed = true;
 	psFault->aszPins.Add("Y1");
 	psFault->aszPins.Add("Y2");
-	cSignals.AddFault(CSF_Fight, szTop.Text(), "B1", "IC2", "3", "", "");
+	cSignals.AddFault(CSF_Fight, szTop.Text(), "B1", "IC2", "3", "", "")->iLongest = NanosecondsToTime(900000.0);
 	cSignals.AddFault(CSF_Floating, szTop.Text(), "B1", "IC1", "1", "", "")->iLongest = SIGNAL_LASTING;
 	cSignals.AddFault(CSF_Floating, szChild.Text(), "", "IC1", "1", "", "")->iLongest = SIGNAL_LASTING;
 	psFault = cSignals.AddFault(CSF_FloatingTaken, szTop.Text(), "B1", "IC2", "2", "IC2", "1");
@@ -731,7 +731,7 @@ static void TestKicadSchemSignalFaults(void)
 		"  Outputs fight, IC1 pin 4: Y and B1/IC2's 1Y fight, through 22 ohms, for 12.3ns, as does 1 more pin (test Reads, row 3); "
 		"Y and IC5's Y fight, through 220 ohms, for 12.3ns, as do 2 more pins, unconfirmed: how long a pin takes to let go isn't measured (test Reads, row 3)\n"
 		"  Input floats, IC2 pin 2: D floats as CP takes it in (test Reads, row 3)\n"
-		"  Outputs fight, IC2 pin 3: 1Y fights the supply it's on for 12.3ns (test Reads, row 3)\n\nTop\n"
+		"  Outputs fight, IC2 pin 3: 1Y fights the supply it's on for 900000.0ns (test Reads, row 3)\n\nTop\n"
 		"  Outputs fight, IC5 pin 4: Y and B1/IC1's Y fight for 12.3ns (test Reads, row 3)\n", szReport.Text());
 	szReport.Kill();
 	AssertSize(1, aszUnplaced.NumElements());

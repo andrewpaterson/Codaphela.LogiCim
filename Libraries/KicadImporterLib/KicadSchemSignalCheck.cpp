@@ -76,8 +76,7 @@ static void AppendKicadSchemSignalTime(SCircuitSignalFault* psSignal, CChars* ps
 		return;
 	}
 	pszText->Append(" for ");
-	pszText->Append(TimeToNanoseconds(psSignal->iLongest), 1);
-	pszText->Append("ns");
+	AppendNanoseconds(pszText, psSignal->iLongest);
 }
 
 
@@ -120,37 +119,33 @@ static void AppendKicadSchemSignalResistor(CKicadSchemDesign* pcDesign, SCircuit
 //////////////////////////////////////////////////////////////////////////
 static void AppendKicadSchemSignalTiming(SCircuitSignalFault* psSignal, const char* szOther, CChars* pszText)
 {
-	float64		fNeeded;
-	float64		fHad;
+	int64		iHad;
 	const char*	szWay;
 
-	fNeeded = TimeToNanoseconds(psSignal->iNeeded);
-	fHad = TimeToNanoseconds(psSignal->iNeeded - psSignal->iLongest);
+	iHad = psSignal->iNeeded - psSignal->iLongest;
 	szWay = psSignal->bRising ? " rises" : " falls";
 	if (psSignal->eFault == CSF_Pulse)
 	{
 		pszText->Append(psSignal->bRising ? " is low for " : " is high for ");
-		pszText->Append(fHad, 1);
-		pszText->Append("ns");
+		AppendNanoseconds(pszText, iHad);
 	}
 	else if (psSignal->eFault == CSF_Steady)
 	{
 		pszText->Append(" changes ");
-		pszText->Append(fNeeded - fHad, 1);
-		pszText->Append("ns into a write of ");
-		pszText->Append(fNeeded, 1);
-		pszText->AppendList("ns, before ", szOther, szWay, NULL);
+		AppendNanoseconds(pszText, psSignal->iLongest);
+		pszText->Append(" into a write of ");
+		AppendNanoseconds(pszText, psSignal->iNeeded);
+		pszText->AppendList(", before ", szOther, szWay, NULL);
 		return;
 	}
 	else
 	{
 		pszText->Append(" changes ");
-		pszText->Append(fHad, 1);
-		pszText->AppendList((psSignal->eFault == CSF_Setup) ? "ns before " : "ns after ", szOther, szWay, NULL);
+		AppendNanoseconds(pszText, iHad);
+		pszText->AppendList((psSignal->eFault == CSF_Setup) ? " before " : " after ", szOther, szWay, NULL);
 	}
 	pszText->Append(" and needs ");
-	pszText->Append(fNeeded, 1);
-	pszText->Append("ns");
+	AppendNanoseconds(pszText, psSignal->iNeeded);
 }
 
 
