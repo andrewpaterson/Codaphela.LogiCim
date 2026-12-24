@@ -610,8 +610,6 @@ bool CSplitterView::LoadXML(CMarkupTag* pcTag)
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CSplitterView::GetBitWidth(void) const { return miBitWidth; }
-int32 CSplitterView::GetFanOut(void) const { return miFanOut; }
-int32 CSplitterView::GetSplitIndex(int32 iBit) { return maiSplitIndices.GetValue(iBit); }
 CPortView* CSplitterView::GetStartPortView(void) { return GetPortView((size)0); }
 
 

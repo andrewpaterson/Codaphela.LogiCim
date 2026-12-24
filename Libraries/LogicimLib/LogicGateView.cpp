@@ -371,9 +371,4 @@ void CLogicGateView::GetProperties(CComponentProperties* pcProperties, SComponen
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-int CLogicGateView::GetPinSpacing(void) const { return miPinSpacing; }
 void CLogicGateView::SetPinSpacing(int iPinSpacing) { miPinSpacing = (iPinSpacing < 1) ? 1 : ((iPinSpacing > LOGIC_GATE_MAX_PIN_SPACING) ? LOGIC_GATE_MAX_PIN_SPACING : iPinSpacing); }

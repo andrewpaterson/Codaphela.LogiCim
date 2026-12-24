@@ -55,7 +55,6 @@ public:
 	virtual CIntegratedCircuit*		CreateIntegratedCircuit(CSubcircuitSimulation* pcSimulation, CFamilyVoltageConfiguration* pcFamily);
 
 			float64					GetFrequency(void) const;
-			bool					IsInverseOut(void) const;
 			bool					HasEnable(void) const;
 
 protected:

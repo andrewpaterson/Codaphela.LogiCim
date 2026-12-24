@@ -82,7 +82,6 @@ public:
 	void				ZoomToFit(SFloat64Bounds* psBox);
 	void				SetGrid(bool bGrid);
 	bool				IsGrid(void) const;
-	float32				GetGridSpacing(void) const;
 	CCircuitViewport*	GetViewport(void);
 	void				SetPreview(CComponentView* pcPreview);
 	void				SetPreviewOnly(bool bPreviewOnly);

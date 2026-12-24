@@ -54,7 +54,6 @@ public:
 	virtual bool					LoadXML(CMarkupTag* pcTag);
 
 			ETextAlignment			GetAlignment(void) const;
-			bool					IsBold(void) const;
 			void					GetBox(SFloat64Bounds* psBox);
 
 	static	void					MeasureBox(CCircuitFonts* pcFonts, const char* szText, ETextAlignment eAlignment, bool bBold, SFloat64Bounds* psBox);

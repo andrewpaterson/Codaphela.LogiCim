@@ -186,7 +186,6 @@ CIntegratedCircuit* CClockView::CreateIntegratedCircuit(CSubcircuitSimulation* p
 //
 //////////////////////////////////////////////////////////////////////////
 float64 CClockView::GetFrequency(void) const { return mfFrequency; }
-bool CClockView::IsInverseOut(void) const { return mbInverseOut; }
 bool CClockView::HasEnable(void) const { return mbEnable; }
 
 

@@ -152,9 +152,6 @@ CIntegratedCircuit* CCounterView::CreateIntegratedCircuit(CSubcircuitSimulation*
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CCounterView::GetBitWidth(void) const { return miBitWidth; }
-uint32 CCounterView::GetTerminalValue(void) const { return muiTerminalValue; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // As Logicim's CounterProperties.

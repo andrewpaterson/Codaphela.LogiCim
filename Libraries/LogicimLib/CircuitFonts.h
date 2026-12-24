@@ -84,8 +84,6 @@ public:
 	Ptr<CFontColours>	GetColours(ECircuitFont eFont, float32 fPixelSize, EFontTurn eTurn);
 	SCircuitTextSize	Measure(ECircuitFont eFont, float64 fSize, const char* szMarkup);
 
-	Ptr<CFontFamily>	GetSansSerif(void) const;
-	Ptr<CFontFamily>	GetMonospaced(void) const;
 };
 
 

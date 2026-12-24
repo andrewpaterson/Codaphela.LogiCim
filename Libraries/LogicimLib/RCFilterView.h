@@ -60,7 +60,6 @@ public:
 	virtual CIntegratedCircuit*		CreateIntegratedCircuit(CSubcircuitSimulation* pcSimulation, CFamilyVoltageConfiguration* pcFamily);
 			float32					GetResistance(void) const;
 			float32					GetCapacitance(void) const;
-			ERCFilterDiode			GetDiode(void) const;
 			int64					GetRiseTimeConstant(void) const;
 			int64					GetFallTimeConstant(void) const;
 protected:

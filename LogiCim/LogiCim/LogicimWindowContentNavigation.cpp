@@ -159,7 +159,6 @@ bool CLogicimWindowContent::Go(bool bBack)
 
 
 bool CLogicimWindowContent::GoBack(void) { return Go(true); }
-bool CLogicimWindowContent::GoForward(void) { return Go(false); }
 void CLogicimWindowContent::NavigateBack(void) { Go(true); }
 void CLogicimWindowContent::NavigateForward(void) { Go(false); }
 bool CLogicimWindowContent::CanGoBack(void) { return mcHistory.Num(true) > 0; }

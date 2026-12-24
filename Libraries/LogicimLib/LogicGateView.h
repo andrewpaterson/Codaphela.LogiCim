@@ -72,7 +72,6 @@ public:
 
 	static	void	CalculatePortOffsets(CArrayInt* paiOffsets, int iInputCount, int iPinSpacing = 1);
 	static	int		GetBodyInputCount(int iInputCount, int iPinSpacing);
-			int		GetPinSpacing(void) const;
 			void	SetPinSpacing(int iPinSpacing);
 	static	float64	CalculateWidth(int iInputCount);
 	static	void	GetPortNames(CArrayChars* paszNames, const char* szName, int iPortNumber, int iInputWidth, int iInputCount);

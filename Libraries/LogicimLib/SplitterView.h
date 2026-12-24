@@ -87,8 +87,6 @@ public:
 	virtual bool					LoadXML(CMarkupTag* pcTag);
 
 			int32					GetBitWidth(void) const;
-			int32					GetFanOut(void) const;
-			int32					GetSplitIndex(int32 iBit);
 			CPortView*				GetStartPortView(void);
 			CPortView*				GetEndPortView(int32 iFan);
 

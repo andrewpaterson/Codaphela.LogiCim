@@ -351,7 +351,6 @@ public:
 	void				SearchGoTo(size uiTab, const char* szPattern, CGoToItems* pcDest);
 	SLogicimGoToTarget*	GetGoToTarget(SGoToItem* psItem);
 	bool				GoToTarget(SLogicimGoToTarget* psTarget);
-	bool				GoForward(void);
 	bool				CanGoBack(void);
 	bool				CanGoForward(void);
 	CLogicimNavigationHistory*	GetHistory(void);

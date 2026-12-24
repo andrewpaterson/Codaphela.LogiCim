@@ -295,5 +295,4 @@ int64 CRCFilterView::GetFallTimeConstant(void) const
 //////////////////////////////////////////////////////////////////////////
 float32 CRCFilterView::GetResistance(void) const { return mfResistance; }
 float32 CRCFilterView::GetCapacitance(void) const { return (float32)((float64)mfPicofarads * 1e-12); }
-ERCFilterDiode CRCFilterView::GetDiode(void) const { return meDiode; }
 
