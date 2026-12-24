@@ -31,6 +31,11 @@
     <ClCompile Include="ResetSupervisorView.cpp" />
     <ClCompile Include="RegulatorView.cpp" />
     <ClCompile Include="RCFilterView.cpp" />
+    <ClCompile Include="UnpoweredView.cpp" />
+    <ClCompile Include="PowerSwitchView.cpp" />
+    <ClCompile Include="SwitchDebouncerView.cpp" />
+    <ClCompile Include="SegmentDisplayView.cpp" />
+    <ClCompile Include="ContactSwitchView.cpp" />
     <ClCompile Include="AnalogComparatorView.cpp" />
     <ClCompile Include="PullView.cpp" />
     <ClCompile Include="LabelView.cpp" />
@@ -115,6 +120,11 @@
     <ClInclude Include="ResetSupervisorView.h" />
     <ClInclude Include="RegulatorView.h" />
     <ClInclude Include="RCFilterView.h" />
+    <ClInclude Include="UnpoweredView.h" />
+    <ClInclude Include="PowerSwitchView.h" />
+    <ClInclude Include="SwitchDebouncerView.h" />
+    <ClInclude Include="SegmentDisplayView.h" />
+    <ClInclude Include="ContactSwitchView.h" />
     <ClInclude Include="AnalogComparatorView.h" />
     <ClInclude Include="PullView.h" />
     <ClInclude Include="LabelView.h" />

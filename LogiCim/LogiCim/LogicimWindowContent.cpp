@@ -232,6 +232,8 @@ void CLogicimWindowContent::Class(void)
 	M_Pointer(mpRecentMenu);
 	M_Pointer(mpEnterItem);
 	M_Pointer(mpPropertiesItem);
+	M_Pointer(mpSwitchItem);
+	U_Unknown(SFloat64Vec2, msMenuPosition);
 	M_Pointer(mpSimulationTree);
 	U_Unknown(CArrayChars, maszSimulationPaths);
 	U_String(mszSimulationShape);

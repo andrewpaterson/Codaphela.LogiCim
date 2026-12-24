@@ -272,6 +272,9 @@ bool CLogicimApp::Check(const char* szSteps)
 // does.  focus:subcircuits and focus:canvas give the keys to the tree or
 // the tab edited's canvas.
 //
+// canvasmenu:<x>:<y> says what the canvas's menu has at a grid point, and
+// does the first of it.
+//
 // load:<file>, save:<file> and import:<file> do what Load Project, Save
 // Project and Import KiCad Schematic do with the file chosen, and new
 // what New Project does (without asking to save the changes).
@@ -431,6 +434,10 @@ bool CLogicimApp::CheckStep(const char* szStep)
 	else if (strncmp(szStep, "renametarget:", 13) == 0)
 	{
 		PrintRenameTarget(&szStep[13]);
+	}
+	else if (strncmp(szStep, "canvasmenu:", 11) == 0)
+	{
+		CanvasMenuStep(&szStep[11]);
 	}
 	else if (strncmp(szStep, "focus:", 6) == 0)
 	{
@@ -842,6 +849,34 @@ void CLogicimApp::MarkFaultStep(const char* szStep)
 	eMark = szMark.Equals(GetFaultMarkName(FM_Recorded)) ? FM_Recorded : (szMark.Equals(GetFaultMarkName(FM_NotAFault)) ? FM_NotAFault : FM_None);
 	printf("Mark fault %s: %s\n", szStep, mpContent->MarkFault(eMark, &szColon[1]) ? "marked" : "not marked");
 	szMark.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szStep is <x>:<y>, where the canvas's menu opens.  Its first item is
+// clicked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimApp::CanvasMenuStep(const char* szStep)
+{
+	Ptr<CMenuContainer>	pMenu;
+	const char*			szColon;
+	size				i;
+
+	szColon = strchr(szStep, ':');
+	mpContent->PrepareCanvasMenu(SFloat64Vec2(atof(szStep), (szColon != NULL) ? atof(&szColon[1]) : 0.0));
+	pMenu = mpContent->GetCanvasMenu();
+	printf("Canvas menu at %s:", szStep);
+	for (i = 0; i < pMenu->NumItems(); i++)
+	{
+		printf(" [%s]", pMenu->GetItem(i)->GetText());
+	}
+	printf("\n");
+	if (pMenu->NumItems() > 0)
+	{
+		pMenu->Click(pMenu->GetItem(0));
+	}
 }
 
 

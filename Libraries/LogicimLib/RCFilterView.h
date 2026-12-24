@@ -20,7 +20,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __RC_FILTER_VIEW_H__
 #define __RC_FILTER_VIEW_H__
-#include "IntegratedCircuitView.h"
+#include "UnpoweredView.h"
 
 
 //The resistance a diode across an RC's resistor charges its capacitor through the fast way: the diode's own and the
@@ -41,7 +41,7 @@ enum ERCFilterDiode
 //schematic symbols with a diode across the resistor when it has one, and its time constant labelled.  Its resistance
 //(ohms), capacitance (farads) and diode are its properties; its time constants are worked out from them.  It is
 //passive: it has no power and no family.
-class CRCFilterView : public CIntegratedCircuitView
+class CRCFilterView : public CUnpoweredView
 {
 CONSTRUCTABLE(CRCFilterView);
 protected:
@@ -57,7 +57,6 @@ public:
 	virtual bool					InitFromProperties(int32 x, int32 y, ERotation eRotation, CComponentProperties* pcProperties, SComponentPropertiesContext* psContext);
 	virtual bool					InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView* pcCircuit, CCircuitFonts* pcFonts);
 	virtual bool					LoadXML(CMarkupTag* pcTag);
-	virtual CCircuitComponent*		CreateComponent(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation, CFamilyVoltageConfigurationStore* pcFamilies);
 	virtual CIntegratedCircuit*		CreateIntegratedCircuit(CSubcircuitSimulation* pcSimulation, CFamilyVoltageConfiguration* pcFamily);
 			float32					GetResistance(void) const;
 			float32					GetCapacitance(void) const;

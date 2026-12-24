@@ -253,6 +253,8 @@ public:
 	bool				Simulate(const char* szKey);
 	void				SetPowerUp(EPowerUpState ePowerUpState, uint32 uiSeed);
 	bool				SwitchPower(void);
+	CComponentView*		GetSwitchAt(SFloat64Vec2 sPosition, size* puiContact, bool* pbClosed);
+	bool				WorkSwitchAt(SFloat64Vec2 sPosition);
 
 	void				ButtonPressed(SFloat64Vec2 sPosition);
 	void				ButtonReleased(SFloat64Vec2 sPosition);

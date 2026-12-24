@@ -17,13 +17,18 @@
 #include "LogicimLib/CircuitTestRun.h"
 #include "LogicimLib/CircuitViews.h"
 #include "LogicimLib/ClockView.h"
+#include "LogicimLib/ContactSwitchView.h"
 #include "LogicimLib/Logic74View.h"
+#include "LogicimLib/CircuitFile.h"
 #include "LogicimLib/MemoryView.h"
+#include "LogicimLib/PowerSwitchView.h"
 #include "LogicimLib/ProjectFile.h"
 #include "LogicimLib/PullView.h"
 #include "LogicimLib/RCFilterView.h"
 #include "LogicimLib/ResetSupervisorView.h"
+#include "LogicimLib/SegmentDisplayView.h"
 #include "LogicimLib/SubcircuitInstanceView.h"
+#include "LogicimLib/SwitchDebouncerView.h"
 #include "LogicimLib/ValueView.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
@@ -641,6 +646,7 @@ void TestCircuitTestFiles(void)
 	GetFullPath(&szContents, TESTED_CONTENTS);
 	sTable.AddPart("IC1", szContents.Text(), -1);
 	sTable.AddPart("IC2", "", NanosecondsToTime(2.5));
+	sTable.AddPart("IC2", "", -1, NanosecondsToTime(1.5));
 	sTable.asColumns.Get(0)->fVolts = 5.0f;
 	sTable.AddRow("5A 0 1 Z 0 1 1 Z Z", 0, "Nothing \"driven\" & <off>");
 	sTable.AddRow(". C 0 =5A . . 0 H H", NanosecondsToTime(2.5));
@@ -665,7 +671,10 @@ void TestCircuitTestFiles(void)
 	AssertString("Nothing \"driven\" & <off>", psTest->asRows.Get(0)->szNote.Text());
 	AssertLong(0, psTest->asRows.Get(0)->iTime);
 	AssertLong(NanosecondsToTime(2.5), psTest->asRows.Get(1)->iTime);
-	AssertSize(2, psTest->asParts.NumElements());
+	AssertSize(3, psTest->asParts.NumElements());
+	AssertLong(NanosecondsToTime(1.5), psTest->asParts.Get(2)->iDebounceTime);
+	AssertLong(-1, psTest->asParts.Get(2)->iResetTime);
+	AssertLong(-1, psTest->asParts.Get(1)->iDebounceTime);
 	AssertString("IC1", psTest->asParts.Get(0)->szPath.Text());
 	AssertString(szContents.Text(), psTest->asParts.Get(0)->szContents.Text());
 	AssertLong(-1, psTest->asParts.Get(0)->iResetTime);
@@ -676,6 +685,7 @@ void TestCircuitTestFiles(void)
 	AssertTrue(cSaved.Read(TESTED_FILE));
 	AssertNotNull(strstr(cSaved.Text(), "<Part path=\"IC1\" contents=\"Rom.bin\"/>"));
 	AssertNotNull(strstr(cSaved.Text(), "<Part path=\"IC2\" resetTime=\"2.5\"/>"));
+	AssertNotNull(strstr(cSaved.Text(), "<Part path=\"IC2\" debounceTime=\"1.5\"/>"));
 	cSaved.Kill();
 	AssertTrue(pEditor->Save(TESTED_SAVED_FILE));
 	AssertFile(TESTED_FILE, TESTED_SAVED_FILE);
@@ -1369,6 +1379,187 @@ void TestCircuitTestSignalTimes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A "Panel": a switch of two contacts from G, the first to a debouncer's
+// input and the second, closed as it's drawn, to Y, pulled up.  The
+// debouncer's output switches a display's common cathode to S, and its
+// segments A and C are pins.
+//
+//////////////////////////////////////////////////////////////////////////
+static CCircuitView* AddPanelCircuit(CCircuitEditor* pcEditor, CCircuitFonts* pcFonts)
+{
+	CCircuitView*			pcCircuit;
+	CContactSwitchView*		pcSwitch;
+	CSwitchDebouncerView*	pcDebouncer;
+	CPowerSwitchView*		pcPowerSwitch;
+	CSegmentDisplayView*	pcDisplay;
+	CPullView*				pcPull;
+
+	pcCircuit = pcEditor->AddCircuit("Panel");
+	pcSwitch = NewMalloc<CContactSwitchView>();
+	pcSwitch->Init(0, 0, ROT_East, "S1", 2, 2);
+	pcCircuit->Add(pcSwitch);
+	AddTestedPin(pcCircuit, pcSwitch, "1A", "G", 1, pcFonts);
+	pcCircuit->AddTrace(-2, 0, -2, 2);
+	AddTestedPin(pcCircuit, pcSwitch, "2B", "Y", 1, pcFonts);
+	pcPull = NewMalloc<CPullView>();
+	pcPull->Init(0, 0, ROT_East, "R1", 10000.0f, PD_Up, 3.3f);
+	AddAtTestedPin(pcCircuit, pcPull, pcPull->GetPortView((size)0), "Y");
+
+	pcDebouncer = NewMalloc<CSwitchDebouncerView>();
+	pcDebouncer->Init(20, 0, ROT_East, "IC1", "LVC", false, NanosecondsToTime((int64)50000000));
+	pcCircuit->Add(pcDebouncer);
+	pcCircuit->AddTrace(2, 0, 17, 0);
+	AddTestedPin(pcCircuit, pcDebouncer, "OUT", "OUT", 1, pcFonts);
+
+	pcPowerSwitch = NewMalloc<CPowerSwitchView>();
+	pcPowerSwitch->Init(40, 0, ROT_East, "IC2");
+	pcCircuit->Add(pcPowerSwitch);
+	pcCircuit->AddTrace(23, 0, 38, 0);
+	AddTestedPin(pcCircuit, pcPowerSwitch, "SOURCE", "S", 1, pcFonts);
+
+	pcDisplay = NewMalloc<CSegmentDisplayView>();
+	pcDisplay->Init(60, -9, ROT_East, "DS1", 1, false, false);
+	pcCircuit->Add(pcDisplay);
+	pcCircuit->AddTrace(42, -1, 60, -1);
+	AddTestedPin(pcCircuit, pcDisplay, "A", "SA", 1, pcFonts);
+	AddTestedPin(pcCircuit, pcDisplay, "C", "SC", 1, pcFonts);
+	AssertTrue(pcEditor->Simulate("Panel"));
+	return pcCircuit;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A column can be a switch, which the test works, or a display, whose lit
+// segments it reads.  Let go, a switch is as it's drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircuitTestPanel(void)
+{
+	SEditorTest				sTest;
+	SCircuitTest			sTable;
+	CCircuitTestRun			cRun;
+	CCircuitView*			pcCircuit;
+	CContactSwitchView*		pcSwitch;
+	size					i;
+
+	sTest.Init(true);
+	pcCircuit = AddPanelCircuit(&sTest.pEditor, &sTest.pFonts);
+	AssertSize(2, GetCircuitTestWidth(pcCircuit, "S1"));
+	AssertSize(8, GetCircuitTestWidth(pcCircuit, "DS1"));
+	AssertColumnPins(pcCircuit, "S1", "");
+	AssertColumnPins(pcCircuit, "IC1", "IC1 isn't a pin of the circuit.");
+
+	sTable.Init("Panel", "Panel");
+	sTable.AddColumn("G");
+	sTable.AddColumn("S");
+	sTable.AddColumn("SA");
+	sTable.AddColumn("SC");
+	sTable.AddColumn("S1");
+	sTable.AddColumn("Y");
+	sTable.AddColumn("OUT");
+	sTable.AddColumn("DS1");
+	sTable.AddRow("0 0 1 1 . L H =05", NanosecondsToTime((int64)100000));
+	sTable.AddRow(". . . 0 0 H H =01", NanosecondsToTime((int64)100000));
+	sTable.AddRow(". . . . 1 H L =00", NanosecondsToTime((int64)100000));
+	sTable.AddRow(". . . . X L H =01", NanosecondsToTime((int64)100000));
+	sTable.AddRow(". . . . . . . =03", NanosecondsToTime((int64)100000));
+	sTable.AddPart("IC1", "", -1, NanosecondsToTime((int64)1000));
+	cRun.Init(&sTable, pcCircuit, sTest.pEditor->GetViewPath(), sTest.pEditor->GetSimulation());
+	AssertString("", cRun.GetError());
+	cRun.RunAll();
+	for (i = 0; i < 4; i++)
+	{
+		AssertTestRow(&cRun, i, CTRS_Passed, "");
+	}
+	AssertTestRow(&cRun, 4, CTRS_Failed, "DS1 is 01 and should be 03");
+	cRun.Kill();
+	sTable.Kill();
+
+	sTable.Init("Wrong", "Panel");
+	sTable.AddColumn("S1");
+	sTable.AddColumn("DS1");
+	sTable.AddRow("=1 05");
+	sTable.AddPart("IC1", "", NanosecondsToTime((int64)1000));
+	cRun.Init(&sTable, pcCircuit, sTest.pEditor->GetViewPath(), sTest.pEditor->GetSimulation());
+	AssertFalse(cRun.CanRun());
+	AssertString("Part IC1: a switch debouncer needs a debounce time and nothing else.", cRun.GetError());
+	cRun.Kill();
+	sTable.asParts.Get(0)->iResetTime = -1;
+	sTable.asParts.Get(0)->iDebounceTime = 1;
+	cRun.Init(&sTable, pcCircuit, sTest.pEditor->GetViewPath(), sTest.pEditor->GetSimulation());
+	AssertString("Row 1, S1: a switch is only set.\nRow 1, DS1: a display is only read.", cRun.GetError());
+	cRun.Kill();
+	sTable.Kill();
+
+	//The contact nearest to a point of the circuit, turned or not.
+	pcSwitch = NewMalloc<CContactSwitchView>();
+	pcSwitch->Init(10, 10, ROT_East, "S2", 4, 0);
+	AssertSize(0, pcSwitch->GetPanelBitAt(SFloat64Vec2(10, 9)));
+	AssertSize(2, pcSwitch->GetPanelBitAt(SFloat64Vec2(11, 14.2)));
+	pcSwitch->SetRotation(ROT_West);
+	AssertSize(2, pcSwitch->GetPanelBitAt(SFloat64Vec2(11, 5.8)));
+	SafeKill(pcSwitch);
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Switches, debouncers and displays are saved as they're loaded, and not
+// loaded without what they need.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircuitTestPanelFile(void)
+{
+	SEditorTest		sTest;
+	CCircuitView	cLoaded;
+	CXMLWriter		cSavedText;
+	CXMLWriter		cLoadedText;
+	CFileUtil		cFileUtil;
+	SLogConfig		sLogConfig;
+	const char*		aszBad[] = { "<Switch name=\"S1\" x=\"0\" y=\"0\" rotation=\"East\" contacts=\"2\" closed=\"4\"/>",
+								 "<SwitchDebouncer name=\"IC1\" x=\"0\" y=\"0\" rotation=\"East\" family=\"LVC\" explicitPowerPorts=\"false\"/>",
+								 "<SegmentDisplay name=\"DS1\" x=\"0\" y=\"0\" rotation=\"East\" digits=\"5\" fourteenSegments=\"false\" commonAnode=\"false\"/>" };
+	CTextFile		cText;
+	CChars			szText;
+	size			i;
+
+	cFileUtil.MakeDir("Output");
+	sTest.Init(true);
+	cLoaded.Init();
+	AssertTrue(SaveCircuitFile(AddPanelCircuit(&sTest.pEditor, &sTest.pFonts), "Output" _FS_ "Panel.xml"));
+	AssertTrue(LoadCircuitFile(&cLoaded, "Output" _FS_ "Panel.xml"));
+	cSavedText.Init();
+	SaveCircuitXML(sTest.pEditor->GetCircuits()->Get("Panel"), &cSavedText);
+	cLoadedText.Init();
+	SaveCircuitXML(&cLoaded, &cLoadedText);
+	AssertString(cSavedText.GetText(), cLoadedText.GetText());
+	cLoadedText.Kill();
+	cSavedText.Kill();
+	cLoaded.Kill();
+	sTest.Kill();
+
+	sLogConfig = gcLogger.SetSilent();
+	for (i = 0; i < sizeof(aszBad) / sizeof(const char*); i++)
+	{
+		szText.Init("<Logicim version=\"2\"><Circuit>");
+		szText.AppendList(aszBad[i], "</Circuit></Logicim>", NULL);
+		cText.Init(szText.Text());
+		szText.Kill();
+		AssertTrue(cText.Write("Output" _FS_ "Panel.xml"));
+		cText.Kill();
+		cLoaded.Init();
+		AssertFalse(LoadCircuitFile(&cLoaded, "Output" _FS_ "Panel.xml"));
+		cLoaded.Kill();
+	}
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(cFileUtil.Delete("Output" _FS_ "Panel.xml"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCircuitTests(void)
@@ -1393,6 +1584,8 @@ void TestCircuitTests(void)
 	TestCircuitTestLeftToRun();
 	TestCircuitTestSignalFaults();
 	TestCircuitTestSignalTimes();
+	TestCircuitTestPanel();
+	TestCircuitTestPanelFile();
 
 	NumberKill();
 	DataMemoryKill();

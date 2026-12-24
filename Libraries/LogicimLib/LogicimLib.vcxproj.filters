@@ -93,6 +93,21 @@
     <ClCompile Include="RegulatorView.cpp">
       <Filter>Source\Components\Power</Filter>
     </ClCompile>
+    <ClCompile Include="ContactSwitchView.cpp">
+      <Filter>Source\Components\Display</Filter>
+    </ClCompile>
+    <ClCompile Include="SegmentDisplayView.cpp">
+      <Filter>Source\Components\Display</Filter>
+    </ClCompile>
+    <ClCompile Include="SwitchDebouncerView.cpp">
+      <Filter>Source\Components\Display</Filter>
+    </ClCompile>
+    <ClCompile Include="PowerSwitchView.cpp">
+      <Filter>Source\Components\Power</Filter>
+    </ClCompile>
+    <ClCompile Include="UnpoweredView.cpp">
+      <Filter>Source\Components</Filter>
+    </ClCompile>
     <ClCompile Include="RCFilterView.cpp">
       <Filter>Source\Components\Analog</Filter>
     </ClCompile>
@@ -340,6 +355,21 @@
     </ClInclude>
     <ClInclude Include="RegulatorView.h">
       <Filter>Source\Components\Power</Filter>
+    </ClInclude>
+    <ClInclude Include="ContactSwitchView.h">
+      <Filter>Source\Components\Display</Filter>
+    </ClInclude>
+    <ClInclude Include="SegmentDisplayView.h">
+      <Filter>Source\Components\Display</Filter>
+    </ClInclude>
+    <ClInclude Include="SwitchDebouncerView.h">
+      <Filter>Source\Components\Display</Filter>
+    </ClInclude>
+    <ClInclude Include="PowerSwitchView.h">
+      <Filter>Source\Components\Power</Filter>
+    </ClInclude>
+    <ClInclude Include="UnpoweredView.h">
+      <Filter>Source\Components</Filter>
     </ClInclude>
     <ClInclude Include="RCFilterView.h">
       <Filter>Source\Components\Analog</Filter>

@@ -30,7 +30,11 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "FlipFlopView.h"
 #include "CounterView.h"
 #include "ClockView.h"
+#include "ContactSwitchView.h"
+#include "PowerSwitchView.h"
 #include "ResetSupervisorView.h"
+#include "SegmentDisplayView.h"
+#include "SwitchDebouncerView.h"
 #include "MemoryView.h"
 #include "RCFilterView.h"
 #include "AnalogComparatorView.h"
@@ -100,6 +104,10 @@ SComponentViewType gasComponentViewTypes[] =
 	{ "Memory", NewComponentViewOfClass<CMemoryView> },
 	{ "Clock", NewComponentViewOfClass<CClockView> },
 	{ "ResetSupervisor", NewComponentViewOfClass<CResetSupervisorView> },
+	{ "Switch", NewComponentViewOfClass<CContactSwitchView> },
+	{ "SwitchDebouncer", NewComponentViewOfClass<CSwitchDebouncerView> },
+	{ "PowerSwitch", NewComponentViewOfClass<CPowerSwitchView> },
+	{ "SegmentDisplay", NewComponentViewOfClass<CSegmentDisplayView> },
 	{ "RCFilter", NewComponentViewOfClass<CRCFilterView> },
 	{ "AnalogComparator", NewComponentViewOfClass<CAnalogComparatorView> },
 	{ "Pull", NewComponentViewOfClass<CPullView> },

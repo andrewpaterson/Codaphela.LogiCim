@@ -41,7 +41,7 @@ const char* gaszRCFilterDiodeNames[] = { "None", "Rising", "Falling" };
 //////////////////////////////////////////////////////////////////////////
 void CRCFilterView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, float32 fResistance, float32 fCapacitance, ERCFilterDiode eDiode)
 {
-	CIntegratedCircuitView::Init(x, y, eRotation, szName, PLACED_FAMILY, false);
+	CUnpoweredView::Init(x, y, eRotation, szName);
 	mfResistance = fResistance;
 	mfPicofarads = (float32)((float64)fCapacitance * 1e12);
 	meDiode = eDiode;
@@ -165,7 +165,7 @@ const char* CRCFilterView::GetXMLName(void) const
 //////////////////////////////////////////////////////////////////////////
 void CRCFilterView::SaveXMLAttributes(CXMLWriter* pcWriter)
 {
-	CComponentView::SaveXMLAttributes(pcWriter);
+	CUnpoweredView::SaveXMLAttributes(pcWriter);
 	pcWriter->Attribute("resistance", mfResistance);
 	pcWriter->Attribute("capacitance", mfPicofarads);
 	if (meDiode != RCFD_None)
@@ -213,30 +213,6 @@ bool CRCFilterView::LoadXML(CMarkupTag* pcTag)
 	Init(x, y, eRotation, szName, fResistance, (float32)((float64)fCapacitance * 1e-12), (ERCFilterDiode)iDiode);
 	mfPicofarads = fCapacitance;
 	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// It has no power, so no family or supplies.
-//
-//////////////////////////////////////////////////////////////////////////
-CCircuitComponent* CRCFilterView::CreateComponent(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation, CFamilyVoltageConfigurationStore* pcFamilies)
-{
-	CSubcircuitSimulation*	pcSimulation;
-	CIntegratedCircuit*		pcFilter;
-
-	pcSimulation = CanCreateComponent(pcViewPath, pcCircuitSimulation);
-	if (pcSimulation == NULL)
-	{
-		return NULL;
-	}
-	pcFilter = CreateIntegratedCircuit(pcSimulation, NULL);
-	if (!PostCreateComponent(pcViewPath, pcCircuitSimulation, pcFilter))
-	{
-		return NULL;
-	}
-	return pcFilter;
 }
 
 

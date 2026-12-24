@@ -391,7 +391,7 @@ void SCircuitTest::Init(SCircuitTest* psSource)
 	}
 	for (i = 0; i < psSource->asParts.NumElements(); i++)
 	{
-		AddPart(psSource->asParts.Get(i)->szPath.Text(), psSource->asParts.Get(i)->szContents.Text(), psSource->asParts.Get(i)->iResetTime);
+		AddPart(psSource->asParts.Get(i)->szPath.Text(), psSource->asParts.Get(i)->szContents.Text(), psSource->asParts.Get(i)->iResetTime, psSource->asParts.Get(i)->iDebounceTime);
 	}
 }
 
@@ -529,10 +529,10 @@ void SCircuitTest::SetCell(size uiRow, size uiColumn, const char* szCell)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// szContents is empty, or iResetTime -1, for a part that has none.
+// szContents is empty, or a time -1, for a part that has none.
 //
 //////////////////////////////////////////////////////////////////////////
-SCircuitTestPart* SCircuitTest::AddPart(const char* szPath, const char* szContents, int64 iResetTime)
+SCircuitTestPart* SCircuitTest::AddPart(const char* szPath, const char* szContents, int64 iResetTime, int64 iDebounceTime)
 {
 	SCircuitTestPart*	psPart;
 
@@ -540,6 +540,7 @@ SCircuitTestPart* SCircuitTest::AddPart(const char* szPath, const char* szConten
 	psPart->szPath.Init(szPath);
 	psPart->szContents.Init(szContents);
 	psPart->iResetTime = iResetTime;
+	psPart->iDebounceTime = iDebounceTime;
 	return psPart;
 }
 
@@ -587,6 +588,10 @@ void SCircuitTest::SaveXML(CXMLWriter* pcWriter)
 		if (asParts.Get(i)->iResetTime >= 0)
 		{
 			pcWriter->Attribute("resetTime", TimeToNanoseconds(asParts.Get(i)->iResetTime));
+		}
+		if (asParts.Get(i)->iDebounceTime >= 0)
+		{
+			pcWriter->Attribute("debounceTime", TimeToNanoseconds(asParts.Get(i)->iDebounceTime));
 		}
 		pcWriter->End();
 	}
@@ -638,6 +643,7 @@ bool SCircuitTest::LoadXML(CMarkupTag* pcTag)
 	float32			fVolts;
 	float64			fTime;
 	const char*		szContents;
+	float64			fDebounceTime;
 	bool			bResult;
 
 	Init("", "");
@@ -660,9 +666,11 @@ bool SCircuitTest::LoadXML(CMarkupTag* pcTag)
 		{
 			szContents = pcPart->GetStringAttribute("contents");
 			fTime = -1;
-			bResult = !StrEmpty(szContents) || (pcPart->GetStringAttribute("resetTime") != NULL);
+			fDebounceTime = -1;
+			bResult = !StrEmpty(szContents) || (pcPart->GetStringAttribute("resetTime") != NULL) || (pcPart->GetStringAttribute("debounceTime") != NULL);
 			bResult = bResult && ((pcPart->GetStringAttribute("resetTime") == NULL) || (pcPart->GetFloat64Attribute("resetTime", &fTime) && (fTime >= 0)));
-			AddPart(pcPart->GetStringAttribute("path"), (szContents != NULL) ? szContents : "", (fTime >= 0) ? NanosecondsToTime(fTime) : -1);
+			bResult = bResult && ((pcPart->GetStringAttribute("debounceTime") == NULL) || (pcPart->GetFloat64Attribute("debounceTime", &fDebounceTime) && (fDebounceTime > 0)));
+			AddPart(pcPart->GetStringAttribute("path"), (szContents != NULL) ? szContents : "", (fTime >= 0) ? NanosecondsToTime(fTime) : -1, (fDebounceTime >= 0) ? NanosecondsToTime(fDebounceTime) : -1);
 		}
 		else if (pcPart->Is("Row") && !StrEmpty(pcPart->GetStringAttribute("cells")))
 		{
@@ -678,7 +686,7 @@ bool SCircuitTest::LoadXML(CMarkupTag* pcTag)
 	}
 	if (!bResult)
 	{
-		gcLogger.Error2(__METHOD__, " A [Test] needs a name, a circuit, a [Column] with pins for each column and then a [Row] for each row, with a cell for each column, and a path and contents or a resetTime for each [Part]: [", szName.Text(), "].", NULL);
+		gcLogger.Error2(__METHOD__, " A [Test] needs a name, a circuit, a [Column] with pins for each column and then a [Row] for each row, with a cell for each column, and a path and contents, a resetTime or a debounceTime for each [Part]: [", szName.Text(), "].", NULL);
 		Kill();
 		Init("", "");
 	}

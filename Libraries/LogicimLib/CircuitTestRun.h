@@ -42,10 +42,14 @@ struct SProjectFile;
 
 
 //Drives a column's pins from outside the circuit, as a tester's sockets do.  It has a supply of its own, and is made in
-//the simulation without being any view's.
+//the simulation without being any view's.  A column of a part that a person works or reads has that instead of pins
+//(CComponentView::NumPanelBits), and works or reads it.
 struct SCircuitTestDriver
 {
 	CArrayTemplatePtr<CPinView>	apcPins;
+	CComponentView*				pcPanel;  //NULL for pins.
+	CCircuitComponent*			pcPanelPart;
+	uint64						uiPanelDrawn;  //As it was before the test.
 	CViewPath*					pcViewPath;  //Of the circuit they're in, the test's own or one inside it.
 	CFixedVoltageConfiguration	cLevels;
 	CConstant*					pcConstant;
@@ -56,6 +60,8 @@ struct SCircuitTestDriver
 	void		Init(SCircuitTestColumn* psColumn);
 	void		Kill(CCircuitSimulation* pcSimulation);
 
+	size		NumBits(void);
+	bool		CanBe(ECircuitTestCell eCell);
 	void		Drive(CTimeline* pcTimeline, uint64 uiNewValue);
 	bool		IsChange(SCircuitTestCell* psCell);
 	void		LetGo(CTimeline* pcTimeline);

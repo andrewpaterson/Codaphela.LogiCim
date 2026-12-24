@@ -352,7 +352,8 @@ void CLogicimWindowContent::LeaveSubcircuit(void)
 //
 // Before the canvas's menu opens at a grid point: on a subcircuit
 // instance it's selected and the menu enters it or edits its properties;
-// elsewhere inside an instance it leaves it; otherwise the menu has no
+// on a switch that is simulated it's selected and the menu opens or closes
+// the contact nearest to the point; elsewhere inside an instance it leaves it; otherwise the menu has no
 // items and doesn't open.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -360,12 +361,17 @@ void CLogicimWindowContent::PrepareCanvasMenu(SFloat64Vec2 sGrid)
 {
 	CCircuitEditor*		pcEditor;
 	CComponentView*		pcComponent;
+	CChars				szText;
+	size				uiContact;
+	bool				bClosed;
 
 	pcEditor = mpLogicimCircuit->GetEditor();
 	mpCanvasMenu->RemoveAllItems();
 	mpEnterItem = NULL;
 	mpNewTabItem = NULL;
 	mpPropertiesItem = NULL;
+	mpSwitchItem = NULL;
+	msMenuPosition = sGrid;
 	if (pcEditor->IsEditing())
 	{
 		return;
@@ -379,11 +385,31 @@ void CLogicimWindowContent::PrepareCanvasMenu(SFloat64Vec2 sGrid)
 		mpNewTabItem = mpCanvasMenu->AddItem("Open in New Tab");
 		mpPropertiesItem = mpCanvasMenu->AddItem("Properties");
 	}
+	else if (pcEditor->GetSwitchAt(sGrid, &uiContact, &bClosed) != NULL)
+	{
+		pcEditor->SelectOnly(pcComponent);
+		szText.Init(bClosed ? "Open Switch" : "Close Switch");
+		if (pcComponent->NumPanelBits() > 1)
+		{
+			szText.Set(bClosed ? "Open Contact " : "Close Contact ");
+			szText.Append(uiContact + 1);
+		}
+		mpSwitchItem = mpCanvasMenu->AddItem(szText.Text());
+		mpPropertiesItem = mpCanvasMenu->AddItem("Properties");
+		szText.Kill();
+	}
 	else if (pcEditor->IsInInstance())
 	{
 		mpCanvasMenu->AddItem(mpCommands->Find("Circuit.LeaveSubcircuit"));
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMenuContainer> CLogicimWindowContent::GetCanvasMenu(void) const { return mpCanvasMenu; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -406,6 +432,10 @@ void CLogicimWindowContent::CanvasMenuItemClicked(CMenuItem* pcItem)
 	else if (pcItem == &mpPropertiesItem)
 	{
 		EditProperties();
+	}
+	else if ((pcItem == &mpSwitchItem) && pcEditor->WorkSwitchAt(msMenuPosition))
+	{
+		mpWindow->RequestPaint();
 	}
 }
 

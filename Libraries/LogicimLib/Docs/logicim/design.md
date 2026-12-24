@@ -30,9 +30,19 @@ are MicroprocessorLib's ([Logic Simulation](../libraries/microprocessorlib/logic
 | [`CResetSupervisorView`] | a power-on reset supervisor, a DS1813: its RST, its trip voltage and reset time |
 | [`CPullView`] | a pull-up or pull-down: a resistor to a supply bar or a ground symbol, on a rail or with a supply of its own, its net's capacitance carried for its release curve; a trace that only pulls hold is drawn fainter |
 | [`CRCFilterView`], [`CAnalogComparatorView`] | an RC element (a resistor into a capacitor to ground, a diode across the resistor if it has one, its time constant shown; no power) and an analog comparator, a MAX9010 |
+| [`CContactSwitchView`] | a button, a toggle or a DIP switch: up to 16 contacts, each drawn open or closed |
+| [`CSwitchDebouncerView`] | a switch debouncer, a MAX6816, and how long its input must hold still |
+| [`CPowerSwitchView`] | a low side power switch, a BV1LB150: its drain is joined to its source while its input is high |
+| [`CSegmentDisplayView`] | up to four digits of seven or fourteen segments with their dots, common cathode or common anode, lit as the simulation lights them |
 | [`CSplitterView`], [`CTunnelView`], [`CLabelView`] | wiring that makes no component, and text |
 | [`CSubcircuitInstanceView`] | an instance of another circuit of the project, or of an included file's main circuit |
 | [`CPlugView`] | two boards plugged together by their connectors ([Machines and plugs](#machines-and-plugs)) |
+
+A part with no supply pins, a switch, a display or an RC element, is a [`CUnpoweredView`].
+
+A switch is worked and a display is seen, neither through a pin, so a view says how many bits of that it has
+([`CComponentView::NumPanelBits`]), reads them from the simulation and, if it is a switch, sets them.  The application's
+menu and a test's columns both use these.
 
 A wire is a [`CTraceView`]: one straight horizontal or vertical piece between grid points, kept as Logicim keeps
 them, merged along each other and split where one ends on another or on a port.
@@ -731,6 +741,11 @@ instances: `#!text Processor Board/B6/PID0..PID7`.
 | Z | let go of, and nothing should drive them; a pull may |
 | X | let go of, and not looked at |
 
+A column can also be a switch or a display, by its name.  A switch is worked and not driven: a 1 closes a contact, the
+first contact the lowest bit, and an X puts it back as it is drawn.  A display is only read, as the segments that are
+lit: A is the lowest bit, the dot the highest, and the first digit has the highest bits.  A display showing 1 is
+`#!text =06`, its B and C.
+
 [`CCircuitTestRun`] runs a test on a simulation of its circuit.  Its driver for each column is a chip of its own, as a
 tester's socket is, which drives high at 3.3V or what the column says.  The table begins once the circuit has powered up
 and settled.  If its first row has a time and drives nothing, it begins as the reset ends, with nothing settled, so a
@@ -741,7 +756,7 @@ circuit shows it.
 
 A test can also say that a part is otherwise than it is drawn ([`SCircuitTestPart`]), by the part's name after the path
 to it: a memory holds another file, so one machine can run many programs, or a reset supervisor's reset is another time,
-as a real one's 150ms is far longer than a program needs.  The parts are changed as the run is made, in its simulation
+as a real one's 150ms is far longer than a program needs, or a switch debouncer waits another time.  The parts are changed as the run is made, in its simulation
 alone, and only a view that knows how does it ([`CComponentView::ChangeForTest`]).  A reset that ends before the
 machine's supplies are all up leaves its chips in states a real one's wouldn't.
 
@@ -762,7 +777,7 @@ failed, which couldn't be run and which passed.
 
 A file keeps its tests as `#!text <Test>` elements ([`CCircuitTests`]), written so they can be read and changed there: a row's
 cells have spaces between and a `#!text .` for an empty one.  Its parts are `#!text <Part path="U1/IC46" contents="Test.bin"/>`
-and `#!text <Part path="U1/IC2" resetTime="1000000"/>`, in nanoseconds, and the contents' path is from the file's folder.
+and `#!text <Part path="U1/IC2" resetTime="1000000"/>`, in nanoseconds as `#!text debounceTime` is, and the contents' path is from the file's folder.
 Parts are added only there: the application keeps them and has no way to edit them.  As with its marks, they don't count as editing a converted
 board, converting it again keeps them, and those with a pin or part that has gone are told of ([`GetTestsGone`]).  A circuit's
 tests follow it when it is renamed or moved to another file.
@@ -775,7 +790,7 @@ tests follow it when it is renamed or moved to another file.
 | [`TestLogicimLib/TestCircuitFile.cpp`], [`TestLogicimLib/TestSimulationState.cpp`] | every view type round trip; a ring oscillator, one through an RC element, and a W65C816 saved mid-run run on identically once loaded; both processors' cores round trip; pulls on their own supply and on a rail |
 | [`TestLogicimLib/TestMemoryView.cpp`], [`TestLogicimLib/TestChipBlockView.cpp`] | the memories, their contents' files and what is saved of them; a W65C816 with and without a layout, a clock's enable, a 74LVC1GX04 and an LTC6903 |
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
-| [`TestLogicimLib/TestCircuitTests.cpp`] | a circuit's tests: a column's pins and a cell's text, rows that pass, fail, are timed or never settle, the pins and parts of circuits inside, what stops one from running, tests saved, loaded, undone, renamed and moved, a new test's columns, the editor's run and what ends it, a folder's tests and their report, and what the tests find of the signals |
+| [`TestLogicimLib/TestCircuitTests.cpp`] | a circuit's tests: a column's pins and a cell's text, rows that pass, fail, are timed or never settle, the pins and parts of circuits inside, what stops one from running, tests saved, loaded, undone, renamed and moved, a new test's columns, the editor's run and what ends it, a folder's tests and their report, switches worked and displays read, and what the tests find of the signals |
 | [`TestLogicimLib/TestCircuitPowerUps.cpp`] | what a reset leaves as it powered up: a flip-flop, one that enables a chip through a gate, data, and what isn't told of; the row a reset ends in |
 | [`TestLogicimLib/TestPlugs.cpp`] | a card plugged into one of a board's two sockets: signals both ways, undo, saved and loaded; what a plug can go to, why one doesn't fit, and a board renamed |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |

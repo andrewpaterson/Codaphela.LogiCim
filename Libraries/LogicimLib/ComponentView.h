@@ -101,6 +101,9 @@ typedef CArrayTemplate<SPortBitJoin>	CArrayPortBitJoin;
 //onto the same traces (GetBitJoins), as a splitter does.  An instance of a subcircuit is a circuit instance view
 //(GetCircuitInstanceView) too: the views of its subcircuit are on the path through it.  A plug (GetPlugView) joins the
 //connectors of two of them.
+//
+//Some parts are for a person: a switch is worked and a display is read.  NumPanelBits says how many contacts or segments
+//such a view has, 0 for any other, IsPanelInput which of the two it is, and GetPanel and SetPanel are their values.
 //Design page: Docs/logicim/design.md
 class CComponentView : public CConstructable
 {
@@ -148,6 +151,12 @@ public:
 	virtual void					ChangeFilePaths(const char* szDirectory, bool bRelative);
 	virtual bool					ChangeForTest(CCircuitComponent* pcComponent, SCircuitTestPart* psPart, CChars* pszReason);
 	virtual CComponentStateXML*		GetComponentStateXML(void) const;
+
+	virtual size					NumPanelBits(void);
+	virtual bool					IsPanelInput(void);
+	virtual uint64					GetPanel(CCircuitComponent* pcComponent, int64 iTime);
+	virtual void					SetPanel(CTimeline* pcTimeline, CCircuitComponent* pcComponent, uint64 uiValue);
+	virtual size					GetPanelBitAt(SFloat64Vec2 sGrid);
 
 			void					DisconnectComponent(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation);
 			void					DestroyComponent(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation);

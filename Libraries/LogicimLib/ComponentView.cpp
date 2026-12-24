@@ -125,6 +125,18 @@ CComponentStateXML* CComponentView::GetComponentStateXML(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A part that no person works or reads.
+//
+//////////////////////////////////////////////////////////////////////////
+size CComponentView::NumPanelBits(void) { return 0; }
+bool CComponentView::IsPanelInput(void) { return false; }
+uint64 CComponentView::GetPanel(CCircuitComponent* pcComponent, int64 iTime) { return 0; }
+void CComponentView::SetPanel(CTimeline* pcTimeline, CCircuitComponent* pcComponent, uint64 uiValue) { }
+size CComponentView::GetPanelBitAt(SFloat64Vec2 sGrid) { return 0; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Subclasses add their properties after these.  Mirrored is only saved
 // when it's true, so files from before mirroring are the same, and the
 // schematic's symbol and pins when there are any.

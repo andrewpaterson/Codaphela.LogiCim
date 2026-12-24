@@ -681,6 +681,25 @@ def CheckSubcircuitKeys(szExecutable):
 		shutil.rmtree(szDirectory, ignore_errors=True)
 
 
+#A switch in the simulation is opened and closed from the canvas's menu, the contact nearest to the pointer, which changes
+#nothing in the project.
+def CheckSwitches(szExecutable):
+	szDirectory = tempfile.mkdtemp(prefix='LogicimChecks')
+	try:
+		szProject = os.path.join(szDirectory, 'Project.xml')
+		with open(szProject, 'w') as cFile:
+			cFile.write('<?xml version="1.0" encoding="UTF-8"?>\n<Logicim version="2">\n  <Editor circuit="Main" rotation="East"/>\n  <Circuits>\n    <Circuit type="Main">\n'
+						'      <Switch name="S1" x="0" y="0" rotation="East" contacts="1" closed="0"/>\n'
+						'      <Switch name="S2" x="20" y="0" rotation="East" contacts="4" closed="2"/>\n'
+						'    </Circuit>\n  </Circuits>\n</Logicim>\n')
+		return Check(szExecutable, 'switches', ','.join(['load:' + szProject, 'canvasmenu:0:0', 'canvasmenu:0:0', 'canvasmenu:0:0', 'canvasmenu:20.5:2', 'canvasmenu:20:4', 'canvasmenu:20.5:2', 'canvasmenu:40:40', 'modified']),
+			[r'^Canvas menu at 0:0: \[Close Switch\] \[Properties\]$', r'^Canvas menu at 0:0: \[Open Switch\]', r'^Canvas menu at 0:0: \[Close Switch\]',
+			 r'^Canvas menu at 20.5:2: \[Open Contact 2\] \[Properties\]$', r'^Canvas menu at 20:4: \[Close Contact 3\]', r'^Canvas menu at 20.5:2: \[Close Contact 2\]',
+			 r'^Canvas menu at 40:40:$', r'^Modified: no$'], [])
+	finally:
+		shutil.rmtree(szDirectory, ignore_errors=True)
+
+
 #Rename Subcircuit (Shift+F6): what it renames follows the keys (the Subcircuits tree's selection, which also goes to it,
 #else the circuit edited) and the menu it's chosen from (the tree's node, the tab's circuit).  A name that won't do is refused, saying why.
 #Renamed, the subcircuit's tabs and Back's places follow it, and so do its placing keys, kept by the project and saved
@@ -916,6 +935,9 @@ def main():
 			iFailed += 1
 	if (not aszNames) or ('included-files' in aszNames):
 		if not CheckIncludedFiles(szExecutable):
+			iFailed += 1
+	if (not aszNames) or ('switches' in aszNames):
+		if not CheckSwitches(szExecutable):
 			iFailed += 1
 	if (not aszNames) or ('rename-subcircuit' in aszNames):
 		if not CheckRenameSubcircuit(szExecutable):

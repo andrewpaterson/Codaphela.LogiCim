@@ -188,6 +188,8 @@ protected:
 	Ptr<CMenuContainer>		mpRecentMenu;  //File, Recent Projects: an item for each recent project, or one saying there are none.
 	Ptr<CMenuItem>			mpEnterItem;
 	Ptr<CMenuItem>			mpPropertiesItem;
+	Ptr<CMenuItem>			mpSwitchItem;  //Opens or closes the switch at msMenuPosition.
+	SFloat64Vec2			msMenuPosition;
 	Ptr<CDockManager>		mpDock;  //The circuit in the document well, the tool windows docked around it.
 	Ptr<CDockPane>			mpCircuitPane;
 	CChars					mszLayoutFile;  //Where the layout is kept, empty if it isn't.
@@ -338,6 +340,7 @@ public:
 	void				EnterSubcircuit(CComponentView* pcInstance);
 	void				LeaveSubcircuit(void);
 	void				PrepareCanvasMenu(SFloat64Vec2 sGrid);
+	Ptr<CMenuContainer>	GetCanvasMenu(void) const;
 	void				CanvasMenuItemClicked(CMenuItem* pcItem);
 	void				ReadSettings(void);
 	bool				OpenRecentProject(size uiIndex);

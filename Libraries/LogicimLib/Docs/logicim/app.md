@@ -108,6 +108,10 @@ A place is LogicimLib's, so the editor keeps the tabs with the project.  The nav
 menu, as LogiCim has no Navigate menu.  Back and Forward have no toolbar buttons, as the toolbar's icons are KiCad's
 and have none.  The first tab is the one that can't be closed, and there is no middle click.
 
+A switch is worked from the canvas's right click menu, which opens or closes the contact nearest to the pointer
+([`CCircuitEditor::WorkSwitchAt`]).  That is the simulation's and not an edit of the circuit: the switch's
+properties say how it is drawn, and it is put back so when the circuit is simulated afresh.
+
 Moving isn't a change to undo.  Undo and redo go through WindowLib's [`CRevealingUndo`]: a change made where the
 editor is is undone at once; one made elsewhere is shown by the first press, the status bar saying "Ctrl+Z again to
 undo the change in Gate in U3", and undone by the second.
@@ -230,7 +234,7 @@ Test, Run Folder's Tests runs the tests of every LogiCim file under a folder and
 
 [`LogiCim/Checks/LogicimChecks.py`] runs LogiCim with steps in `#!text LOGICIM_CHECK` ([`CLogicimApp::Check`]), which
 it runs once the window is set up, without showing it, and checks what they print: the panes, the trees, places, tabs,
-Back and Forward, Go To, the keymap, making and renaming a subcircuit, closing with changes, faults, tests, the
+Back and Forward, Go To, the keymap, making and renaming a subcircuit, closing with changes, switches, faults, tests, the
 dock layout.  A scripted run uses none of the user's files unless their variables name them: the user's own aren't what's
 checked.
 

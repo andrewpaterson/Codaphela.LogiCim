@@ -22,6 +22,7 @@
 #include "LogicimLib/BufferView.h"
 #include "LogicimLib/Logic74View.h"
 #include "MicroprocessorLib/PowerSource.h"
+#include "LogicimLib/ContactSwitchView.h"
 #include "LogicimLib/PowerSourceView.h"
 #include "LogicimLib/ValueView.h"
 #include "LogicimLib/LabelView.h"
@@ -3890,6 +3891,54 @@ void TestCircuitEditorPower(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The contact of a switch nearest to a point, opened and closed in the
+// simulation.  What isn't a switch, and one not simulated, has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircuitEditorSwitches(void)
+{
+	SEditorTest				sTest;
+	CCircuitView*			pcMain;
+	CContactSwitchView*		pcSwitch;
+	CPositivePowerView*		pcSupply;
+	size					uiContact;
+	bool					bClosed;
+
+	sTest.Init();
+	pcMain = sTest.pEditor->AddCircuit("Main");
+	pcSwitch = NewMalloc<CContactSwitchView>();
+	pcSwitch->Init(0, 0, ROT_East, "S1", 3, 2);
+	pcMain->Add(pcSwitch);
+	pcSupply = NewMalloc<CPositivePowerView>();
+	pcSupply->Init(20, 0, ROT_South, "5V", 5.0f);
+	pcMain->Add(pcSupply);
+	AssertNull(sTest.pEditor->GetSwitchAt(SFloat64Vec2(0.5, 2.0), &uiContact, &bClosed));
+	AssertTrue(sTest.pEditor->Simulate("Main"));
+
+	AssertPointer(pcSwitch, sTest.pEditor->GetSwitchAt(SFloat64Vec2(0.5, 2.0), &uiContact, &bClosed));
+	AssertSize(1, uiContact);
+	AssertTrue(bClosed);
+	AssertTrue(sTest.pEditor->WorkSwitchAt(SFloat64Vec2(0.5, 2.0)));
+	AssertPointer(pcSwitch, sTest.pEditor->GetSwitchAt(SFloat64Vec2(0.5, 2.0), &uiContact, &bClosed));
+	AssertFalse(bClosed);
+	AssertPointer(pcSwitch, sTest.pEditor->GetSwitchAt(SFloat64Vec2(0.5, 4.0), &uiContact, &bClosed));
+	AssertSize(2, uiContact);
+	AssertFalse(bClosed);
+	AssertTrue(sTest.pEditor->WorkSwitchAt(SFloat64Vec2(0.5, 4.0)));
+	AssertPointer(pcSwitch, sTest.pEditor->GetSwitchAt(SFloat64Vec2(0.5, 4.0), &uiContact, &bClosed));
+	AssertTrue(bClosed);
+	AssertInt(2, pcSwitch->GetClosed());
+
+	AssertNull(sTest.pEditor->GetSwitchAt(SFloat64Vec2(20.0, 0.0), &uiContact, &bClosed));
+	AssertFalse(sTest.pEditor->WorkSwitchAt(SFloat64Vec2(20.0, 0.0)));
+	AssertFalse(sTest.pEditor->WorkSwitchAt(SFloat64Vec2(40.0, 40.0)));
+
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCircuitEditor(void)
@@ -3900,6 +3949,7 @@ void TestCircuitEditor(void)
 
 	TestCircuitEditorSelection();
 	TestCircuitEditorPower();
+	TestCircuitEditorSwitches();
 	TestCircuitEditorPortHover();
 	TestCircuitEditorDrawClockDivider();
 	TestCircuitEditorPlace();

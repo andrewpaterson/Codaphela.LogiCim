@@ -344,6 +344,58 @@ void CCircuitEditor::SetPowerUp(EPowerUpState ePowerUpState, uint32 uiSeed)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The switch at the position, the contact of it nearest to there and
+// whether that is closed in the simulation.  NULL if there's none, or it
+// isn't simulated.
+//
+//////////////////////////////////////////////////////////////////////////
+CComponentView* CCircuitEditor::GetSwitchAt(SFloat64Vec2 sPosition, size* puiContact, bool* pbClosed)
+{
+	CComponentView*		pcView;
+	CCircuitComponent*	pcComponent;
+
+	pcView = GetComponentAt(sPosition);
+	if ((pcView == NULL) || !pcView->IsPanelInput() || mpSimulation.IsNull())
+	{
+		return NULL;
+	}
+	pcComponent = pcView->GetComponent(GetViewPath(), &mpSimulation);
+	if (pcComponent == NULL)
+	{
+		return NULL;
+	}
+	*puiContact = pcView->GetPanelBitAt(sPosition);
+	*pbClosed = ((pcView->GetPanel(pcComponent, mpSimulation->GetTime()) >> *puiContact) & 1) != 0;
+	return pcView;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// That contact opened if it's closed, and closed if it's open, in the
+// simulation only.  False if there's no switch there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitEditor::WorkSwitchAt(SFloat64Vec2 sPosition)
+{
+	CComponentView*		pcView;
+	CCircuitComponent*	pcComponent;
+	size				uiContact;
+	bool				bClosed;
+
+	pcView = GetSwitchAt(sPosition, &uiContact, &bClosed);
+	if (pcView == NULL)
+	{
+		return false;
+	}
+	pcComponent = pcView->GetComponent(GetViewPath(), &mpSimulation);
+	pcView->SetPanel(mpSimulation->GetTimeline(), pcComponent, pcView->GetPanel(pcComponent, mpSimulation->GetTime()) ^ (1ULL << uiContact));
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The power switch: the selected positive supplies, or every positive
 // supply in the simulation when none is selected, all switched off if
 // any is on, else all on, as they ramp (CPowerSource::Switch).  Returns

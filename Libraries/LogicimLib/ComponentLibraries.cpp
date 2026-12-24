@@ -101,6 +101,15 @@ static SComponentLibraryEntry gasPower[] =
 };
 
 
+static SComponentLibraryEntry gasSwitches[] =
+{
+	{ "Switch", "Switch", "Contacts that join their two sides while closed: a push button, a power switch or a DIP switch.", "switch push button dip contact key reset toggle" },
+	{ "SwitchDebouncer", "Switch Debouncer", "Its output is its switch once that has been still, as a MAX6816's.", "switch debouncer bounce button max6816" },
+	{ "PowerSwitch", "Power Switch", "Joins its drain to its source while its input is high, as a BV1LB150FJ.", "power switch low side transistor mosfet bv1lb150" },
+	{ "SegmentDisplay", "Segment Display", "Digits of seven or fourteen segments, common cathode or common anode.", "led segment display seven fourteen digit kcdc03 kcpsa04" },
+};
+
+
 static SComponentLibraryEntry gasAnalog[] =
 {
 	{ "RCFilter", "RC Filter", "A resistor into a capacitor: its output follows its input along RC curves, so short pulses never reach a threshold.", "rc filter resistor capacitor delay glitch analog" },
@@ -147,6 +156,7 @@ static SComponentLibrary gasComponentLibraries[] =
 	LIBRARY("Memory", "Flip flops, counters, registers and latches.", gasMemory),
 	LIBRARY("Sources", "Clocks and constants.", gasSources),
 	LIBRARY("Power", "Supplies, ground, pulls and reset supervisors.", gasPower),
+	LIBRARY("Switches and Displays", "Switches to work and displays to read.", gasSwitches),
 	LIBRARY("Plexers", "Multiplexers and decoders.", gasPlexers),
 	LIBRARY("Arithmetic", "Adders and comparators.", gasArithmetic),
 	LIBRARY("Analog", "RC filters and analog comparators.", gasAnalog),

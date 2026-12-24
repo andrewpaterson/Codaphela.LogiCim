@@ -61,6 +61,8 @@ protected:
 
 //A pin by its name, or a bus of pins that differ only in a number, "A0..A15", the lowest numbered the least significant
 //whichever way round it's written.  Those of a circuit in the test's have the path to it before them, "CPU/U3/A0..A15".
+//It can be a part that a person works or reads instead, by its name (see CComponentView::NumPanelBits): a switch, 1 closed
+//and 0 open, or a display, 1 for each segment that is lit.
 struct SCircuitTestColumn
 {
 	CChars	szPins;
@@ -83,12 +85,13 @@ struct SCircuitTestRow
 
 
 //A part that is otherwise than it's drawn while the test runs, by its name after the path to it, "CPU/U3": a memory that holds
-//another file, or a reset supervisor that holds its reset for another time.
+//another file, a reset supervisor that holds its reset for another time, or a switch debouncer that waits for another.
 struct SCircuitTestPart
 {
 	CChars	szPath;
 	CChars	szContents;  //Empty for a part that isn't a memory.
 	int64	iResetTime;  //-1 for a part that isn't a reset supervisor.
+	int64	iDebounceTime;  //-1 for a part that isn't a switch debouncer.
 
 	void	Kill(void);
 };
@@ -114,7 +117,7 @@ struct SCircuitTest
 	SCircuitTestRow*	AddRow(const char* szCells, int64 iTime = 0, const char* szNote = "");
 	void				RemoveRow(size uiIndex);
 	void				SetCell(size uiRow, size uiColumn, const char* szCell);
-	SCircuitTestPart*	AddPart(const char* szPath, const char* szContents, int64 iResetTime);
+	SCircuitTestPart*	AddPart(const char* szPath, const char* szContents, int64 iResetTime, int64 iDebounceTime = -1);
 	void				ChangeFilePaths(const char* szDirectory, bool bRelative);
 
 	void				SaveXML(CXMLWriter* pcWriter);
