@@ -18,24 +18,8 @@ You should have received a copy of the GNU General Public License
 along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayRecords.h"
 #include "LogicimNavigationHistory.h"
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Each place Killed and the side emptied.
-//
-//////////////////////////////////////////////////////////////////////////
-static void ClearPlaces(CQueueCircuitPlace* pasPlaces)
-{
-	size	i;
-
-	for (i = 0; i < pasPlaces->NumElements(); i++)
-	{
-		pasPlaces->Get(i)->Kill();
-	}
-	pasPlaces->ReInit();
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -64,8 +48,8 @@ void CLogicimNavigationHistory::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CLogicimNavigationHistory::Clear(void)
 {
-	ClearPlaces(&masBack);
-	ClearPlaces(&masForward);
+	ClearRecords(&masBack);
+	ClearRecords(&masForward);
 }
 
 
@@ -80,7 +64,7 @@ void CLogicimNavigationHistory::Record(SCircuitPlace* psLeft)
 {
 	SCircuitPlace*	psLast;
 
-	ClearPlaces(&masForward);
+	ClearRecords(&masForward);
 	psLast = masBack.Back();
 	if ((psLast != NULL) && psLast->IsSameView(psLeft))
 	{
