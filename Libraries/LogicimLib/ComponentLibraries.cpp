@@ -67,6 +67,7 @@ static SComponentLibraryEntry gasMemory[] =
 	{ "Latch", "Latch", "Follows its data while latch enable is high, holds it when it goes low, and drives it while its output enable is low.", "latch transparent three state octal" },
 	{ "Memory", "Memory", "An SRAM or a flash, its part and the file of its contents chosen in its properties.", "memory sram ram flash rom eprom" },
 	{ "SynchronousDRAM", "SDRAM", "32M bytes of synchronous DRAM in four banks, an AS4C32M8SA.", "memory sdram dram synchronous ram as4c32m8" },
+	{ "SDCard", "SD Card", "An SD card's socket, and the card whose bytes are its contents.", "memory sd card mmc flash micro socket storage" },
 };
 
 

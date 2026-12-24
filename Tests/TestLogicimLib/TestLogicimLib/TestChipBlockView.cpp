@@ -11,6 +11,7 @@
 #include "MicroprocessorLib/PowerSource.h"
 #include "MicroprocessorLib/LTC6903.h"
 #include "MicroprocessorLib/ProgrammableLogic.h"
+#include "MicroprocessorLib/SDCard.h"
 #include "MicroprocessorLib/Trace.h"
 #include "MicroprocessorLib/Event.h"
 #include "MicroprocessorLib/Timeline.h"
@@ -22,6 +23,7 @@
 #include "LogicimLib/ComponentViewFactory.h"
 #include "LogicimLib/PeripheralView.h"
 #include "LogicimLib/ProgrammableLogicView.h"
+#include "LogicimLib/SDCardView.h"
 #include "LogicimLib/W65C816View.h"
 #include "LogicimLib/CircuitView.h"
 #include "LogicimLib/CircuitFile.h"
@@ -267,6 +269,7 @@ static const SPeripheralViewTest gasPeripheralViewTests[] =
 	{ "W65C22",				14,	38,	"W65C22S" },
 	{ "TL16C550",			29,	38,	"TL16C550D" },
 	{ "SynchronousDRAM",	10,	30,	"AS4C32M8SA" },
+	{ "SDCard",			6,	6,	"SD Card" },
 };
 
 
@@ -469,6 +472,73 @@ void TestProgrammableLogicView(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A socket is empty until it's given a card, its own or a test's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSDCardView(void)
+{
+	CFamilyVoltageConfigurationStore	cFamilies;
+	Ptr<CCircuitSimulation>				pSimulation;
+	CCircuitView						cCircuit;
+	CViewPaths							cPaths;
+	CViewPath*							pcPath;
+	CSDCardView*						apcSockets[2];
+	CSDCard*							apcCards[2];
+	SCircuitTestPart					sPart;
+	CChars								szReason;
+	uint8								auiSector[SD_CARD_SECTOR_SIZE];
+	size								i;
+
+	ObjectsInit();
+	CEvent::ResetNextID();
+	CTrace::ResetNextID();
+	cFamilies.Init();
+	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("SD Card");
+	cCircuit.Init();
+	cPaths.Init();
+	pcPath = cPaths.AddTop(&cCircuit);
+	for (i = 0; i < 2; i++)
+	{
+		apcSockets[i] = NewMalloc<CSDCardView>();
+		apcSockets[i]->Init((int32)i * 40, 0, ROT_East, (i == 0) ? "IC1" : "IC2", "LVC", false, (i == 0) ? PROGRAM_TEST_FILE : NULL);
+		cCircuit.Add(apcSockets[i]);
+	}
+	AssertTrue(cCircuit.CreateSimulation(pcPath, &pSimulation, &cFamilies));
+	for (i = 0; i < 2; i++)
+	{
+		apcCards[i] = (CSDCard*)apcSockets[i]->GetIntegratedCircuit(pcPath, &pSimulation);
+	}
+	AssertTrue(apcCards[0]->HasCard());
+	AssertFalse(apcCards[1]->HasCard());
+
+	sPart.szPath.Init();
+	sPart.szContents.Init("Input" _FS_ "PropagationTimes.csv");
+	sPart.iResetTime = -1;
+	sPart.iDebounceTime = -1;
+	szReason.Init();
+	AssertTrue(apcSockets[1]->ChangeForTest(apcCards[1], &sPart, &szReason));
+	AssertTrue(apcCards[1]->HasCard());
+	apcCards[1]->GetSector(0, auiSector);
+	AssertInt(0, memcmp("\"Family\"", auiSector, 8));
+	sPart.szContents.Set("Input" _FS_ "NoSuchCard.bin");
+	AssertFalse(apcSockets[1]->ChangeForTest(apcCards[1], &sPart, &szReason));
+	AssertString("its contents Input" _FS_ "NoSuchCard.bin couldn't be read", szReason.Text());
+	szReason.Kill();
+	sPart.Kill();
+
+	cCircuit.Kill();
+	cPaths.Kill();
+	ORoot()->Remove(pSimulation);
+	pSimulation = NULL;
+	cFamilies.Kill();
+	ObjectsDiscard();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChipBlockView(void)
@@ -482,6 +552,7 @@ void TestChipBlockView(void)
 	TestChipBlockViewSimulation();
 	TestPeripheralViews();
 	TestProgrammableLogicView();
+	TestSDCardView();
 
 	DataMemoryKill();
 	DataIOKill();

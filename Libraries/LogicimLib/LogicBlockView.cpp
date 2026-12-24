@@ -52,7 +52,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 //Each kind's element name and title.  The counters, shift register, FIFO, flip flops and register with a master reset are only parts' (see
 //CLogic74PackageView): the generic counter and flip flop are CCounterView and CDTypeFlipFlopView.  A crystal driver is a
 //part's too, and a memory, a serial oscillator, a processor, programmable logic and the peripherals after it only CMemoryView's,
-//CLTC6903View's, CW65C816View's, CProgrammableLogicView's and CPeripheralView's.
+//CLTC6903View's, CW65C816View's, CProgrammableLogicView's, CSDCardView's and CPeripheralView's.
 struct SLogicBlockKind
 {
 	const char*		szXMLName;
@@ -940,6 +940,14 @@ static const SLogicBlockRolePin gasSynchronousMemoryPins[] =
 	{ "D",		"D",		8,	true,	false,	false },
 };
 
+//An SD card's.
+static const SLogicBlockRolePin gasSDCardPins[] =
+{
+	{ "CLK",	"CLK",		1,	false,	false,	true },
+	{ "CMD",	"CMD",		1,	false,	false,	false },
+	{ "DAT",	"DAT",		4,	true,	false,	false },
+};
+
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -978,6 +986,7 @@ void CLogicBlockView::GetPins(ELogicBlockKind eKind, SLogicBlockParams* psParams
 	case LBK_ParallelInterface:	AddLogicBlockRoles(psParams, pasPins, gasParallelInterfacePins, sizeof(gasParallelInterfacePins) / sizeof(SLogicBlockRolePin));	break;
 	case LBK_SerialInterface:	AddLogicBlockRoles(psParams, pasPins, gasSerialInterfacePins, sizeof(gasSerialInterfacePins) / sizeof(SLogicBlockRolePin));	break;
 	case LBK_SynchronousMemory:	AddLogicBlockRoles(psParams, pasPins, gasSynchronousMemoryPins, sizeof(gasSynchronousMemoryPins) / sizeof(SLogicBlockRolePin));	break;
+	case LBK_SDCard:			AddLogicBlockRoles(psParams, pasPins, gasSDCardPins, sizeof(gasSDCardPins) / sizeof(SLogicBlockRolePin));	break;
 	default:					break;
 	}
 }

@@ -33,6 +33,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "LogicimLib/LTC6903View.h"
 #include "LogicimLib/PeripheralView.h"
 #include "LogicimLib/ProgrammableLogicView.h"
+#include "LogicimLib/SDCardView.h"
 #include "LogicimLib/W65C816View.h"
 #include "LogicimLib/FlipFlopView.h"
 #include "LogicimLib/PowerSourceView.h"
@@ -718,6 +719,10 @@ static CChipBlockView* NewKicadSchemChipView(ELogicBlockKind eChip)
 	if (eChip == LBK_SerialOscillator)
 	{
 		return NewMalloc<CLTC6903View>();
+	}
+	if (eChip == LBK_SDCard)
+	{
+		return NewMalloc<CSDCardView>();
 	}
 	pcPeripheral = NewMalloc<CPeripheralView>();
 	pcPeripheral->SetPart(eChip);

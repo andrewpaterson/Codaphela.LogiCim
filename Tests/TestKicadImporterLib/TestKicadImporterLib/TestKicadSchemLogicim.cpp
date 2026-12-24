@@ -132,6 +132,7 @@ void TestKicadSchemLogicFunction(void)
 	AssertInt(LBK_Processor, GetKicadSchemChipKind("W65C816S6TQG-14"));
 	AssertInt(LBK_SerialOscillator, GetKicadSchemChipKind("LTC6903CMS8#PBF"));
 	AssertInt(LBK_ParallelInterface, GetKicadSchemChipKind("W65C22S6TQG-14"));
+	AssertInt(LBK_SDCard, GetKicadSchemChipKind("503398-1892"));
 	AssertInt(LBK_NumKinds, GetKicadSchemChipKind(""));
 	AssertInt(LBK_NumKinds, GetKicadSchemChipKind("W65C02S6TQG-14"));
 	AssertTrue(IsKicadSchemUnmodelledPin(LBK_LineTransceiver, "C1+"));
@@ -1899,9 +1900,10 @@ void TestKicadSchemLogicimChips(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A real time clock, a UART, a transceiver, a VIA, an SDRAM and programmable
-// logic are their chips with their buses, and the pins their models haven't
-// got are left out.  The logic's contents are its Contents field's.
+// A real time clock, a UART, a transceiver, a VIA, an SDRAM, programmable logic
+// and an SD card's socket are their chips with their buses, and the pins their
+// models haven't got are left out.  The logic's contents are its Contents
+// field's.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemLogicimPeripherals(void)
@@ -1909,9 +1911,9 @@ void TestKicadSchemLogicimPeripherals(void)
 	SKicadSchemTestImport	sImport;
 	CCircuitView*			pcTop;
 	CFileUtil				cFileUtil;
-	const char*				aszNames[] = { "RealTimeClock", "LineTransceiver", "ProgrammableLogic", "W65C22", "TL16C550", "SynchronousDRAM" };
-	size					auiSizes[] = { 9, 8, 18, 14, 29, 10 };
-	char					szReference[] = "IC1";
+	const char*				aszNames[] = { "RealTimeClock", "LineTransceiver", "ProgrammableLogic", "W65C22", "TL16C550", "SynchronousDRAM", "SDCard" };
+	size					auiSizes[] = { 9, 8, 18, 14, 29, 10, 6 };
+	const char*				aszReferences[] = { "IC1", "IC2", "IC3", "IC4", "IC5", "IC6", "J7" };
 	size					i;
 	const char*				szParts;
 
@@ -1935,18 +1937,20 @@ void TestKicadSchemLogicimPeripherals(void)
 		"tri D0 43 D0; tri D1 44 D1; tri D2 45 D2; tri D3 46 D3; tri D4 47 D4\n"
 		"IC6 AS4C32M8SA-6TIN; pas 3V 1 3.3V; tri D0 2 D0; pas VDDQ 3 3.3V; tri D1 5 D1; pas VSSQ 6 GND; tri D2 8 D2; tri D3 11 D3; in ~{WE} 16 T; in ~{CAS} 17 T; in ~{RAS} 18 T; in ~{CS} 19 T; "
 		"in BA0 20 T; in BA1 21 T; in A10 22 T; in A0 23 T; in A1 24 T; in A2 25 T; in A3 26 T; pas GND 28 GND; in A4 29 T; in A5 30 T; in A6 31 T; in A7 32 T; in A8 33 T; in A9 34 T; "
-		"in A11 35 T; in A12 36 T; in CKE 37 T; in CLK 38 T; in DQM 39 T; tri D4 44 D4; tri D5 47 D5; tri D6 50 D6; tri D7 53 D7\n";
+		"in A11 35 T; in A12 36 T; in CKE 37 T; in CLK 38 T; in DQM 39 T; tri D4 44 D4; tri D5 47 D5; tri D6 50 D6; tri D7 53 D7\n"
+		"J7 SDK-9BNS-K13-GS-TB_LF__SN_1; bi DAT2 1 D2; bi CD/DAT3 2 D3; in CMD 3 T; pas SHELL_GND_1 G2 GND; pas CARD_DETECT_SW CD1 S; pas VSS 4 GND; pas VDD 5 3.3V; in CLK 6 T; pas VSS 7 GND; "
+		"bi DAT0 8 D0; bi DAT1 9 D1; pas WRITE_PROTECT_SW WP1 -; pas TERMINAL_GND G1 GND\n";
 	cFileUtil.MakeDir("Output");
 	WriteTestSchematic("Output" _FS_ "Peripherals.kicad_sch", szParts);
 	sImport.Init();
 	pcTop = sImport.cImporter.Import("Output" _FS_ "Peripherals.kicad_sch");
 	sImport.AssertWhole(pcTop);
-	for (i = 0; i < 6; i++)
+	for (i = 0; i < 7; i++)
 	{
-		szReference[2] = (char)('1' + i);
-		AssertNotNull(pcTop->FindComponent(szReference));
-		AssertString(aszNames[i], pcTop->FindComponent(szReference)->GetXMLName());
-		AssertTrue(pcTop->FindComponent(szReference)->NumPortViews() >= auiSizes[i]);
+		//A card's socket is a chip, though it's a J as a connector is.
+		AssertNotNull(pcTop->FindComponent(aszReferences[i]));
+		AssertString(aszNames[i], pcTop->FindComponent(aszReferences[i])->GetXMLName());
+		AssertTrue(pcTop->FindComponent(aszReferences[i])->NumPortViews() >= auiSizes[i]);
 	}
 	AssertNotNull(strstr(((CProgrammableLogicView*)pcTop->FindComponent("IC3"))->GetContents(), "HEX7SEG.jed"));
 	//A D-subminiature socket is a connector, though it's a C as a capacitor is.

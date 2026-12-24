@@ -46,6 +46,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "LTC6903View.h"
 #include "PeripheralView.h"
 #include "ProgrammableLogicView.h"
+#include "SDCardView.h"
 #include "65C64View.h"
 #include "OscilloscopeView.h"
 #include "SplitterView.h"
@@ -134,6 +135,7 @@ SComponentViewType gasComponentViewTypes[] =
 	{ "Pin", NewComponentViewOfClass<CPinView> },
 	{ "LTC6903", NewComponentViewOfClass<CLTC6903View> },
 	{ "ProgrammableLogic", NewComponentViewOfClass<CProgrammableLogicView> },
+	{ "SDCard", NewComponentViewOfClass<CSDCardView> },
 	{ "LineTransceiver", NewPeripheralView<LBK_LineTransceiver> },
 	{ "RealTimeClock", NewPeripheralView<LBK_RealTimeClock> },
 	{ "W65C22", NewPeripheralView<LBK_ParallelInterface> },

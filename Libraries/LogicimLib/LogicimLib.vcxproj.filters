@@ -138,6 +138,12 @@
     <ClCompile Include="ProgrammableLogicView.cpp">
       <Filter>Source\Components\Sequential</Filter>
     </ClCompile>
+    <ClCompile Include="SDCardView.cpp">
+      <Filter>Source\Components\Sequential</Filter>
+    </ClCompile>
+    <ClCompile Include="ContentsChipView.cpp">
+      <Filter>Source\Components\Sequential</Filter>
+    </ClCompile>
     <ClCompile Include="W65C816View.cpp">
       <Filter>Source\Components\Processors</Filter>
     </ClCompile>
@@ -405,6 +411,12 @@
       <Filter>Source\Components\Sequential</Filter>
     </ClInclude>
     <ClInclude Include="ProgrammableLogicView.h">
+      <Filter>Source\Components\Sequential</Filter>
+    </ClInclude>
+    <ClInclude Include="SDCardView.h">
+      <Filter>Source\Components\Sequential</Filter>
+    </ClInclude>
+    <ClInclude Include="ContentsChipView.h">
       <Filter>Source\Components\Sequential</Filter>
     </ClInclude>
     <ClInclude Include="W65C816View.h">

@@ -20,6 +20,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
 #include "KicadSchemBoards.h"
+#include "KicadSchemLogicFunction.h"
 #include "KicadSchemSupplyNames.h"
 #include "KicadSchemBoardSymbols.h"
 
@@ -31,7 +32,8 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the symbol is a connector (a "J"), as a board's edge connector
-// is, or a part that is one whatever its reference.
+// is, or a part that is one whatever its reference.  A socket whose card is
+// simulated is a chip.
 //
 //////////////////////////////////////////////////////////////////////////
 bool IsKicadSchemConnector(CKicadSchemSymbol* pcSymbol)
@@ -42,6 +44,10 @@ bool IsKicadSchemConnector(CKicadSchemSymbol* pcSymbol)
 	if (IsKicadSchemPartValue(pcSymbol->GetValue(), KICAD_SCHEM_D_SUBMINIATURE_PART))
 	{
 		return true;
+	}
+	if (GetKicadSchemChipKind(pcSymbol->GetValue()) != LBK_NumKinds)
+	{
+		return false;
 	}
 	return (szReference != NULL) && ((szReference[0] == 'J') || (szReference[0] == 'j')) && (szReference[1] >= '0') && (szReference[1] <= '9');
 }

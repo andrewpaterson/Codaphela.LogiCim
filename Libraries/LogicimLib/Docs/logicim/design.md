@@ -26,7 +26,7 @@ are MicroprocessorLib's ([Logic Simulation](../libraries/microprocessorlib/logic
 | [`CW65C816View`], [`C65C64View`] | the processors, with their registers and flags shown live |
 | [`CLTC6903View`] | an oscillator set over its serial pins, a [`CChipBlockView`]: a box of one real chip's pins, of which only the layout can be chosen, as a W65C816's can |
 | [`CPeripheralView`] | a W65C22S, a TL16C550D, a BQ4802LY, a MAX232E or an AS4C32M8SA, each a row of [`SPeripheralPart`], and a [`CChipBlockView`] |
-| [`CProgrammableLogicView`] | an ATF16V8, with the JEDEC file it's programmed from as its contents |
+| [`CProgrammableLogicView`], [`CSDCardView`] | an ATF16V8, with the JEDEC file it's programmed from as its contents, and an SD card's socket, with the card in it as its; each a [`CContentsChipView`] |
 | [`CPositivePowerView`], [`CGroundView`], [`CPinView`] | supplies (on at start or not, a rise time), and a subcircuit's pins |
 | [`CRegulatorView`] | a voltage regulator: a three pin box, an upside down tombstone; its IN, OUT and GND wired like any chip's pins; its voltage, dropout and part |
 | [`CResetSupervisorView`] | a power-on reset supervisor, a DS1813: its RST, its trip voltage and reset time |
@@ -338,7 +338,7 @@ KicadImporterLib makes LogiCim circuits from KiCad schematics read by CommonLibr
 - a memory there is a model for: one, with its contents;
 - an oscillator whose part number gives its frequency ([`GetKicadSchemOscillatorFrequency`]): a clock, with an enable if
   the symbol has a pin for it that isn't drawn as unconnected;
-- a W65C816S, an LTC6903, a peripheral or an ATF16V8 ([`GetKicadSchemChipKind`]): that chip;
+- a W65C816S, an LTC6903, a peripheral, an ATF16V8 or an SD card's socket ([`GetKicadSchemChipKind`]): that chip;
 - any other 74 series gate or flip flop: generic ones;
 - a power symbol: a supply;
 - a board's edge connector: the circuit's pins;

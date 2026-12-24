@@ -68,6 +68,7 @@ enum ELogicBlockKind
 	LBK_ParallelInterface,
 	LBK_SerialInterface,
 	LBK_SynchronousMemory,
+	LBK_SDCard,
 	LBK_NumKinds
 };
 

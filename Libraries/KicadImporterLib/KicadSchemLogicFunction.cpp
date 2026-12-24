@@ -69,11 +69,14 @@ static SKicadSchemChipPart gasKicadSchemChipParts[] =
 	{ "W65C22S",	LBK_ParallelInterface },
 	{ "TL16C550D",	LBK_SerialInterface },
 	{ "AS4C32M8SA",	LBK_SynchronousMemory },
+	{ "SDK-9BNS",	LBK_SDCard },
+	{ "503398-1892",	LBK_SDCard },
 };
 
 
 static const char* gaszKicadSchemLineTransceiverUnmodelled[] = { "C1+", "C1-", "C2+", "C2-", "VS+", "VS-" };
 static const char* gaszKicadSchemRealTimeClockUnmodelled[] = { "X1", "X2", "VOUT", "~{WDO}", "WDI", "BC" };
+static const char* gaszKicadSchemSDCardUnmodelled[] = { "CARD_DETECT_SW", "WRITE_PROTECT_SW", "TERMINAL_GND", "SHELL_GND_1", "SHELL_GND_2", "SHELL_GND_3", "SHELL_GND_4", "DETECT_SWITCH", "DETECT_LEVER" };
 
 
 struct SKicadSchemLogicPartFunction
@@ -394,6 +397,8 @@ bool IsKicadSchemUnmodelledPin(ELogicBlockKind eChip, const char* szName)
 		return FindStringInListIgnoreCase(szName, gaszKicadSchemLineTransceiverUnmodelled, sizeof(gaszKicadSchemLineTransceiverUnmodelled) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND;
 	case LBK_RealTimeClock:
 		return FindStringInListIgnoreCase(szName, gaszKicadSchemRealTimeClockUnmodelled, sizeof(gaszKicadSchemRealTimeClockUnmodelled) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND;
+	case LBK_SDCard:
+		return FindStringInListIgnoreCase(szName, gaszKicadSchemSDCardUnmodelled, sizeof(gaszKicadSchemSDCardUnmodelled) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND;
 	default:
 		return false;
 	}

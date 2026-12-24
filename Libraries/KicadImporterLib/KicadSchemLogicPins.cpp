@@ -52,14 +52,15 @@ struct SKicadSchemPinLabelAlias
 
 
 //A 74F283's carries; a 74LVC543's latch and output enables named by the side they're of: LEA latches the A side's data on
-//its way to B, OEA lets the A side be driven, from B; a W65C816's active low pins, which are named with a B; and a
-//CD74HCT40105's three state control.
+//its way to B, OEA lets the A side be driven, from B; a W65C816's active low pins, which are named with a B; a
+//CD74HCT40105's three state control; and an SD card's DAT3, which also tells that there's a card.
 static SKicadSchemPinLabelAlias gasKicadSchemPinLabelAliases[] =
 {
 	{ "C0", "CIN" },	{ "C4", "COUT" },
 	{ "LEA", "LEAB" },	{ "LEB", "LEBA" },	{ "OEA", "OEBA" },	{ "OEB", "OEAB" },
 	{ "RES", "RESB" },	{ "NMI", "NMIB" },	{ "IRQ", "IRQB" },	{ "ABORT", "ABORTB" },	{ "VP", "VPB" },	{ "ML", "MLB" },	{ "RW", "RWB" },
 	{ "EN(TSC)", "OE" },
+	{ "CD/DAT3", "DAT3" },
 	{ "CLK/IN", "IN0" },	{ "IN3/PD", "IN3" },	{ "IN9/OE", "IN9" },
 	{ "I/O0", "IO0" },	{ "I/O1", "IO1" },	{ "I/O2", "IO2" },	{ "I/O3", "IO3" },	{ "I/O4", "IO4" },	{ "I/O5", "IO5" },	{ "I/O6", "IO6" },	{ "I/O7", "IO7" },
 };
