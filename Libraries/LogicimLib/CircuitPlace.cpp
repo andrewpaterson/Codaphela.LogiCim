@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/StringHelper.h"
 #include "CircuitPlace.h"
 
@@ -103,7 +104,7 @@ void CopyCircuitPlaces(CArrayCircuitPlace* pasDest, CArrayCircuitPlace* pasSourc
 	size			i;
 	SCircuitPlace*	psPlace;
 
-	ClearCircuitPlaces(pasDest);
+	ClearRecords(pasDest);
 	for (i = 0; i < pasSource->NumElements(); i++)
 	{
 		psPlace = pasDest->Add();
@@ -112,20 +113,4 @@ void CopyCircuitPlaces(CArrayCircuitPlace* pasDest, CArrayCircuitPlace* pasSourc
 	}
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Each place killed and taken out; the array can still be added to.
-//
-//////////////////////////////////////////////////////////////////////////
-void ClearCircuitPlaces(CArrayCircuitPlace* pasPlaces)
-{
-	size	i;
-
-	for (i = 0; i < pasPlaces->NumElements(); i++)
-	{
-		pasPlaces->Get(i)->Kill();
-	}
-	pasPlaces->ReInit();
-}
 

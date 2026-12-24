@@ -48,7 +48,6 @@ typedef CArrayTemplate<SCircuitPlace>	CArrayCircuitPlace;
 
 
 void	CopyCircuitPlaces(CArrayCircuitPlace* pasDest, CArrayCircuitPlace* pasSource);
-void	ClearCircuitPlaces(CArrayCircuitPlace* pasPlaces);
 
 
 #endif // __CIRCUIT_PLACE_H__

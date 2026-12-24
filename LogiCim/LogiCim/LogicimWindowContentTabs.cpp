@@ -18,6 +18,7 @@ You should have received a copy of the GNU General Public License
 along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/StringHelper.h"
 #include "StandardLib/Objects.h"
 #include "LogicimLib/CircuitEditor.h"
@@ -267,7 +268,7 @@ void CLogicimWindowContent::StoreTabs(void)
 		}
 	}
 	mpLogicimCircuit->GetEditor()->SetTabs(&asTabs, muiActiveTab);
-	ClearCircuitPlaces(&asTabs);
+	ClearRecords(&asTabs);
 	asTabs.Kill();
 }
 
@@ -306,7 +307,7 @@ void CLogicimWindowContent::RestoreTabs(void)
 	mpDock->Activate(mpCircuitPane);
 	mbRestoringTabs = false;
 	ShowTabPlace(muiActiveTab);
-	ClearCircuitPlaces(&asTabs);
+	ClearRecords(&asTabs);
 	asTabs.Kill();
 }
 

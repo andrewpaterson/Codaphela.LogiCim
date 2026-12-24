@@ -19,6 +19,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/PointerFunctions.h"
 #include "BaseLib/Logger.h"
@@ -99,7 +100,7 @@ void CCircuitEditor::Free(void)
 {
 	SafeKill(mpcNextUnit);
 	KillProject(true);
-	ClearCircuitPlaces(&masTabs);
+	ClearRecords(&masTabs);
 	masTabs.Kill();
 	masWritten.Kill();
 	mcUndo.Kill();

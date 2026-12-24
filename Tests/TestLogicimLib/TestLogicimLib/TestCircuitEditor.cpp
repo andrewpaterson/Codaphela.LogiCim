@@ -1,3 +1,4 @@
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/TextFile.h"
 #include <math.h>
 #include <string.h>
@@ -1718,7 +1719,7 @@ void TestCircuitEditorTabs(void)
 	uiSnapshots = sTest.pEditor->GetUndoStack()->NumSnapshots();
 	sTest.pEditor->SetTabs(&asTabs, 1);
 	AssertSize(uiSnapshots, sTest.pEditor->GetUndoStack()->NumSnapshots());
-	ClearCircuitPlaces(&asTabs);
+	ClearRecords(&asTabs);
 	asTabs.Kill();
 	AssertSize(2, sTest.pEditor->GetTabs()->NumElements());
 	AssertSize(1, sTest.pEditor->GetActiveTab());

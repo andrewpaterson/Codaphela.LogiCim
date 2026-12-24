@@ -19,6 +19,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
+#include "BaseLib/ArrayRecords.h"
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/PointerFunctions.h"
 #include "BaseLib/Logger.h"
@@ -236,7 +237,7 @@ void SCircuitEditorXML::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void SCircuitEditorXML::Kill(void)
 {
-	ClearCircuitPlaces(&asTabs);
+	ClearRecords(&asTabs);
 	asTabs.Kill();
 	aiTraces.Kill();
 	aiComponents.Kill();
@@ -812,7 +813,7 @@ bool CCircuitEditor::LoadUndo(size uiIndex)
 	bResult = (pcRoot != NULL) && LoadXML(pcRoot, NULL);
 	cMarkup.Kill();
 	SetTabs(&asTabs, uiActiveTab);
-	ClearCircuitPlaces(&asTabs);
+	ClearRecords(&asTabs);
 	asTabs.Kill();
 	if (bResult)
 	{
