@@ -33,6 +33,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 //(GetDone).
 //
 //The faults of the signals of a circuit converted from KiCad are kept too, by its schematic (GetSignalFaults).
+//CheckPowerUps, before they are run, adds what the circuits' resets leave as it powered up (CCircuitPowerUps).
 //Design page: Docs/logicim/design.md
 class CCircuitTestFiles : public CObject
 {
@@ -53,6 +54,7 @@ protected:
 	size								muiNotRun;
 	size								muiPassed;
 	CCircuitSignalFaults				mcSignalFaults;
+	bool								mbPowerUps;
 
 public:
 	void	Init(const char* szFolder, CFamilyVoltageConfigurationStore* pcFamilies, Ptr<CCircuitFonts> pFonts);
@@ -60,6 +62,7 @@ public:
 	void	Class(void) override;
 	void	Free(void) override;
 
+	void	CheckPowerUps(void);
 	bool	Step(size uiEvents);
 	void	RunAll(void);
 
@@ -77,6 +80,7 @@ protected:
 	void	AppendTestName(CChars* pszDest, const char* szTest);
 	void	AddNotRun(const char* szTest, const char* szWhy);
 	void	AddResult(CCircuitTestRun* pcRun);
+	void	CheckTestPowerUps(void);
 	SCircuitTest*	GetTest(void);
 };
 

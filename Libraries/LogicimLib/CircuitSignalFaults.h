@@ -43,6 +43,8 @@ enum ECircuitSignalFault
 	CSF_Hold,  //or after it.
 	CSF_Steady,  //An address that changes during a write.
 	CSF_Pulse,  //A clock, enable or reset that is high or low for too short a time.
+	CSF_NotReset,  //A flip-flop, or what reaches a clock, enable or reset, that is still as it powered up after a reset.
+	CSF_PowerUpData,  //No fault, but other data that is (NumUnchecked).
 	CSF_NoTimes,  //No fault, but a chip that takes inputs in whose datasheet's times aren't known (NumUnchecked).
 };
 
@@ -70,7 +72,7 @@ struct SCircuitSignalFault
 	ECircuitSignalFault	eFault;
 	CChars				szSchematic;  //Of the circuit tested.
 	SCircuitSignalPin	sPin;
-	SCircuitSignalPin	sOther;  //What it fights, or the clock that takes it in.  A supply has no pin.
+	SCircuitSignalPin	sOther;  //What it fights, the clock that takes it in, or the control it reaches.  A supply has no pin.
 	float32				fOhms;  //Between the two, of the resistors their chips have in series (CLogicPort::SetSeriesResistance).
 	CArrayChars			aszPins;  //The ports that have it, each once.
 	CChars				szPart;  //The chip's part number, of one whose times aren't known.
@@ -92,7 +94,8 @@ struct SCircuitSignalFault
 //however many tests find it.  Those too close together are one where they need the same time of the same clock.
 //
 //What couldn't be told is kept apart (NumUnchecked): a chip whose times aren't known, and inputs that only come too close
-//when a test drives several of the circuit's at once.
+//when a test drives several of the circuit's at once.  So is data that a reset leaves as it powered up, as whether that
+//matters depends on what it is for.
 class CCircuitSignalFaults
 {
 protected:
@@ -108,6 +111,7 @@ public:
 	SCircuitSignalFault*	GetFault(size uiIndex);
 	size					NumUnchecked(void) const;
 	SCircuitSignalFault*	GetUnchecked(size uiIndex);
+	void					AddPowerUp(CCircuitTestRun* pcRun, const char* szSchematic, CPort* pcPort, CPort* pcControl, bool bFault);
 
 protected:
 	void					AddTimings(CCircuitTestRun* pcRun, const char* szSchematic);

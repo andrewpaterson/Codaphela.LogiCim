@@ -87,6 +87,9 @@
     <ClCompile Include="TestIncludedFiles.cpp">
       <Filter>Source\Editor</Filter>
     </ClCompile>
+    <ClCompile Include="TestCircuitPowerUps.cpp">
+      <Filter>Source\Editor</Filter>
+    </ClCompile>
     <ClCompile Include="TestCircuitTests.cpp">
       <Filter>Source\Editor</Filter>
     </ClCompile>

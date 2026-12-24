@@ -793,6 +793,66 @@ static void TestKicadSchemSignalTimes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a reset leaves as it powered up is a fault with the control it reaches,
+// and data is listed apart, unless its chip has a fault for it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemPowerUps(void)
+{
+	SKicadSchemFaultsTest	sTest;
+	CTestSignalFaults		cSignals;
+	CArrayChars				aszTexts;
+	CChars					szReport;
+	CChars					szTop;
+	CFileUtil				cFileUtil;
+	size					i;
+
+	WriteFaultsSchematic("Resets", "IC1 Gate; in D 2 D; in CP 1 E; out Y 4 Q\nIC2 Gate; in OE 1 Q; out Y 4 R\nJ1 Edge; pas P 1 D; pas P 2 E; pas P 3 R\n");
+	GetFullPath(&szTop, FAULT_FILES "Resets.kicad_sch");
+	sTest.Init();
+	sTest.Check("Resets", &szReport);
+	szReport.Kill();
+	sTest.cFaults.Kill();
+	sTest.cFaults.Init();
+
+	cSignals.Init();
+	cSignals.AddFault(CSF_NotReset, szTop.Text(), "", "IC1", "4", "IC2", "1");
+	cSignals.AddFault(CSF_NotReset, szTop.Text(), "", "IC2", "4", "", "")->aszPins.Add("Y1");
+	aszTexts.Init();
+	AddKicadSchemSignalFaults(&cSignals, &sTest.cReads, &sTest.cFaults, &aszTexts);
+	AssertSize(0, aszTexts.NumElements());
+	sTest.cFaults.Sort();
+	szReport.Init();
+	sTest.cFaults.GetReport(&szReport);
+	szReport.Replace("\r", "");
+	AssertString("Boards checked: 0\nFaults: 2\n\nResets\n"
+		"  Not reset, IC1 pin 4: Y is still as it powered up after a reset, which reaches IC2's OE (test Reads, row 3)\n"
+		"  Not reset, IC2 pin 4: Y is still as it powered up after a reset, as is 1 more pin (test Reads, row 3)\n", szReport.Text());
+	szReport.Kill();
+
+	cSignals.SetUnchecked();
+	cSignals.AddFault(CSF_NotReset, szTop.Text(), "", "IC1", "4", "", "");
+	for (i = 0; i < 2; i++)
+	{
+		cSignals.GetUnchecked(i)->eFault = CSF_PowerUpData;
+		cSignals.GetUnchecked(i)->sPin.szPort.Set("Y");
+	}
+	GetKicadSchemPowerUpData(&cSignals, &aszTexts);
+	AssertSize(1, aszTexts.NumElements());
+	AssertString("Resets, IC2's Y and 1 more pin (test Reads, row 3)", aszTexts.GetText(0));
+	aszTexts.ReInit();
+	GetKicadSchemSignalsUnchecked(&cSignals, &aszTexts);
+	AssertSize(0, aszTexts.NumElements());
+	aszTexts.Kill();
+	cSignals.Kill();
+	sTest.Kill();
+	szTop.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "Faults");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemFaults(void)
@@ -815,6 +875,7 @@ void TestKicadSchemFaults(void)
 	TestKicadSchemFaultMarks();
 	TestKicadSchemSignalFaults();
 	TestKicadSchemSignalTimes();
+	TestKicadSchemPowerUps();
 
 	NumberKill();
 	TestStatistics();

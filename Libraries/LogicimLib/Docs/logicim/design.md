@@ -668,15 +668,27 @@ of their pins and tests have it, and [`AddKicadSchemSignalFaults`] adds them to 
 | Setup too short | an input that changes too soon before its chip takes it in, or an address during a write |
 | Hold too short | an input that changes too soon after its chip takes it in |
 | Pulse too short | a clock, enable or reset that is high or low for less than its chip needs |
+| Not reset | a flip-flop, or what reaches a clock, enable or reset, that a reset leaves as it powered up |
 
 Each says the test and row it is longest in, how long that is, or that it lasts until the next row, and any resistor
 between the two.  A fight is unconfirmed if it rests on a time that isn't measured, as the W65C816S's letting go of its
 data is.  A circuit with no tests has none of these.
 
-The last three say how long there was and how long the chip needs ([Setup, hold and pulse
+The three after them say how long there was and how long the chip needs ([Setup, hold and pulse
 widths](../libraries/microprocessorlib/logic.md#setup-hold-and-pulse-widths)).  What a test couldn't tell is listed
 after the faults: a chip whose times aren't known, and inputs that only come too close in a row that drives several of
 the circuit's at once.  A test that changes its data and its clock in rows of their own finds out.
+
+What isn't reset is found by running a test again, to the end of its first reset, from several random starting states
+([`CCircuitPowerUps`]).  Each state is also run with all of its bits the other way round, so whatever isn't reset has
+been both high and low.  A chip that remembers, whose outputs aren't then the same in every run, still has what it
+powered up with.  Outputs that go on changing are left out, as those of a clock and what it runs.
+
+A reset is a column with Reset in its name that the test drives active and then not.  A test with none isn't run again.
+
+It's a fault if the chip is only flip-flops, or if a clock, an enable or a reset changes with it, straight or through
+gates.  Other data, as a register of a byte, is listed apart: its first value matters only if something uses it before
+it is written, which a check can't know.
 
 A chip that isn't in the table is listed after the faults, not guessed at, and so is a maker's connector or switch
 whose pins have names.
@@ -744,6 +756,7 @@ tests follow it when it is renamed or moved to another file.
 | [`TestLogicimLib/TestMemoryView.cpp`], [`TestLogicimLib/TestChipBlockView.cpp`] | the memories, their contents' files and what is saved of them; a W65C816 with and without a layout, a clock's enable, a 74LVC1GX04 and an LTC6903 |
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
 | [`TestLogicimLib/TestCircuitTests.cpp`] | a circuit's tests: a column's pins and a cell's text, rows that pass, fail, are timed or never settle, what stops one from running, tests saved, loaded, undone, renamed and moved, a new test's columns, the editor's run and what ends it, a folder's tests and their report, and what the tests find of the signals |
+| [`TestLogicimLib/TestCircuitPowerUps.cpp`] | what a reset leaves as it powered up: a flip-flop, one that enables a chip through a gate, data, and what isn't told of; the row a reset ends in |
 | [`TestLogicimLib/TestPlugs.cpp`] | a card plugged into one of a board's two sockets: signals both ways, undo, saved and loaded; what a plug can go to, why one doesn't fit, and a board renamed |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing (a blocked connection and its place, a port that is shut in, a port on another's port), and editing with undo |

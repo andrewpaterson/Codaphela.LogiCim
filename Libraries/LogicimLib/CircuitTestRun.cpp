@@ -826,15 +826,13 @@ void CCircuitTestRun::BeginRow(void)
 	uiChanged = 0;
 	for (i = 0; i < mapsDrivers.NumElements(); i++)
 	{
-		psDriver = mapsDrivers.GetPtr(i);
-		ParseCell(muiRow, i, &sCell);
+		psDriver = ParseCell(muiRow, i, &sCell);
 		uiChanged += psDriver->IsChange(&sCell) ? 1 : 0;
 	}
 	mcWatch.Driven(uiChanged > 1);
 	for (i = 0; i < mapsDrivers.NumElements(); i++)
 	{
-		psDriver = mapsDrivers.GetPtr(i);
-		ParseCell(muiRow, i, &sCell);
+		psDriver = ParseCell(muiRow, i, &sCell);
 		if (sCell.eCell == CTC_Drive)
 		{
 			psDriver->Drive(mpcSimulation->GetTimeline(), sCell.uiValue);
@@ -909,8 +907,7 @@ void CCircuitTestRun::ChangeClocks(void)
 	mcWatch.Driven(uiClocks > 1);
 	for (i = 0; i < mapsDrivers.NumElements(); i++)
 	{
-		psDriver = mapsDrivers.GetPtr(i);
-		ParseCell(muiRow, i, &sCell);
+		psDriver = ParseCell(muiRow, i, &sCell);
 		if (sCell.eCell == CTC_Clock)
 		{
 			psDriver->Drive(mpcSimulation->GetTimeline(), psDriver->uiValue ^ 1);
@@ -1018,13 +1015,16 @@ void CCircuitTestRun::CheckColumn(size uiColumn)
 // The cells have all been read once, so none is wrong.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCircuitTestRun::ParseCell(size uiRow, size uiColumn, SCircuitTestCell* psCell)
+SCircuitTestDriver* CCircuitTestRun::ParseCell(size uiRow, size uiColumn, SCircuitTestCell* psCell)
 {
-	CChars	szError;
+	SCircuitTestDriver*	psDriver;
+	CChars				szError;
 
 	szError.Init();
-	psCell->Parse(msTest.asRows.Get(uiRow)->aszCells.GetText(uiColumn), mapsDrivers.GetPtr(uiColumn)->apcPins.NumElements(), &szError);
+	psDriver = mapsDrivers.GetPtr(uiColumn);
+	psCell->Parse(msTest.asRows.Get(uiRow)->aszCells.GetText(uiColumn), psDriver->apcPins.NumElements(), &szError);
 	szError.Kill();
+	return psDriver;
 }
 
 

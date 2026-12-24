@@ -26,6 +26,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CircuitFile.h"
 #include "CircuitFonts.h"
 #include "CircuitTestRun.h"
+#include "CircuitPowerUps.h"
 #include "CircuitTestFiles.h"
 
 
@@ -80,6 +81,7 @@ void CCircuitTestFiles::Init(CArrayChars* paszFiles, CFamilyVoltageConfiguration
 	muiNotRun = 0;
 	muiPassed = 0;
 	mcSignalFaults.Init();
+	mbPowerUps = false;
 	for (i = 0; i < paszFiles->NumElements(); i++)
 	{
 		if (IsTextInFile(paszFiles->GetText(i), CIRCUIT_TEST_ELEMENT))
@@ -113,6 +115,7 @@ void CCircuitTestFiles::Class(void)
 	U_Size(muiNotRun);
 	U_Size(muiPassed);
 	U_Unknown(CCircuitSignalFaults, mcSignalFaults);
+	U_Bool(mbPowerUps);
 }
 
 
@@ -132,6 +135,7 @@ void CCircuitTestFiles::Free(void)
 }
 
 
+void CCircuitTestFiles::CheckPowerUps(void) { mbPowerUps = true; }
 size CCircuitTestFiles::NumFiles(void) const { return maszFiles.NumElements(); }
 size CCircuitTestFiles::NumFailed(void) const { return muiFailed; }
 size CCircuitTestFiles::NumPassed(void) const { return muiPassed; }
@@ -219,6 +223,7 @@ bool CCircuitTestFiles::Step(size uiEvents)
 	{
 		AddResult(pcRun);
 		mpEditor->EndTest();
+		CheckTestPowerUps();
 		muiTest++;
 	}
 	return true;
@@ -233,6 +238,27 @@ void CCircuitTestFiles::RunAll(void)
 {
 	while (Step(MAX_SIZE))
 	{
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the reset in the test that has just run leaves as it powered up, of a
+// circuit converted from a schematic.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestFiles::CheckTestPowerUps(void)
+{
+	CCircuitPowerUps	cPowerUps;
+	SProjectFile*		psFile;
+
+	psFile = mpEditor->GetCircuits()->GetOwnFile();
+	if (mbPowerUps && !psFile->sSource.IsEmpty())
+	{
+		cPowerUps.Init();
+		cPowerUps.Check(&mpEditor, psFile, GetTest(), &mcSignalFaults);
+		cPowerUps.Kill();
 	}
 }
 

@@ -166,7 +166,7 @@ protected:
 	bool					HasClocks(void);
 	void					CheckRow(void);
 	void					CheckColumn(size uiColumn);
-	void					ParseCell(size uiRow, size uiColumn, SCircuitTestCell* psCell);
+	SCircuitTestDriver*		ParseCell(size uiRow, size uiColumn, SCircuitTestCell* psCell);
 };
 
 

@@ -145,6 +145,7 @@ bool CKicadSchemLogicimConverter::IsSupplyNet(CKicadSchemNet* pcNet)
 // is an output.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: goes over the net's pins, all it shares with the others that do.
 bool CKicadSchemLogicimConverter::IsNetDriven(CKicadSchemNet* pcNet)
 {
 	size					i;

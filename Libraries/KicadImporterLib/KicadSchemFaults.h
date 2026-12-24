@@ -65,6 +65,7 @@ enum EKicadSchemFault
 	KSF_SetupShort,  //An input that changes too soon before its chip takes it in, or as it's writing, as a test runs.
 	KSF_HoldShort,  //An input that changes too soon after its chip takes it in, as a test runs.
 	KSF_PulseShort,  //A clock, enable or reset that lasts for less than its chip needs, as a test runs.
+	KSF_NotReset,  //A flip-flop, or what reaches a clock, enable or reset, that a reset leaves as it powered up, as a test runs.
 	KSF_Count
 };
 

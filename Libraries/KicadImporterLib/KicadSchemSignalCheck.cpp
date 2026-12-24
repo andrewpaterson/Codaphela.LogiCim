@@ -189,18 +189,34 @@ static void AppendKicadSchemSignalText(CKicadSchemDesign* pcDesign, SCircuitSign
 	{
 		AppendKicadSchemSignalTiming(psSignal, szOther, pszText);
 	}
+	else if (psSignal->eFault == CSF_NotReset)
+	{
+		pszText->Append(" is still as it powered up after a reset");
+		if (!psSignal->sOther.szPart.Empty())
+		{
+			pszText->Append(", which reaches ");
+			AppendKicadSchemSignalPin(&psSignal->sOther, psOther, pszText);
+		}
+	}
 	else
 	{
 		pszText->Append(" floats");
 	}
-	if ((psSignal->eFault != CSF_FloatingTaken) && !psSignal->IsTiming())
+	if ((psSignal->eFault == CSF_Fight) || (psSignal->eFault == CSF_Floating))
 	{
 		AppendKicadSchemSignalTime(psSignal, pszText);
 	}
 	uiMore = psSignal->aszPins.NumElements() - 1;
 	if (uiMore > 0)
 	{
-		pszText->Append((uiMore == 1) ? ", as does " : ", as do ");
+		if (psSignal->eFault == CSF_NotReset)
+		{
+			pszText->Append((uiMore == 1) ? ", as is " : ", as are ");
+		}
+		else
+		{
+			pszText->Append((uiMore == 1) ? ", as does " : ", as do ");
+		}
 		pszText->Append(uiMore);
 		pszText->Append((uiMore == 1) ? " more pin" : " more pins");
 	}
@@ -219,7 +235,7 @@ static void AppendKicadSchemSignalText(CKicadSchemDesign* pcDesign, SCircuitSign
 //////////////////////////////////////////////////////////////////////////
 void AddKicadSchemSignalFaults(CCircuitSignalFaults* pcSignals, CKicadSchemReads* pcReads, CKicadSchemFaults* pcFaults, CArrayChars* paszUnplaced)
 {
-	static const EKicadSchemFault	aeFaults[] = { KSF_OutputsFight, KSF_ControlFloats, KSF_InputFloats, KSF_SetupShort, KSF_HoldShort, KSF_SetupShort, KSF_PulseShort };
+	static const EKicadSchemFault	aeFaults[] = { KSF_OutputsFight, KSF_ControlFloats, KSF_InputFloats, KSF_SetupShort, KSF_HoldShort, KSF_SetupShort, KSF_PulseShort, KSF_NotReset };
 	CKicadSchemDesign		cDesign;
 	SCircuitSignalFault*	psSignal;
 	SKicadSchemDesignPin*	psPin;
@@ -286,6 +302,10 @@ void GetKicadSchemSignalsUnchecked(CCircuitSignalFaults* pcSignals, CArrayChars*
 	for (i = 0; i < pcSignals->NumUnchecked(); i++)
 	{
 		psSignal = pcSignals->GetUnchecked(i);
+		if (psSignal->eFault == CSF_PowerUpData)
+		{
+			continue;
+		}
 		GetKicadSchemBoardName(psSignal->szSchematic.Text(), &szName);
 		szText.Init(szName.Text());
 		szText.Append(", ");
@@ -306,4 +326,57 @@ void GetKicadSchemSignalsUnchecked(CCircuitSignalFaults* pcSignals, CArrayChars*
 		szName.Kill();
 	}
 	paszUnchecked->QuickSort();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The chips whose data a reset leaves as it powered up, a line each: "Top,
+// B3/IC5's Q0 and 7 more pins (test Counts, row 2)".  One with a fault for it
+// isn't told of again.
+//
+//////////////////////////////////////////////////////////////////////////
+void GetKicadSchemPowerUpData(CCircuitSignalFaults* pcSignals, CArrayChars* paszData)
+{
+	SCircuitSignalFault*	psSignal;
+	SCircuitSignalFault*	psFault;
+	CChars					szName;
+	CChars					szText;
+	bool					bFault;
+	size					uiMore;
+	size					i;
+	size					j;
+
+	for (i = 0; i < pcSignals->NumUnchecked(); i++)
+	{
+		psSignal = pcSignals->GetUnchecked(i);
+		bFault = false;
+		for (j = 0; (j < pcSignals->NumFaults()) && !bFault; j++)
+		{
+			psFault = pcSignals->GetFault(j);
+			bFault = (psFault->eFault == CSF_NotReset) && psFault->szSchematic.Equals(psSignal->szSchematic) && psFault->sPin.IsSamePart(&psSignal->sPin);
+		}
+		if (bFault || (psSignal->eFault != CSF_PowerUpData))
+		{
+			continue;
+		}
+		GetKicadSchemBoardName(psSignal->szSchematic.Text(), &szName);
+		szText.Init(szName.Text());
+		szText.Append(", ");
+		AppendKicadSchemSignalPin(&psSignal->sPin, NULL, &szText);
+		uiMore = psSignal->aszPins.NumElements() - 1;
+		if (uiMore > 0)
+		{
+			szText.Append(" and ");
+			szText.Append(uiMore);
+			szText.Append((uiMore == 1) ? " more pin" : " more pins");
+		}
+		szText.AppendList(" (test ", psSignal->szTest.Text(), ", row ", NULL);
+		szText.Append(psSignal->uiRow + 1);
+		szText.Append(')');
+		paszData->Add(szText.Text());
+		szText.Kill();
+		szName.Kill();
+	}
+	paszData->QuickSort();
 }

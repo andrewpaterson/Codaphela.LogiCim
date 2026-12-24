@@ -151,7 +151,15 @@ bool SCircuitSignalFault::IsTiming(void) const { return (eFault >= CSF_Setup) &&
 //////////////////////////////////////////////////////////////////////////
 bool SCircuitSignalFault::IsSame(SCircuitSignalFault* psFault)
 {
-	if ((eFault != psFault->eFault) || !szSchematic.Equals(psFault->szSchematic) || !sPin.IsSamePart(&psFault->sPin) || !sOther.IsSamePart(&psFault->sOther))
+	if ((eFault != psFault->eFault) || !szSchematic.Equals(psFault->szSchematic) || !sPin.IsSamePart(&psFault->sPin))
+	{
+		return false;
+	}
+	if ((eFault == CSF_NotReset) || (eFault == CSF_PowerUpData))
+	{
+		return true;
+	}
+	if (!sOther.IsSamePart(&psFault->sOther))
 	{
 		return false;
 	}
@@ -226,6 +234,7 @@ void CCircuitSignalFaults::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate, DuplicatedCode: SafeKill of each of an array of pointers, which needs their type.
 static void KillSignalFaults(CArrayTemplatePtr<SCircuitSignalFault>* papsFaults)
 {
 	SCircuitSignalFault*	psFault;
@@ -325,6 +334,23 @@ void CCircuitSignalFaults::AddTimings(CCircuitTestRun* pcRun, const char* szSche
 		Add(&mapsUnchecked, pcRun, &sFault, pcWatch->GetUntimed(i)->GetPort((size)0), NULL, 0);
 		sFault.Kill();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A chip's output that is still as it powered up after the reset that ends in
+// the row the test has run to, and the control of another chip that it
+// reaches, NULL if none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitSignalFaults::AddPowerUp(CCircuitTestRun* pcRun, const char* szSchematic, CPort* pcPort, CPort* pcControl, bool bFault)
+{
+	SCircuitSignalFault	sFault;
+
+	sFault.Init(bFault ? CSF_NotReset : CSF_PowerUpData, szSchematic);
+	Add(bFault ? &mapsFaults : &mapsUnchecked, pcRun, &sFault, pcPort, pcControl, pcRun->GetSimulation()->GetTime());
+	sFault.Kill();
 }
 
 

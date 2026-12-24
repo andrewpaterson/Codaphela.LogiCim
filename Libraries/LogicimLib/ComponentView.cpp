@@ -258,6 +258,7 @@ bool CComponentView::GetSchematicPort(const char* szNumber, CChars* pszPortName)
 	{
 		pszPort = aszPorts.Get(i);
 		uiEquals = strcspn(pszPort->Text(), "=");
+		//noinspection HelperBypassed: numbers of pins, where IsSamePath is of files.
 		bFound = (pszPort->Text()[uiEquals] == '=') && (StringCompare(&pszPort->Text()[uiEquals + 1], szNumber) == 0);
 		if (bFound)
 		{
