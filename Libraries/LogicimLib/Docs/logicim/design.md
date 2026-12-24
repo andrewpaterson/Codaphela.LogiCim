@@ -689,7 +689,8 @@ is wired wrong on the PCB, though the circuit converted from it works.  The pino
 in `HCP65/Datasheets`
 ([Datasheets](../libraries/microprocessorlib/logic.md#datasheets)), found by the symbol's value.  A symbol whose pins differ is a
 fault, Wrong pinout, told once for each part number a schematic has.  Bars and subscripts don't count, unless the part
-has a pin with a bar and one without; one supply's name is as good as another's, and so is a ground's.
+has a pin with a bar and one without; one supply's name is as good as another's, and so is a ground's.  A pin that its
+datasheet only numbers, as a D-sub's does, may be called anything.
 
 Faults that show only as a circuit runs are found by its tests ([Testing a circuit](#testing-a-circuit)).  Every test of
 the files checked is run with a signal watch on it

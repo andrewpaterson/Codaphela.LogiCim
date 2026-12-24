@@ -271,7 +271,8 @@ bool CKicadSchemPinoutCheck::IsNeeded(SKicadSchemDesignPin* psPins, size uiNumPi
 //
 // Whether the symbol's name for the pin is one of the datasheet's, szNames.  A
 // supply's may be any supply's, and a ground's any ground's.  Its bar is only
-// looked at if the part has two pins that differ by it.
+// looked at if the part has two pins that differ by it.  A connector's
+// datasheet may only number a pin, and the symbol may then call it anything.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CKicadSchemPinoutCheck::IsPinRight(const SPartDatasheet* psDatasheet, SKicadSchemDesignPin* psPin, const char* szNames)
@@ -307,6 +308,11 @@ bool CKicadSchemPinoutCheck::IsPinRight(const SPartDatasheet* psDatasheet, SKica
 		else if (IsKicadSchemNoConnectName(szName))
 		{
 			bRight |= IsKicadSchemNoConnectName(szPinName);
+		}
+		//noinspection HelperBypassed: IsSamePath compares paths; these are a pin's name and number.
+		else if (StringCompare(szName, psPin->pcPin->GetNumber()) == 0)
+		{
+			bRight = true;
 		}
 		else if (IsKicadSchemPowerNetName(szName) && IsKicadSchemPowerNetName(szPinName) && !IsKicadSchemNoConnectName(szPinName))
 		{

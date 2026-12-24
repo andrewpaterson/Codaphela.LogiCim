@@ -489,7 +489,8 @@ static void TestKicadSchemPinouts(void)
 		"IC1 74LVC2G08DP; in 1A 1 A; in 1B 2 B; out 2Y 3 -; pin GND 4 GND; in 2A 5 A; in 2B 6 B; out 1Y 7 -; pin 3V 8 3V\n"
 		"IC2 LD1117S33CTR; pin GND 1 GND; out 3.3VOut 2 3V; pin 15VIn 3 5V; out 3.3VOut 4 3V\n"
 		"IC3 74LVC2G74DP; in CP 1 A; in D 2 B; out ~{Q} 3 -; pin GND 4 GND; out Q 5 -; in ~{RD} 6 B; in ~{SD} 7 B; pin VCC 8 3V\n"
-		"IC4 74LVC2T45; pin 3V 1 3V; pas A0 2 A; pin GND 4 GND; pin 5V 8 5V\nIC5 SN74LVC2T45DCTR; pin 3V 1 3V; pas A0 2 A; in DIR 5 A; pas B0 7 B; pin GND 4 GND; pin 5V 8 5V\n");
+		"IC4 74LVC2T45; pin 3V 1 3V; pas A0 2 A; pin GND 4 GND; pin 5V 8 5V\nIC5 SN74LVC2T45DCTR; pin 3V 1 3V; pas A0 2 A; in DIR 5 A; pas B0 7 B; pin GND 4 GND; pin 5V 8 5V\n"
+		"J2 618015330923; pas RED 1 A; pas GREEN 2 B; pas GND 5 GND\n");
 	WriteFaultsSchematic("Wrong", "J1 74LVC00; pas 1 1 A; pas 2 2 B; pas 3 3 GND; pas 4 4 3V\n"
 		"IC1 74LVC02APW,118; in 1A 1 A; in 1B 2 B; out 1Y 3 -; pin GND 7 GND; pin 3V 14 3V\nIC2 74LVC02APW,118; in 1A 1 A; in 1B 2 B; out 1Y 3 -; pin GND 7 GND; pin 3V 14 3V\n"
 		"IC3 74LVC2G74DP; in CP 1 A; in D 2 B; out Q 3 -; pin GND 4 GND; out ~{Q} 5 -; in ~{RD} 6 B; in ~{SD} 7 B; pin VCC 8 3V\n");

@@ -44,7 +44,6 @@ struct SKicadSchemOscillatorPart
 };
 
 
-//The LFSPXO020733's is from its symbol's description.
 static SKicadSchemOscillatorPart gasKicadSchemOscillatorParts[] =
 {
 	{ "XLH73",			6,	0 },
