@@ -147,6 +147,12 @@ bool CLogicimFaults::CheckFolder(const char* szFolder, CFamilyVoltageConfigurati
 	AppendKicadSchemList(pszReport, LOGICIM_UNPLACED_FAULTS, &maszUnplaced, MAX_SIZE);
 	AppendKicadSchemList(pszReport, LOGICIM_UNCHECKED_TIMES, &maszUnchecked, MAX_SIZE);
 	AppendKicadSchemList(pszReport, LOGICIM_POWER_UP_DATA, &maszPowerUpData, MAX_SIZE);
+	if (pTests->NumFiles() > 0)
+	{
+		pszReport->Append("\n");
+		pTests->AppendCounts(pszReport);
+		pszReport->Append("\n");
+	}
 	return bAny;
 }
 

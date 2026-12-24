@@ -486,6 +486,9 @@ def CheckFaults(szExecutable):
 																 'checkfolder:' + os.path.join(szDirectory, 'LogiCim') + ':' + szFaults]),
 			[r'^Import .*: imported$', r'^Save .*: saved$', r'^Faults node: \+Fight$', r'^Faults node:   \+IC1 pin 4: Y and IC2\'s Y fight until the next row \(test Both, row 2\)$', r'^Faults: 4, in 2 boards', r'^Check folder .*: written$'],
 			[r'Unknown check step', r'ERROR'], asEnv) and bPassed
+		if not open(szFaults).read().endswith('\nTests: 1 passed, 0 failed.\n'):
+			print('FAIL faults-fight\n    the text file doesn\'t end with how its tests went')
+			bPassed = False
 		return bPassed
 	finally:
 		shutil.rmtree(szDirectory, ignore_errors=True)
