@@ -41,8 +41,9 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 // KICAD_SCHEM_LOGICIM_SLOW_RC or more, an RC filter, which becomes an RC
 // element (masRCFilters, AddRCFilters) unless filters are joined too
 // (SetJoinFilters, for the decode).  C is the capacitance on the side it
-// charges (see GetLoadSide, GetNetCapacitance).  One whose value can't be
-// read is joined, warned of.  A joined group of nets is named by one of
+// charges (see GetLoadSide, GetNetCapacitance); one that may be driven
+// from either side is joined, as a filter only goes one way.  One whose
+// value can't be read is joined, warned of.  A joined group of nets is named by one of
 // them (NameNetGroups) and the resistor's pins get its tunnels, so it's
 // drawn and wired as one net.  A net tie is a resistor of next to nothing:
 // it joins its nets, or holds one at a supply.
@@ -99,7 +100,7 @@ void CKicadSchemLogicimConverter::JoinSeriesResistors(void)
 		else
 		{
 			iLoad = GetLoadSide(psResistor);
-			fCapacitance = GetNetCapacitance(psResistor->apcNets[iLoad]);
+			fCapacitance = (iLoad != KICAD_SCHEM_LOGICIM_NO_LOAD_SIDE) ? GetNetCapacitance(psResistor->apcNets[iLoad]) : 0.0;
 			if (!mbJoinFilters && (psResistor->fValue * fCapacitance >= KICAD_SCHEM_LOGICIM_SLOW_RC))
 			{
 				AddSlowRC(psResistor, iLoad, fCapacitance);
@@ -207,13 +208,17 @@ bool CKicadSchemLogicimConverter::HasNetConnector(CKicadSchemNet* pcNet)
 //
 // The side a series resistor charges: the one its driver isn't on, or if
 // that can't be told (both or neither driven) the one with the more
-// capacitance.
+// capacitance.  KICAD_SCHEM_LOGICIM_NO_LOAD_SIDE if they have the same and
+// no capacitor is drawn on them, as a line between two connectors: either
+// may drive the other.
 //
 //////////////////////////////////////////////////////////////////////////
 int CKicadSchemLogicimConverter::GetLoadSide(SKicadSchemPassiveElement* psResistor)
 {
 	bool	bDriven0;
 	bool	bDriven1;
+	float64	fCapacitance0;
+	float64	fCapacitance1;
 
 	bDriven0 = IsNetDriven(psResistor->apcNets[0]);
 	bDriven1 = IsNetDriven(psResistor->apcNets[1]);
@@ -221,25 +226,26 @@ int CKicadSchemLogicimConverter::GetLoadSide(SKicadSchemPassiveElement* psResist
 	{
 		return bDriven0 ? 1 : 0;
 	}
-	return (GetNetCapacitance(psResistor->apcNets[1]) > GetNetCapacitance(psResistor->apcNets[0])) ? 1 : 0;
+	fCapacitance0 = GetNetCapacitance(psResistor->apcNets[0]);
+	fCapacitance1 = GetNetCapacitance(psResistor->apcNets[1]);
+	if ((fCapacitance0 == fCapacitance1) && (GetDrawnCapacitance(psResistor->apcNets[0]) == 0.0))
+	{
+		return KICAD_SCHEM_LOGICIM_NO_LOAD_SIDE;
+	}
+	return (fCapacitance1 > fCapacitance0) ? 1 : 0;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The capacitance on a net, in farads: the capacitors drawn from it to a
-// supply, or where there are none an estimate of what's on it: its parts'
-// pins that aren't outputs or power, each at its family's input
-// capacitance, its wiring and its connector pins (see the
-// KICAD_SCHEM_LOGICIM capacitances).
+// The capacitors drawn from the net to a supply, in farads.
 //
 //////////////////////////////////////////////////////////////////////////
-float64 CKicadSchemLogicimConverter::GetNetCapacitance(CKicadSchemNet* pcNet)
+float64 CKicadSchemLogicimConverter::GetDrawnCapacitance(CKicadSchemNet* pcNet)
 {
 	size						i;
 	size						j;
 	SKicadSchemPassiveElement*	psCapacitor;
-	CKicadSchemSubnet*			pcSubnet;
 	float64						fCapacitance;
 
 	fCapacitance = 0;
@@ -254,6 +260,27 @@ float64 CKicadSchemLogicimConverter::GetNetCapacitance(CKicadSchemNet* pcNet)
 			}
 		}
 	}
+	return fCapacitance;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The capacitance on a net, in farads: the capacitors drawn from it to a
+// supply, or where there are none an estimate of what's on it: its parts'
+// pins that aren't outputs or power, each at its family's input
+// capacitance, its wiring and its connector pins (see the
+// KICAD_SCHEM_LOGICIM capacitances).
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CKicadSchemLogicimConverter::GetNetCapacitance(CKicadSchemNet* pcNet)
+{
+	size				i;
+	size				j;
+	CKicadSchemSubnet*	pcSubnet;
+	float64				fCapacitance;
+
+	fCapacitance = GetDrawnCapacitance(pcNet);
 	if (fCapacitance > 0)
 	{
 		return fCapacitance;

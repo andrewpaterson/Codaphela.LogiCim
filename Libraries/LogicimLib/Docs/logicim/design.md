@@ -378,16 +378,18 @@ symbols is asked for.  An entry whose path uses a variable that isn't set is pas
 A resistor between two nets that aren't supplies (a series termination, a network's element) joins them into one net
 ([`CKicadSchemLogicimConverter::JoinSeriesResistors`]).  Its labels' tunnels, and one at each of the resistor's pins,
 take the name of its label-named net: the connector's side first, else the driven side's
-([`CKicadSchemLogicimModel::GetNetName`]).  A resistor whose value can't be read joins, with a warning.  A net tie is a resistor of
-next to nothing ([`GetKicadSchemNetTieElements`]): it joins its nets, or holds one at a supply.
+([`CKicadSchemLogicimModel::GetNetName`]).  A resistor whose value can't be read joins, with a warning.  A net tie is
+a resistor of next to nothing ([`GetKicadSchemNetTieElements`]): it joins its nets, or holds one at a supply.
 
 A series resistor doesn't join its nets when it makes an RC filter of 1ns or more with what it drives.  That becomes
 an RC element from the driven side to the other, where the resistor is
-([`CKicadSchemLogicimConverter::AddRCFilters`]).  The capacitance is that of the capacitors drawn from the net it
-drives to a supply, or else an estimate: each input on the net at its family's input capacitance
-(PropagationTimes.csv's CI), 3pF for the net's wiring and 10pF for each connector pin.  Resistors in parallel between
-the same nets are one RC, and a diode across it (anode to cathode, [`GetKicadSchemDiodeElements`]) charges its
-capacitor quickly that way, through 25 ohms.
+([`CKicadSchemLogicimConverter::AddRCFilters`]).  It goes one way only, so a resistor that either side could drive, as
+one between two connectors, joins its nets ([`CKicadSchemLogicimConverter::GetLoadSide`]).
+
+The filter's capacitance is that of the capacitors drawn from the net it drives to a supply, or else an estimate: each
+input on the net at its family's input capacitance (PropagationTimes.csv's CI), 3pF for the net's wiring and 10pF for
+each connector pin.  Resistors in parallel between the same nets are one RC, and a diode across it (anode to cathode,
+[`GetKicadSchemDiodeElements`]) charges its capacitor quickly that way, through 25 ohms.
 
 A resistor from a supply to a net that something made is on (a part, a board drawn on the sheet, a connector pin, a
 socket) is a pull ([`CKicadSchemLogicimConverter::AddPulls`]).  The pull is on the supply's rail if the supply is one,

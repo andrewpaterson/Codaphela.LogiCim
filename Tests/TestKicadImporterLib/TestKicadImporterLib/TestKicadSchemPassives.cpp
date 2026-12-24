@@ -107,7 +107,7 @@ void TestKicadSchemPassiveElements(void)
 	gcLogger.SetConfig(&sLogConfig);
 	asResistors.Init();
 	GetKicadSchemPassiveElements(&sBoard.cFile, &sBoard.cNetlist, true, &asResistors);
-	AssertSize(16, asResistors.NumElements());
+	AssertSize(17, asResistors.NumElements());
 	uiNetwork = 0;
 	uiBussed = 0;
 	for (i = 0; i < asResistors.NumElements(); i++)
@@ -148,7 +148,8 @@ void TestKicadSchemPassiveElements(void)
 // 220 ohms into the wiring's 3pF join D0 to D3 to their D_{s}s; the
 // bussed RN2 joins nothing; R3's value can't be read, so it joins, warned;
 // R4 is a pull to 3V3, left out as nothing reads G; the net tie NT1 joins
-// T to T_{s}.
+// T to T_{s}; R90 (1k, 3ns into the wiring) could be driven from either
+// side, so it isn't a filter but joins L to L_{s}.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemPassiveJoins(void)
@@ -162,7 +163,7 @@ void TestKicadSchemPassiveJoins(void)
 	sBoard.Init(KICAD_SCHEM_PASSIVES_SHEET, "Passives");
 	gcLogger.SetConfig(&sLogConfig);
 	psCounts = sBoard.cConverter.GetCounts();
-	AssertSize(7, psCounts->uiSeriesResistors);  //With NT1.
+	AssertSize(8, psCounts->uiSeriesResistors);  //With NT1.
 	AssertSize(1, psCounts->uiRCFilters);
 	AssertSize(1, psCounts->uiUnreadResistors);
 	AssertSize(0, psCounts->uiPulls);
@@ -174,6 +175,7 @@ void TestKicadSchemPassiveJoins(void)
 	AssertFalse(TestKicadSchemPassivesJoined(&sBoard, "D0", "D1"));
 	AssertTrue(TestKicadSchemPassivesJoined(&sBoard, "F", "F_{s}"));
 	AssertTrue(TestKicadSchemPassivesJoined(&sBoard, "T", "T_{s}"));
+	AssertTrue(TestKicadSchemPassivesJoined(&sBoard, "L", "L_{s}"));
 	AssertFalse(TestKicadSchemPassivesJoined(&sBoard, "B", "B_{s}"));
 	AssertFalse(TestKicadSchemPassivesJoined(&sBoard, "E", "E0"));
 	AssertFalse(TestKicadSchemPassivesJoined(&sBoard, "E0", "E1"));

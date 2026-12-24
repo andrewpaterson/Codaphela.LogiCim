@@ -154,6 +154,7 @@ typedef CArrayTemplate<SKicadSchemLogicimRC>	CArrayKicadSchemLogicimRC;
 //at its family's capacitance (KICAD_SCHEM_LOGICIM_INPUT_CAPACITANCE when not known), the net's wiring and each connector
 //pin on it, standing for the backplane and the boards beyond.
 #define KICAD_SCHEM_LOGICIM_SLOW_RC						1e-9
+#define KICAD_SCHEM_LOGICIM_NO_LOAD_SIDE				-1  //See GetLoadSide.
 #define KICAD_SCHEM_LOGICIM_INPUT_CAPACITANCE			5e-12
 #define KICAD_SCHEM_LOGICIM_WIRING_CAPACITANCE			3e-12
 #define KICAD_SCHEM_LOGICIM_CONNECTOR_CAPACITANCE		10e-12
@@ -343,6 +344,7 @@ protected:
 	bool							IsSupplyNet(CKicadSchemNet* pcNet);
 	bool							IsNetDriven(CKicadSchemNet* pcNet);
 	bool							HasNetConnector(CKicadSchemNet* pcNet);
+	float64							GetDrawnCapacitance(CKicadSchemNet* pcNet);
 	float64							GetNetCapacitance(CKicadSchemNet* pcNet);
 	float64							GetPinCapacitance(SKicadSchemNetPin* psPin);
 	int								GetLoadSide(SKicadSchemPassiveElement* psResistor);

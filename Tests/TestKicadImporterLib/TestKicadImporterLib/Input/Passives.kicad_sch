@@ -981,6 +981,93 @@
 			)
 		)
 	)
+	(label "L"
+		(at 30.48 152.4 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "274893c8-cd8a-416c-8a64-bbd9ec22b8b8")
+	)
+	(label "L_{s}"
+		(at 35.56 152.4 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "2161da74-d498-4635-96b6-2874b0ad20cb")
+	)
+	(symbol
+		(lib_id "HCP65:R_0805")
+		(at 30.48 152.4 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "71caf892-5121-41b9-98a4-775c4a63c172")
+		(property "Reference" "R90"
+			(at 33.02 149.86 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "1KΩ"
+			(at 33.02 154.94 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 30.48 152.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 30.48 152.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 30.48 152.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "a87a1c09-2e24-485a-8c3f-1afcb91f45af")
+		)
+		(pin "2"
+			(uuid "b318830c-c3f4-4f06-b7fa-252ea1f272d9")
+		)
+		(instances
+			(project "Passives"
+				(path "/6dc4eaad-9647-56ac-af66-49d0f274c434"
+					(reference "R90")
+					(unit 1)
+				)
+			)
+		)
+	)
 	(label "A_{s}"
 		(at 50.8 30.48 0)
 		(effects
