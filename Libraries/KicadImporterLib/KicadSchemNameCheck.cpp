@@ -236,6 +236,7 @@ void CKicadSchemNameCheck::Init(CKicadSchemDesign* pcDesign, CKicadSchemSupplyCh
 	mcCarried.Init();
 	masCarries.Init();
 	masLabels.Init();
+	mauiFirsts.Init();
 	masBits.Init();
 	masRelations.Init();
 }
@@ -249,6 +250,7 @@ void CKicadSchemNameCheck::Kill(void)
 {
 	masRelations.Kill();
 	masBits.Kill();
+	mauiFirsts.Kill();
 	masLabels.Kill();
 	masCarries.Kill();
 	mcCarried.Kill();
@@ -690,6 +692,7 @@ void CKicadSchemNameCheck::FindLabels(size uiPlace)
 	}
 
 	masLabels.ReInit();
+	mauiFirsts.ReInit();
 	psPlace = mpcDesign->GetPlace(uiPlace);
 	for (i = 0; i < psPlace->psRead->cNetlist.NumNets(); i++)
 	{
@@ -698,7 +701,19 @@ void CKicadSchemNameCheck::FindLabels(size uiPlace)
 		if (psLabel != NULL)
 		{
 			psLabel->uiGroup = mcCarried.Find(uiNet);
-			if (!FindBusLabel(psPlace->psRead->cNetlist.GetNet(i), psLabel))
+			if (FindBusLabel(psPlace->psRead->cNetlist.GetNet(i), psLabel))
+			{
+				while (mauiFirsts.NumElements() <= psLabel->uiBus)
+				{
+					mauiFirsts.Add(ARRAY_ELEMENT_NOT_FOUND);
+				}
+				if (mauiFirsts.GetValue(psLabel->uiBus) == ARRAY_ELEMENT_NOT_FOUND)
+				{
+					mauiFirsts.SetValue(psLabel->uiBus, i);
+				}
+				psLabel->uiFirst = mauiFirsts.GetValue(psLabel->uiBus);
+			}
+			else
 			{
 				masLabels.RemoveTail();
 			}
@@ -846,7 +861,7 @@ void CKicadSchemNameCheck::AddBit(size uiPlace, SKicadSchemBusLabel* psLabel1, S
 	{
 		return;
 	}
-	if (!bJoin && (psLabel1->uiBus > psLabel2->uiBus))
+	if (!bJoin && (psLabel1->uiFirst > psLabel2->uiFirst))
 	{
 		psSwap = psLabel1;
 		psLabel1 = psLabel2;

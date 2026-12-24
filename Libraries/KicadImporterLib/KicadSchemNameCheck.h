@@ -25,6 +25,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/HashMapString.h"
 #include "BaseLib/UnionFind.h"
+#include "BaseLib/ArraySize.h"
 #include "KicadSchemDesign.h"
 #include "KicadSchemFaults.h"
 #include "KicadSchemSupplyCheck.h"
@@ -35,6 +36,7 @@ struct SKicadSchemBusLabel
 {
 	size			uiGroup;  //The nets that carry the same bit (see mcCarried).
 	size			uiBus;  //Its name's index in mcBuses.
+	size			uiFirst;  //The first of the schematic's nets that is of the bus: its buses' order, whatever design it's in.
 	int32			iBit;
 	CKicadSchemNet*	pcNet;
 	bool			bAlone;  //The group has no other bit of the bus.
@@ -111,6 +113,7 @@ protected:
 	CArrayTemplate<SKicadSchemCarry>		masCarries;
 	CUnionFind								mcCarried;  //The nets that carry the same bit on the place whose bits are being found.
 	CArrayTemplate<SKicadSchemBusLabel>		masLabels;  //Its nets', by group.
+	CArraySize								mauiFirsts;  //Each of mcBuses' uiFirst there.
 	CArrayTemplate<SKicadSchemBusBit>		masBits;  //Each relation's together.
 	CArrayTemplate<SKicadSchemBusRelation>	masRelations;
 

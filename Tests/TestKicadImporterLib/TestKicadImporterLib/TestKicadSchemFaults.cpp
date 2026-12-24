@@ -426,13 +426,24 @@ static void TestKicadSchemSignals(void)
 //////////////////////////////////////////////////////////////////////////
 static void TestKicadSchemBuses(void)
 {
-	WriteFaultsSchematic("Buffer", "J1 Edge; pas P 1 D0_{IN}; pas P 2 D1_{IN}; pas P 3 D2_{IN}; pas P 4 D3_{IN}; pas P 5 D0; pas P 6 D1; pas P 7 D2; pas P 8 D3; pas P 9 5V; pas P 10 GND\n"
-		"IC1 74LVC245; in DIR 1 5V; in ~{OE} 19 GND; tri A0 2 D3_{IN}; tri A1 3 D2_{IN}; tri A2 4 D1_{IN}; tri A3 5 D0_{IN}; tri B0 6 D3; tri B1 7 D2; tri B2 8 D1; tri B3 9 D0\n");
+	const char*	szBuffer;
+
+	szBuffer = "J1 Edge; pas P 1 D0_{IN}; pas P 2 D1_{IN}; pas P 3 D2_{IN}; pas P 4 D3_{IN}; pas P 5 D0; pas P 6 D1; pas P 7 D2; pas P 8 D3; pas P 9 5V; pas P 10 GND\n"
+		"IC1 74LVC245; in DIR 1 5V; in ~{OE} 19 GND; tri A0 2 D3_{IN}; tri A1 3 D2_{IN}; tri A2 4 D1_{IN}; tri A3 5 D0_{IN}; tri B0 6 D3; tri B1 7 D2; tri B2 8 D1; tri B3 9 D0\n";
+	WriteFaultsSchematic("Buffer", szBuffer);
 	WriteFaultsSchematic("Good", "J1 In; pas P 1 DD0; pas P 2 DD1; pas P 3 DD2; pas P 4 DD3; pas P 5 5V; pas P 6 GND\nJ2 Out; pas P 1 D0; pas P 2 D1; pas P 3 D2; pas P 4 D3\n"
 		"B1 Buffer Schematic=Buffer.kicad_sch; pas D0_{IN} 1 DD3; pas D1_{IN} 2 DD2; pas D2_{IN} 3 DD1; pas D3_{IN} 4 DD0; pas D0 5 D3; pas D1 6 D2; pas D2 7 D1; pas D3 8 D0; pas 5V 9 5V; pas GND 10 GND\n");
 	WriteFaultsSchematic("Turned", "J1 In; pas P 1 DD0; pas P 2 DD1; pas P 3 DD2; pas P 4 DD3; pas P 5 5V; pas P 6 GND\nJ2 Out; pas P 1 D0_{5V}; pas P 2 D1_{5V}; pas P 3 D2_{5V}; pas P 4 D3_{5V}\n"
 		"B1 Buffer Schematic=Buffer.kicad_sch; pas D0_{IN} 1 DD0; pas D1_{IN} 2 DD1; pas D2_{IN} 3 DD2; pas D3_{IN} 4 DD3; pas D0 5 D3_{5V}; pas D1 6 D2_{5V}; pas D2 7 D1_{5V}; pas D3 8 D0_{5V}; pas 5V 9 5V; pas GND 10 GND\n");
 	AssertFaults("Boards checked: 2\nFaults: 1\n\nTurned\n  Bits out of order, B1 pin 1: DD0 comes back as D3_{5V}, one of 4 bits of the bus that are out of order\n", "Buffer,Good,Turned");
+
+	//It's told at the same pin on another board, though that has the other bus's name first.
+	WriteFaultsSchematic("Buffer", szBuffer);
+	WriteFaultsSchematic("Turned", "J1 In; pas P 1 DD0; pas P 2 DD1; pas P 3 DD2; pas P 4 DD3; pas P 5 5V; pas P 6 GND; pas P 7 D0_{5V}; pas P 8 D1_{5V}; pas P 9 D2_{5V}; pas P 10 D3_{5V}\n"
+		"B1 Buffer Schematic=Buffer.kicad_sch; pas D0_{IN} 1 DD0; pas D1_{IN} 2 DD1; pas D2_{IN} 3 DD2; pas D3_{IN} 4 DD3; pas D0 5 D3_{5V}; pas D1 6 D2_{5V}; pas D2 7 D1_{5V}; pas D3 8 D0_{5V}; pas 5V 9 5V; pas GND 10 GND\n");
+	WriteFaultsSchematic("Host", "J1 In; pas P 1 D0_{5V}; pas P 2 D1_{5V}; pas P 3 D2_{5V}; pas P 4 D3_{5V}; pas P 5 5V; pas P 6 GND; pas P 7 DD0; pas P 8 DD1; pas P 9 DD2; pas P 10 DD3\n"
+		"B2 Turned Schematic=Turned.kicad_sch; pas A0 1 DD0; pas A1 2 DD1; pas A2 3 DD2; pas A3 4 DD3; pas 5V 5 5V; pas GND 6 GND; pas B0 7 K3; pas B1 8 K2; pas B2 9 K1; pas B3 10 K0\n");
+	AssertFaults("Boards checked: 1\nFaults: 1\n\nTurned\n  Bits out of order, B1 pin 1: DD0 comes back as D3_{5V}, one of 4 bits of the bus that are out of order\n", "Buffer,Turned,Host");
 
 	//Q is turned round by IC1 and back by IC2, and IC3 is an adder.
 	WriteFaultsSchematic("Good", "J1 In; pas P 1 D0; pas P 2 D1; pas P 3 D2; pas P 4 5V; pas P 5 GND; pas P 6 CP; pas P 7 S0; pas P 8 S1; pas P 9 S2\nJ2 Out; pas P 1 OP0; pas P 2 OP1; pas P 3 OP2\n"

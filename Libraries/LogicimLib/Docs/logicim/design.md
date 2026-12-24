@@ -626,7 +626,8 @@ A bus may be turned round to make a board easier to lay out, if it is turned bac
 followed: through resistors and buffers, which make one net of what they join, and through latches, multiplexers and bus
 switches.  Two buses that reach other boards and carry the same bits must have them in the same order.  One that is only
 between two others may be in any.  A bus's name is its net's with the last number taken out, and three bits are the
-fewest that show an order.
+fewest that show an order.  The fault is at the bus that the board's own nets name first, so its place, and a mark on
+it, are the same whatever the board is plugged into.
 
 A bus that arrives turned round at another board and goes no further is a fault only if another of that board's buses
 arrives the right way round.  One that is a board's only bus isn't told of, so a register read backwards is left for the
