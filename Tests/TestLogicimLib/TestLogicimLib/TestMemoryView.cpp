@@ -70,7 +70,7 @@ void TestMemoryParts(void)
 	AssertString("SST39VF010-70", psPart->szPartNumber);
 	AssertTrue(psPart->bFlash);
 	AssertInt(17, psPart->iAddressBits);
-	AssertFloat(70, psPart->fAddressAccess, 3);
+	AssertFloat(70, (float32)psPart->fAddressAccess, 3);
 	AssertString("IS61C256AL-12", FindMemoryPart("IS61C256AL-12TLI")->szPartNumber);
 	AssertString("AS7C34096A-8", FindMemoryPart("AS7C34096A-8TIN")->szPartNumber);
 	AssertNull(FindMemoryPart("SST39VF010-700"));
