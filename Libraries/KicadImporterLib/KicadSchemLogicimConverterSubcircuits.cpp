@@ -47,7 +47,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 //
 // The circuit pin's name for the connector's pin on the net: the net's
 // ("D0") or, on a net that's only the pin's, the connector's pin's
-// ("J1-5").  False, and pszName empty, on a supply's net.
+// ("J1-5").  False, and pszName the supply's, on a supply's net.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool GetKicadSchemBoardPinName(CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin, CKicadSchemNet* pcNet, CChars* pszName)
@@ -61,12 +61,7 @@ static bool GetKicadSchemBoardPinName(CKicadSchemSymbol* pcSymbol, CKicadSchemLi
 	}
 
 	pszName->Append((pcNet->GetName()[0] == '/') ? &pcNet->GetName()[1] : pcNet->GetName());
-	if (IsKicadSchemPowerNetName(pszName->Text()))
-	{
-		pszName->Clear();
-		return false;
-	}
-	return true;
+	return !IsKicadSchemPowerNetName(pszName->Text());
 }
 
 
@@ -142,6 +137,10 @@ void CKicadSchemLogicimConverter::AddBoardPin(CKicadSchemSymbol* pcSymbol, CKica
 		{
 			AddBoardPinView(pcSymbol, pcPin, pcConnector, szName.Text());
 		}
+	}
+	else if (pcConnector != NULL)
+	{
+		pcConnector->SetSupply(pcPin->GetNumber(), szName.Text());
 	}
 	szName.Kill();
 }
@@ -525,9 +524,9 @@ bool CKicadSchemLogicimConverter::AddBoard(CKicadSchemSymbol* pcSymbol, CKicadSc
 // The symbol's pins joined to the instance's pins for the circuit's pins
 // of the board's connector pins they stand for, as the board's pins are
 // numbered (CKicadSchemBoard::GetSymbolPin).  A pin on a supply or on
-// nothing on the board has no circuit pin and isn't joined, and two of
-// the symbol's pins on one circuit pin (one net on the board) are joined
-// to it once.
+// nothing on the board has no circuit pin and isn't joined, but see
+// AddBoardSupply, and two of the symbol's pins on one circuit pin (one net
+// on the board) are joined to it once.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimConverter::JoinBoardPins(CKicadSchemSymbol* pcSymbol, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoard* pcBoard, CSubcircuitInstanceView* pcInstance, size uiItem)
@@ -547,8 +546,56 @@ void CKicadSchemLogicimConverter::JoinBoardPins(CKicadSchemSymbol* pcSymbol, CAr
 			apcJoined.Add(psPin->pcPortView);
 			AddPinTerminal(pcSymbol, papcPins->GetPtr(i), psPin->pcPortView, uiItem);
 		}
+		else if (pcPinView == NULL)
+		{
+			AddBoardSupply(pcSymbol, papcPins->GetPtr(i), pcBoard);
+		}
 	}
 	apcJoined.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The supply that the board has on the symbol's pin, beside it, where the
+// schematic has a signal there: a socket's Present, which the board in it
+// ties to 3.3V.  The supplies are already on a supply's own net.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimConverter::AddBoardSupply(CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin, CKicadSchemBoard* pcBoard)
+{
+	CKicadSchemBoardConnector*	pcConnector;
+	CKicadSchemSubnet*			pcSubnet;
+	CComponentView*				pcView;
+	const char*					szNumber;
+	const char*					szSupply;
+	const char*					szNet;
+	SFloat64Vec2				sPosition;
+	int							iFacing;
+	size						uiItem;
+
+	pcConnector = pcBoard->GetSymbolConnector(pcPin->GetNumber(), &szNumber);
+	pcSubnet = mpcNetlist->GetPinSubnet(pcSymbol, pcPin);
+	if ((pcConnector == NULL) || (pcSubnet == NULL) || (pcSubnet->GetNet() == NULL))
+	{
+		return;
+	}
+	szSupply = pcConnector->GetSupply(szNumber);
+	szNet = pcSubnet->GetNet()->GetName();
+	if (!IsKicadSchemSupplyLabel(szSupply) || (GetKicadSchemSupplyLabelVoltage(szSupply) < 0.0f) || StrEmpty(szNet) ||
+		(pcSubnet->GetNet()->GetNameSource() == KSNNS_Pin) || IsKicadSchemPowerNetName((szNet[0] == '/') ? &szNet[1] : szNet))
+	{
+		return;
+	}
+
+	//The directions turn right from East, and KiCad's angles left.
+	iFacing = (GetBoardPinFacing(pcSymbol, pcPin, &sPosition) - ROT_East) & 3;
+	sPosition = sPosition + SFloat64Vec2(gaiDirectionX[iFacing], gaiDirectionY[iFacing]) * (KICAD_SCHEM_LOGICIM_GRID * 2);
+	pcView = NewSupply(szSupply, GetKicadSchemSupplyLabelVoltage(szSupply), ((4 - iFacing) & 3) * 90.0, ROT_West, ROT_West);
+	//Placed as a part is, so it's kept where it's all there is on a label (see RemoveUnconnectedItems).
+	uiItem = mcModel.AddItem(pcView, KSLIK_Supply, &sPosition, NULL, NULL);
+	mcModel.AddTerminal(pcSubnet, &sPosition, pcView->GetPortView((size)0), uiItem);
+	msCounts.uiPowers++;
 }
 
 

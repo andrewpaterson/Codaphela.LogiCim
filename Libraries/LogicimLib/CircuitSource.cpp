@@ -38,6 +38,7 @@ void CCircuitConnector::Init(const char* szReference, size uiNumPins)
 	muiNumPins = uiNumPins;
 	maszPlaceNumbers.Init();
 	masPlaces.Init();
+	maszSupplies.Init();
 }
 
 
@@ -47,6 +48,7 @@ void CCircuitConnector::Init(const char* szReference, size uiNumPins)
 //////////////////////////////////////////////////////////////////////////
 void CCircuitConnector::Kill(void)
 {
+	maszSupplies.Kill();
 	masPlaces.Kill();
 	maszPlaceNumbers.Kill();
 	mszReference.Kill();
@@ -55,13 +57,47 @@ void CCircuitConnector::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pin szNumber is wired at psPlace on the board's schematic.
+// The pin szNumber is wired at psPlace on the board's schematic, and is
+// on the supply szSupply, empty for none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCircuitConnector::AddPlace(const char* szNumber, SFloat64Vec2* psPlace)
+void CCircuitConnector::AddPlace(const char* szNumber, SFloat64Vec2* psPlace, const char* szSupply)
 {
 	maszPlaceNumbers.Add(szNumber);
 	masPlaces.Add(psPlace);
+	maszSupplies.Add(szSupply);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The supply the pin szNumber, which has a place, is on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitConnector::SetSupply(const char* szNumber, const char* szSupply)
+{
+	size	uiIndex;
+
+	uiIndex = maszPlaceNumbers.GetIndex(szNumber);
+	if (uiIndex != ARRAY_ELEMENT_NOT_FOUND)
+	{
+		maszSupplies.Get(uiIndex)->Set(szSupply);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The supply the pin szNumber is on, empty if it's on none or there's no
+// such pin.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CCircuitConnector::GetSupply(const char* szNumber)
+{
+	size	uiIndex;
+
+	uiIndex = maszPlaceNumbers.GetIndex(szNumber);
+	return (uiIndex != ARRAY_ELEMENT_NOT_FOUND) ? maszSupplies.GetText(uiIndex) : "";
 }
 
 
@@ -95,6 +131,10 @@ void CCircuitConnector::SaveXML(CXMLWriter* pcWriter)
 		pcWriter->Attribute("number", GetPlaceNumber(i));
 		pcWriter->Attribute("x", GetPlace(i)->x);
 		pcWriter->Attribute("y", GetPlace(i)->y);
+		if (!StrEmpty(maszSupplies.GetText(i)))
+		{
+			pcWriter->Attribute("supply", maszSupplies.GetText(i));
+		}
 		pcWriter->End();
 	}
 	pcWriter->End();
@@ -119,7 +159,7 @@ bool CCircuitConnector::LoadXML(CMarkupTag* pcTag)
 		{
 			return gcLogger.Error2(__METHOD__, " A [ConnectorPin] of [", mszReference.Text(), "] needs a number, x and y.", NULL);
 		}
-		AddPlace(pcPinTag->GetStringAttribute("number"), &sPlace);
+		AddPlace(pcPinTag->GetStringAttribute("number"), &sPlace, (pcPinTag->GetStringAttribute("supply") != NULL) ? pcPinTag->GetStringAttribute("supply") : "");
 		pcPinTag = pcTag->GetNextTag(&sIter);
 	}
 	return true;

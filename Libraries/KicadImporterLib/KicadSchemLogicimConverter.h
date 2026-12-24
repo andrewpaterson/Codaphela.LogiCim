@@ -320,6 +320,7 @@ protected:
 	const char*						GetSchematicPath(void);
 	void							AddBoardFault(CKicadSchemSymbol* pcSymbol, EKicadSchemBoardFault eFault, const char* szDetail);
 	void							AddFamilyFault(SKicadSchemLogicPart* psPart);
+	void							AddBoardSupply(CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin, CKicadSchemBoard* pcBoard);
 	void							JoinBoardPins(CKicadSchemSymbol* pcSymbol, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoard* pcBoard, CSubcircuitInstanceView* pcInstance, size uiItem);
 	CSubcircuitInstanceView*		AddSubcircuitInstance(CKicadSchemSymbol* pcSymbol, CCircuitView* pcSubcircuit, size* puiItem);
 	void							LayOutBoardPins(CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CKicadSchemBoard* pcBoard);

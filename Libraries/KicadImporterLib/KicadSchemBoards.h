@@ -63,7 +63,8 @@ class CFamilyVoltageConfigurationStore;
 
 
 //One of a board's connectors, "J1" (see CCircuitConnector), and the circuit's pins its pins became, by the connector's
-//pin numbers (see CKicadSchemLogicimConverter::AddBoardPins).  A pin on a supply's net, or on no net, has no circuit pin.
+//pin numbers (see CKicadSchemLogicimConverter::AddBoardPins).  A pin on a supply's net, or on no net, has no circuit pin:
+//its supply is known by its name (GetSupply).
 //Two of the connector's pins on the same net share one.
 //
 //Each of its pins, with a circuit pin or not, has a place too, which is what numbers the pins of a board with several

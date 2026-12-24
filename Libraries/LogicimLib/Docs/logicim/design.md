@@ -541,6 +541,12 @@ the HCP65's libraries has and nothing else has; any other symbol with no model i
 A pin of a board on a supply or on nothing has no circuit pin, and that is no fault either.  The faults come of
 building the circuits, so an import cancelled before it's laid out has them all.
 
+A board's supplies are its own, so a pin of its connector that is on one has no circuit pin, and its file keeps the
+supply's name ([`CCircuitConnector::GetSupply`]).  Where the board is drawn, a pin like that is usually on the same
+supply, and nothing is drawn for it.  A socket's Present is a signal, which the board in it ties to 3.3V, so the
+importer puts a 3.3V supply on it ([`CKicadSchemLogicimConverter::AddBoardSupply`]): without one the Processor Board
+would find nothing in its sockets.
+
 ### A file for each board
 
 With [`CKicadSchemBoardImporter::SetFiles`], as LogiCim imports, each board is in a file of its own

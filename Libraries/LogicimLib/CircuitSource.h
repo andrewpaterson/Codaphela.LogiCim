@@ -36,20 +36,23 @@ class CCircuitView;
 //One of a board's connectors ("J1"): how many pins it has, on a net or not, and each pin's number and where it's wired on
 //the board's schematic, in the schematic's units, Y down, which is what numbers the pins of a board with several
 //connectors.  The circuit's pin for one of its pins knows which it is (see CPinView::AddConnectorPin); a pin on a supply's
-//net, or on no net, has none.
+//net, or on no net, has none.  One on a supply's has the supply's name (GetSupply), as what the board is on may read it:
+//a socket's pin that the board in it ties to 3.3V says there is one.
 class CCircuitConnector
 {
 protected:
 	CChars							mszReference;
 	size							muiNumPins;
 	CArrayChars						maszPlaceNumbers;  //Each pin's number,
-	CArrayTemplate<SFloat64Vec2>	masPlaces;  //and where it's wired.
+	CArrayTemplate<SFloat64Vec2>	masPlaces;  //and where it's wired,
+	CArrayChars						maszSupplies;  //and the supply it's on, empty for none.
 
 public:
 	void			Init(const char* szReference, size uiNumPins);
 	void			Kill(void);
 
-	void			AddPlace(const char* szNumber, SFloat64Vec2* psPlace);
+	void			AddPlace(const char* szNumber, SFloat64Vec2* psPlace, const char* szSupply = "");
+	void			SetSupply(const char* szNumber, const char* szSupply);
 
 	const char*		GetReference(void) const;
 	size			NumPins(void) const;
@@ -57,6 +60,7 @@ public:
 	const char*		GetPlaceNumber(size uiIndex);
 	SFloat64Vec2*	GetPlace(size uiIndex);
 	bool			HasPlace(const char* szNumber);
+	const char*		GetSupply(const char* szNumber);
 
 	void			SaveXML(CXMLWriter* pcWriter);
 	bool			LoadXML(CMarkupTag* pcTag);

@@ -476,7 +476,7 @@ CKicadSchemBoard* CKicadSchemBoardImporter::LoadBoard(const char* szSchematic, c
 		pcConnector = pcBoard->AddConnector(pcSaved->GetReference(), pcSaved->NumPins());
 		for (j = 0; j < pcSaved->NumPlaces(); j++)
 		{
-			pcConnector->AddPlace(pcSaved->GetPlaceNumber(j), pcSaved->GetPlace(j));
+			pcConnector->AddPlace(pcSaved->GetPlaceNumber(j), pcSaved->GetPlace(j), pcSaved->GetSupply(pcSaved->GetPlaceNumber(j)));
 			pcPin = FindConnectorPin(pcBoard->GetCircuit(), pcSaved->GetReference(), pcSaved->GetPlaceNumber(j));
 			if (pcPin != NULL)
 			{
@@ -584,7 +584,7 @@ void CKicadSchemBoardImporter::FinishFiles(void)
 				pcSaved = psFile->sSource.AddConnector(pcBoard->GetConnector(j)->GetReference(), pcBoard->GetConnector(j)->NumPins());
 				for (k = 0; k < pcBoard->GetConnector(j)->NumPlaces(); k++)
 				{
-					pcSaved->AddPlace(pcBoard->GetConnector(j)->GetPlaceNumber(k), pcBoard->GetConnector(j)->GetPlace(k));
+					pcSaved->AddPlace(pcBoard->GetConnector(j)->GetPlaceNumber(k), pcBoard->GetConnector(j)->GetPlace(k), pcBoard->GetConnector(j)->GetSupply(pcBoard->GetConnector(j)->GetPlaceNumber(k)));
 				}
 			}
 		}
