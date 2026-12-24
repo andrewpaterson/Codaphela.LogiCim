@@ -659,7 +659,9 @@ Faults that show only as a circuit runs are found by its tests ([Testing a circu
 the files checked is run with a signal watch on it
 ([Signal watch](../libraries/microprocessorlib/logic.md#signal-watch)), which leaves out the test's drivers and what
 floats on the circuit's own pins.  [`CCircuitSignalFaults`] collects what it found, two chips' as one fault however many
-of their pins and tests have it, and [`AddKicadSchemSignalFaults`] adds them to the faults of the schematics.
+of their pins and tests have it, and [`AddKicadSchemSignalFaults`] adds them to the faults of the schematics.  What a
+machine's test finds is a fault of the board it is on, wherever in the machine that is.  A circuit drawn in LogiCim has
+no schematic, so what its tests find isn't listed.
 
 | Fault | Is |
 |---|---|
@@ -726,7 +728,8 @@ instances: `#!text Processor Board/B6/PID0..PID7`.
 
 [`CCircuitTestRun`] runs a test on a simulation of its circuit.  Its driver for each column is a chip of its own, as a
 tester's socket is, which drives high at 3.3V or what the column says.  The table begins once the circuit has powered up
-and settled.  A row sets its pins, then pulses its clocks, and then looks; each waits for the circuit to settle.  A
+and settled.  If its first row has a time and drives nothing, it begins as the reset ends, with nothing settled, so a
+program is watched from its first cycle.  A row sets its pins, then pulses its clocks, and then looks; each waits for the circuit to settle.  A
 circuit with a clock of its own never does, so after 10µs the row fails and says it needs a time.  With a time a row is
 looked at when that is up, and its clock has a third of it each way.  A pin is read by its voltage, as the pin on the
 circuit shows it.

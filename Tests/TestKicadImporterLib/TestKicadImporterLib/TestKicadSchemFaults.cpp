@@ -23,9 +23,11 @@ struct SKicadSchemFaultsTest
 	CKicadSchemReads	cReads;
 	CKicadSchemFaults	cFaults;
 	CFamilyVoltageConfigurationStore	cFamilies;
+	CArrayKicadSchemMachine	asMachines;  //That Check doesn't look at.
 
 	void Init(void)
 	{
+		asMachines.Init();
 		cVariables.Init();
 		cReads.Init(&cVariables, NULL);
 		cFaults.Init();
@@ -35,6 +37,13 @@ struct SKicadSchemFaultsTest
 
 	void Kill(void)
 	{
+		size	i;
+
+		for (i = 0; i < asMachines.NumElements(); i++)
+		{
+			asMachines.Get(i)->Kill();
+		}
+		asMachines.Kill();
 		cFamilies.Kill();
 		cFaults.Kill();
 		cReads.Kill();
@@ -47,7 +56,7 @@ struct SKicadSchemFaultsTest
 		CArrayChars	aszNames;
 		CArrayChars	aszPaths;
 		CArrayChars				aszNotRead;
-		CArrayKicadSchemMachine	asMachines;
+		CArrayKicadSchemMachine	asNoMachines;
 		CChars		szName;
 		CChars		szPath;
 		size		i;
@@ -68,9 +77,9 @@ struct SKicadSchemFaultsTest
 			szName.Kill();
 		}
 		aszNotRead.Init();
-		asMachines.Init();
-		AssertTrue(CheckKicadSchematics(&aszPaths, &asMachines, &cReads, &cFamilies, &cFaults, &aszNotRead));
-		asMachines.Kill();
+		asNoMachines.Init();
+		AssertTrue(CheckKicadSchematics(&aszPaths, &asNoMachines, &cReads, &cFamilies, &cFaults, &aszNotRead));
+		asNoMachines.Kill();
 		aszNotRead.Kill();
 		aszPaths.Kill();
 		aszNames.Kill();
@@ -701,7 +710,7 @@ static void TestKicadSchemSignalFaults(void)
 	psFault->sOther.szPlace.Set("B1");
 	cSignals.AddFault(CSF_Floating, szTop.Text(), "", "IC5", "9", "", "")->sPin.szPort.Set("OE");
 	aszUnplaced.Init();
-	AddKicadSchemSignalFaults(&cSignals, &sTest.cReads, &sTest.cFaults, &aszUnplaced);
+	AddKicadSchemSignalFaults(&cSignals, &sTest.asMachines, &sTest.cReads, &sTest.cFaults, &aszUnplaced);
 	sTest.cFaults.Sort();
 	szReport.Init();
 	sTest.cFaults.GetReport(&szReport);
@@ -717,6 +726,72 @@ static void TestKicadSchemSignalFaults(void)
 	AssertSize(1, aszUnplaced.NumElements());
 	AssertString("Control floats: Top, IC5's OE", aszUnplaced.GetText(0));
 	aszUnplaced.Kill();
+	cSignals.Kill();
+	sTest.Kill();
+	szChild.Kill();
+	szTop.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "Faults");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a machine's test found is a fault of the schematic of the board it's
+// on, and a place of one that the board's own test found.  What a test found
+// of a circuit drawn in LogiCim is no schematic's.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemMachineSignals(void)
+{
+	SKicadSchemFaultsTest	sTest;
+	CTestSignalFaults		cSignals;
+	SKicadSchemMachine*		psMachine;
+	CArrayChars				aszUnplaced;
+	CArrayChars				aszUnchecked;
+	CChars					szReport;
+	CChars					szTop;
+	CChars					szChild;
+	CFileUtil				cFileUtil;
+	size					i;
+
+	WriteFaultsSchematic("Child", "J1 Edge; pas P 1 Q; pas P 2 E\nIC1 Gate; out Y 4 Q; in OE 1 E\n");
+	WriteFaultsSchematic("Top", "B1 Child Schematic=Child.kicad_sch; pas Q 1 Q; pas E 2 E\nIC5 Gate; out Y 4 Q; in A 2 E\nJ1 Edge; pas P 1 E\n");
+	GetFullPath(&szTop, FAULT_FILES "Top.kicad_sch");
+	GetFullPath(&szChild, FAULT_FILES "Child.kicad_sch");
+	sTest.Init();
+	psMachine = sTest.asMachines.Add();
+	psMachine->Init("Machine.xml");
+	psMachine->AddBoard("Main", szTop.Text());
+
+	cSignals.Init();
+	cSignals.AddFault(CSF_Floating, szChild.Text(), "", "IC1", "1", "", "")->iLongest = SIGNAL_LASTING;
+	cSignals.AddFault(CSF_Floating, "Machine.xml", "Main/B1", "IC1", "1", "", "");
+	cSignals.AddFault(CSF_Fight, "Machine.xml", "Main", "IC5", "4", "IC1", "4")->sOther.szPlace.Set("Main/B1");
+	cSignals.AddFault(CSF_Floating, "Drawn.xml", "", "IC1", "1", "", "");
+	aszUnplaced.Init();
+	AddKicadSchemSignalFaults(&cSignals, &sTest.asMachines, &sTest.cReads, &sTest.cFaults, &aszUnplaced);
+	AssertSize(0, aszUnplaced.NumElements());
+	aszUnplaced.Kill();
+	sTest.cFaults.Sort();
+	szReport.Init();
+	sTest.cFaults.GetReport(&szReport);
+	szReport.Replace("\r", "");
+	AssertString("Boards checked: 0\nFaults: 2\n\nChild\n"
+		"  Control floats, IC1 pin 1: OE floats until the next row (test Reads, row 3)\n\nTop\n"
+		"  Outputs fight, IC5 pin 4: Y and Main/B1/IC1's Y fight for 12.3ns (test Reads, row 3)\n", szReport.Text());
+	szReport.Kill();
+
+	//Nor is what couldn't be told of one.
+	cSignals.SetUnchecked();
+	for (i = 0; i < cSignals.NumUnchecked(); i++)
+	{
+		cSignals.GetUnchecked(i)->eFault = CSF_NoTimes;
+	}
+	aszUnchecked.Init();
+	GetKicadSchemSignalsUnchecked(&cSignals, &sTest.asMachines, &aszUnchecked);
+	AssertSize(3, aszUnchecked.NumElements());
+	AssertString("Machine, Main/B1/IC1 (): the times it needs aren't known", aszUnchecked.GetText(1));
+	aszUnchecked.Kill();
 	cSignals.Kill();
 	sTest.Kill();
 	szChild.Kill();
@@ -762,7 +837,7 @@ static void TestKicadSchemSignalTimes(void)
 	}
 	psFault->aszPins.Add("Y1");
 	aszTexts.Init();
-	AddKicadSchemSignalFaults(&cSignals, &sTest.cReads, &sTest.cFaults, &aszTexts);
+	AddKicadSchemSignalFaults(&cSignals, &sTest.asMachines, &sTest.cReads, &sTest.cFaults, &aszTexts);
 	AssertSize(0, aszTexts.NumElements());
 	sTest.cFaults.Sort();
 	szReport.Init();
@@ -779,7 +854,7 @@ static void TestKicadSchemSignalTimes(void)
 	psFault = cSignals.GetUnchecked(4);
 	psFault->eFault = CSF_NoTimes;
 	psFault->szPart.Set("74HC574");
-	GetKicadSchemSignalsUnchecked(&cSignals, &aszTexts);
+	GetKicadSchemSignalsUnchecked(&cSignals, &sTest.asMachines, &aszTexts);
 	AssertSize(5, aszTexts.NumElements());
 	AssertString("Times, IC1 (74HC574): the times it needs aren't known", aszTexts.GetText(0));
 	AssertString("Times, IC1's D0 changes 0.6ns after Clock rises and needs 2.0ns, but only as several inputs are driven at once (test Reads, row 3)", aszTexts.GetText(1));
@@ -819,7 +894,7 @@ static void TestKicadSchemPowerUps(void)
 	cSignals.AddFault(CSF_NotReset, szTop.Text(), "", "IC1", "4", "IC2", "1");
 	cSignals.AddFault(CSF_NotReset, szTop.Text(), "", "IC2", "4", "", "")->aszPins.Add("Y1");
 	aszTexts.Init();
-	AddKicadSchemSignalFaults(&cSignals, &sTest.cReads, &sTest.cFaults, &aszTexts);
+	AddKicadSchemSignalFaults(&cSignals, &sTest.asMachines, &sTest.cReads, &sTest.cFaults, &aszTexts);
 	AssertSize(0, aszTexts.NumElements());
 	sTest.cFaults.Sort();
 	szReport.Init();
@@ -841,7 +916,7 @@ static void TestKicadSchemPowerUps(void)
 	AssertSize(1, aszTexts.NumElements());
 	AssertString("Resets, IC2's Y and 1 more pin (test Reads, row 3)", aszTexts.GetText(0));
 	aszTexts.ReInit();
-	GetKicadSchemSignalsUnchecked(&cSignals, &aszTexts);
+	GetKicadSchemSignalsUnchecked(&cSignals, &sTest.asMachines, &aszTexts);
 	AssertSize(0, aszTexts.NumElements());
 	aszTexts.Kill();
 	cSignals.Kill();
@@ -874,6 +949,7 @@ void TestKicadSchemFaults(void)
 	TestKicadSchemLevels();
 	TestKicadSchemFaultMarks();
 	TestKicadSchemSignalFaults();
+	TestKicadSchemMachineSignals();
 	TestKicadSchemSignalTimes();
 	TestKicadSchemPowerUps();
 

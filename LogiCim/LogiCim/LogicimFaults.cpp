@@ -225,8 +225,8 @@ void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSch
 	cLibraries.LoadGlobalTable();
 	cReads.Init(&cVariables, &cLibraries);
 	CheckKicadSchematics(paszSchematics, pasMachines, &cReads, pcFamilies, &mcFaults, &maszNotRead);
-	AddKicadSchemSignalFaults(pcSignals, &cReads, &mcFaults, &maszUnplaced);
-	GetKicadSchemSignalsUnchecked(pcSignals, &maszUnchecked);
+	AddKicadSchemSignalFaults(pcSignals, pasMachines, &cReads, &mcFaults, &maszUnplaced);
+	GetKicadSchemSignalsUnchecked(pcSignals, pasMachines, &maszUnchecked);
 	GetKicadSchemPowerUpData(pcSignals, &maszPowerUpData);
 	mcFaults.Sort();
 	cReads.Kill();

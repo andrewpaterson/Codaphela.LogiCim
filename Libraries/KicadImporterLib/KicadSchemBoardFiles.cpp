@@ -31,7 +31,6 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "KicadSchemBoardFiles.h"
 
 
-#define KICAD_SCHEM_EXTENSION	".kicad_sch"
 #define KICAD_SCHEM_SHEET_FILE	"\"Sheetfile\" \""  //A sheet's property that names its schematic, as it's written.
 
 

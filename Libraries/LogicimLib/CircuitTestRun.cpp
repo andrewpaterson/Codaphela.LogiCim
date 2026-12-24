@@ -35,9 +35,6 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #define CIRCUIT_TEST_LOW_IN		0.8f
 #define CIRCUIT_TEST_HIGH_IN	2.0f
 
-//How many events run between looks at whether the circuit has powered up.
-#define CIRCUIT_TEST_POWER_UP_EVENTS	100
-
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -857,13 +854,15 @@ bool CCircuitTestRun::RunPhase(size* puiEvents)
 
 	if (mePhase == CTP_PoweringUp)
 	{
-		bAny = mpcSimulation->IsPoweringUp();
-		for (i = 0; (i < CIRCUIT_TEST_POWER_UP_EVENTS) && (*puiEvents > 0) && bAny; i++)
+		while ((*puiEvents > 0) && mpcSimulation->IsPoweringUp())
 		{
-			bAny = mpcSimulation->RunSimultaneous();
+			if (!mpcSimulation->RunSimultaneous())
+			{
+				return true;
+			}
 			(*puiEvents)--;
 		}
-		return !bAny;
+		return !mpcSimulation->IsPoweringUp();
 	}
 
 	pcTimeline = mpcSimulation->GetTimeline();
@@ -893,13 +892,41 @@ bool CCircuitTestRun::RunPhase(size* puiEvents)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the first row has a time and drives nothing, as one that lets a
+// program run.  It then begins as the circuit's reset ends, and the signals
+// are watched from there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCircuitTestRun::IsLeftToRun(void)
+{
+	SCircuitTestCell	sCell;
+	size				i;
+
+	if (msTest.asRows.Get(0)->iTime == 0)
+	{
+		return false;
+	}
+	for (i = 0; i < mapsDrivers.NumElements(); i++)
+	{
+		ParseCell(0, i, &sCell);
+		if ((sCell.eCell == CTC_Drive) || (sCell.eCell == CTC_Clock))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // On to the next: a row's pins, its clocks, the clocks back, and the look at
 // the pins that ends it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitTestRun::EndPhase(void)
 {
-	if ((muiRow == 0) && (mePhase == CTP_Driven))
+	if ((muiRow == 0) && (mePhase == CTP_Driven) && !IsLeftToRun())
 	{
 		StartWatch();
 	}
@@ -910,6 +937,12 @@ void CCircuitTestRun::EndPhase(void)
 	switch (mePhase)
 	{
 	case CTP_PoweringUp:
+		if (IsLeftToRun())
+		{
+			StartWatch();
+			BeginRow();
+			break;
+		}
 		mePhase = CTP_Settling;
 		miPhaseStart = mpcSimulation->GetTime();
 		break;

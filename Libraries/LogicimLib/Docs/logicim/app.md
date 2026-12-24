@@ -206,7 +206,7 @@ back, and Save writes it to the file of the board the fault is on ([`CLogicimWin
 
 Check, Check Folder for Faults checks the schematic of every LogiCim file under a folder, those changed in LogiCim
 too, and the machines there, and writes the faults and their marks to a text file.  It ends with the schematics that
-couldn't be read.  All 139 of the HCP65's boards take 17 seconds, 9 of them their 204 tests
+couldn't be read.  The HCP65's take a minute, most of it the three machines' test program
 (2026-12-24).
 
 ## Tests

@@ -228,17 +228,51 @@ static void AppendKicadSchemSignalText(CKicadSchemDesign* pcDesign, SCircuitSign
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The faults of the signals that LogiCim files' tests found, each at its pin
-// in the schematic the file was converted from.  Sort must follow.  Those at a
-// pin that isn't there are told of in paszUnplaced.
+// The machine whose LogiCim file it is, NULL if it's none's.
 //
 //////////////////////////////////////////////////////////////////////////
-void AddKicadSchemSignalFaults(CCircuitSignalFaults* pcSignals, CKicadSchemReads* pcReads, CKicadSchemFaults* pcFaults, CArrayChars* paszUnplaced)
+static SKicadSchemMachine* FindKicadSchemMachine(CArrayKicadSchemMachine* pasMachines, const char* szFile)
+{
+	size	i;
+
+	for (i = 0; i < pasMachines->NumElements(); i++)
+	{
+		if (IsSamePath(pasMachines->Get(i)->szFile.Text(), szFile))
+		{
+			return pasMachines->Get(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what a test found is of a schematic, or of a machine, rather than
+// of a circuit drawn in LogiCim.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsKicadSchemTested(CArrayKicadSchemMachine* pasMachines, CChars* pszFile)
+{
+	return pszFile->EndsWith(KICAD_SCHEM_EXTENSION) || (FindKicadSchemMachine(pasMachines, pszFile->Text()) != NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The faults of the signals that LogiCim files' tests found, each at its pin
+// in the schematic the file was converted from, or in that of the board of a
+// machine that it's on.  Those of any other file are left out.  Sort must
+// follow.  Those at a pin that isn't there are told of in paszUnplaced.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddKicadSchemSignalFaults(CCircuitSignalFaults* pcSignals, CArrayKicadSchemMachine* pasMachines, CKicadSchemReads* pcReads, CKicadSchemFaults* pcFaults, CArrayChars* paszUnplaced)
 {
 	static const EKicadSchemFault	aeFaults[] = { KSF_OutputsFight, KSF_ControlFloats, KSF_InputFloats, KSF_SetupShort, KSF_HoldShort, KSF_SetupShort, KSF_PulseShort, KSF_NotReset };
 	CKicadSchemDesign		cDesign;
 	SCircuitSignalFault*	psSignal;
 	SKicadSchemDesignPin*	psPin;
+	SKicadSchemMachine*		psMachine;
 	CChars					szDesign;
 	CChars					szName;
 	CChars					szText;
@@ -250,6 +284,10 @@ void AddKicadSchemSignalFaults(CCircuitSignalFaults* pcSignals, CKicadSchemReads
 	for (i = 0; i < pcSignals->NumFaults(); i++)
 	{
 		psSignal = pcSignals->GetFault(i);
+		if (!IsKicadSchemTested(pasMachines, &psSignal->szSchematic))
+		{
+			continue;
+		}
 		if (!bDesign || !psSignal->szSchematic.Equals(szDesign))
 		{
 			if (bDesign)
@@ -257,7 +295,15 @@ void AddKicadSchemSignalFaults(CCircuitSignalFaults* pcSignals, CKicadSchemReads
 				cDesign.Kill();
 			}
 			cDesign.Init(pcReads);
-			cDesign.Build(psSignal->szSchematic.Text());
+			psMachine = FindKicadSchemMachine(pasMachines, psSignal->szSchematic.Text());
+			if (psMachine != NULL)
+			{
+				cDesign.Build(psMachine);
+			}
+			else
+			{
+				cDesign.Build(psSignal->szSchematic.Text());
+			}
 			szDesign.Set(psSignal->szSchematic.Text());
 			bDesign = true;
 		}
@@ -292,7 +338,7 @@ void AddKicadSchemSignalFaults(CCircuitSignalFaults* pcSignals, CKicadSchemReads
 // aren't known".
 //
 //////////////////////////////////////////////////////////////////////////
-void GetKicadSchemSignalsUnchecked(CCircuitSignalFaults* pcSignals, CArrayChars* paszUnchecked)
+void GetKicadSchemSignalsUnchecked(CCircuitSignalFaults* pcSignals, CArrayKicadSchemMachine* pasMachines, CArrayChars* paszUnchecked)
 {
 	SCircuitSignalFault*	psSignal;
 	CChars					szName;
@@ -302,7 +348,7 @@ void GetKicadSchemSignalsUnchecked(CCircuitSignalFaults* pcSignals, CArrayChars*
 	for (i = 0; i < pcSignals->NumUnchecked(); i++)
 	{
 		psSignal = pcSignals->GetUnchecked(i);
-		if (psSignal->eFault == CSF_PowerUpData)
+		if ((psSignal->eFault == CSF_PowerUpData) || !IsKicadSchemTested(pasMachines, &psSignal->szSchematic))
 		{
 			continue;
 		}

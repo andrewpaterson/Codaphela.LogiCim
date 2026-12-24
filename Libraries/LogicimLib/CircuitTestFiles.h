@@ -32,7 +32,8 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 //As with one test, they're run a few events at a time (Step), so that whoever shows a window can say how it's going
 //(GetDone).
 //
-//The faults of the signals of a circuit converted from KiCad are kept too, by its schematic (GetSignalFaults).
+//The faults of the circuits' signals are kept too, by the schematic a circuit was converted from, or by its file if it
+//wasn't, as a machine's is (GetSignalFaults).
 //CheckPowerUps, before they are run, adds what the circuits' resets leave as it powered up (CCircuitPowerUps).
 //Design page: Docs/logicim/design.md
 class CCircuitTestFiles : public CObject

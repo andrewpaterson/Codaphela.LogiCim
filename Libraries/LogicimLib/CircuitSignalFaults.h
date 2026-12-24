@@ -70,7 +70,7 @@ struct SCircuitSignalPin
 struct SCircuitSignalFault
 {
 	ECircuitSignalFault	eFault;
-	CChars				szSchematic;  //Of the circuit tested.
+	CChars				szSchematic;  //That the circuit tested was converted from, or its LogiCim file if it wasn't.
 	SCircuitSignalPin	sPin;
 	SCircuitSignalPin	sOther;  //What it fights, the clock that takes it in, or the control it reaches.  A supply has no pin.
 	float32				fOhms;  //Between the two, of the resistors their chips have in series (CLogicPort::SetSeriesResistance).

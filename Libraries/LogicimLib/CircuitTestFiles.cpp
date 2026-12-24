@@ -333,6 +333,7 @@ void CCircuitTestFiles::AddNotRun(const char* szTest, const char* szWhy)
 void CCircuitTestFiles::AddResult(CCircuitTestRun* pcRun)
 {
 	SCircuitTest*	psTest;
+	SCircuitSource*	psSource;
 	const char*		szNote;
 	size			i;
 
@@ -342,10 +343,8 @@ void CCircuitTestFiles::AddResult(CCircuitTestRun* pcRun)
 		AddNotRun(psTest->szName.Text(), pcRun->GetError());
 		return;
 	}
-	if (!mpEditor->GetCircuits()->GetOwnFile()->sSource.IsEmpty())
-	{
-		mcSignalFaults.Add(pcRun, mpEditor->GetCircuits()->GetOwnFile()->sSource.szSchematic.Text());
-	}
+	psSource = &mpEditor->GetCircuits()->GetOwnFile()->sSource;
+	mcSignalFaults.Add(pcRun, psSource->IsEmpty() ? maszFiles.GetText(muiFile) : psSource->szSchematic.Text());
 	if (pcRun->GetResult() != CTRS_Failed)
 	{
 		AppendTestName(&mszPassed, psTest->szName.Text());

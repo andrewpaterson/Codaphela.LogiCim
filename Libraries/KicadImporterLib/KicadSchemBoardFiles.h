@@ -28,6 +28,8 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 class CCircuitViews;
 
 
+#define KICAD_SCHEM_EXTENSION	".kicad_sch"
+
 //Raised whenever a schematic would be converted to other circuits than it was, so that the files converted before are
 //known to be out of date (see SCircuitSource::iMadeWith).  TestKicadSchemImporterVersion fails until it is.
 #define KICAD_SCHEM_IMPORTER_VERSION	7

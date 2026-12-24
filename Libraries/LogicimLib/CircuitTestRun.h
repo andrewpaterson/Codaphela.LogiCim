@@ -163,6 +163,7 @@ protected:
 	int64					GetPhaseTime(void);
 	int64					GetCurvesEnd(int64 iLatest);
 	bool					RunPhase(size* puiEvents);
+	bool					IsLeftToRun(void);
 	void					EndPhase(void);
 	void					BeginRow(void);
 	void					StartWatch(void);

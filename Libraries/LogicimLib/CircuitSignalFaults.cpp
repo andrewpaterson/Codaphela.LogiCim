@@ -263,7 +263,7 @@ void CCircuitSignalFaults::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // What the test, which has run, found its circuit's signals do.  The circuit
-// was converted from szSchematic, empty if it wasn't.
+// was converted from szSchematic, or is the LogiCim file szSchematic's own.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitSignalFaults::Add(CCircuitTestRun* pcRun, const char* szSchematic)

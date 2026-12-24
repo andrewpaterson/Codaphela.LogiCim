@@ -1102,9 +1102,87 @@ static void AddFightingCircuit(CCircuitEditor* pcEditor, CCircuitFonts* pcFonts)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Puts the part's port on the circuit's pin.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddAtTestedPin(CCircuitView* pcCircuit, CComponentView* pcPart, CPortView* pcPort, const char* szPin)
+{
+	CArrayTemplatePtr<CPinView>	apcPins;
+	SInt32Vec2					sPin;
+	SInt32Vec2					sPort;
+	size						i;
+
+	apcPins.Init();
+	GetCircuitPinViews(pcCircuit, &apcPins);
+	for (i = 0; (i < apcPins.NumElements()) && (strcmp(apcPins.GetPtr(i)->GetName(), szPin) != 0); i++)
+	{
+	}
+	AssertTrue(i < apcPins.NumElements());
+	sPin = apcPins.GetPtr(i)->GetPortView((size)0)->GetGridPosition();
+	sPort = pcPort->GetGridPosition();
+	pcPart->SetPosition(sPin.x - sPort.x, sPin.y - sPort.y);
+	pcCircuit->Add(pcPart);
+	apcPins.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The signals of a test that starts by letting its circuit run are watched
+// from the end of the reset: here two outputs that the reset had on go off,
+// one a gate after the other.  One that drives a pin first waits until that is
+// over.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircuitTestLeftToRun(void)
+{
+	SEditorTest				sTest;
+	SCircuitTest			sTable;
+	CCircuitTestRun			cRun;
+	CCircuitView*			pcCircuit;
+	CResetSupervisorView*	pcSupervisor;
+	CPullView*				pcPull;
+	const char*				aszPulled[] = { "A0", "A1", "E2" };
+	size					i;
+
+	sTest.Init(true);
+	AddFightingCircuit(&sTest.pEditor, &sTest.pFonts);
+	pcCircuit = sTest.pEditor->GetCircuits()->Get("Fight");
+	for (i = 0; i < 3; i++)
+	{
+		pcPull = NewMalloc<CPullView>();
+		pcPull->Init(0, 0, ROT_East, "R1", 10000.0f, (i == 0) ? PD_Up : PD_Down, 3.3f);
+		AddAtTestedPin(pcCircuit, pcPull, pcPull->GetPortView((size)0), aszPulled[i]);
+	}
+	for (i = 0; i < 2; i++)
+	{
+		pcSupervisor = NewMalloc<CResetSupervisorView>();
+		pcSupervisor->Init(0, 0, ROT_East, "IC4", "LVC", false, 3.0f, NanosecondsToTime((int64)1000));
+		AddAtTestedPin(pcCircuit, pcSupervisor, pcSupervisor->GetPortView(RESET_SUPERVISOR_PIN_RESET), (i == 0) ? "A2" : "E1");
+	}
+
+	for (i = 0; i < 3; i++)
+	{
+		AssertTrue(sTest.pEditor->Simulate("Fight"));
+		sTable.Init("Run", "Fight");
+		sTable.AddColumn("A0");
+		sTable.AddRow((i == 1) ? "1" : ".", (i == 2) ? 0 : NanosecondsToTime((int64)200));
+		cRun.Init(&sTable, pcCircuit, sTest.pEditor->GetViewPath(), sTest.pEditor->GetSimulation());
+		AssertString("", cRun.GetError());
+		cRun.RunAll();
+		AssertSize((i == 0) ? 1 : 0, cRun.GetSignalWatch()->NumFights());
+		cRun.Kill();
+		sTable.Kill();
+	}
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the signals of a circuit from a schematic did as its tests ran, each
 // told of once, at the part and pin that the schematic has, where it was
-// longest.  A circuit from none has none.
+// longest.  Those of a circuit from none are by its own file.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCircuitTestSignalFaults(void)
@@ -1149,9 +1227,11 @@ void TestCircuitTestSignalFaults(void)
 	AssertSize(2, pFiles->NumFiles());
 	pFiles->RunAll();
 	AssertSize(4, pFiles->NumPassed());
-	AssertSize(2, pFiles->GetSignalFaults()->NumFaults());
+	AssertSize(4, pFiles->GetSignalFaults()->NumFaults());
+	AssertString(aszFiles.GetText(0), pFiles->GetSignalFaults()->GetFault(0)->szSchematic.Text());
+	AssertString(aszFiles.GetText(0), pFiles->GetSignalFaults()->GetFault(1)->szSchematic.Text());
 
-	psFault = pFiles->GetSignalFaults()->GetFault(0);
+	psFault = pFiles->GetSignalFaults()->GetFault(2);
 	AssertInt(CSF_Fight, psFault->eFault);
 	AssertTrue(psFault->szSchematic.EndsWith("Fight.kicad_sch"));
 	AssertString("", psFault->sPin.szPlace.Text());
@@ -1166,7 +1246,7 @@ void TestCircuitTestSignalFaults(void)
 	AssertSize(1, psFault->uiRow);
 	AssertLong(SIGNAL_LASTING, psFault->iLongest);
 
-	psFault = pFiles->GetSignalFaults()->GetFault(1);
+	psFault = pFiles->GetSignalFaults()->GetFault(3);
 	AssertInt(CSF_Floating, psFault->eFault);
 	AssertString("IC10", psFault->sPin.szPart.Text());
 	AssertString("1", psFault->sPin.szPin.Text());
@@ -1297,6 +1377,7 @@ void TestCircuitTests(void)
 	TestCircuitTestColumns();
 	TestCircuitTestEditor();
 	TestCircuitTestFolder();
+	TestCircuitTestLeftToRun();
 	TestCircuitTestSignalFaults();
 	TestCircuitTestSignalTimes();
 
