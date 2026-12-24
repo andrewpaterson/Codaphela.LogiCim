@@ -384,7 +384,9 @@ a resistor of next to nothing ([`GetKicadSchemNetTieElements`]): it joins its ne
 A series resistor doesn't join its nets when it makes an RC filter of 1ns or more with what it drives.  That becomes
 an RC element from the driven side to the other, where the resistor is
 ([`CKicadSchemLogicimConverter::AddRCFilters`]).  It goes one way only, so a resistor that either side could drive, as
-one between two connectors, joins its nets ([`CKicadSchemLogicimConverter::GetLoadSide`]).
+one between two connectors, joins its nets ([`CKicadSchemLogicimConverter::GetLoadSide`]).  So does one on a net that a
+three state output or a bidirectional pin drives, unless a capacitor is drawn on it: the filter would go on driving
+after the pin has let go.
 
 The filter's capacitance is that of the capacitors drawn from the net it drives to a supply, or else an estimate: each
 input on the net at its family's input capacitance (PropagationTimes.csv's CI), 3pF for the net's wiring and 10pF for

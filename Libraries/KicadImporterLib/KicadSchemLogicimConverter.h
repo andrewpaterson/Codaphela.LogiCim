@@ -343,6 +343,7 @@ protected:
 	void							JoinSeriesResistors(void);
 	bool							IsSupplyNet(CKicadSchemNet* pcNet);
 	bool							IsNetDriven(CKicadSchemNet* pcNet);
+	bool							CanNetBeLetGo(CKicadSchemNet* pcNet);
 	bool							HasNetConnector(CKicadSchemNet* pcNet);
 	float64							GetDrawnCapacitance(CKicadSchemNet* pcNet);
 	float64							GetNetCapacitance(CKicadSchemNet* pcNet);

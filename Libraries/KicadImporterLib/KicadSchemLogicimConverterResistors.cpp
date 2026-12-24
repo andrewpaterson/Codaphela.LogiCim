@@ -173,6 +173,37 @@ bool CKicadSchemLogicimConverter::IsNetDriven(CKicadSchemNet* pcNet)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether one of the parts' pins on the net can drive it and let go of it: a
+// three state output or a bidirectional pin.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemLogicimConverter::CanNetBeLetGo(CKicadSchemNet* pcNet)
+{
+	size					i;
+	size					j;
+	CKicadSchemSubnet*		pcSubnet;
+	SKicadSchemNetPin*		psPin;
+	EKicadSchemPinType		eType;
+
+	for (i = 0; i < pcNet->NumSubnets(); i++)
+	{
+		pcSubnet = pcNet->GetSubnet(i);
+		for (j = 0; j < pcSubnet->NumPins(); j++)
+		{
+			psPin = pcSubnet->GetPin(j);
+			eType = psPin->pcPin->GetType();
+			if (((eType == KSPT_TriState) || (eType == KSPT_Bidirectional)) && mcSymbolItems.HasKey(&psPin->pcSymbol))
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether one of the net's pins is a connector's (a board pin), where it
 // leaves the board.
 //
@@ -208,18 +239,24 @@ bool CKicadSchemLogicimConverter::HasNetConnector(CKicadSchemNet* pcNet)
 //
 // The side a series resistor charges: the one its driver isn't on, or if
 // that can't be told (both or neither driven) the one with the more
-// capacitance.  KICAD_SCHEM_LOGICIM_NO_LOAD_SIDE if they have the same and
-// no capacitor is drawn on them, as a line between two connectors: either
-// may drive the other.
+// capacitance.  KICAD_SCHEM_LOGICIM_NO_LOAD_SIDE if no capacitor is drawn on
+// them and either may drive the other, as they have the same, a line
+// between two connectors, or what drives one can let go of it, a bus.
 //
 //////////////////////////////////////////////////////////////////////////
 int CKicadSchemLogicimConverter::GetLoadSide(SKicadSchemPassiveElement* psResistor)
 {
+	bool	bCapacitor;
 	bool	bDriven0;
 	bool	bDriven1;
 	float64	fCapacitance0;
 	float64	fCapacitance1;
 
+	bCapacitor = (GetDrawnCapacitance(psResistor->apcNets[0]) > 0) || (GetDrawnCapacitance(psResistor->apcNets[1]) > 0);
+	if (!bCapacitor && (CanNetBeLetGo(psResistor->apcNets[0]) || CanNetBeLetGo(psResistor->apcNets[1])))
+	{
+		return KICAD_SCHEM_LOGICIM_NO_LOAD_SIDE;
+	}
 	bDriven0 = IsNetDriven(psResistor->apcNets[0]);
 	bDriven1 = IsNetDriven(psResistor->apcNets[1]);
 	if (bDriven0 != bDriven1)
@@ -228,7 +265,7 @@ int CKicadSchemLogicimConverter::GetLoadSide(SKicadSchemPassiveElement* psResist
 	}
 	fCapacitance0 = GetNetCapacitance(psResistor->apcNets[0]);
 	fCapacitance1 = GetNetCapacitance(psResistor->apcNets[1]);
-	if ((fCapacitance0 == fCapacitance1) && (GetDrawnCapacitance(psResistor->apcNets[0]) == 0.0))
+	if ((fCapacitance0 == fCapacitance1) && !bCapacitor)
 	{
 		return KICAD_SCHEM_LOGICIM_NO_LOAD_SIDE;
 	}
