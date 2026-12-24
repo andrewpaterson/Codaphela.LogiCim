@@ -21,24 +21,26 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __MEMORY_PARTS_H__
 #define __MEMORY_PARTS_H__
 #include "BaseLib/PrimitiveTypes.h"
+#include "MicroprocessorLib/MemoryChip.h"
 
 
 //A real memory in one of its speeds, "SST39VF010-70": what it is ("128K x 8 Flash"), its size and its datasheet's times
-//in nanoseconds (see SMemoryChipTimes).  szLevels is the Part its own input and output levels are under in
-//PropagationTimes.csv.
+//in nanoseconds (see SMemoryChipTimes and SMemoryWriteTimes).  szLevels is the Part its own input and output levels are
+//under in PropagationTimes.csv.
 struct SMemoryPart
 {
-	const char*		szPartNumber;
-	const char*		szDescription;
-	bool			bFlash;
-	int				iAddressBits;
-	float64			fAddressAccess;
-	float64			fChipEnableAccess;
-	float64			fOutputEnableAccess;
-	float64			fChipDisable;
-	float64			fOutputDisable;
-	float64			fWriteDisable;
-	const char*		szLevels;
+	const char*			szPartNumber;
+	const char*			szDescription;
+	bool				bFlash;
+	int					iAddressBits;
+	float64				fAddressAccess;
+	float64				fChipEnableAccess;
+	float64				fOutputEnableAccess;
+	float64				fChipDisable;
+	float64				fOutputDisable;
+	float64				fWriteDisable;
+	SMemoryWriteTimes	sWrite;
+	const char*			szLevels;
 };
 
 

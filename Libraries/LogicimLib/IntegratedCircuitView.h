@@ -93,6 +93,7 @@ public:
 
 			const char*				GetFamily(void) const;
 	virtual const char*				GetPartType(void) const;
+	virtual void					AppendTimedPart(CChars* pszDest);
 	virtual bool					HasFamily(void) const;
 			bool					IsExplicitPowerPorts(void) const;
 			void					SetImpliedVcc(float32 fImpliedVcc);

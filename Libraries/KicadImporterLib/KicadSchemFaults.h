@@ -62,6 +62,9 @@ enum EKicadSchemFault
 	KSF_OutputsFight,  //Two outputs drive a net to different levels at once, as a test runs.
 	KSF_ControlFloats,  //A chip's clock, enable or reset that nothing drives for a time, as a test runs.
 	KSF_InputFloats,  //An input that nothing drives as its chip takes it in, as a test runs.
+	KSF_SetupShort,  //An input that changes too soon before its chip takes it in, or as it's writing, as a test runs.
+	KSF_HoldShort,  //An input that changes too soon after its chip takes it in, as a test runs.
+	KSF_PulseShort,  //A clock, enable or reset that lasts for less than its chip needs, as a test runs.
 	KSF_Count
 };
 

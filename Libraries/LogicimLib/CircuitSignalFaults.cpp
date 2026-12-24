@@ -112,7 +112,10 @@ void SCircuitSignalFault::Init(ECircuitSignalFault eTheFault, const char* szTheS
 	sOther.Init();
 	fOhms = 0.0f;
 	aszPins.Init();
+	szPart.Init();
 	iLongest = 0;
+	iNeeded = 0;
+	bRising = false;
 	bAssumed = false;
 	szTest.Init();
 	uiRow = 0;
@@ -126,10 +129,37 @@ void SCircuitSignalFault::Init(ECircuitSignalFault eTheFault, const char* szTheS
 void SCircuitSignalFault::Kill(void)
 {
 	szTest.Kill();
+	szPart.Kill();
 	aszPins.Kill();
 	sOther.Kill();
 	sPin.Kill();
 	szSchematic.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCircuitSignalFault::IsTiming(void) const { return (eFault >= CSF_Setup) && (eFault <= CSF_Pulse); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they are one fault, of the same chips.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCircuitSignalFault::IsSame(SCircuitSignalFault* psFault)
+{
+	if ((eFault != psFault->eFault) || !szSchematic.Equals(psFault->szSchematic) || !sPin.IsSamePart(&psFault->sPin) || !sOther.IsSamePart(&psFault->sOther))
+	{
+		return false;
+	}
+	if (!IsTiming())
+	{
+		return true;
+	}
+	return sOther.szPort.Equals(psFault->sOther.szPort) && (bRising == psFault->bRising) && ((iNeeded == psFault->iNeeded) || (eFault == CSF_Steady)) && ((eFault != CSF_Pulse) || sPin.szPort.Equals(psFault->sPin.szPort));
 }
 
 
@@ -188,6 +218,25 @@ static float32 GetSeriesResistance(CPort* pcPort) { return pcPort->IsLogicPort()
 void CCircuitSignalFaults::Init(void)
 {
 	mapsFaults.Init();
+	mapsUnchecked.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void KillSignalFaults(CArrayTemplatePtr<SCircuitSignalFault>* papsFaults)
+{
+	SCircuitSignalFault*	psFault;
+	size					i;
+
+	for (i = 0; i < papsFaults->NumElements(); i++)
+	{
+		psFault = papsFaults->GetPtr(i);
+		SafeKill(psFault);
+	}
+	papsFaults->Kill();
 }
 
 
@@ -197,15 +246,8 @@ void CCircuitSignalFaults::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CCircuitSignalFaults::Kill(void)
 {
-	SCircuitSignalFault*	psFault;
-	size					i;
-
-	for (i = 0; i < mapsFaults.NumElements(); i++)
-	{
-		psFault = mapsFaults.GetPtr(i);
-		SafeKill(psFault);
-	}
-	mapsFaults.Kill();
+	KillSignalFaults(&mapsUnchecked);
+	KillSignalFaults(&mapsFaults);
 }
 
 
@@ -236,7 +278,7 @@ void CCircuitSignalFaults::Add(CCircuitTestRun* pcRun, const char* szSchematic)
 			sFault.bAssumed = psFight->iLongest < iShortest;
 			sFault.fOhms = GetSeriesResistance(psFight->pcPort) + GetSeriesResistance(psFight->pcOther);
 			sFault.iLongest = sFault.bAssumed ? psFight->iLongestAssumed : psFight->iLongest;
-			Add(pcRun, &sFault, psFight->pcPort, psFight->pcOther, sFault.bAssumed ? psFight->iLongestAssumedAt : psFight->iLongestAt);
+			Add(&mapsFaults, pcRun, &sFault, psFight->pcPort, psFight->pcOther, sFault.bAssumed ? psFight->iLongestAssumedAt : psFight->iLongestAt);
 			sFault.Kill();
 		}
 	}
@@ -245,7 +287,42 @@ void CCircuitSignalFaults::Add(CCircuitTestRun* pcRun, const char* szSchematic)
 		psFloat = pcWatch->GetFloat(i);
 		sFault.Init((psFloat->pcClock != NULL) ? CSF_FloatingTaken : CSF_Floating, szSchematic);
 		sFault.iLongest = psFloat->iLongest;
-		Add(pcRun, &sFault, psFloat->pcPort, psFloat->pcClock, psFloat->iAt);
+		Add(&mapsFaults, pcRun, &sFault, psFloat->pcPort, psFloat->pcClock, psFloat->iAt);
+		sFault.Kill();
+	}
+	AddTimings(pcRun, szSchematic);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Those too close together, and what couldn't be told.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitSignalFaults::AddTimings(CCircuitTestRun* pcRun, const char* szSchematic)
+{
+	static const ECircuitSignalFault	aeFaults[] = { CSF_Setup, CSF_Hold, CSF_Steady, CSF_Pulse };
+	CSignalWatch*			pcWatch;
+	SSignalTiming*			psTiming;
+	SCircuitSignalFault		sFault;
+	size					i;
+
+	pcWatch = pcRun->GetSignalWatch();
+	for (i = 0; i < pcWatch->NumTimings(); i++)
+	{
+		psTiming = pcWatch->GetTiming(i);
+		sFault.Init(aeFaults[psTiming->eTiming], szSchematic);
+		sFault.iNeeded = psTiming->iNeeded;
+		sFault.iLongest = psTiming->iNeeded - psTiming->iHad;
+		sFault.bRising = psTiming->bRising;
+		Add(psTiming->bSkewed ? &mapsUnchecked : &mapsFaults, pcRun, &sFault, psTiming->pcPort, psTiming->pcClock, psTiming->iAt);
+		sFault.Kill();
+	}
+	for (i = 0; i < pcWatch->NumUntimed(); i++)
+	{
+		sFault.Init(CSF_NoTimes, szSchematic);
+		sFault.szPart.Set(pcWatch->GetUntimed(i)->GetPartNumber());
+		Add(&mapsUnchecked, pcRun, &sFault, pcWatch->GetUntimed(i)->GetPort((size)0), NULL, 0);
 		sFault.Kill();
 	}
 }
@@ -259,7 +336,7 @@ void CCircuitSignalFaults::Add(CCircuitTestRun* pcRun, const char* szSchematic)
 // numbered, and whose time the longer, a sure one before one assumed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCircuitSignalFaults::Add(CCircuitTestRun* pcRun, SCircuitSignalFault* psFault, CPort* pcPort, CPort* pcOther, int64 iAt)
+void CCircuitSignalFaults::Add(CArrayTemplatePtr<SCircuitSignalFault>* papsFaults, CCircuitTestRun* pcRun, SCircuitSignalFault* psFault, CPort* pcPort, CPort* pcOther, int64 iAt)
 {
 	SCircuitSignalFault*	psBefore;
 	SCircuitSignalPin		sPin;
@@ -277,13 +354,10 @@ void CCircuitSignalFaults::Add(CCircuitTestRun* pcRun, SCircuitSignalFault* psFa
 	}
 
 	psBefore = NULL;
-	for (i = 0; (i < mapsFaults.NumElements()) && (psBefore == NULL); i++)
+	for (i = 0; (i < papsFaults->NumElements()) && (psBefore == NULL); i++)
 	{
-		psBefore = mapsFaults.GetPtr(i);
-		if ((psBefore->eFault != psFault->eFault) || !psBefore->szSchematic.Equals(psFault->szSchematic) || !psBefore->sPin.IsSamePart(&psFault->sPin) || !psBefore->sOther.IsSamePart(&psFault->sOther))
-		{
-			psBefore = NULL;
-		}
+		psBefore = papsFaults->GetPtr(i);
+		psBefore = psBefore->IsSame(psFault) ? psBefore : NULL;
 	}
 	if (psBefore == NULL)
 	{
@@ -292,9 +366,11 @@ void CCircuitSignalFaults::Add(CCircuitTestRun* pcRun, SCircuitSignalFault* psFa
 		psBefore->sPin.Copy(&psFault->sPin);
 		psBefore->sOther.Copy(&psFault->sOther);
 		psBefore->fOhms = psFault->fOhms;
+		psBefore->szPart.Set(psFault->szPart.Text());
+		psBefore->bRising = psFault->bRising;
 		psBefore->bAssumed = true;
 		psBefore->iLongest = -1;
-		mapsFaults.Add(psBefore);
+		papsFaults->Add(psBefore);
 	}
 	else if (psFault->sPin.Compare(&psBefore->sPin) < 0)
 	{
@@ -310,6 +386,7 @@ void CCircuitSignalFaults::Add(CCircuitTestRun* pcRun, SCircuitSignalFault* psFa
 	{
 		psBefore->bAssumed = psFault->bAssumed;
 		psBefore->iLongest = psFault->iLongest;
+		psBefore->iNeeded = psFault->iNeeded;
 		psBefore->szTest.Set(pcRun->GetTest()->szName.Text());
 		psBefore->uiRow = pcRun->GetRowAt(iAt);
 	}
@@ -322,4 +399,6 @@ void CCircuitSignalFaults::Add(CCircuitTestRun* pcRun, SCircuitSignalFault* psFa
 //////////////////////////////////////////////////////////////////////////
 size CCircuitSignalFaults::NumFaults(void) const { return mapsFaults.NumElements(); }
 SCircuitSignalFault* CCircuitSignalFaults::GetFault(size uiIndex) { return mapsFaults.GetPtr(uiIndex); }
+size CCircuitSignalFaults::NumUnchecked(void) const { return mapsUnchecked.NumElements(); }
+SCircuitSignalFault* CCircuitSignalFaults::GetUnchecked(size uiIndex) { return mapsUnchecked.GetPtr(uiIndex); }
 

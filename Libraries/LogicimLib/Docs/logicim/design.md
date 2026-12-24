@@ -665,10 +665,18 @@ of their pins and tests have it, and [`AddKicadSchemSignalFaults`] adds them to 
 | Outputs fight | two outputs that drive a net to different levels for 1ns or more |
 | Control floats | a clock, enable or reset that is let go of and nothing pulls |
 | Input floats | an input that nothing drives as its chip takes it in |
+| Setup too short | an input that changes too soon before its chip takes it in, or an address during a write |
+| Hold too short | an input that changes too soon after its chip takes it in |
+| Pulse too short | a clock, enable or reset that is high or low for less than its chip needs |
 
 Each says the test and row it is longest in, how long that is, or that it lasts until the next row, and any resistor
 between the two.  A fight is unconfirmed if it rests on a time that isn't measured, as the W65C816S's letting go of its
 data is.  A circuit with no tests has none of these.
+
+The last three say how long there was and how long the chip needs ([Setup, hold and pulse
+widths](../libraries/microprocessorlib/logic.md#setup-hold-and-pulse-widths)).  What a test couldn't tell is listed
+after the faults: a chip whose times aren't known, and inputs that only come too close in a row that drives several of
+the circuit's at once.  A test that changes its data and its clock in rows of their own finds out.
 
 A chip that isn't in the table is listed after the faults, not guessed at, and so is a maker's connector or switch
 whose pins have names.

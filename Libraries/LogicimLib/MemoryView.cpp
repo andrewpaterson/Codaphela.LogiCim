@@ -97,6 +97,7 @@ CIntegratedCircuit* CMemoryView::CreateIntegratedCircuit(CSubcircuitSimulation* 
 	uiRoles = CMemoryChip::GetRoles(asRoles, (size)mpsPart->iAddressBits);
 	sTimes.Init(mpsPart->fAddressAccess, mpsPart->fChipEnableAccess, mpsPart->fOutputEnableAccess, mpsPart->fChipDisable, mpsPart->fOutputDisable, mpsPart->fWriteDisable);
 	pcMemory = &OTMalloc<CMemoryChip>(pcSimulation, mszName.Text(), OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily), mpsPart->bFlash, &sTimes);
+	pcMemory->SetWriteTimes(&mpsPart->sWrite);
 	if (!mszContents.Empty())
 	{
 		puiContents = cFileUtil.Exists(mszContents.Text()) ? (uint8*)cFileUtil.ReadAll(mszContents.Text(), &uiSize) : NULL;

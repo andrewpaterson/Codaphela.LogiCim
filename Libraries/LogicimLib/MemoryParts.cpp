@@ -20,6 +20,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/StringHelper.h"
+#include "MicroprocessorLib/PartTimes.h"
 #include "MemoryParts.h"
 
 
@@ -27,17 +28,17 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 //output enable's.
 static SMemoryPart gasMemoryParts[] =
 {
-	{ "SST39VF010-70",		"128K x 8 Flash",	true,	17,	70,	70,	35,		25,	25,	25,		"SST39" },
-	{ "SST39LF040-55",		"512K x 8 Flash",	true,	19,	55,	55,	30,		15,	15,	15,		"SST39" },
-	{ "IS61C256AL-10",		"32K x 8 SRAM",		false,	15,	10,	10,	6,		5,	5,	6,		"IS61C256AL" },
-	{ "IS61C256AL-12",		"32K x 8 SRAM",		false,	15,	12,	12,	6,		7,	6,	6,		"IS61C256AL" },
-	{ "IS61WV5128FBLL-8",	"512K x 8 SRAM",	false,	19,	8,	8,	4.5,	3,	3,	3.5,	"IS61WV" },
-	{ "IS61WV5128FBLL-10",	"512K x 8 SRAM",	false,	19,	10,	10,	6,		5,	5,	4,		"IS61WV" },
-	{ "IS61WV5128FBLL-12",	"512K x 8 SRAM",	false,	19,	12,	12,	7,		6,	6,	5,		"IS61WV" },
-	{ "IS61WV20488FBLL-8",	"2M x 8 SRAM",		false,	21,	8,	8,	5.5,	4,	4,	3.5,	"IS61WV" },
-	{ "IS61WV20488FBLL-10",	"2M x 8 SRAM",		false,	21,	10,	10,	6,		5,	5,	4,		"IS61WV" },
-	{ "IS61WV20488FBLL-20",	"2M x 8 SRAM",		false,	21,	20,	20,	8,		8,	8,	9,		"IS61WV" },
-	{ "AS7C34096A-8",		"512K x 8 SRAM",	false,	19,	8,	8,	4.5,	3,	3,	3,		"AS7C34096A" },
+	{ "SST39VF010-70",		"128K x 8 Flash",	true,	17,	70,	70,	35,		25,	25,	25,		{ 0, 30, 40, 40, PART_NO_TIME },	"SST39" },
+	{ "SST39LF040-55",		"512K x 8 Flash",	true,	19,	55,	55,	30,		15,	15,	15,		{ 0, 30, 40, 40, PART_NO_TIME },	"SST39" },
+	{ "IS61C256AL-10",		"32K x 8 SRAM",		false,	15,	10,	10,	6,		5,	5,	6,		{ 9, PART_NO_TIME, 7, 8, 9 },	"IS61C256AL" },
+	{ "IS61C256AL-12",		"32K x 8 SRAM",		false,	15,	12,	12,	6,		7,	6,	6,		{ 10, PART_NO_TIME, 7, 8, 9 },	"IS61C256AL" },
+	{ "IS61WV5128FBLL-8",	"512K x 8 SRAM",	false,	19,	8,	8,	4.5,	3,	3,	3.5,	{ 6.5f, PART_NO_TIME, 5, 6.5f, 8 },	"IS61WV" },
+	{ "IS61WV5128FBLL-10",	"512K x 8 SRAM",	false,	19,	10,	10,	6,		5,	5,	4,		{ 8, PART_NO_TIME, 6, 8, 10 },	"IS61WV" },
+	{ "IS61WV5128FBLL-12",	"512K x 8 SRAM",	false,	19,	12,	12,	7,		6,	6,	5,		{ 9, PART_NO_TIME, 7, 9, 12 },	"IS61WV" },
+	{ "IS61WV20488FBLL-8",	"2M x 8 SRAM",		false,	21,	8,	8,	5.5,	4,	4,	3.5,	{ 6.5f, PART_NO_TIME, 5, 6.5f, 8 },	"IS61WV" },
+	{ "IS61WV20488FBLL-10",	"2M x 8 SRAM",		false,	21,	10,	10,	6,		5,	5,	4,		{ 8, PART_NO_TIME, 6, 8, 10 },	"IS61WV" },
+	{ "IS61WV20488FBLL-20",	"2M x 8 SRAM",		false,	21,	20,	20,	8,		8,	8,	9,		{ 12, PART_NO_TIME, 9, 12, 17 },	"IS61WV" },
+	{ "AS7C34096A-8",		"512K x 8 SRAM",	false,	19,	8,	8,	4.5,	3,	3,	3,		{ 6.5f, PART_NO_TIME, 5, 6.5f, 6.5f },	"AS7C34096A" },
 };
 
 

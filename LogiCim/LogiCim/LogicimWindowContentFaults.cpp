@@ -222,6 +222,7 @@ void CLogicimWindowContent::ListFaults(void)
 		szText.Kill();
 	}
 	ListFaultTexts(LOGICIM_UNPLACED_FAULTS, mcFaults.GetUnplaced());
+	ListFaultTexts(LOGICIM_UNCHECKED_TIMES, mcFaults.GetUnchecked());
 	ListFaultTexts(KICAD_SCHEM_NO_PINOUTS, pcFaults->GetNoPinouts());
 	mpFaultTree->ExpandAll();
 }

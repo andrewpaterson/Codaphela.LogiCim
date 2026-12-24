@@ -1011,6 +1011,97 @@ void TestCircuitTestSignalFaults(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A clock that's too short is told of with the row that has it, and what can't
+// be told apart: inputs that are only too close as a row drives both, and a
+// chip whose times aren't known.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircuitTestSignalTimes(void)
+{
+	SEditorTest				sTest;
+	SCircuitTest			sTable;
+	Ptr<CCircuitTestFiles>	pFiles;
+	CCircuitSignalFaults*	pcFaults;
+	CCircuitView*			pcCircuit;
+	CLogic74PackageView*	apcRegisters[2];
+	CFileUtil				cFileUtil;
+	CArrayChars				aszFiles;
+	SCircuitSignalFault*	psFault;
+	SProjectFile*			psFile;
+	size					i;
+
+	sTest.Init(true);
+	cFileUtil.MakeDir("Output");
+	pcCircuit = sTest.pEditor->AddCircuit("Times");
+	for (i = 0; i < 2; i++)
+	{
+		apcRegisters[i] = NewMalloc<CLogic74PackageView>();
+		apcRegisters[i]->Init((int32)i * 80, 0, ROT_East, (i == 0) ? "IC1" : "IC2", (i == 0) ? "LVC" : "HC", false, "574");
+		apcRegisters[i]->AddSchematicPin("CP", "11");
+		pcCircuit->Add(apcRegisters[i]);
+	}
+	AddTestedPin(pcCircuit, apcRegisters[0], "D0", "D", 8, &sTest.pFonts);
+	AddTestedPin(pcCircuit, apcRegisters[0], "CP", "CP", 1, &sTest.pFonts);
+	AddTestedPin(pcCircuit, apcRegisters[0], "OE", "OE", 1, &sTest.pFonts);
+	AssertTrue(sTest.pEditor->Simulate("Times"));
+	psFile = sTest.pEditor->GetCircuits()->GetOwnFile();
+	sTable.Init("Clocks", "Times");
+	sTable.AddColumn("D");
+	sTable.AddColumn("CP");
+	sTable.AddColumn("OE");
+	sTable.AddRow("0 0 0");
+	sTable.AddRow("0 C 0");
+	sTable.AddRow("0 C 0", NanosecondsToTime((int64)6));
+	sTest.pEditor->SetTest(psFile, &sTable);
+	sTable.szName.Set("Together");
+	sTable.AddRow("0 0 0");
+	sTable.AddRow("FF 1 0");
+	sTest.pEditor->SetTest(psFile, &sTable);
+	psFile->sSource.szSchematic.Set("Times.kicad_sch");
+	aszFiles.Init();
+	aszFiles.Add("Output" _FS_ "Times.xml");
+	AssertTrue(sTest.pEditor->Save(aszFiles.GetText(0)));
+
+	pFiles = OTMallocHeldByRoot<CCircuitTestFiles>(&aszFiles, &sTest.cFamilies, sTest.pFonts);
+	pFiles->RunAll();
+	AssertSize(2, pFiles->NumPassed());
+	pcFaults = pFiles->GetSignalFaults();
+	AssertSize(1, pcFaults->NumFaults());
+	psFault = pcFaults->GetFault(0);
+	AssertInt(CSF_Pulse, psFault->eFault);
+	AssertTrue(psFault->IsTiming());
+	AssertString("IC1", psFault->sPin.szPart.Text());
+	AssertString("11", psFault->sPin.szPin.Text());
+	AssertString("", psFault->sOther.szPart.Text());
+	AssertFalse(psFault->bRising);
+	AssertDouble(3.3, TimeToNanoseconds(psFault->iNeeded), 1);
+	AssertTrue((TimeToNanoseconds(psFault->iLongest) > 0.5) && (TimeToNanoseconds(psFault->iLongest) < 2.5));
+	AssertString("Clocks", psFault->szTest.Text());
+	AssertSize(2, psFault->uiRow);
+
+	AssertSize(2, pcFaults->NumUnchecked());
+	psFault = pcFaults->GetUnchecked(0);
+	AssertInt(CSF_NoTimes, psFault->eFault);
+	AssertString("IC2", psFault->sPin.szPart.Text());
+	AssertString("74HC574", psFault->szPart.Text());
+	psFault = pcFaults->GetUnchecked(1);
+	AssertInt(CSF_Hold, psFault->eFault);
+	AssertString("IC1", psFault->sPin.szPart.Text());
+	AssertString("CP", psFault->sOther.szPort.Text());
+	AssertSize(8, psFault->aszPins.NumElements());
+	AssertString("Together", psFault->szTest.Text());
+	AssertSize(4, psFault->uiRow);
+
+	aszFiles.Kill();
+	ORoot()->Remove(pFiles);
+	pFiles = NULL;
+	sTable.Kill();
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCircuitTests(void)
@@ -1032,6 +1123,7 @@ void TestCircuitTests(void)
 	TestCircuitTestEditor();
 	TestCircuitTestFolder();
 	TestCircuitTestSignalFaults();
+	TestCircuitTestSignalTimes();
 
 	NumberKill();
 	DataMemoryKill();

@@ -340,6 +340,7 @@ CCircuitComponent* CIntegratedCircuitView::CreateComponent(CViewPath* pcViewPath
 	CIntegratedCircuit*				pcIntegratedCircuit;
 	CSubcircuitSimulation*			pcSimulation;
 	CArrayCircuitComponentPtr		apcSupplies;
+	CChars							szPart;
 	bool							bResult;
 
 	pcSimulation = CanCreateComponent(pcViewPath, pcCircuitSimulation);
@@ -361,6 +362,10 @@ CCircuitComponent* CIntegratedCircuitView::CreateComponent(CViewPath* pcViewPath
 		return NULL;
 	}
 
+	szPart.Init();
+	AppendTimedPart(&szPart);
+	pcIntegratedCircuit->SetPartNumber(szPart.Text());
+	szPart.Kill();
 	SetSeriesResistors(pcIntegratedCircuit);
 	apcSupplies.Init();
 	if (!mbExplicitPowerPorts && !HasPowerRails())
@@ -688,6 +693,14 @@ const char* CIntegratedCircuitView::GetSecondVccRail(void) const { return mszSec
 bool CIntegratedCircuitView::HasTwoSupplies(void) const { return false; }
 bool CIntegratedCircuitView::HasPowerRails(void) const { return !mszVccRail.Empty(); }
 const char* CIntegratedCircuitView::GetPartType(void) const { return NULL; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The part whose least times the chip's inputs need (FindPartTimes).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIntegratedCircuitView::AppendTimedPart(CChars* pszDest) { AppendPartName(pszDest); }
 bool CIntegratedCircuitView::HasFamily(void) const { return true; }
 const char* CIntegratedCircuitView::GetVccRail(void) const { return mszVccRail.Text(); }
 const char* CIntegratedCircuitView::GetGndRail(void) const { return mszGndRail.Text(); }

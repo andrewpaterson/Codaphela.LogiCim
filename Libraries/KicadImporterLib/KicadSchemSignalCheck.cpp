@@ -114,6 +114,48 @@ static void AppendKicadSchemSignalResistor(CKicadSchemDesign* pcDesign, SCircuit
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What two inputs came closer than their chip needs: " changes 0.6ns before CP
+// rises, which needs 2.0ns".  szOther is the clock's name.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AppendKicadSchemSignalTiming(SCircuitSignalFault* psSignal, const char* szOther, CChars* pszText)
+{
+	float64		fNeeded;
+	float64		fHad;
+	const char*	szWay;
+
+	fNeeded = TimeToNanoseconds(psSignal->iNeeded);
+	fHad = TimeToNanoseconds(psSignal->iNeeded - psSignal->iLongest);
+	szWay = psSignal->bRising ? " rises" : " falls";
+	if (psSignal->eFault == CSF_Pulse)
+	{
+		pszText->Append(psSignal->bRising ? " is low for " : " is high for ");
+		pszText->Append(fHad, 1);
+		pszText->Append("ns");
+	}
+	else if (psSignal->eFault == CSF_Steady)
+	{
+		pszText->Append(" changes ");
+		pszText->Append(fNeeded - fHad, 1);
+		pszText->Append("ns into a write of ");
+		pszText->Append(fNeeded, 1);
+		pszText->AppendList("ns, before ", szOther, szWay, NULL);
+		return;
+	}
+	else
+	{
+		pszText->Append(" changes ");
+		pszText->Append(fHad, 1);
+		pszText->AppendList((psSignal->eFault == CSF_Setup) ? "ns before " : "ns after ", szOther, szWay, NULL);
+	}
+	pszText->Append(" and needs ");
+	pszText->Append(fNeeded, 1);
+	pszText->Append("ns");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What's wrong, and the test and its row that has it for longest:
 // "D0 and IC5's 1Q0 fight, through 220 ohms, for 9.8ns, as do 7 more pins
 // (test Reads, row 3)".
@@ -122,9 +164,11 @@ static void AppendKicadSchemSignalResistor(CKicadSchemDesign* pcDesign, SCircuit
 static void AppendKicadSchemSignalText(CKicadSchemDesign* pcDesign, SCircuitSignalFault* psSignal, SKicadSchemDesignPin* psPin, CChars* pszText)
 {
 	SKicadSchemDesignPin*	psOther;
+	const char*				szOther;
 	size					uiMore;
 
 	psOther = FindKicadSchemSignalPin(pcDesign, &psSignal->sOther);
+	szOther = (psOther != NULL) ? psOther->pcPin->GetName() : psSignal->sOther.szPort.Text();
 	pszText->Append(psPin->pcPin->GetName());
 	if ((psSignal->eFault == CSF_Fight) && psSignal->sOther.szPart.Empty())
 	{
@@ -139,13 +183,17 @@ static void AppendKicadSchemSignalText(CKicadSchemDesign* pcDesign, SCircuitSign
 	}
 	else if (psSignal->eFault == CSF_FloatingTaken)
 	{
-		pszText->AppendList(" floats as ", (psOther != NULL) ? psOther->pcPin->GetName() : psSignal->sOther.szPort.Text(), " takes it in", NULL);
+		pszText->AppendList(" floats as ", szOther, " takes it in", NULL);
+	}
+	else if (psSignal->IsTiming())
+	{
+		AppendKicadSchemSignalTiming(psSignal, szOther, pszText);
 	}
 	else
 	{
 		pszText->Append(" floats");
 	}
-	if (psSignal->eFault != CSF_FloatingTaken)
+	if ((psSignal->eFault != CSF_FloatingTaken) && !psSignal->IsTiming())
 	{
 		AppendKicadSchemSignalTime(psSignal, pszText);
 	}
@@ -171,7 +219,7 @@ static void AppendKicadSchemSignalText(CKicadSchemDesign* pcDesign, SCircuitSign
 //////////////////////////////////////////////////////////////////////////
 void AddKicadSchemSignalFaults(CCircuitSignalFaults* pcSignals, CKicadSchemReads* pcReads, CKicadSchemFaults* pcFaults, CArrayChars* paszUnplaced)
 {
-	static const EKicadSchemFault	aeFaults[] = { KSF_OutputsFight, KSF_ControlFloats, KSF_InputFloats };
+	static const EKicadSchemFault	aeFaults[] = { KSF_OutputsFight, KSF_ControlFloats, KSF_InputFloats, KSF_SetupShort, KSF_HoldShort, KSF_SetupShort, KSF_PulseShort };
 	CKicadSchemDesign		cDesign;
 	SCircuitSignalFault*	psSignal;
 	SKicadSchemDesignPin*	psPin;
@@ -221,3 +269,41 @@ void AddKicadSchemSignalFaults(CCircuitSignalFaults* pcSignals, CKicadSchemReads
 	szDesign.Kill();
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the tests couldn't tell of, a line each: "Top, IC5 (74AHCT74): its times
+// aren't known".
+//
+//////////////////////////////////////////////////////////////////////////
+void GetKicadSchemSignalsUnchecked(CCircuitSignalFaults* pcSignals, CArrayChars* paszUnchecked)
+{
+	SCircuitSignalFault*	psSignal;
+	CChars					szName;
+	CChars					szText;
+	size					i;
+
+	for (i = 0; i < pcSignals->NumUnchecked(); i++)
+	{
+		psSignal = pcSignals->GetUnchecked(i);
+		GetKicadSchemBoardName(psSignal->szSchematic.Text(), &szName);
+		szText.Init(szName.Text());
+		szText.Append(", ");
+		if (psSignal->eFault == CSF_NoTimes)
+		{
+			szText.AppendList(psSignal->sPin.szPlace.Text(), psSignal->sPin.szPlace.Empty() ? "" : "/", psSignal->sPin.szPart.Text(), " (", psSignal->szPart.Text(), "): the times it needs aren't known", NULL);
+		}
+		else
+		{
+			AppendKicadSchemSignalPin(&psSignal->sPin, NULL, &szText);
+			AppendKicadSchemSignalTiming(psSignal, psSignal->sOther.szPort.Text(), &szText);
+			szText.AppendList(", but only as several inputs are driven at once (test ", psSignal->szTest.Text(), ", row ", NULL);
+			szText.Append(psSignal->uiRow + 1);
+			szText.Append(')');
+		}
+		paszUnchecked->Add(szText.Text());
+		szText.Kill();
+		szName.Kill();
+	}
+	paszUnchecked->QuickSort();
+}

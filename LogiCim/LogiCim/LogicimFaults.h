@@ -35,6 +35,7 @@ class CFamilyVoltageConfigurationStore;
 
 //The list of what tests found at pins their schematics don't have (see AddKicadSchemSignalFaults).
 #define LOGICIM_UNPLACED_FAULTS	"Found at a pin that isn't in the schematic"
+#define LOGICIM_UNCHECKED_TIMES	"Timing that couldn't be checked"
 
 
 //The faults in the wiring of the project's schematics (see CheckKicadSchematics), and those of its circuits' signals that
@@ -47,6 +48,7 @@ protected:
 	CKicadSchemFaults	mcFaults;
 	CArrayChars			maszNotRead;  //The schematics that couldn't be.
 	CArrayChars			maszUnplaced;  //What a test found at a pin that isn't in the schematic.
+	CArrayChars			maszUnchecked;  //What the tests couldn't tell of.
 	uint64				muiMarks;  //A hash of the marks that the faults have.
 
 public:
@@ -59,6 +61,7 @@ public:
 	bool				FollowMarks(CCircuitViews* pcCircuits);
 	CKicadSchemFaults*	GetFaults(void);
 	CArrayChars*		GetUnplaced(void);
+	CArrayChars*		GetUnchecked(void);
 
 protected:
 	uint64				HashMarks(CCircuitViews* pcCircuits);

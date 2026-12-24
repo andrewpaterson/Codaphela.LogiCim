@@ -26,6 +26,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 
 void	AddKicadSchemSignalFaults(CCircuitSignalFaults* pcSignals, CKicadSchemReads* pcReads, CKicadSchemFaults* pcFaults, CArrayChars* paszUnplaced);
+void	GetKicadSchemSignalsUnchecked(CCircuitSignalFaults* pcSignals, CArrayChars* paszUnchecked);
 
 
 #endif // __KICAD_SCHEM_SIGNAL_CHECK_H__

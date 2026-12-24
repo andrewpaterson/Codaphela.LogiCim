@@ -56,6 +56,7 @@ struct SCircuitTestDriver
 	void		Kill(CCircuitSimulation* pcSimulation);
 
 	void		Drive(CTimeline* pcTimeline, uint64 uiNewValue);
+	bool		IsChange(SCircuitTestCell* psCell);
 	void		LetGo(CTimeline* pcTimeline);
 	void		Read(CViewPath* pcViewPath, CCircuitSimulation* pcSimulation, STraceValue* asValues);
 	bool		IsFloating(CViewPath* pcViewPath, CCircuitSimulation* pcSimulation);

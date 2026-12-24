@@ -258,7 +258,7 @@ bool CComponentView::GetSchematicPort(const char* szNumber, CChars* pszPortName)
 	{
 		pszPort = aszPorts.Get(i);
 		uiEquals = strcspn(pszPort->Text(), "=");
-		bFound = (pszPort->Text()[uiEquals] == '=') && (strcmp(&pszPort->Text()[uiEquals + 1], szNumber) == 0);
+		bFound = (pszPort->Text()[uiEquals] == '=') && (StringCompare(&pszPort->Text()[uiEquals + 1], szNumber) == 0);
 		if (bFound)
 		{
 			pszPortName->Append(pszPort->Text(), uiEquals);

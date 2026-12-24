@@ -43,6 +43,7 @@ void CLogicimFaults::Init(void)
 	muiMarks = 0;
 	maszNotRead.Init();
 	maszUnplaced.Init();
+	maszUnchecked.Init();
 }
 
 
@@ -52,6 +53,7 @@ void CLogicimFaults::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CLogicimFaults::Kill(void)
 {
+	maszUnchecked.Kill();
 	maszUnplaced.Kill();
 	maszNotRead.Kill();
 	mcFaults.Kill();
@@ -139,6 +141,7 @@ bool CLogicimFaults::CheckFolder(const char* szFolder, CFamilyVoltageConfigurati
 	mcFaults.GetReport(pszReport);
 	AppendKicadSchemList(pszReport, "Schematics that couldn't be read", &maszNotRead, MAX_SIZE);
 	AppendKicadSchemList(pszReport, LOGICIM_UNPLACED_FAULTS, &maszUnplaced, MAX_SIZE);
+	AppendKicadSchemList(pszReport, LOGICIM_UNCHECKED_TIMES, &maszUnchecked, MAX_SIZE);
 	return bAny;
 }
 
@@ -218,6 +221,7 @@ void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSch
 	cReads.Init(&cVariables, &cLibraries);
 	CheckKicadSchematics(paszSchematics, pasMachines, &cReads, pcFamilies, &mcFaults, &maszNotRead);
 	AddKicadSchemSignalFaults(pcSignals, &cReads, &mcFaults, &maszUnplaced);
+	GetKicadSchemSignalsUnchecked(pcSignals, &maszUnchecked);
 	mcFaults.Sort();
 	cReads.Kill();
 	for (i = 0; i < pasMachines->NumElements(); i++)
@@ -236,4 +240,5 @@ void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSch
 //////////////////////////////////////////////////////////////////////////
 CKicadSchemFaults* CLogicimFaults::GetFaults(void) { return &mcFaults; }
 CArrayChars* CLogicimFaults::GetUnplaced(void) { return &maszUnplaced; }
+CArrayChars* CLogicimFaults::GetUnchecked(void) { return &maszUnchecked; }
 

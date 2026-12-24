@@ -32,6 +32,7 @@ public:
 			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts);
 
 	virtual const char*				GetType(void);
+	virtual void					AppendTimedPart(CChars* pszDest) override;
 	virtual const char*				GetXMLName(void) const;
 	virtual void					GetProperties(CComponentProperties* pcProperties, SComponentPropertiesContext* psContext);
 	virtual bool					InitIntegratedCircuit(SIntegratedCircuitXML* psIntegratedCircuit);

@@ -39,6 +39,11 @@ enum ECircuitSignalFault
 	CSF_Fight,  //Two outputs drive a net to different levels.
 	CSF_Floating,  //A chip's clock, enable or reset that nothing drives.
 	CSF_FloatingTaken,  //An input that nothing drives as a clock takes it in.
+	CSF_Setup,  //An input that changes too soon before its clock,
+	CSF_Hold,  //or after it.
+	CSF_Steady,  //An address that changes during a write.
+	CSF_Pulse,  //A clock, enable or reset that is high or low for too short a time.
+	CSF_NoTimes,  //No fault, but a chip that takes inputs in whose datasheet's times aren't known (NumUnchecked).
 };
 
 
@@ -68,22 +73,31 @@ struct SCircuitSignalFault
 	SCircuitSignalPin	sOther;  //What it fights, or the clock that takes it in.  A supply has no pin.
 	float32				fOhms;  //Between the two, of the resistors their chips have in series (CLogicPort::SetSeriesResistance).
 	CArrayChars			aszPins;  //The ports that have it, each once.
-	int64				iLongest;  //Not of one taken in.
+	CChars				szPart;  //The chip's part number, of one whose times aren't known.
+	int64				iLongest;  //Not of one taken in.  Of one too short, by how much.
+	int64				iNeeded;  //Of one too short.
+	bool				bRising;  //The way its clock went, or its pulse ended.
 	bool				bAssumed;  //It rests on a time that is only assumed (CLogicPort::SetLetGoAssumed).
 	CChars				szTest;  //Where it was longest.
 	size				uiRow;
 
 	void	Init(ECircuitSignalFault eFault, const char* szSchematic);
 	void	Kill(void);
+	bool	IsTiming(void) const;
+	bool	IsSame(SCircuitSignalFault* psFault);
 };
 
 
 //The faults of the circuits' signals that tests find, those of two chips as one however many of their pins have it and
-//however many tests find it.
+//however many tests find it.  Those too close together are one where they need the same time of the same clock.
+//
+//What couldn't be told is kept apart (NumUnchecked): a chip whose times aren't known, and inputs that only come too close
+//when a test drives several of the circuit's at once.
 class CCircuitSignalFaults
 {
 protected:
 	CArrayTemplatePtr<SCircuitSignalFault>	mapsFaults;
+	CArrayTemplatePtr<SCircuitSignalFault>	mapsUnchecked;
 
 public:
 	void					Init(void);
@@ -92,9 +106,12 @@ public:
 	void					Add(CCircuitTestRun* pcRun, const char* szSchematic);
 	size					NumFaults(void) const;
 	SCircuitSignalFault*	GetFault(size uiIndex);
+	size					NumUnchecked(void) const;
+	SCircuitSignalFault*	GetUnchecked(size uiIndex);
 
 protected:
-	void					Add(CCircuitTestRun* pcRun, SCircuitSignalFault* psFault, CPort* pcPort, CPort* pcOther, int64 iAt);
+	void					AddTimings(CCircuitTestRun* pcRun, const char* szSchematic);
+	void					Add(CArrayTemplatePtr<SCircuitSignalFault>* papsFaults, CCircuitTestRun* pcRun, SCircuitSignalFault* psFault, CPort* pcPort, CPort* pcOther, int64 iAt);
 };
 
 

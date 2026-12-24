@@ -20,6 +20,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "MicroprocessorLib/DTypeFlipFlop.h"
+#include "Logic74Parts.h"
 #include "FlipFlopView.h"
 
 
@@ -52,6 +53,14 @@ const char* CDTypeFlipFlopView::GetType(void)
 {
 	return "D Flip Flop";
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The one that comes by itself.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDTypeFlipFlopView::AppendTimedPart(CChars* pszDest) { GetLogic74PartNumber(pszDest, mszFamily.Text(), "2G74"); }
 
 
 //////////////////////////////////////////////////////////////////////////

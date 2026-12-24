@@ -297,6 +297,22 @@ void SCircuitTestDriver::Drive(CTimeline* pcTimeline, uint64 uiNewValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the row's cell drives the pins to anything else than they are, or lets
+// go of them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCircuitTestDriver::IsChange(SCircuitTestCell* psCell)
+{
+	if (psCell->eCell == CTC_Drive)
+	{
+		return !bDriving || (psCell->uiValue != uiValue);
+	}
+	return (psCell->eCell == CTC_Clock) ? !bDriving : (bDriving && (psCell->eCell != CTC_Same));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void SCircuitTestDriver::LetGo(CTimeline* pcTimeline)
@@ -804,8 +820,17 @@ void CCircuitTestRun::BeginRow(void)
 {
 	SCircuitTestCell	sCell;
 	SCircuitTestDriver*	psDriver;
+	size				uiChanged;
 	size				i;
 
+	uiChanged = 0;
+	for (i = 0; i < mapsDrivers.NumElements(); i++)
+	{
+		psDriver = mapsDrivers.GetPtr(i);
+		ParseCell(muiRow, i, &sCell);
+		uiChanged += psDriver->IsChange(&sCell) ? 1 : 0;
+	}
+	mcWatch.Driven(uiChanged > 1);
 	for (i = 0; i < mapsDrivers.NumElements(); i++)
 	{
 		psDriver = mapsDrivers.GetPtr(i);
@@ -872,8 +897,16 @@ void CCircuitTestRun::ChangeClocks(void)
 {
 	SCircuitTestCell	sCell;
 	SCircuitTestDriver*	psDriver;
+	size				uiClocks;
 	size				i;
 
+	uiClocks = 0;
+	for (i = 0; i < mapsDrivers.NumElements(); i++)
+	{
+		ParseCell(muiRow, i, &sCell);
+		uiClocks += (sCell.eCell == CTC_Clock) ? 1 : 0;
+	}
+	mcWatch.Driven(uiClocks > 1);
 	for (i = 0; i < mapsDrivers.NumElements(); i++)
 	{
 		psDriver = mapsDrivers.GetPtr(i);

@@ -192,7 +192,8 @@ website's build checks the HCP65's memory map pages against the HCP65 MPU Addres
 Check, Check for Faults checks the schematics the project was converted from
 ([Checking the wiring](design.md#checking-the-wiring)) and lists their faults in the Faults tool window, each under
 its schematic, with the places it is at if it isn't at all of them ([`CLogicimWindowContent::ListFaults`]).  After them
-are those that are marked, the marks on no fault and the parts whose pins weren't checked.  A click on a fault goes to
+are those that are marked, the marks on no fault, the timing the tests couldn't tell of and the parts whose pins
+weren't checked.  A click on a fault goes to
 its part, in the board it is on.  If the Faults tool window can be seen as a project is loaded, the project is checked
 then.
 

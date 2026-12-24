@@ -646,6 +646,13 @@ public:
 		mapsFaults.Add(psFault);
 		return psFault;
 	}
+
+	//Those added couldn't be told of.
+	void SetUnchecked(void)
+	{
+		mapsUnchecked.Copy(&mapsFaults);
+		mapsFaults.ReInit();
+	}
 };
 
 
@@ -720,6 +727,72 @@ static void TestKicadSchemSignalFaults(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Inputs too close together, by what they had and what their chip needs, and
+// what couldn't be told of.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemSignalTimes(void)
+{
+	SKicadSchemFaultsTest	sTest;
+	CTestSignalFaults		cSignals;
+	SCircuitSignalFault*	psFault;
+	CArrayChars				aszTexts;
+	CChars					szReport;
+	CChars					szTop;
+	CFileUtil				cFileUtil;
+	size					i;
+
+	WriteFaultsSchematic("Times", "IC1 Gate; in D 2 D; in CP 1 E; in MR 3 M; out Y 4 Q\nJ1 Edge; pas P 1 D; pas P 2 E; pas P 3 M; pas P 4 Q\n");
+	GetFullPath(&szTop, FAULT_FILES "Times.kicad_sch");
+	sTest.Init();
+	sTest.Check("Times", &szReport);
+	szReport.Kill();
+	sTest.cFaults.Kill();
+	sTest.cFaults.Init();
+
+	cSignals.Init();
+	for (i = 0; i < 5; i++)
+	{
+		psFault = cSignals.AddFault((i < 2) ? CSF_Setup : (ECircuitSignalFault)(CSF_Setup + i - 1), szTop.Text(), "", "IC1", (i == 4) ? "3" : "2", (i == 4) ? "" : "IC1", (i == 4) ? "" : "1");
+		psFault->iNeeded = NanosecondsToTime((i == 3) ? 20.0 : 2.0);
+		psFault->iLongest = NanosecondsToTime(1.4);
+		psFault->bRising = (i != 1);
+		psFault->sPin.szPort.Set("D0");
+		psFault->sOther.szPort.Set("Clock");
+	}
+	psFault->aszPins.Add("Y1");
+	aszTexts.Init();
+	AddKicadSchemSignalFaults(&cSignals, &sTest.cReads, &sTest.cFaults, &aszTexts);
+	AssertSize(0, aszTexts.NumElements());
+	sTest.cFaults.Sort();
+	szReport.Init();
+	sTest.cFaults.GetReport(&szReport);
+	szReport.Replace("\r", "");
+	AssertString("Boards checked: 0\nFaults: 3\n\nTimes\n"
+		"  Setup too short, IC1 pin 2: D changes 0.6ns before CP rises and needs 2.0ns (test Reads, row 3); "
+		"D changes 0.6ns before CP falls and needs 2.0ns (test Reads, row 3); D changes 1.4ns into a write of 20.0ns, before CP rises (test Reads, row 3)\n"
+		"  Hold too short, IC1 pin 2: D changes 0.6ns after CP rises and needs 2.0ns (test Reads, row 3)\n"
+		"  Pulse too short, IC1 pin 3: MR is low for 0.6ns and needs 2.0ns, as does 1 more pin (test Reads, row 3)\n", szReport.Text());
+	szReport.Kill();
+
+	cSignals.SetUnchecked();
+	psFault = cSignals.GetUnchecked(4);
+	psFault->eFault = CSF_NoTimes;
+	psFault->szPart.Set("74HC574");
+	GetKicadSchemSignalsUnchecked(&cSignals, &aszTexts);
+	AssertSize(5, aszTexts.NumElements());
+	AssertString("Times, IC1 (74HC574): the times it needs aren't known", aszTexts.GetText(0));
+	AssertString("Times, IC1's D0 changes 0.6ns after Clock rises and needs 2.0ns, but only as several inputs are driven at once (test Reads, row 3)", aszTexts.GetText(1));
+	aszTexts.Kill();
+	cSignals.Kill();
+	sTest.Kill();
+	szTop.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "Faults");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemFaults(void)
@@ -741,6 +814,7 @@ void TestKicadSchemFaults(void)
 	TestKicadSchemLevels();
 	TestKicadSchemFaultMarks();
 	TestKicadSchemSignalFaults();
+	TestKicadSchemSignalTimes();
 
 	NumberKill();
 	TestStatistics();
