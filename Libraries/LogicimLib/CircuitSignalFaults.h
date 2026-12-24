@@ -23,6 +23,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "BaseLib/Chars.h"
+#include "BaseLib/HashMapString.h"
 
 
 //The shortest fight of two outputs that is a fault, in nanoseconds: shorter ones are a bus changing hands.
@@ -31,6 +32,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 
 class CCircuitTestRun;
 class CPort;
+class CViewPath;
 
 
 //What a circuit's signals can do as a test runs that its pins may not show (see CSignalWatch).
@@ -90,17 +92,32 @@ struct SCircuitSignalFault
 };
 
 
+//A chip of a circuit tested, by the schematic its circuit was converted from.
+struct SCircuitSignalChip
+{
+	CChars	szSchematic;
+	CChars	szPart;
+	bool	bSwitched;  //An output of its changed in one of the tests, in any of the places its circuit is.
+
+	void	Init(const char* szTheSchematic, const char* szThePart);
+	void	Kill(void);
+};
+
+
 //The faults of the circuits' signals that tests find, those of two chips as one however many of their pins have it and
 //however many tests find it.  Those too close together are one where they need the same time of the same clock.
 //
 //What couldn't be told is kept apart (NumUnchecked): a chip whose times aren't known, and inputs that only come too close
 //when a test drives several of the circuit's at once.  So is data that a reset leaves as it powered up, as whether that
 //matters depends on what it is for.
+//
+//A chip that no test has change an output has shown none of its faults, so the circuits' chips are kept too (GetChip).
 class CCircuitSignalFaults
 {
 protected:
 	CArrayTemplatePtr<SCircuitSignalFault>	mapsFaults;
 	CArrayTemplatePtr<SCircuitSignalFault>	mapsUnchecked;
+	CHashMapString<SCircuitSignalChip>		mcChips;  //By schematic and part.
 
 public:
 	void					Init(void);
@@ -111,10 +128,14 @@ public:
 	SCircuitSignalFault*	GetFault(size uiIndex);
 	size					NumUnchecked(void) const;
 	SCircuitSignalFault*	GetUnchecked(size uiIndex);
+	void					AddChip(const char* szSchematic, const char* szPart, bool bSwitched);
+	size					NumChips(void) const;
+	SCircuitSignalChip*		GetChip(size uiIndex);
 	void					AddPowerUp(CCircuitTestRun* pcRun, const char* szSchematic, CPort* pcPort, CPort* pcControl, bool bFault);
 
 protected:
 	void					AddTimings(CCircuitTestRun* pcRun, const char* szSchematic);
+	void					AddChips(CCircuitTestRun* pcRun, CViewPath* pcPath);
 	void					Add(CArrayTemplatePtr<SCircuitSignalFault>* papsFaults, CCircuitTestRun* pcRun, SCircuitSignalFault* psFault, CPort* pcPort, CPort* pcOther, int64 iAt);
 };
 

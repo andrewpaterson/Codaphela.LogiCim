@@ -426,3 +426,72 @@ void GetKicadSchemPowerUpData(CCircuitSignalFaults* pcSignals, CArrayChars* pasz
 	}
 	paszData->QuickSort();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// By schematic, then part, numbers in them in order.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareKicadSchemSignalChips(const void* pvChip1, const void* pvChip2)
+{
+	SCircuitSignalChip*	psChip1;
+	SCircuitSignalChip*	psChip2;
+	int					iResult;
+
+	psChip1 = *(SCircuitSignalChip**)pvChip1;
+	psChip2 = *(SCircuitSignalChip**)pvChip2;
+	iResult = StringCompare(psChip1->szSchematic.Text(), psChip2->szSchematic.Text());
+	return (iResult != 0) ? iResult : CompareNumberedNames(psChip1->szPart.Text(), psChip2->szPart.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The chips of which no test changed an output, a line for each board: "Top: IC1,
+// IC5".
+//
+//////////////////////////////////////////////////////////////////////////
+void GetKicadSchemStillChips(CCircuitSignalFaults* pcSignals, CArrayChars* paszChips)
+{
+	CArrayTemplatePtr<SCircuitSignalChip>	apsChips;
+	SCircuitSignalChip*						psChip;
+	CChars									szName;
+	CChars									szText;
+	size									i;
+
+	apsChips.Init();
+	for (i = 0; i < pcSignals->NumChips(); i++)
+	{
+		psChip = pcSignals->GetChip(i);
+		if (!psChip->bSwitched)
+		{
+			apsChips.Add(psChip);
+		}
+	}
+	apsChips.QuickSort(CompareKicadSchemSignalChips);
+	szText.Init();
+	for (i = 0; i < apsChips.NumElements(); i++)
+	{
+		psChip = apsChips.GetPtr(i);
+		if ((i == 0) || !psChip->szSchematic.Equals(apsChips.GetPtr(i - 1)->szSchematic))
+		{
+			GetKicadSchemBoardName(psChip->szSchematic.Text(), &szName);
+			szText.Set(szName.Text());
+			szText.Append(": ");
+			szName.Kill();
+		}
+		else
+		{
+			szText.Append(", ");
+		}
+		szText.Append(psChip->szPart.Text());
+		if ((i + 1 == apsChips.NumElements()) || !psChip->szSchematic.Equals(apsChips.GetPtr(i + 1)->szSchematic))
+		{
+			paszChips->Add(szText.Text());
+		}
+	}
+	szText.Kill();
+	apsChips.Kill();
+	paszChips->QuickSort();
+}

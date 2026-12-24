@@ -24,6 +24,8 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/LongTime.h"
 #include "MicroprocessorLib/PortHolder.h"
 #include "CircuitView.h"
+#include "IntegratedCircuitView.h"
+#include "ProjectFile.h"
 #include "ViewPath.h"
 #include "CircuitTestRun.h"
 #include "FaultMarks.h"
@@ -146,6 +148,29 @@ bool SCircuitSignalFault::IsTiming(void) const { return (eFault >= CSF_Setup) &&
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void SCircuitSignalChip::Init(const char* szTheSchematic, const char* szThePart)
+{
+	szSchematic.Init(szTheSchematic);
+	szPart.Init(szThePart);
+	bSwitched = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SCircuitSignalChip::Kill(void)
+{
+	szPart.Kill();
+	szSchematic.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether they are one fault, of the same chips.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -227,6 +252,7 @@ void CCircuitSignalFaults::Init(void)
 {
 	mapsFaults.Init();
 	mapsUnchecked.Init();
+	mcChips.Init();
 }
 
 
@@ -255,8 +281,36 @@ static void KillSignalFaults(CArrayTemplatePtr<SCircuitSignalFault>* papsFaults)
 //////////////////////////////////////////////////////////////////////////
 void CCircuitSignalFaults::Kill(void)
 {
+	size	i;
+
+	for (i = 0; i < mcChips.NumElements(); i++)
+	{
+		mcChips.GetValue(i)->Kill();
+	}
+	mcChips.Kill();
 	KillSignalFaults(&mapsUnchecked);
 	KillSignalFaults(&mapsFaults);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool HasOutput(CIntegratedCircuit* pcChip)
+{
+	EPortType	eType;
+	size		i;
+
+	for (i = 0; i < pcChip->NumPorts(); i++)
+	{
+		eType = pcChip->GetPort(i)->GetPortType();
+		if (pcChip->GetPort(i)->IsLogicPort() && ((eType == PT_Output) || (eType == PT_Bidirectional)))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -300,6 +354,69 @@ void CCircuitSignalFaults::Add(CCircuitTestRun* pcRun, const char* szSchematic)
 		sFault.Kill();
 	}
 	AddTimings(pcRun, szSchematic);
+	AddChips(pcRun, pcRun->GetViewPath());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The chips of the path's circuit and those below it, of the circuits that
+// were converted from a schematic.  One with no output isn't one, nor is a bus
+// switch: what it passes on is another chip's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitSignalFaults::AddChips(CCircuitTestRun* pcRun, CViewPath* pcPath)
+{
+	SCircuitSource*			psSource;
+	CCircuitView*			pcCircuit;
+	CComponentView*			pcView;
+	CIntegratedCircuit*		pcChip;
+	CViewPath*				pcChild;
+	size					i;
+
+	pcCircuit = pcPath->GetCircuitView();
+	psSource = &pcCircuit->GetFile()->sSource;
+	for (i = 0; i < pcCircuit->NumComponents(); i++)
+	{
+		pcView = pcCircuit->GetComponent(i);
+		pcChild = (pcView->GetCircuitInstanceView() != NULL) ? pcPath->FindChild(pcView->GetCircuitInstanceView()) : NULL;
+		if (pcChild != NULL)
+		{
+			AddChips(pcRun, pcChild);
+		}
+		if (psSource->IsEmpty() || (pcView->GetIntegratedCircuitView() == NULL) || (StringCompare(pcView->GetXMLName(), "Pin") == 0))
+		{
+			continue;
+		}
+		pcChip = pcView->GetIntegratedCircuitView()->GetIntegratedCircuit(pcPath, pcRun->GetSimulation());
+		if ((pcChip != NULL) && !pcChip->IsSwitch() && HasOutput(pcChip))
+		{
+			AddChip(psSource->szSchematic.Text(), pcView->GetName(), pcRun->GetSignalWatch()->HasSwitched(pcChip));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A chip of the schematic, at one of the places it is in one of the tests.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitSignalFaults::AddChip(const char* szSchematic, const char* szPart, bool bSwitched)
+{
+	SCircuitSignalChip*	psChip;
+	CChars				szKey;
+	bool				bAdded;
+
+	szKey.Init(szSchematic);
+	szKey.AppendList("|", szPart, NULL);
+	psChip = mcChips.FindOrAdd(szKey.Text(), szKey.Length(), &bAdded);
+	szKey.Kill();
+	if (bAdded)
+	{
+		psChip->Init(szSchematic, szPart);
+	}
+	psChip->bSwitched |= bSwitched;
 }
 
 
@@ -427,4 +544,6 @@ size CCircuitSignalFaults::NumFaults(void) const { return mapsFaults.NumElements
 SCircuitSignalFault* CCircuitSignalFaults::GetFault(size uiIndex) { return mapsFaults.GetPtr(uiIndex); }
 size CCircuitSignalFaults::NumUnchecked(void) const { return mapsUnchecked.NumElements(); }
 SCircuitSignalFault* CCircuitSignalFaults::GetUnchecked(size uiIndex) { return mapsUnchecked.GetPtr(uiIndex); }
+size CCircuitSignalFaults::NumChips(void) const { return mcChips.NumElements(); }
+SCircuitSignalChip* CCircuitSignalFaults::GetChip(size uiIndex) { return mcChips.GetValue(uiIndex); }
 

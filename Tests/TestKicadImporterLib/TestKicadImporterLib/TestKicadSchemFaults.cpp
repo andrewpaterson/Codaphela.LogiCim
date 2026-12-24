@@ -939,6 +939,34 @@ static void TestKicadSchemPowerUps(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chip that switched at one of its places isn't told of, and a board's others
+// are together.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemStillChips(void)
+{
+	CTestSignalFaults	cSignals;
+	CArrayChars			aszChips;
+
+	cSignals.Init();
+	cSignals.AddChip("Boards/Top.kicad_sch", "IC10", false);
+	cSignals.AddChip("Boards/Child.kicad_sch", "IC1", false);
+	cSignals.AddChip("Boards/Top.kicad_sch", "IC2", false);
+	cSignals.AddChip("Boards/Child.kicad_sch", "IC1", true);
+	cSignals.AddChip("Boards/Child.kicad_sch", "IC1", false);
+	cSignals.AddChip("Boards/Child.kicad_sch", "IC3", false);
+	aszChips.Init();
+	GetKicadSchemStillChips(&cSignals, &aszChips);
+	AssertSize(2, aszChips.NumElements());
+	AssertString("Child: IC3", aszChips.GetText(0));
+	AssertString("Top: IC2, IC10", aszChips.GetText(1));
+	aszChips.Kill();
+	cSignals.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemFaults(void)
@@ -963,6 +991,7 @@ void TestKicadSchemFaults(void)
 	TestKicadSchemMachineSignals();
 	TestKicadSchemSignalTimes();
 	TestKicadSchemPowerUps();
+	TestKicadSchemStillChips();
 
 	NumberKill();
 	TestStatistics();

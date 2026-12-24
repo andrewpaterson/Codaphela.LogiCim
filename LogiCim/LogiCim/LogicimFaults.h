@@ -37,6 +37,7 @@ class CFamilyVoltageConfigurationStore;
 #define LOGICIM_UNPLACED_FAULTS	"Found at a pin that isn't in the schematic"
 #define LOGICIM_UNCHECKED_TIMES	"Timing that couldn't be checked"
 #define LOGICIM_POWER_UP_DATA	"Data that a reset leaves as it powered up"
+#define LOGICIM_STILL_CHIPS		"Boards with chips that never switched, so weren't checked"
 
 
 //The faults in the wiring of the project's schematics (see CheckKicadSchematics), and those of its circuits' signals that
@@ -51,6 +52,7 @@ protected:
 	CArrayChars			maszUnplaced;  //What a test found at a pin that isn't in the schematic.
 	CArrayChars			maszUnchecked;  //What the tests couldn't tell of.
 	CArrayChars			maszPowerUpData;  //Whose data a reset leaves as it powered up.
+	CArrayChars			maszStillChips;
 	uint64				muiMarks;  //A hash of the marks that the faults have.
 
 public:
@@ -65,6 +67,7 @@ public:
 	CArrayChars*		GetUnplaced(void);
 	CArrayChars*		GetUnchecked(void);
 	CArrayChars*		GetPowerUpData(void);
+	CArrayChars*		GetStillChips(void);
 
 protected:
 	uint64				HashMarks(CCircuitViews* pcCircuits);

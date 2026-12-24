@@ -45,6 +45,7 @@ void CLogicimFaults::Init(void)
 	maszUnplaced.Init();
 	maszUnchecked.Init();
 	maszPowerUpData.Init();
+	maszStillChips.Init();
 }
 
 
@@ -54,6 +55,7 @@ void CLogicimFaults::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CLogicimFaults::Kill(void)
 {
+	maszStillChips.Kill();
 	maszPowerUpData.Kill();
 	maszUnchecked.Kill();
 	maszUnplaced.Kill();
@@ -147,6 +149,7 @@ bool CLogicimFaults::CheckFolder(const char* szFolder, CFamilyVoltageConfigurati
 	AppendKicadSchemList(pszReport, LOGICIM_UNPLACED_FAULTS, &maszUnplaced, MAX_SIZE);
 	AppendKicadSchemList(pszReport, LOGICIM_UNCHECKED_TIMES, &maszUnchecked, MAX_SIZE);
 	AppendKicadSchemList(pszReport, LOGICIM_POWER_UP_DATA, &maszPowerUpData, MAX_SIZE);
+	AppendKicadSchemList(pszReport, LOGICIM_STILL_CHIPS, &maszStillChips, MAX_SIZE);
 	if (pTests->NumFiles() > 0)
 	{
 		pszReport->Append("\n");
@@ -234,6 +237,7 @@ void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSch
 	AddKicadSchemSignalFaults(pcSignals, pasMachines, &cReads, &mcFaults, &maszUnplaced);
 	GetKicadSchemSignalsUnchecked(pcSignals, pasMachines, &maszUnchecked);
 	GetKicadSchemPowerUpData(pcSignals, &maszPowerUpData);
+	GetKicadSchemStillChips(pcSignals, &maszStillChips);
 	mcFaults.Sort();
 	cReads.Kill();
 	for (i = 0; i < pasMachines->NumElements(); i++)
@@ -254,4 +258,5 @@ CKicadSchemFaults* CLogicimFaults::GetFaults(void) { return &mcFaults; }
 CArrayChars* CLogicimFaults::GetUnplaced(void) { return &maszUnplaced; }
 CArrayChars* CLogicimFaults::GetUnchecked(void) { return &maszUnchecked; }
 CArrayChars* CLogicimFaults::GetPowerUpData(void) { return &maszPowerUpData; }
+CArrayChars* CLogicimFaults::GetStillChips(void) { return &maszStillChips; }
 

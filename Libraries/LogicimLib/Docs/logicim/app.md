@@ -192,10 +192,9 @@ website's build checks the HCP65's memory map pages against the HCP65 MPU Addres
 Check, Check for Faults checks the schematics the project was converted from
 ([Checking the wiring](design.md#checking-the-wiring)) and lists their faults in the Faults tool window, each under
 its schematic, with the places it is at if it isn't at all of them ([`CLogicimWindowContent::ListFaults`]).  After them
-are those that are marked, the marks on no fault, the timing the tests couldn't tell of, the data that a
-reset leaves as it powered up and the parts whose pins weren't checked.  A click on a fault goes to
-its part, in the board it is on.  If the Faults tool window can be seen as a project is loaded, the project is checked
-then.
+are those that are marked, the marks on no fault, the timing the tests couldn't tell of, the data that a reset leaves as
+it powered up, the chips that never switched and the parts whose pins weren't checked.  A click on a fault goes to its
+part, in the board it is on.  If the Faults tool window can be seen as a project is loaded, the project is checked then.
 
 The tests of the project's files are run for the faults that only show then, each file as it was last saved.  So save
 first to have a new test count.
@@ -206,8 +205,8 @@ back, and Save writes it to the file of the board the fault is on ([`CLogicimWin
 
 Check, Check Folder for Faults checks the schematic of every LogiCim file under a folder, those changed in LogiCim
 too, and the machines there, and writes the faults and their marks to a text file.  It ends with the schematics that
-couldn't be read and how many of the tests passed.  The HCP65's take a minute, most of it the three machines' test
-program (2026-12-24).
+couldn't be read and how many of the tests passed.  The HCP65's take two and a half minutes, most of it the nine
+machines' test programs (2026-12-24).
 
 ## Tests
 

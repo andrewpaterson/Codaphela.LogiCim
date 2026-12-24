@@ -1346,6 +1346,14 @@ void TestCircuitTestSignalTimes(void)
 	AssertString("Together", psFault->szTest.Text());
 	AssertSize(4, psFault->uiRow);
 
+	//Nothing clocks the second.
+	AssertSize(2, pcFaults->NumChips());
+	AssertString("IC1", pcFaults->GetChip(0)->szPart.Text());
+	AssertTrue(pcFaults->GetChip(0)->szSchematic.EndsWith("Times.kicad_sch"));
+	AssertTrue(pcFaults->GetChip(0)->bSwitched);
+	AssertString("IC2", pcFaults->GetChip(1)->szPart.Text());
+	AssertFalse(pcFaults->GetChip(1)->bSwitched);
+
 	aszFiles.Kill();
 	ORoot()->Remove(pFiles);
 	pFiles = NULL;
