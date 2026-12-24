@@ -87,7 +87,7 @@ void CKicadSchemLogicimDecode::Init(CKicadSchemFile* pcFile, CKicadSchemNetlist*
 	mcConverter.SetJoinFilters(true);
 	mcPaths.Init();
 	mpcPath = NULL;
-	mpSimulation = NULL;
+	mpcSimulation = NULL;
 	masAddresses.Init();
 	masModes.Init();
 	masOutputs.Init();
@@ -115,10 +115,10 @@ void CKicadSchemLogicimDecode::Kill(void)
 	masAddresses.Kill();
 	mcConverter.Kill();
 	mcCircuits.Kill();
-	if (mpSimulation.IsNotNull())
+	if (mpcSimulation != NULL)
 	{
-		ORoot()->Remove(mpSimulation);
-		mpSimulation = NULL;
+		ORoot()->Remove(mpcSimulation);
+		mpcSimulation = NULL;
 	}
 	mcPaths.Kill();
 }
@@ -244,17 +244,19 @@ void CKicadSchemLogicimDecode::AddNetTunnels(void)
 //////////////////////////////////////////////////////////////////////////
 bool CKicadSchemLogicimDecode::Simulate(void)
 {
-	CCircuitView*	pcCircuit;
+	CCircuitView*			pcCircuit;
+	Ptr<CCircuitSimulation>	pSimulation;
 
 	pcCircuit = mcConverter.GetCircuit();
-	OTMallocHeld<CCircuitSimulation>(mpSimulation, pcCircuit->GetTypeName());
-	ORoot()->Add(mpSimulation);
+	pSimulation = OTMalloc<CCircuitSimulation>(pcCircuit->GetTypeName());
+	ORoot()->Add(pSimulation);
+	mpcSimulation = &pSimulation;
 	mpcPath = mcPaths.AddTop(pcCircuit);
-	if (!pcCircuit->CreateSimulation(mpcPath, &mpSimulation, mpcFamilies))
+	if (!pcCircuit->CreateSimulation(mpcPath, mpcSimulation, mpcFamilies))
 	{
 		return gcLogger.Error2(__METHOD__, " Could not simulate [", pcCircuit->GetTypeName(), "].", NULL);
 	}
-	mpSimulation->GetTimeline()->Run();
+	mpcSimulation->GetTimeline()->Run();
 	return true;
 }
 
@@ -349,7 +351,7 @@ bool CKicadSchemLogicimDecode::FindPins(void)
 	{
 		return gcLogger.Error2(__METHOD__, " The board's address lines are too wide to walk every address.", NULL);
 	}
-	mpSimulation->GetTimeline()->Run();
+	mpcSimulation->GetTimeline()->Run();
 	return true;
 }
 
@@ -375,16 +377,16 @@ void CKicadSchemLogicimDecode::AddInput(CPinView* pcPinView)
 		miAddressWidth = iBit + 1;
 	}
 
-	pcPin = (CPin*)pcPinView->GetComponent(mpcPath, &mpSimulation);
+	pcPin = (CPin*)pcPinView->GetComponent(mpcPath, mpcSimulation);
 	pcVcc = pcPin->GetVoltageCommon()->GetTrace();
-	fVcc = (pcVcc != NULL) ? pcVcc->GetVoltage(mpSimulation->GetTime()) : NoVoltage();
+	fVcc = (pcVcc != NULL) ? pcVcc->GetVoltage(mpcSimulation->GetTime()) : NoVoltage();
 
 	psInput->pcPinView = pcPinView;
 	psInput->iBit = iBit;
-	psInput->pcLow = &OTMalloc<CPowerSource>(mpSimulation->GetSubcircuitTopSimulation(), pcPinView->GetName(), 0.0f);
-	psInput->pcHigh = &OTMalloc<CPowerSource>(mpSimulation->GetSubcircuitTopSimulation(), pcPinView->GetName(), fVcc);
+	psInput->pcLow = &OTMalloc<CPowerSource>(mpcSimulation->GetSubcircuitTopSimulation(), pcPinView->GetName(), 0.0f);
+	psInput->pcHigh = &OTMalloc<CPowerSource>(mpcSimulation->GetSubcircuitTopSimulation(), pcPinView->GetName(), fVcc);
 	psInput->bHigh = false;
-	psInput->pcLow->GetPowerOutPort()->ConnectLive(GetPortTrace(pcPinView->GetPortView((size)0)), mpSimulation->GetTimeline());
+	psInput->pcLow->GetPowerOutPort()->ConnectLive(GetPortTrace(pcPinView->GetPortView((size)0)), mpcSimulation->GetTimeline());
 }
 
 
@@ -417,7 +419,7 @@ bool CKicadSchemLogicimDecode::DecodeMode(size uiMode, CChars* pszDest)
 		//A Gray code: one address line changes at each step.
 		uiCombination = i ^ (i >> 1);
 		SetInputs(&masAddresses, uiCombination);
-		mpSimulation->GetTimeline()->Run();
+		mpcSimulation->GetTimeline()->Run();
 		for (j = 0; j < masOutputs.NumElements(); j++)
 		{
 			psOutput = masOutputs.Get(j);
@@ -466,8 +468,8 @@ void CKicadSchemLogicimDecode::SetInputs(CArrayKicadSchemDecodeInput* pasInputs,
 		pcOld = psInput->bHigh ? psInput->pcHigh->GetPowerOutPort() : psInput->pcLow->GetPowerOutPort();
 		pcNew = bHigh ? psInput->pcHigh->GetPowerOutPort() : psInput->pcLow->GetPowerOutPort();
 		pcTrace = pcOld->GetTrace();
-		pcOld->Disconnect(mpSimulation->GetTimeline());
-		pcNew->ConnectLive(pcTrace, mpSimulation->GetTimeline());
+		pcOld->Disconnect(mpcSimulation->GetTimeline());
+		pcNew->ConnectLive(pcTrace, mpcSimulation->GetTimeline());
 		psInput->bHigh = bHigh;
 	}
 }
@@ -485,8 +487,8 @@ char CKicadSchemLogicimDecode::ReadOutput(SKicadSchemDecodeOutput* psOutput)
 	STraceValue		sValue;
 
 	pcPinView = psOutput->pcPinView;
-	pcPort = pcPinView->GetPortView((size)0)->GetPort(mpcPath, &mpSimulation, 0);
-	sValue = pcPinView->ReadPortValue(pcPinView->GetComponent(mpcPath, &mpSimulation), pcPort, mpSimulation->GetTime());
+	pcPort = pcPinView->GetPortView((size)0)->GetPort(mpcPath, mpcSimulation, 0);
+	sValue = pcPinView->ReadPortValue(pcPinView->GetComponent(mpcPath, mpcSimulation), pcPort, mpcSimulation->GetTime());
 	if (sValue.IsHigh())
 	{
 		return psOutput->bActiveLow ? KSDS_Inactive : KSDS_Active;
@@ -828,7 +830,7 @@ CTrace* CKicadSchemLogicimDecode::GetPortTrace(CPortView* pcPortView)
 {
 	CPort*	pcPort;
 
-	pcPort = pcPortView->GetPort(mpcPath, &mpSimulation, 0);
+	pcPort = pcPortView->GetPort(mpcPath, mpcSimulation, 0);
 	return (pcPort != NULL) ? pcPort->GetTrace() : NULL;
 }
 

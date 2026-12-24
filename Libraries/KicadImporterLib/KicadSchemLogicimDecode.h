@@ -112,7 +112,7 @@ protected:
 	CKicadSchemLogicimConverter			mcConverter;
 	CViewPaths							mcPaths;
 	CViewPath*							mpcPath;
-	Ptr<CCircuitSimulation>				mpSimulation;
+	CCircuitSimulation*					mpcSimulation;	//In the root from Simulate until Kill, which holds it.
 	CArrayKicadSchemDecodeInput			masAddresses;
 	CArrayKicadSchemDecodeInput			masModes;
 	CArrayKicadSchemDecodeOutput		masOutputs;
