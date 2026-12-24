@@ -570,7 +570,8 @@ A converted file keeps what it came from ([`SCircuitSource`]), in a `#!text <Sch
   circuit; a test fails until it is;
 - its connectors with where their pins are drawn, so that a board that draws it can number its pins without reading the
   schematic; each of the circuit's pins says which connector pins it stands for ([`CPinView::IsConnectorPin`]);
-- a hash of its circuits as converted, so that one changed since is known ([`CCircuitViews::IsEdited`]).
+- a hash of its circuits as converted, so that one changed since is known ([`CCircuitViews::IsEdited`]).  It is asked
+  before the boards in it are given the pins they have now ([`LoadCircuitsFileAsSaved`]), as new pins there aren't a change here.
 
 Each part also keeps the uuid of the KiCad symbol it came from ([`CComponentView::GetSchematicSymbol`]), and a chip the
 number of the pin that each of its ports is there ([`CComponentView::AddSchematicPin`]).

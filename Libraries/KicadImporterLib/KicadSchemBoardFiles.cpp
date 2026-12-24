@@ -313,7 +313,7 @@ void FindBoardsToConvert(const char* szFolder, CArrayChars* paszSchematics, CArr
 	for (i = 0; i < aszFiles.NumElements(); i++)
 	{
 		cCircuits.Init();
-		if (IsTextInFile(aszFiles.GetText(i), KICAD_SCHEM_CONVERTED) && LoadCircuitsFile(&cCircuits, NULL, NULL, NULL, aszFiles.GetText(i)))
+		if (IsTextInFile(aszFiles.GetText(i), KICAD_SCHEM_CONVERTED) && LoadCircuitsFileAsSaved(&cCircuits, aszFiles.GetText(i)))
 		{
 			psFile = cCircuits.GetOwnFile();
 			GetFullPath(&szPath, aszFiles.GetText(i));

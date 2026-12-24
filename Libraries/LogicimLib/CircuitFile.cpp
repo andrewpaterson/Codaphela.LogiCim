@@ -343,6 +343,27 @@ bool SaveProjectFile(CCircuitViews* pcCircuits, SProjectFile* psFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Adds the file's circuits and those of the files it includes.  An
+// instance whose subcircuit has changed in another file since has the pins
+// it was saved with, so CCircuitViews::IsEdited answers for the file.
+//
+//////////////////////////////////////////////////////////////////////////
+bool LoadCircuitsFileAsSaved(CCircuitViews* pcCircuits, const char* szFilename)
+{
+	CXMLFile		cFile;
+	CMarkupTag*		pcRoot;
+	bool			bResult;
+
+	cFile.Init();
+	pcRoot = ReadCircuitFileRoot(&cFile, szFilename, "Circuits");
+	bResult = (pcRoot != NULL) && pcCircuits->LoadXML(pcRoot->GetTag("Circuits"), szFilename);
+	cFile.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Adds the file's circuits and those of the files it includes.  Without a
 // simulation (NULL) a saved one is
 // ignored.  With one, the circuit of key szTop is made in it on its top

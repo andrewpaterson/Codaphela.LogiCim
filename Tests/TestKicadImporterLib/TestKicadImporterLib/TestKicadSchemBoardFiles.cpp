@@ -831,6 +831,23 @@ static void TestBoardFilesFolder(void)
 	AssertSize(1, SaveConvertedBoards(&sTest.cCircuits, &apsConverted, &aszNotWritten));
 	apsConverted.Kill();
 	AssertFile(BOARD_FILES _FS_ "Reset.xml", BOARD_FILES_LOGICIM _FS_ "Reset" _FS_ "Power and Reset.xml");
+
+	//Converted alone with a pin renamed, it leaves the board that draws it one to convert, not one changed in LogiCim.
+	CopyTestSchematic("Input" _FS_ "Power and Reset.kicad_sch", BOARD_FILES_KICAD _FS_ "Reset" _FS_ "Power and Reset.kicad_sch", "~{Reset}_{5V}", "~{Reset}_{5VA}");
+	sTest.Restart();
+	AssertTrue(sTest.cImporter.Begin(&aszSchematics, &aszFiles));
+	AssertNotNull(sTest.cImporter.End());
+	apsConverted.Init();
+	sTest.cImporter.GetConvertedFiles(&apsConverted);
+	AssertSize(1, SaveConvertedBoards(&sTest.cCircuits, &apsConverted, &aszNotWritten));
+	apsConverted.Kill();
+	aszFiles.ReInit();
+	aszEdited.ReInit();
+	FindBoardsToConvert(BOARD_FILES_LOGICIM, &aszSchematics, &aszFiles, &aszEdited, &aszGone);
+	AssertSize(2, aszFiles.NumElements());
+	AssertTrue(aszFiles.Get(0)->EndsWith("Main.xml"));
+	AssertSize(1, aszEdited.NumElements());
+	AssertTrue(aszEdited.Get(0)->EndsWith("Edited.xml"));
 	AssertSize(0, aszNotWritten.NumElements());
 	aszNotWritten.Kill();
 	aszGone.Kill();

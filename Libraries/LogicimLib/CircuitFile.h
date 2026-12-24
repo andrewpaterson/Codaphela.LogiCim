@@ -57,6 +57,7 @@ bool	LoadCircuitFile(CCircuitView* pcCircuit, CViewPath* pcViewPath, CCircuitSim
 void	SaveCircuitXML(CCircuitView* pcCircuit, CXMLWriter* pcWriter);
 void	SaveCircuitXML(CCircuitView* pcCircuit, CViewPath* pcViewPath, CCircuitSimulation* pcSimulation, CXMLWriter* pcWriter);
 bool	SaveCircuitsFile(CCircuitViews* pcCircuits, CCircuitView* pcTop, CCircuitSimulation* pcSimulation, const char* szFilename);
+bool	LoadCircuitsFileAsSaved(CCircuitViews* pcCircuits, const char* szFilename);
 bool	LoadCircuitsFile(CCircuitViews* pcCircuits, const char* szTop, CCircuitSimulation* pcSimulation, CFamilyVoltageConfigurationStore* pcFamilies, const char* szFilename);
 void	SaveCircuitsXML(CCircuitViews* pcCircuits, CCircuitView* pcTop, CCircuitSimulation* pcSimulation, CXMLWriter* pcWriter, const char* szFilename = NULL);
 bool	SaveProjectFile(CCircuitViews* pcCircuits, SProjectFile* psFile);
