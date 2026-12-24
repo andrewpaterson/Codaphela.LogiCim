@@ -348,6 +348,7 @@ bool SaveProjectFile(CCircuitViews* pcCircuits, SProjectFile* psFile)
 // it was saved with, so CCircuitViews::IsEdited answers for the file.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: what is alike is opening a LogiCim file and closing it.
 bool LoadCircuitsFileAsSaved(CCircuitViews* pcCircuits, const char* szFilename)
 {
 	CXMLFile		cFile;
