@@ -352,6 +352,26 @@ CViewPath* CViewPath::FindChild(CCircuitInstanceView* pcInstanceView)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// This path on down through the instances, NULL if one of them is of a
+// circuit that is already on the path.
+//
+//////////////////////////////////////////////////////////////////////////
+CViewPath* CViewPath::GetDescendant(CArrayCircuitInstanceViewPtr* papcPath)
+{
+	CViewPath*	pcViewPath;
+	size		i;
+
+	pcViewPath = this;
+	for (i = 0; (i < papcPath->NumElements()) && (pcViewPath != NULL); i++)
+	{
+		pcViewPath = pcViewPath->GetChild(papcPath->GetPtr(i));
+	}
+	return pcViewPath;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the circuit is shown by any of the path's views.
 //
 //////////////////////////////////////////////////////////////////////////

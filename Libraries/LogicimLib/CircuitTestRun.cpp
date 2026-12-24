@@ -595,7 +595,7 @@ void CCircuitTestRun::CheckTest(CCircuitView* pcCircuit)
 	{
 		psDriver = mapsDrivers.GetPtr(i);
 		GetTestPinViews(pcCircuit, msTest.asColumns.Get(i)->szPins.Text(), &psDriver->apcPins, &apcPath, &aszErrors);
-		psDriver->pcViewPath = FindViewPath(&apcPath);
+		psDriver->pcViewPath = mpcViewPath->GetDescendant(&apcPath);
 		for (j = 0; j < psDriver->apcPins.NumElements(); j++)
 		{
 			if (psDriver->GetTrace(j, mpcSimulation) == NULL)
@@ -621,26 +621,6 @@ void CCircuitTestRun::CheckTest(CCircuitView* pcCircuit)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The test's circuit's path on down through the instances, NULL if they aren't
-// simulated.
-//
-//////////////////////////////////////////////////////////////////////////
-CViewPath* CCircuitTestRun::FindViewPath(CArrayCircuitInstanceViewPtr* papcPath)
-{
-	CViewPath*	pcViewPath;
-	size		i;
-
-	pcViewPath = mpcViewPath;
-	for (i = 0; (i < papcPath->NumElements()) && (pcViewPath != NULL); i++)
-	{
-		pcViewPath = pcViewPath->FindChild(papcPath->GetPtr(i));
-	}
-	return pcViewPath;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The test's parts as it says they are, with a line in paszErrors for each
 // that can't be.
 //
@@ -660,7 +640,7 @@ void CCircuitTestRun::ChangeParts(CCircuitView* pcCircuit, CArrayChars* paszErro
 	{
 		psPart = msTest.asParts.Get(i);
 		pcView = FindTestPart(pcCircuit, psPart->szPath.Text(), &apcPath);
-		pcViewPath = FindViewPath(&apcPath);
+		pcViewPath = mpcViewPath->GetDescendant(&apcPath);
 		pcComponent = ((pcView != NULL) && (pcViewPath != NULL)) ? pcView->GetComponent(pcViewPath, mpcSimulation) : NULL;
 		szReason.Init();
 		if (pcComponent == NULL)

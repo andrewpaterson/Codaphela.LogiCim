@@ -408,26 +408,6 @@ static bool CheckCircuitEditorSelection(SCircuitEditorXML* psEditor, CCircuitVie
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The view path down the instances from the top circuit, NULL if one of
-// them isn't simulated.
-//
-//////////////////////////////////////////////////////////////////////////
-static CViewPath* GetCircuitEditorViewPath(CCircuitViews* pcCircuits, CCircuitView* pcTop, CArrayTemplatePtr<CCircuitInstanceView>* papcPath)
-{
-	CViewPath*	pcViewPath;
-	size		i;
-
-	pcViewPath = pcCircuits->GetTopPath(pcTop);
-	for (i = 0; (i < papcPath->NumElements()) && (pcViewPath != NULL); i++)
-	{
-		pcViewPath = pcViewPath->GetChild(papcPath->GetPtr(i));
-	}
-	return pcViewPath;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A project whose included files have changed since it was saved mightn't
 // have the place it was left at any more, nor what was selected there: its
 // main circuit is edited then, at its top, and nothing is selected.
@@ -555,7 +535,7 @@ bool CCircuitEditor::LoadProjectXML(CMarkupTag* pcRoot, const char* szFilename, 
 	pcViewPath = NULL;
 	if (bResult && (apcPath.NumElements() > 0))
 	{
-		pcViewPath = GetCircuitEditorViewPath(pcCircuits, pcTop, &apcPath);
+		pcViewPath = pcCircuits->GetTopPath(pcTop)->GetDescendant(&apcPath);
 		if (pcViewPath == NULL)
 		{
 			bResult = gcLogger.Error2(__METHOD__, " [", szSource, "] has a path [", sEditor.szPath, "] that isn't simulated.", NULL);
@@ -886,7 +866,7 @@ CViewPath* CCircuitEditor::GetInstanceViewPath(const char* szPath)
 		return NULL;
 	}
 	apcPath.Init();
-	pcViewPath = (StrEmpty(szPath) || (FindInstancePath(pcTop, szPath, &apcPath) != NULL)) ? GetCircuitEditorViewPath(mpcCircuits, pcTop, &apcPath) : NULL;
+	pcViewPath = (StrEmpty(szPath) || (FindInstancePath(pcTop, szPath, &apcPath) != NULL)) ? mpcCircuits->GetTopPath(pcTop)->GetDescendant(&apcPath) : NULL;
 	apcPath.Kill();
 	return pcViewPath;
 }
@@ -914,7 +894,7 @@ bool CCircuitEditor::EnterInstancePath(const char* szPath)
 	}
 	apcPath.Init();
 	pcCircuit = StrEmpty(szPath) ? pcTop : FindInstancePath(pcTop, szPath, &apcPath);
-	pcViewPath = (pcCircuit != NULL) ? GetCircuitEditorViewPath(mpcCircuits, pcTop, &apcPath) : NULL;
+	pcViewPath = (pcCircuit != NULL) ? mpcCircuits->GetTopPath(pcTop)->GetDescendant(&apcPath) : NULL;
 	apcPath.Kill();
 	if (pcViewPath == NULL)
 	{

@@ -107,6 +107,7 @@ public:
 			CViewPath*				GetTop(void);
 			CViewPath*				GetChild(CCircuitInstanceView* pcInstanceView);
 			CViewPath*				FindChild(CCircuitInstanceView* pcInstanceView);
+			CViewPath*				GetDescendant(CArrayCircuitInstanceViewPtr* papcPath);
 			bool					ContainsCircuitView(CCircuitView* pcCircuitView);
 			int64					GetID(void) const;
 			void					AppendDescription(CChars* psz);

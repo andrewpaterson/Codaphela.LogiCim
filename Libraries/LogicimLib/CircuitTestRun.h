@@ -158,7 +158,6 @@ public:
 
 protected:
 	void					CheckTest(CCircuitView* pcCircuit);
-	CViewPath*				FindViewPath(CArrayCircuitInstanceViewPtr* papcPath);
 	void					ChangeParts(CCircuitView* pcCircuit, CArrayChars* paszErrors);
 	void					CheckCells(CArrayChars* paszErrors);
 	int64					GetPhaseTime(void);
