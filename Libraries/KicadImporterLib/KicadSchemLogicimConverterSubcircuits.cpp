@@ -559,7 +559,9 @@ void CKicadSchemLogicimConverter::JoinBoardPins(CKicadSchemSymbol* pcSymbol, CAr
 //
 // The supply that the board has on the symbol's pin, beside it, where the
 // schematic has a signal there: a socket's Present, which the board in it
-// ties to 3.3V.  The supplies are already on a supply's own net.
+// ties to 3.3V.  The supplies are already on a supply's own net, and a net
+// whose name says a voltage, "5V_{7}", is a supply that the host gives the
+// board: one from the board would hide that the host doesn't.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimConverter::AddBoardSupply(CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin, CKicadSchemBoard* pcBoard)
@@ -583,7 +585,7 @@ void CKicadSchemLogicimConverter::AddBoardSupply(CKicadSchemSymbol* pcSymbol, CK
 	szSupply = pcConnector->GetSupply(szNumber);
 	szNet = pcSubnet->GetNet()->GetName();
 	if (!IsKicadSchemSupplyLabel(szSupply) || (GetKicadSchemSupplyLabelVoltage(szSupply) < 0.0f) || StrEmpty(szNet) ||
-		(pcSubnet->GetNet()->GetNameSource() == KSNNS_Pin) || IsKicadSchemPowerNetName((szNet[0] == '/') ? &szNet[1] : szNet))
+		(pcSubnet->GetNet()->GetNameSource() == KSNNS_Pin) || HasKicadSchemVoltage(szNet) || IsKicadSchemPowerNetName((szNet[0] == '/') ? &szNet[1] : szNet))
 	{
 		return;
 	}

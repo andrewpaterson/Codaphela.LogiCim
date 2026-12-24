@@ -30,7 +30,7 @@
 #define BOARD_FILES_LOGICIM	BOARD_FILES _FS_ "LogiCim"
 
 //KICAD_SCHEM_IMPORTER_VERSION and what importing the test schematics made with it (Input/Logicim).
-#define IMPORTED_HASH		0x4A95EF461FDF0302ULL
+#define IMPORTED_HASH		0x4A95EF461FDF0303ULL
 
 
 //Circuits and an importer of them, with files.
@@ -290,8 +290,8 @@ static void TestBoardFilesConverted(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A socket's signal that the board in it ties to 3.3V is on 3.3V, whether
-// the board is converted or its file is used, and the board's other
-// supplies aren't drawn again.
+// the board is converted or its file is used.  The board's 5V isn't put on
+// the host's 5V_{7}, which supplies it.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestBoardFilesPresent(void)
@@ -307,8 +307,8 @@ static void TestBoardFilesPresent(void)
 	cFileUtil.TouchDir(BOARD_FILES_KICAD _FS_ "Card" _FS_ "Card.kicad_sch", true);
 	cFileUtil.TouchDir(BOARD_FILES_KICAD _FS_ "Socket" _FS_ "Socket.kicad_sch", true);
 	WriteTestSchematic(BOARD_FILES_KICAD _FS_ "Card" _FS_ "Card.kicad_sch", "J1 Edge; pas P 1 5V; pas P 2 GND; pas P 3 3.3V; pas P 4 X\nIC1 74LVC1G04; in A 2 X; out Y 4 -; pas GND 3 GND; pas 3V 5 3.3V\n");
-	WriteTestSchematic(BOARD_FILES_KICAD _FS_ "Socket" _FS_ "Socket.kicad_sch", "J1 Edge; pas P 1 5V; pas P 2 GND; pas P 3 PRESENT; pas P 4 X\n"
-		"B1 Card Schematic=../Card/Card.kicad_sch; pas 5V 1 5V; pas GND 2 GND; pas Present 3 PRESENT; pas X 4 X\nR1 10k; pas ~ 1 PRESENT; pas ~ 2 GND\n");
+	WriteTestSchematic(BOARD_FILES_KICAD _FS_ "Socket" _FS_ "Socket.kicad_sch", "J1 Edge; pas P 1 5V_{7}; pas P 2 GND; pas P 3 PRESENT; pas P 4 X\n"
+		"B1 Card Schematic=../Card/Card.kicad_sch; pas 5V 1 5V_{7}; pas GND 2 GND; pas Present 3 PRESENT; pas X 4 X\nR1 10k; pas ~ 1 PRESENT; pas ~ 2 GND\n");
 	szPath.Init();
 	for (i = 0; i < 2; i++)
 	{

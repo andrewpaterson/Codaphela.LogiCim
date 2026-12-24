@@ -545,7 +545,8 @@ A board's supplies are its own, so a pin of its connector that is on one has no 
 supply's name ([`CCircuitConnector::GetSupply`]).  Where the board is drawn, a pin like that is usually on the same
 supply, and nothing is drawn for it.  A socket's Present is a signal, which the board in it ties to 3.3V, so the
 importer puts a 3.3V supply on it ([`CKicadSchemLogicimConverter::AddBoardSupply`]): without one the Processor Board
-would find nothing in its sockets.
+would find nothing in its sockets.  A net whose name says a voltage, `5V_{7}`, gets none: the host supplies the board
+there, and the board's own supply would hide it if the host didn't.
 
 ### A file for each board
 

@@ -32,7 +32,7 @@ class CCircuitViews;
 
 //Raised whenever a schematic would be converted to other circuits than it was, so that the files converted before are
 //known to be out of date (see SCircuitSource::iMadeWith).  TestKicadSchemImporterVersion fails until it is.
-#define KICAD_SCHEM_IMPORTER_VERSION	10
+#define KICAD_SCHEM_IMPORTER_VERSION	11
 
 //In a LogiCim file, what it was converted from (SCircuitSource).
 #define KICAD_SCHEM_CONVERTED	"<Schematic file="
