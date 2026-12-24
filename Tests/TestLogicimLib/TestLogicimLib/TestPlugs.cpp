@@ -441,7 +441,7 @@ void TestPlugFollowsName(void)
 	cProperties.Init();
 	sTest.pEditor->GetProperties(pcMother, &cProperties);
 	AssertTrue(cProperties.SetValue("name", "Main Board"));
-	pcMother = sTest.pEditor->SetProperties(pcMother, &cProperties, ROT_East, false);
+	AssertNotNull(sTest.pEditor->SetProperties(pcMother, &cProperties, ROT_East, false));
 	AssertString("Main Board", FindPlug(sTest.pEditor->GetCircuit())->GetEnd(1)->szBoard.Text());
 	AssertPlugFault("", FindPlug(sTest.pEditor->GetCircuit()), sTest.pEditor->GetCircuit());
 	AssertTrue(sTest.pEditor->Undo());

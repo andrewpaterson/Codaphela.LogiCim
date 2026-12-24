@@ -92,7 +92,7 @@ static int ComparePinViews(CPinView* pcPin1, CPinView* pcPin2)
 	{
 		return (pcPin1->GetWeight() < pcPin2->GetWeight()) ? -1 : 1;
 	}
-	return strcmp(pcPin1->GetName(), pcPin2->GetName());
+	return StringCompare(pcPin1->GetName(), pcPin2->GetName());
 }
 
 

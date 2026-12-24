@@ -237,7 +237,7 @@ struct SKicadSchemLetterOrder
 //////////////////////////////////////////////////////////////////////////
 bool SKicadSchemLetterOrder::IsBefore(size uiPin, size uiOther)
 {
-	return strcmp(psPins->GetPin(uiPin)->szLetters.Text(), psPins->GetPin(uiOther)->szLetters.Text()) < 0;
+	return StringCompare(psPins->GetPin(uiPin)->szLetters.Text(), psPins->GetPin(uiOther)->szLetters.Text()) < 0;
 }
 
 

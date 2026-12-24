@@ -551,6 +551,8 @@ void AssertKicadSchemLogicimWired(CKicadSchemLogicimConverter* pcConverter)
 			szThis.Append(" at ");
 			AppendKicadSchemLogicimPort(&szThis, psTerminal->pcPortView);
 			AssertString(szFirst.Text(), szThis.Text());
+			szThis.Kill();
+			szFirst.Kill();
 		}
 
 		//All of its subnet: the first terminal of the subnet's group.
@@ -575,6 +577,8 @@ void AssertKicadSchemLogicimWired(CKicadSchemLogicimConverter* pcConverter)
 			szThis.Init();
 			AppendKicadSchemLogicimPort(&szThis, psTerminal->pcPortView);
 			AssertString(szFirst.Text(), szThis.Text());
+			szThis.Kill();
+			szFirst.Kill();
 		}
 	}
 

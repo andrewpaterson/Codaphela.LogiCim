@@ -19,6 +19,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/PointerFunctions.h"
+#include "BaseLib/StringHelper.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
@@ -902,11 +903,11 @@ void CLogicimComponentChooser::ApplyEdits(const char* szEdits)
 			szContext.Kill();
 			printf("Chooser: %s\n", mpShortcutStatus->GetText());
 		}
-		else if (strcmp(sz, "remove") == 0)
+		else if (StringCompare(sz, "remove") == 0)
 		{
 			RemoveShortcut();
 		}
-		else if (strcmp(sz, "show") == 0)
+		else if (StringCompare(sz, "show") == 0)
 		{
 			printf("Chooser: %s %s\n", GetRowName(mpList->GetSelected()), mpShortcut->GetText());
 		}

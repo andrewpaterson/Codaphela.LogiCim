@@ -49,6 +49,7 @@ static CWorkerThreadJobs	gcLogicimJobs;
 // Before it is set up.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Setup inits mcComponentInput, and mbInputs says whether it has.
 void CLogicimApp::Init(void)
 {
 	PreInit();

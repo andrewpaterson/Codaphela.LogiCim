@@ -298,6 +298,7 @@ void CPortView::Paint(CCircuitPainter* pcPainter)
 	}
 
 	//A port looks the same as every other of its kind and colour, so with a sprite cache it is blitted from one sprite.
+	uiState = 0;
 	if (pcPainter->GetSpriteCache())
 	{
 		uiState = GetSpriteState(pcPainter, sColour);

@@ -828,7 +828,6 @@ void TestCircuitEditorMoveConnectedWithWire(void)
 	CComponentView*		pcPower;
 	SFloat64Vec2		sCentre;
 	SInt32Vec2			sPoint;
-	size				uiTraces;
 
 	sTest.Init(true);
 	AssertTrue(sTest.pEditor->Load("Input" _FS_ "FlipFlopClose.xml"));
@@ -837,7 +836,6 @@ void TestCircuitEditorMoveConnectedWithWire(void)
 	pcFlipFlop = pcMain->GetComponent(1);
 	pcPower = pcMain->GetComponent(2);
 	AssertPointer(GetPortTrace(&sTest, pcFlipFlop, "QB"), GetPortTrace(&sTest, pcFlipFlop, "D"));
-	uiTraces = pcMain->NumTraces();
 
 	sCentre = GetCentre(pcFlipFlop);
 	sTest.Click(sCentre.x, sCentre.y);

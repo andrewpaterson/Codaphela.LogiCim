@@ -48,6 +48,7 @@ void CCircuitCanvasDraw::Init(CLogicimCircuit* pcCircuit)
 	msOwnPlace.Init();
 	mbOwnPlace = false;
 	mbFitWhenDrawn = false;
+	memset(&msFitBox, 0, sizeof(msFitBox));
 	PostInit();
 }
 

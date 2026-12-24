@@ -410,7 +410,7 @@ bool IsKicadSchemGroundLabel(const char* szText)
 	{
 		return false;
 	}
-	if (strcmp(szText, "GND") == 0)
+	if (StringCompare(szText, "GND") == 0)
 	{
 		return true;
 	}
@@ -434,7 +434,7 @@ bool IsKicadSchemGroundLabel(const char* szText)
 //////////////////////////////////////////////////////////////////////////
 bool IsKicadSchemVccLabel(const char* szText)
 {
-	return (szText != NULL) && ((strcmp(szText, "VCC") == 0) || (strcmp(szText, "VCCIO") == 0) || (strcmp(szText, "VCCINT") == 0));
+	return (szText != NULL) && ((StringCompare(szText, "VCC") == 0) || (StringCompare(szText, "VCCIO") == 0) || (StringCompare(szText, "VCCINT") == 0));
 }
 
 

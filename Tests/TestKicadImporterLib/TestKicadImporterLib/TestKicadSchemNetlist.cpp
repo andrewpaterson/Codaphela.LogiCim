@@ -478,6 +478,7 @@ void AssertKicadSchemNetlistMatches(char* szName)
 			szExpected.Insert(0, ' ');
 			szExpected.Insert(0, szName);
 			AssertString(szExpected.Text(), szActual.Text());
+			szActual.Kill();
 		}
 		szExpected.Kill();
 	}
