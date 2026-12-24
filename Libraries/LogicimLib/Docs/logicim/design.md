@@ -684,8 +684,8 @@ after the faults: a chip whose times aren't known, and inputs that only come too
 the circuit's at once.  A test that changes its data and its clock in rows of their own finds out.
 
 The simulation only finds what happens in it, so the chips that no test has change an output are listed too, by board
-([`CCircuitSignalFaults::GetChip`]).  A bus switch isn't among them, as what it passes on is another chip's.  A board
-that no test has is not told of.
+([`CCircuitSignalFaults::GetChip`]).  Bus switches and resistors aren't among them, as what they pass on is another
+chip's.  A board that no test has is not told of.
 
 What isn't reset is found by running a test again, to the end of its first reset, from several random starting states
 ([`CCircuitPowerUps`]).  Each state is also run with all of its bits the other way round, so whatever isn't reset has

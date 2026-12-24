@@ -362,7 +362,7 @@ void CCircuitSignalFaults::Add(CCircuitTestRun* pcRun, const char* szSchematic)
 //
 // The chips of the path's circuit and those below it, of the circuits that
 // were converted from a schematic.  One with no output isn't one, nor is a bus
-// switch: what it passes on is another chip's.
+// switch or a resistor: what they pass on is another chip's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitSignalFaults::AddChips(CCircuitTestRun* pcRun, CViewPath* pcPath)
@@ -384,12 +384,13 @@ void CCircuitSignalFaults::AddChips(CCircuitTestRun* pcRun, CViewPath* pcPath)
 		{
 			AddChips(pcRun, pcChild);
 		}
+		//noinspection HelperBypassed: IsSamePath is of files' paths
 		if (psSource->IsEmpty() || (pcView->GetIntegratedCircuitView() == NULL) || (StringCompare(pcView->GetXMLName(), "Pin") == 0))
 		{
 			continue;
 		}
 		pcChip = pcView->GetIntegratedCircuitView()->GetIntegratedCircuit(pcPath, pcRun->GetSimulation());
-		if ((pcChip != NULL) && !pcChip->IsSwitch() && HasOutput(pcChip))
+		if ((pcChip != NULL) && pcChip->NeedsPower() && !pcChip->IsSwitch() && HasOutput(pcChip))
 		{
 			AddChip(psSource->szSchematic.Text(), pcView->GetName(), pcRun->GetSignalWatch()->HasSwitched(pcChip));
 		}

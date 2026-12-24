@@ -21,6 +21,7 @@
 #include "LogicimLib/MemoryView.h"
 #include "LogicimLib/ProjectFile.h"
 #include "LogicimLib/PullView.h"
+#include "LogicimLib/RCFilterView.h"
 #include "LogicimLib/ResetSupervisorView.h"
 #include "LogicimLib/SubcircuitInstanceView.h"
 #include "LogicimLib/ValueView.h"
@@ -1278,6 +1279,7 @@ void TestCircuitTestSignalTimes(void)
 	CCircuitSignalFaults*	pcFaults;
 	CCircuitView*			pcCircuit;
 	CLogic74PackageView*	apcRegisters[2];
+	CRCFilterView*			pcFilter;
 	CFileUtil				cFileUtil;
 	CArrayChars				aszFiles;
 	SCircuitSignalFault*	psFault;
@@ -1294,6 +1296,9 @@ void TestCircuitTestSignalTimes(void)
 		apcRegisters[i]->AddSchematicPin("CP", "11");
 		pcCircuit->Add(apcRegisters[i]);
 	}
+	pcFilter = NewMalloc<CRCFilterView>();
+	pcFilter->Init(0, 80, ROT_East, "R1", 1000.0f, 1e-9f, RCFD_None);
+	pcCircuit->Add(pcFilter);
 	AddTestedPin(pcCircuit, apcRegisters[0], "D0", "D", 8, &sTest.pFonts);
 	AddTestedPin(pcCircuit, apcRegisters[0], "CP", "CP", 1, &sTest.pFonts);
 	AddTestedPin(pcCircuit, apcRegisters[0], "OE", "OE", 1, &sTest.pFonts);
@@ -1346,7 +1351,7 @@ void TestCircuitTestSignalTimes(void)
 	AssertString("Together", psFault->szTest.Text());
 	AssertSize(4, psFault->uiRow);
 
-	//Nothing clocks the second.
+	//Nothing clocks the second, and a resistor isn't a chip.
 	AssertSize(2, pcFaults->NumChips());
 	AssertString("IC1", pcFaults->GetChip(0)->szPart.Text());
 	AssertTrue(pcFaults->GetChip(0)->szSchematic.EndsWith("Times.kicad_sch"));
