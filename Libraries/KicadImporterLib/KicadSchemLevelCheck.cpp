@@ -56,9 +56,14 @@ static bool TakeKicadSchemHigh(SKicadSchemHigh* psHigh, SKicadSchemHigh* psOther
 	float32	fVoltage;
 	float32	fMore;
 
+	//Tested before it's compared: the fast floating point it's compiled with may take fMost for a NaN.
+	if (!IsVoltage(psOther->fVoltage))
+	{
+		return false;
+	}
 	fVoltage = (psOther->fVoltage > fMost) ? fMost : psOther->fVoltage;
 	fMore = bHigher ? fVoltage - psHigh->fVoltage : psHigh->fVoltage - fVoltage;
-	if (!IsVoltage(fVoltage) || (IsVoltage(psHigh->fVoltage) && (fMore <= KICAD_SCHEM_SAME_LEVEL)))
+	if (IsVoltage(psHigh->fVoltage) && (fMore <= KICAD_SCHEM_SAME_LEVEL))
 	{
 		return false;
 	}
