@@ -47,6 +47,7 @@ CIntegratedCircuit* CSDCardView::CreateIntegratedCircuit(CSubcircuitSimulation* 
 // False for a file that isn't there or is empty.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: as CMemoryView's, but the two chips share no class that has SetContents, and a card can't be empty.
 bool CSDCardView::ReadContents(CIntegratedCircuit* pcChip, const char* szContents)
 {
 	CFileUtil	cFileUtil;
