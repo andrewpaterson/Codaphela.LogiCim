@@ -46,6 +46,7 @@ struct SProjectFile;
 struct SCircuitTestDriver
 {
 	CArrayTemplatePtr<CPinView>	apcPins;
+	CViewPath*					pcViewPath;  //Of the circuit they're in, the test's own or one inside it.
 	CFixedVoltageConfiguration	cLevels;
 	CConstant*					pcConstant;
 	CArrayCircuitComponentPtr	apcSupplies;
@@ -58,9 +59,9 @@ struct SCircuitTestDriver
 	void		Drive(CTimeline* pcTimeline, uint64 uiNewValue);
 	bool		IsChange(SCircuitTestCell* psCell);
 	void		LetGo(CTimeline* pcTimeline);
-	void		Read(CViewPath* pcViewPath, CCircuitSimulation* pcSimulation, STraceValue* asValues);
-	bool		IsFloating(CViewPath* pcViewPath, CCircuitSimulation* pcSimulation);
-	CTrace*		GetTrace(size uiPin, CViewPath* pcViewPath, CCircuitSimulation* pcSimulation);
+	void		Read(CCircuitSimulation* pcSimulation, STraceValue* asValues);
+	bool		IsFloating(CCircuitSimulation* pcSimulation);
+	CTrace*		GetTrace(size uiPin, CCircuitSimulation* pcSimulation);
 };
 
 
@@ -110,6 +111,8 @@ enum ECircuitTestPhase
 //the pins; the circuit settles after each, or has a third of the row's time.  It stops after a row with the circuit as it
 //is then.
 //
+//The test's parts are changed (SCircuitTestPart) as the run is made, before anything has powered up.
+//
 //Its circuit's signals are watched (CSignalWatch) from when the first row's pins are driven and settled: before that
 //every input floats, and what the chips do is no sign of a fault.
 //
@@ -155,6 +158,8 @@ public:
 
 protected:
 	void					CheckTest(CCircuitView* pcCircuit);
+	CViewPath*				FindViewPath(CArrayCircuitInstanceViewPtr* papcPath);
+	void					ChangeParts(CCircuitView* pcCircuit, CArrayChars* paszErrors);
 	void					CheckCells(CArrayChars* paszErrors);
 	int64					GetPhaseTime(void);
 	int64					GetCurvesEnd(int64 iLatest);

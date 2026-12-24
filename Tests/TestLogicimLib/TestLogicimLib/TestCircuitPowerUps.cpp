@@ -1,4 +1,3 @@
-#include "BaseLib/DataIO.h"
 #include "BaseLib/DataMemory.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Number.h"
@@ -38,6 +37,7 @@ static void JoinPowerUpNet(CCircuitView* pcCircuit, CComponentView* pcPart, cons
 // A 74LVC part with its ports' nets, as "D0 Data,CP CLK".
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DataClump: a circuit, a name and the fonts are what every part a test adds needs.
 static void AddPowerUpPart(CCircuitView* pcCircuit, const char* szName, const char* szPartType, const char* szNets, CCircuitFonts* pcFonts)
 {
 	CLogic74PackageView*	pcPart;

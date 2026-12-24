@@ -136,6 +136,7 @@ protected:
 	SProjectFile*	AddFile(const char* szFullPath);
 	void			RemoveFilesFrom(size uiFile);
 	void			SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename, bool bSource = true);
+	void			SaveTests(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename);
 	void			SaveFileCircuits(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename);
 	void			SaveIncludedXML(SProjectFile* psFile, CXMLWriter* pcWriter, uint64 uiContents, uint64 uiCircuits);
 	uint64			HashConvertedCircuits(SProjectFile* psFile);

@@ -120,6 +120,24 @@ CIntegratedCircuit* CResetSupervisorView::CreateIntegratedCircuit(CSubcircuitSim
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Its reset lasts another time for a test, as a real one takes too long to
+// simulate where there's a clock running.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CResetSupervisorView::ChangeForTest(CCircuitComponent* pcComponent, SCircuitTestPart* psPart, CChars* pszReason)
+{
+	if ((psPart->iResetTime < 0) || !psPart->szContents.Empty())
+	{
+		pszReason->Append("a reset supervisor needs a reset time and no contents");
+		return false;
+	}
+	((CResetSupervisor*)pcComponent)->SetResetTime(psPart->iResetTime);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The trip voltage in volts and the reset time in milliseconds.
 //
 //////////////////////////////////////////////////////////////////////////

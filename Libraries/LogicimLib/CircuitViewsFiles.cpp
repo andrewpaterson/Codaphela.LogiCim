@@ -1030,9 +1030,31 @@ void CCircuitViews::SaveCircuitsXML(SProjectFile* psFile, CXMLWriter* pcWriter, 
 	}
 	if (bSource)
 	{
-		psFile->cTests.SaveXML(pcWriter);
+		SaveTests(psFile, pcWriter, szFilename);
 	}
 	SaveFileCircuits(psFile, pcWriter, szFilename);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's tests, with their parts' paths as SaveFileCircuits'.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitViews::SaveTests(SProjectFile* psFile, CXMLWriter* pcWriter, const char* szFilename)
+{
+	CChars	szDirectory;
+
+	if (szFilename == NULL)
+	{
+		psFile->cTests.SaveXML(pcWriter);
+		return;
+	}
+	GetFileDirectory(&szDirectory, szFilename);
+	psFile->cTests.ChangeFilePaths(szDirectory.Text(), true);
+	psFile->cTests.SaveXML(pcWriter);
+	psFile->cTests.ChangeFilePaths(szDirectory.Text(), false);
+	szDirectory.Kill();
 }
 
 
@@ -1263,8 +1285,8 @@ bool CCircuitViews::LoadFileXML(SProjectFile* psFile, CMarkupTag* pcCircuitsTag,
 //////////////////////////////////////////////////////////////////////////
 //
 // The paths in the file's circuits (see CCircuitView::ChangeFilePaths) made
-// relative to szFilename's folder, or full from it; its includes' and its
-// schematic's only made full, as they are always kept.
+// relative to szFilename's folder, or full from it; its includes', its tests'
+// and its schematic's only made full, as they are always kept.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitViews::ChangeFilePaths(SProjectFile* psFile, const char* szFilename, bool bRelative)
@@ -1282,6 +1304,7 @@ void CCircuitViews::ChangeFilePaths(SProjectFile* psFile, const char* szFilename
 	if (!bRelative)
 	{
 		GetFileDirectory(&szDirectory, szFilename);
+		psFile->cTests.ChangeFilePaths(szDirectory.Text(), false);
 		for (i = 0; i < psFile->aszIncludes.NumElements(); i++)
 		{
 			ChangeFilePath(psFile->aszIncludes.Get(i), szDirectory.Text(), false);

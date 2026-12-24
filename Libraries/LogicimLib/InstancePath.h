@@ -35,7 +35,8 @@ typedef CArrayTemplatePtr<CCircuitInstanceView>	CArrayCircuitInstanceViewPtr;
 //A path of subcircuit instances down from a circuit, as places keep it: a step for each instance, its index in the
 //circuit it's in and its name, "1:U2/1:U3", a slash or backslash in a name escaped with a backslash.  The instance is
 //found by its name, so a path still finds it after other components in its circuit come and go; by its index if the
-//name is in the circuit more than once, or the step has none (a path written before steps had names, "1/1").
+//name is in the circuit more than once, or the step has none (a path written before steps had names, "1/1").  A step can
+//be a name alone, as a person writes it, "U2/U3": the first instance of that name.
 void			AppendInstancePathStep(CChars* pszPath, size uiIndex, const char* szName);
 void			AppendInstancePathText(CChars* pszPath, CCircuitView* pcTop, CArrayCircuitInstanceViewPtr* papcPath);
 CCircuitView*	FindInstancePath(CCircuitView* pcTop, const char* szPath, CArrayCircuitInstanceViewPtr* papcPath);

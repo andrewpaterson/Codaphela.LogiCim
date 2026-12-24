@@ -27,6 +27,9 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MEMORY_VIEW_PLACED_PART		"IS61WV5128FBLL-10"
 
 
+class CMemoryChip;
+
+
 //A real memory (see SMemoryPart), an SRAM or a flash, drawn as a block with its description at the top and its part
 //number at the bottom: its address and data are each one port, or a pin for each bit.  A part number there's no row for
 //is kept, so it's saved as it was, but draws an empty box and can't be simulated.
@@ -56,6 +59,7 @@ public:
 	virtual bool					InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView* pcCircuit, CCircuitFonts* pcFonts) override;
 	virtual bool					LoadXML(CMarkupTag* pcTag) override;
 	virtual void					ChangeFilePaths(const char* szDirectory, bool bRelative) override;
+	virtual bool					ChangeForTest(CCircuitComponent* pcComponent, SCircuitTestPart* psPart, CChars* pszReason) override;
 	virtual CIntegratedCircuit*		CreateIntegratedCircuit(CSubcircuitSimulation* pcSimulation, CFamilyVoltageConfiguration* pcFamily) override;
 
 	virtual const char*				GetPartType(void) const override;
@@ -67,6 +71,7 @@ public:
 protected:
 	virtual	void					SaveXMLAttributes(CXMLWriter* pcWriter) override;
 	virtual	bool					CanHaveBuses(void) const override;
+	static	bool					ReadContents(CMemoryChip* pcMemory, const char* szContents);
 };
 
 

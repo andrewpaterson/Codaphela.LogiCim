@@ -311,6 +311,19 @@ void CComponentView::ChangeFilePaths(const char* szDirectory, bool bRelative)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes its component, in a simulation that has just been made, as a test
+// says it is.  False with why not appended to pszReason; most can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponentView::ChangeForTest(CCircuitComponent* pcComponent, SCircuitTestPart* psPart, CChars* pszReason)
+{
+	pszReason->AppendList("it's neither a memory nor a reset supervisor", NULL);
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The properties every view of a kind has that its InitFromProperties'
 // Init sets to their defaults (other than mirrored, which isn't a
 // property).  Called on a view InitFromProperties has initialised.

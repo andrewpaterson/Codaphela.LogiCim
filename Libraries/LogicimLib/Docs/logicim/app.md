@@ -213,9 +213,10 @@ couldn't be read.  All 139 of the HCP65's boards take 17 seconds, 9 of them thei
 
 The Tests tool window has the tests of the circuit that's simulated ([Testing a circuit](design.md#testing-a-circuit)),
 one of them as a table to edit and run ([`CLogicimTestPane`]).  New Test starts one with a column for each of the
-circuit's pins and buses.  Its cells are typed in place, Delete empties one, and what can't be read is said under the
-table.  The Test menu, and the table's own, add and remove rows and columns, and a column's voltage is asked for with
-its pins.  Undo takes each change back.
+circuit's pins and buses.  A column can also be of pins inside a circuit in it, `#!text U2/A0..A15`.  A test's cells
+are typed in place, Delete empties one, and what can't be read is said under the table.  The Test menu, and the table's
+own, add and remove rows and columns, and a column's voltage is asked for with its pins.  Undo takes each change
+back.
 
 Run Test runs the whole table, Run Next Row one more row, and Run to Row up to the one selected.  A test runs in the
 window's ticks in place of the simulation's own running ([`CLogicimWindowContent::TickTest`]), so it can be watched and

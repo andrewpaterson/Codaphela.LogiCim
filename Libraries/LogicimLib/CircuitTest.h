@@ -60,7 +60,7 @@ protected:
 
 
 //A pin by its name, or a bus of pins that differ only in a number, "A0..A15", the lowest numbered the least significant
-//whichever way round it's written.
+//whichever way round it's written.  Those of a circuit in the test's have the path to it before them, "CPU/U3/A0..A15".
 struct SCircuitTestColumn
 {
 	CChars	szPins;
@@ -82,6 +82,18 @@ struct SCircuitTestRow
 };
 
 
+//A part that is otherwise than it's drawn while the test runs, by its name after the path to it, "CPU/U3": a memory that holds
+//another file, or a reset supervisor that holds its reset for another time.
+struct SCircuitTestPart
+{
+	CChars	szPath;
+	CChars	szContents;  //Empty for a part that isn't a memory.
+	int64	iResetTime;  //-1 for a part that isn't a reset supervisor.
+
+	void	Kill(void);
+};
+
+
 //A table of what a circuit does, as a programmer's test of a 74 series chip.  Each row carries on from the one before.
 //It's a circuit's by its type name in the file they're both in.
 struct SCircuitTest
@@ -90,6 +102,7 @@ struct SCircuitTest
 	CChars								szCircuit;
 	CArrayTemplate<SCircuitTestColumn>	asColumns;
 	CArrayTemplate<SCircuitTestRow>		asRows;
+	CArrayTemplate<SCircuitTestPart>	asParts;
 
 	void				Init(const char* szName, const char* szCircuit);
 	void				Init(SCircuitTest* psSource);
@@ -101,6 +114,8 @@ struct SCircuitTest
 	SCircuitTestRow*	AddRow(const char* szCells, int64 iTime = 0, const char* szNote = "");
 	void				RemoveRow(size uiIndex);
 	void				SetCell(size uiRow, size uiColumn, const char* szCell);
+	SCircuitTestPart*	AddPart(const char* szPath, const char* szContents, int64 iResetTime);
+	void				ChangeFilePaths(const char* szDirectory, bool bRelative);
 
 	void				SaveXML(CXMLWriter* pcWriter);
 	bool				LoadXML(CMarkupTag* pcTag);
@@ -127,6 +142,7 @@ public:
 	size			NumTests(void) const;
 	SCircuitTest*	GetTest(size uiIndex);
 	SCircuitTest*	FindTest(const char* szName);
+	void			ChangeFilePaths(const char* szDirectory, bool bRelative);
 
 	void			SaveXML(CXMLWriter* pcWriter);
 	bool			LoadXML(CMarkupTag* pcTag);

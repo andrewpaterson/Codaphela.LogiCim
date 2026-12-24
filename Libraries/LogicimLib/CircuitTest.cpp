@@ -23,6 +23,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
 #include "MicroprocessorLib/LongTime.h"
+#include "ProjectFile.h"
 #include "Radix.h"
 #include "CircuitTest.h"
 
@@ -340,12 +341,24 @@ void SCircuitTestRow::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void SCircuitTestPart::Kill(void)
+{
+	szContents.Kill();
+	szPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void SCircuitTest::Init(const char* szTheName, const char* szTheCircuit)
 {
 	szName.Init(szTheName);
 	szCircuit.Init(szTheCircuit);
 	asColumns.Init();
 	asRows.Init();
+	asParts.Init();
 }
 
 
@@ -376,6 +389,10 @@ void SCircuitTest::Init(SCircuitTest* psSource)
 			SetCell(i, j, psFrom->aszCells.GetText(j));
 		}
 	}
+	for (i = 0; i < psSource->asParts.NumElements(); i++)
+	{
+		AddPart(psSource->asParts.Get(i)->szPath.Text(), psSource->asParts.Get(i)->szContents.Text(), psSource->asParts.Get(i)->iResetTime);
+	}
 }
 
 
@@ -385,6 +402,7 @@ void SCircuitTest::Init(SCircuitTest* psSource)
 //////////////////////////////////////////////////////////////////////////
 void SCircuitTest::Kill(void)
 {
+	KillRecords(&asParts);
 	KillRecords(&asRows);
 	KillRecords(&asColumns);
 	szCircuit.Kill();
@@ -511,8 +529,41 @@ void SCircuitTest::SetCell(size uiRow, size uiColumn, const char* szCell)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A <Test> of a <Column> for each and a <Row> for each, its time in
-// nanoseconds.
+// szContents is empty, or iResetTime -1, for a part that has none.
+//
+//////////////////////////////////////////////////////////////////////////
+SCircuitTestPart* SCircuitTest::AddPart(const char* szPath, const char* szContents, int64 iResetTime)
+{
+	SCircuitTestPart*	psPart;
+
+	psPart = asParts.Add();
+	psPart->szPath.Init(szPath);
+	psPart->szContents.Init(szContents);
+	psPart->iResetTime = iResetTime;
+	return psPart;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its parts' files' paths from the folder, or in full from it.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCircuitTest::ChangeFilePaths(const char* szDirectory, bool bRelative)
+{
+	size	i;
+
+	for (i = 0; i < asParts.NumElements(); i++)
+	{
+		ChangeFilePath(&asParts.Get(i)->szContents, szDirectory, bRelative);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A <Test> of a <Part> for each, a <Column> for each and a <Row> for each,
+// times in nanoseconds.
 //
 //////////////////////////////////////////////////////////////////////////
 void SCircuitTest::SaveXML(CXMLWriter* pcWriter)
@@ -525,6 +576,20 @@ void SCircuitTest::SaveXML(CXMLWriter* pcWriter)
 	pcWriter->Begin("Test");
 	pcWriter->Attribute("name", szName.Text());
 	pcWriter->Attribute("circuit", szCircuit.Text());
+	for (i = 0; i < asParts.NumElements(); i++)
+	{
+		pcWriter->Begin("Part");
+		pcWriter->Attribute("path", asParts.Get(i)->szPath.Text());
+		if (!asParts.Get(i)->szContents.Empty())
+		{
+			pcWriter->Attribute("contents", asParts.Get(i)->szContents.Text());
+		}
+		if (asParts.Get(i)->iResetTime >= 0)
+		{
+			pcWriter->Attribute("resetTime", TimeToNanoseconds(asParts.Get(i)->iResetTime));
+		}
+		pcWriter->End();
+	}
 	for (i = 0; i < asColumns.NumElements(); i++)
 	{
 		pcWriter->Begin("Column");
@@ -572,6 +637,7 @@ bool SCircuitTest::LoadXML(CMarkupTag* pcTag)
 	CMarkupTag*		pcPart;
 	float32			fVolts;
 	float64			fTime;
+	const char*		szContents;
 	bool			bResult;
 
 	Init("", "");
@@ -590,6 +656,14 @@ bool SCircuitTest::LoadXML(CMarkupTag* pcTag)
 			bResult = (pcPart->GetStringAttribute("volts") == NULL) || (pcPart->GetFloat32Attribute("volts", &fVolts) && (fVolts > 0));
 			AddColumn(pcPart->GetStringAttribute("pins"), fVolts);
 		}
+		else if (pcPart->Is("Part") && !StrEmpty(pcPart->GetStringAttribute("path")))
+		{
+			szContents = pcPart->GetStringAttribute("contents");
+			fTime = -1;
+			bResult = !StrEmpty(szContents) || (pcPart->GetStringAttribute("resetTime") != NULL);
+			bResult = bResult && ((pcPart->GetStringAttribute("resetTime") == NULL) || (pcPart->GetFloat64Attribute("resetTime", &fTime) && (fTime >= 0)));
+			AddPart(pcPart->GetStringAttribute("path"), (szContents != NULL) ? szContents : "", (fTime >= 0) ? NanosecondsToTime(fTime) : -1);
+		}
 		else if (pcPart->Is("Row") && !StrEmpty(pcPart->GetStringAttribute("cells")))
 		{
 			fTime = 0;
@@ -604,7 +678,7 @@ bool SCircuitTest::LoadXML(CMarkupTag* pcTag)
 	}
 	if (!bResult)
 	{
-		gcLogger.Error2(__METHOD__, " A [Test] needs a name, a circuit, a [Column] with pins for each column and then a [Row] for each row, with a cell for each column: [", szName.Text(), "].", NULL);
+		gcLogger.Error2(__METHOD__, " A [Test] needs a name, a circuit, a [Column] with pins for each column and then a [Row] for each row, with a cell for each column, and a path and contents or a resetTime for each [Part]: [", szName.Text(), "].", NULL);
 		Kill();
 		Init("", "");
 	}
@@ -774,6 +848,22 @@ SCircuitTest* CCircuitTests::FindTest(const char* szName)
 		}
 	}
 	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// See SCircuitTest::ChangeFilePaths.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTests::ChangeFilePaths(const char* szDirectory, bool bRelative)
+{
+	size	i;
+
+	for (i = 0; i < masTests.NumElements(); i++)
+	{
+		masTests.Get(i)->ChangeFilePaths(szDirectory, bRelative);
+	}
 }
 
 

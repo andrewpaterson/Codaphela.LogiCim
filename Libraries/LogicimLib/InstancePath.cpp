@@ -146,6 +146,7 @@ static bool WalkInstancePath(CCircuitView* pcTop, const char* szPath, CArrayCirc
 	char*					szEnd;
 	long					lIndex;
 	CChars					szName;
+	bool					bIndexed;
 	bool					bNamed;
 	CCircuitInstanceView*	pcInstance;
 
@@ -154,16 +155,14 @@ static bool WalkInstancePath(CCircuitView* pcTop, const char* szPath, CArrayCirc
 	while (*sz != '\0')
 	{
 		lIndex = strtol(sz, &szEnd, 10);
-		if (szEnd == sz)
-		{
-			return false;
-		}
-		sz = szEnd;
+		bIndexed = (szEnd != sz) && ((*szEnd == ':') || (*szEnd == '/') || (*szEnd == '\0'));
+		bNamed = !bIndexed || (*szEnd == ':');
+		lIndex = bIndexed ? lIndex : -1;
+		sz = bIndexed ? szEnd : sz;
 		szName.Init();
-		bNamed = (*sz == ':');
 		if (bNamed)
 		{
-			for (sz++; (*sz != '\0') && (*sz != '/'); sz++)
+			for (sz += bIndexed ? 1 : 0; (*sz != '\0') && (*sz != '/'); sz++)
 			{
 				if ((*sz == '\\') && (sz[1] != '\0'))
 				{

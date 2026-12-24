@@ -1580,6 +1580,8 @@ void TestSubcircuitInstancePaths(void)
 	AssertResolvedPath("2:U9", true, pcTop, "0:U9");
 	AssertResolvedPath("0:U1/1:U3", true, pcTop, "0/1");
 	AssertResolvedPath("", true, pcTop, "");
+	AssertResolvedPath("1:U2\\/A/1:U3", true, pcTop, "U2\\/A/U3");
+	AssertResolvedPath("0:U1", false, pcTop, "U1/U8");
 
 	//U1 goes: U2/A is found by name at its new index; a path through U1 goes as far as it can, which is nowhere.
 	AssertTrue(pcTop->Remove(pcFirst));

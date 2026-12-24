@@ -49,6 +49,7 @@ class CComponentStateXML;
 class CIntegratedCircuitView;
 class CComponentView;
 class CPlugView;
+struct SCircuitTestPart;
 
 
 //The component a view made in one circuit simulation of one view path, and the supplies made to power it implicitly
@@ -145,6 +146,7 @@ public:
 	virtual void					InitAfterProperties(CComponentProperties* pcProperties);
 	virtual void					CopySchematicSymbol(CComponentView* pcFrom);
 	virtual void					ChangeFilePaths(const char* szDirectory, bool bRelative);
+	virtual bool					ChangeForTest(CCircuitComponent* pcComponent, SCircuitTestPart* psPart, CChars* pszReason);
 	virtual CComponentStateXML*		GetComponentStateXML(void) const;
 
 			void					DisconnectComponent(CViewPath* pcViewPath, CCircuitSimulation* pcCircuitSimulation);

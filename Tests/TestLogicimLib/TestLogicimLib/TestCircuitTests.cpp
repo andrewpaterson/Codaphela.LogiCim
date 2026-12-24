@@ -8,6 +8,7 @@
 #include "StandardLib/Objects.h"
 #include "MicroprocessorLib/CircuitSimulation.h"
 #include "MicroprocessorLib/LongTime.h"
+#include "MicroprocessorLib/ResetSupervisorPins.h"
 #include "MicroprocessorLib/SignalWatch.h"
 #include "LogicimLib/CircuitEditor.h"
 #include "LogicimLib/CircuitSignalFaults.h"
@@ -17,8 +18,11 @@
 #include "LogicimLib/CircuitViews.h"
 #include "LogicimLib/ClockView.h"
 #include "LogicimLib/Logic74View.h"
+#include "LogicimLib/MemoryView.h"
 #include "LogicimLib/ProjectFile.h"
 #include "LogicimLib/PullView.h"
+#include "LogicimLib/ResetSupervisorView.h"
+#include "LogicimLib/SubcircuitInstanceView.h"
 #include "LogicimLib/ValueView.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
@@ -28,6 +32,7 @@
 #define TESTED_FILE			"Output" _FS_ "Tested" _FS_ "Tested.xml"
 #define TESTED_FOLDER		"Output" _FS_ "TestedFolder"
 #define TESTED_SAVED_FILE	"Output" _FS_ "Tested" _FS_ "Saved.xml"
+#define TESTED_CONTENTS		"Output" _FS_ "Tested" _FS_ "Rom.bin"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -437,6 +442,156 @@ void TestCircuitTestErrors(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddTestedInstance(CCircuitView* pcCircuit, const char* szName, CCircuitView* pcSubcircuit, int32 x, CCircuitFonts* pcFonts)
+{
+	CSubcircuitInstanceView*	pcInstance;
+
+	pcInstance = NewMalloc<CSubcircuitInstanceView>();
+	pcInstance->Init(x, 0, ROT_East, szName, "", pcSubcircuit, pcFonts);
+	pcCircuit->Add(pcInstance);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A "Board" with a reset supervisor, U1, a "Memory" of a flash of its own,
+// and U2, a Register.
+//
+//////////////////////////////////////////////////////////////////////////
+static CCircuitView* AddTestedBoard(CCircuitEditor* pcEditor, CCircuitFonts* pcFonts)
+{
+	CCircuitView*			pcCircuit;
+	CCircuitView*			pcRegister;
+	CMemoryView*			pcMemory;
+	CResetSupervisorView*	pcSupervisor;
+	SLogicBlockLayout		sLayout;
+
+	pcRegister = AddTestedCircuit(pcEditor, pcFonts);
+	pcCircuit = pcEditor->AddCircuit("Memory");
+	sLayout.Init();
+	pcMemory = NewMalloc<CMemoryView>();
+	pcMemory->Init(0, 0, ROT_East, "IC1", "LVC", false, "SST39VF010-70-4I-NHE", "", &sLayout);
+	pcCircuit->Add(pcMemory);
+	AddTestedPin(pcCircuit, pcMemory, "A0", "A", 17, pcFonts);
+	AddTestedPin(pcCircuit, pcMemory, "D0", "D", 8, pcFonts);
+	AddTestedPin(pcCircuit, pcMemory, "CE", "~{CE}", 1, pcFonts);
+	AddTestedPin(pcCircuit, pcMemory, "OE", "~{OE}", 1, pcFonts);
+	AddTestedPin(pcCircuit, pcMemory, "WE", "~{WE}", 1, pcFonts);
+
+	pcCircuit = pcEditor->AddCircuit("Board");
+	AddTestedInstance(pcCircuit, "U1", pcEditor->GetCircuits()->Get("Memory"), 0, pcFonts);
+	AddTestedInstance(pcCircuit, "U2", pcRegister, 60, pcFonts);
+	pcSupervisor = NewMalloc<CResetSupervisorView>();
+	pcSupervisor->Init(0, 60, ROT_East, "IC2", "LVC", false, 3.0f, NanosecondsToTime((int64)150000000));
+	pcCircuit->Add(pcSupervisor);
+	AddTestedPin(pcCircuit, pcSupervisor, RESET_SUPERVISOR_PIN_RESET, "~{Reset}", 1, pcFonts);
+	AssertTrue(pcEditor->Simulate("Board"));
+	return pcCircuit;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The board's test can't be run, for szError.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertPartError(SEditorTest* psTest, CCircuitView* pcCircuit, const char* szPath, const char* szContents, int64 iResetTime, const char* szError)
+{
+	SCircuitTest	sTable;
+	CCircuitTestRun	cRun;
+
+	sTable.Init("Part", "Board");
+	sTable.AddColumn("~{Reset}");
+	sTable.AddRow("H");
+	sTable.AddPart(szPath, szContents, iResetTime);
+	cRun.Init(&sTable, pcCircuit, psTest->pEditor->GetViewPath(), psTest->pEditor->GetSimulation());
+	AssertFalse(cRun.CanRun());
+	AssertString(szError, cRun.GetError());
+	cRun.Kill();
+	sTable.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A test drives and reads the pins of circuits in its own, a memory in one
+// of them holds the file it says and a reset supervisor's reset is as short.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircuitTestInside(void)
+{
+	SEditorTest		sTest;
+	SCircuitTest	sTable;
+	SCircuitTest	sPlain;
+	CCircuitTestRun	cRun;
+	CCircuitView*	pcCircuit;
+	CTextFile		cContents;
+	CFileUtil		cFileUtil;
+
+	cFileUtil.MakeDir("Output");
+	cFileUtil.MakeDir("Output" _FS_ "Tested");
+	cContents.Init("Rom");
+	AssertTrue(cContents.Write(TESTED_CONTENTS));
+	cContents.Kill();
+	sTest.Init(true);
+	pcCircuit = AddTestedBoard(&sTest.pEditor, &sTest.pFonts);
+
+	sTable.Init("Inside", "Board");
+	sTable.AddColumn("~{Reset}");
+	sTable.AddColumn("U1/A");
+	sTable.AddColumn("U1/D");
+	sTable.AddColumn("U1/~{CE}");
+	sTable.AddColumn("U1/~{OE}");
+	sTable.AddColumn("U1/~{WE}");
+	sTable.AddColumn("U2/A0..A1");
+	sTable.AddColumn("U2/~{E0}..~{E1}");
+	sTable.AddColumn("U2/Y1");
+	sTable.AddRow("H 0 =52 0 0 1 2 0 H");
+	sTable.AddRow("H 2 =6D . . . 1 . L");
+	sTable.AddRow("H . Z . 1 . . 3 Z");
+	sPlain.Init(&sTable);
+	sTable.AddPart("U1/IC1", TESTED_CONTENTS, -1);
+	sTable.AddPart("IC2", "", NanosecondsToTime((int64)1000));
+	cRun.Init(&sTable, pcCircuit, sTest.pEditor->GetViewPath(), sTest.pEditor->GetSimulation());
+	AssertString("", cRun.GetError());
+	cRun.RunAll();
+	AssertTestRow(&cRun, 0, CTRS_Passed, "");
+	AssertTestRow(&cRun, 1, CTRS_Passed, "");
+	AssertTestRow(&cRun, 2, CTRS_Passed, "");
+	AssertTrue(cRun.GetResult((size)0)->iStarted < NanosecondsToTime((int64)20000));
+	cRun.Kill();
+	sTable.Kill();
+
+	//The memory has what it's drawn with again, and the reset its own time.
+	AssertTrue(sTest.pEditor->Simulate("Board"));
+	sPlain.RemoveRow(2);
+	sPlain.RemoveRow(1);
+	cRun.Init(&sPlain, pcCircuit, sTest.pEditor->GetViewPath(), sTest.pEditor->GetSimulation());
+	cRun.RunAll();
+	AssertTestRow(&cRun, 0, CTRS_Failed, "U1/D is FF and should be 52");
+	AssertTrue(cRun.GetResult((size)0)->iStarted > NanosecondsToTime((int64)150000000));
+	cRun.Kill();
+	sPlain.AddColumn("U1/Q0..Q1");
+	sPlain.AddColumn("U3/A");
+	cRun.Init(&sPlain, pcCircuit, sTest.pEditor->GetViewPath(), sTest.pEditor->GetSimulation());
+	AssertString("U1/Q0 isn't a pin of the circuit.\nU1/Q1 isn't a pin of the circuit.\nU3/A isn't a pin of the circuit.", cRun.GetError());
+	cRun.Kill();
+	sPlain.Kill();
+
+	AssertPartError(&sTest, pcCircuit, "U3/IC1", TESTED_CONTENTS, -1, "Part U3/IC1: there is no such part.");
+	AssertPartError(&sTest, pcCircuit, "U1/IC9", TESTED_CONTENTS, -1, "Part U1/IC9: there is no such part.");
+	AssertPartError(&sTest, pcCircuit, "U1/IC1", "Output" _FS_ "None.bin", -1, "Part U1/IC1: its contents Output" _FS_ "None.bin couldn't be read.");
+	AssertPartError(&sTest, pcCircuit, "U1/IC1", TESTED_CONTENTS, 10, "Part U1/IC1: a memory needs contents and no reset time.");
+	AssertPartError(&sTest, pcCircuit, "IC2", TESTED_CONTENTS, -1, "Part IC2: a reset supervisor needs a reset time and no contents.");
+	AssertPartError(&sTest, pcCircuit, "U2/IC1", "", 10, "Part U2/IC1: it's neither a memory nor a reset supervisor.");
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The file's test szName has szCells in its row uiRow.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -472,6 +627,8 @@ void TestCircuitTestFiles(void)
 	CCircuitTests			cTests;
 	CArrayChars				aszGone;
 	CFileUtil				cFileUtil;
+	CTextFile				cSaved;
+	CChars					szContents;
 
 	sTest.Init(true);
 	cFileUtil.MakeDir("Output");
@@ -480,6 +637,9 @@ void TestCircuitTestFiles(void)
 	AddTestedCircuit(&pEditor, &sTest.pFonts);
 	AssertTrue(pEditor->Simulate("Register"));
 	InitRegisterTest(&sTable, "Works");
+	GetFullPath(&szContents, TESTED_CONTENTS);
+	sTable.AddPart("IC1", szContents.Text(), -1);
+	sTable.AddPart("IC2", "", NanosecondsToTime(2.5));
 	sTable.asColumns.Get(0)->fVolts = 5.0f;
 	sTable.AddRow("5A 0 1 Z 0 1 1 Z Z", 0, "Nothing \"driven\" & <off>");
 	sTable.AddRow(". C 0 =5A . . 0 H H", NanosecondsToTime(2.5));
@@ -504,6 +664,18 @@ void TestCircuitTestFiles(void)
 	AssertString("Nothing \"driven\" & <off>", psTest->asRows.Get(0)->szNote.Text());
 	AssertLong(0, psTest->asRows.Get(0)->iTime);
 	AssertLong(NanosecondsToTime(2.5), psTest->asRows.Get(1)->iTime);
+	AssertSize(2, psTest->asParts.NumElements());
+	AssertString("IC1", psTest->asParts.Get(0)->szPath.Text());
+	AssertString(szContents.Text(), psTest->asParts.Get(0)->szContents.Text());
+	AssertLong(-1, psTest->asParts.Get(0)->iResetTime);
+	AssertString("", psTest->asParts.Get(1)->szContents.Text());
+	AssertLong(NanosecondsToTime(2.5), psTest->asParts.Get(1)->iResetTime);
+	szContents.Kill();
+	cSaved.Init();
+	AssertTrue(cSaved.Read(TESTED_FILE));
+	AssertNotNull(strstr(cSaved.Text(), "<Part path=\"IC1\" contents=\"Rom.bin\"/>"));
+	AssertNotNull(strstr(cSaved.Text(), "<Part path=\"IC2\" resetTime=\"2.5\"/>"));
+	cSaved.Kill();
 	AssertTrue(pEditor->Save(TESTED_SAVED_FILE));
 	AssertFile(TESTED_FILE, TESTED_SAVED_FILE);
 
@@ -525,12 +697,14 @@ void TestCircuitTestFiles(void)
 	GetTestsGone(pEditor->GetCircuits(), psFile, &aszGone);
 	AssertSize(0, aszGone.NumElements());
 	psFile->cTests.GetTest(0)->asColumns.Get(1)->szPins.Set("CLK0..CLK1");
+	psFile->cTests.GetTest(0)->asParts.Get(1)->szPath.Set("U3/IC1");
 	psFile->cTests.Set(cTests.FindTest("Other"));
 	GetTestsGone(pEditor->GetCircuits(), psFile, &aszGone);
-	AssertSize(3, aszGone.NumElements());
+	AssertSize(4, aszGone.NumElements());
 	AssertString("Test Works: CLK0 isn't a pin of the circuit.", aszGone.GetText(0));
 	AssertString("Test Works: CLK1 isn't a pin of the circuit.", aszGone.GetText(1));
-	AssertString("Test Other: there is no circuit Buffer.", aszGone.GetText(2));
+	AssertString("Test Works: there is no part U3/IC1.", aszGone.GetText(2));
+	AssertString("Test Other: there is no circuit Buffer.", aszGone.GetText(3));
 	aszGone.Kill();
 	AssertTrue(psFile->cTests.Remove("Other"));
 	psFile->cTests.MoveCircuit("Latch", &cTests);
@@ -1118,6 +1292,7 @@ void TestCircuitTests(void)
 	TestCircuitTestFails();
 	TestCircuitTestTimes();
 	TestCircuitTestErrors();
+	TestCircuitTestInside();
 	TestCircuitTestFiles();
 	TestCircuitTestColumns();
 	TestCircuitTestEditor();

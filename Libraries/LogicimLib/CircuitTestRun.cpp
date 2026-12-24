@@ -28,6 +28,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "IntegratedCircuitView.h"
 #include "Radix.h"
 #include "SubcircuitInstanceView.h"
+#include "InstancePath.h"
 #include "CircuitTestRun.h"
 
 
@@ -40,13 +41,49 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The circuit's pins that a column's szPins names, the least significant
-// first, one that is a bus as many times as its bits, with a line in
-// paszErrors for each that isn't there.
+// The circuit that what szName names is in, with the instances on the way
+// to it: that of the longest path before a slash in it, or pcCircuit itself.
+// *pszRest is the name after the path.  A pin's name can have a slash too.
 //
 //////////////////////////////////////////////////////////////////////////
-static void GetTestPinViews(CCircuitView* pcCircuit, const char* szPins, CArrayTemplatePtr<CPinView>* papcPins, CArrayChars* paszErrors)
+static CCircuitView* FindTestedCircuit(CCircuitView* pcCircuit, const char* szName, CArrayCircuitInstanceViewPtr* papcPath, const char** pszRest)
 {
+	CCircuitView*	pcFound;
+	CChars			szPath;
+	size			i;
+
+	for (i = strlen(szName); i > 0; i--)
+	{
+		if (szName[i - 1] == '/')
+		{
+			papcPath->ReInit();
+			szPath.Init(szName, 0, i - 1);
+			pcFound = FindInstancePath(pcCircuit, szPath.Text(), papcPath);
+			szPath.Kill();
+			if (pcFound != NULL)
+			{
+				*pszRest = &szName[i];
+				return pcFound;
+			}
+		}
+	}
+	papcPath->ReInit();
+	*pszRest = szName;
+	return pcCircuit;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pins that a column's szPins names, the least significant first, one
+// that is a bus as many times as its bits, and the instances on the way to
+// the circuit they're in, with a line in paszErrors for each that isn't
+// there.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetTestPinViews(CCircuitView* pcCircuit, const char* szPins, CArrayTemplatePtr<CPinView>* papcPins, CArrayCircuitInstanceViewPtr* papcPath, CArrayChars* paszErrors)
+{
+	const char*					szNames;
 	CArrayTemplatePtr<CPinView>	apcCircuit;
 	CArrayChars					aszNames;
 	CPinView*					pcPin;
@@ -54,9 +91,9 @@ static void GetTestPinViews(CCircuitView* pcCircuit, const char* szPins, CArrayT
 	size						j;
 
 	apcCircuit.Init();
-	GetCircuitPinViews(pcCircuit, &apcCircuit);
+	GetCircuitPinViews(FindTestedCircuit(pcCircuit, szPins, papcPath, &szNames), &apcCircuit);
 	aszNames.Init();
-	GetCircuitTestPins(szPins, &aszNames);
+	GetCircuitTestPins(szNames, &aszNames);
 	for (i = 0; i < aszNames.NumElements(); i++)
 	{
 		pcPin = NULL;
@@ -71,7 +108,8 @@ static void GetTestPinViews(CCircuitView* pcCircuit, const char* szPins, CArrayT
 		}
 		if (pcPin == NULL)
 		{
-			paszErrors->Add("")->AppendList(aszNames.GetText(i), " isn't a pin of the circuit.", NULL);
+			//The path that was found, if any, and the pin.
+			paszErrors->Add(szPins, 0, (size)(szNames - szPins))->AppendList(aszNames.GetText(i), " isn't a pin of the circuit.", NULL);
 		}
 	}
 	aszNames.Kill();
@@ -81,23 +119,50 @@ static void GetTestPinViews(CCircuitView* pcCircuit, const char* szPins, CArrayT
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A line for each pin that a test of the file's names and its circuit
-// hasn't, as when a board is converted again.
+// The part of a test's path, a component's name after the path to the
+// circuit it's in, "CPU/U3".  NULL if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+static CComponentView* FindTestPart(CCircuitView* pcCircuit, const char* szPath, CArrayCircuitInstanceViewPtr* papcPath)
+{
+	CCircuitView*	pcFound;
+	const char*		szName;
+	size			i;
+
+	pcFound = FindTestedCircuit(pcCircuit, szPath, papcPath, &szName);
+	for (i = 0; i < pcFound->NumComponents(); i++)
+	{
+		//noinspection HelperBypassed: compares names, not paths, which IsSamePath compares as the system does.
+		if (StringCompare(pcFound->GetComponent(i)->GetName(), szName) == 0)
+		{
+			return pcFound->GetComponent(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line for each pin or part that a test of the file's names and its
+// circuit hasn't, as when a board is converted again.
 //
 //////////////////////////////////////////////////////////////////////////
 void GetTestsGone(CCircuitViews* pcCircuits, SProjectFile* psFile, CArrayChars* paszGone)
 {
-	CArrayTemplatePtr<CPinView>	apcPins;
-	CArrayChars					aszErrors;
-	SCircuitTest*				psTest;
-	CCircuitView*				pcCircuit;
-	size						i;
-	size						j;
+	CArrayTemplatePtr<CPinView>		apcPins;
+	CArrayCircuitInstanceViewPtr	apcPath;
+	CArrayChars						aszErrors;
+	SCircuitTest*					psTest;
+	CCircuitView*					pcCircuit;
+	size							i;
+	size							j;
 
 	for (i = 0; i < psFile->cTests.NumTests(); i++)
 	{
 		psTest = psFile->cTests.GetTest(i);
 		aszErrors.Init();
+		apcPath.Init();
 		pcCircuit = pcCircuits->Get(psFile, psTest->szCircuit.Text());
 		if (pcCircuit == NULL)
 		{
@@ -106,9 +171,17 @@ void GetTestsGone(CCircuitViews* pcCircuits, SProjectFile* psFile, CArrayChars* 
 		for (j = 0; (pcCircuit != NULL) && (j < psTest->asColumns.NumElements()); j++)
 		{
 			apcPins.Init();
-			GetTestPinViews(pcCircuit, psTest->asColumns.Get(j)->szPins.Text(), &apcPins, &aszErrors);
+			GetTestPinViews(pcCircuit, psTest->asColumns.Get(j)->szPins.Text(), &apcPins, &apcPath, &aszErrors);
 			apcPins.Kill();
 		}
+		for (j = 0; (pcCircuit != NULL) && (j < psTest->asParts.NumElements()); j++)
+		{
+			if (FindTestPart(pcCircuit, psTest->asParts.Get(j)->szPath.Text(), &apcPath) == NULL)
+			{
+				aszErrors.Add("")->AppendList("there is no part ", psTest->asParts.Get(j)->szPath.Text(), ".", NULL);
+			}
+		}
+		apcPath.Kill();
 		for (j = 0; j < aszErrors.NumElements(); j++)
 		{
 			paszGone->Add("")->AppendList("Test ", psTest->szName.Text(), ": ", aszErrors.GetText(j), NULL);
@@ -126,13 +199,15 @@ void GetTestsGone(CCircuitViews* pcCircuits, SProjectFile* psFile, CArrayChars* 
 //////////////////////////////////////////////////////////////////////////
 bool CheckCircuitTestPins(CCircuitView* pcCircuit, const char* szPins, CChars* pszReason)
 {
-	CArrayTemplatePtr<CPinView>	apcPins;
-	CArrayChars					aszErrors;
-	bool						bResult;
+	CArrayTemplatePtr<CPinView>		apcPins;
+	CArrayCircuitInstanceViewPtr	apcPath;
+	CArrayChars						aszErrors;
+	bool							bResult;
 
 	apcPins.Init();
+	apcPath.Init();
 	aszErrors.Init();
-	GetTestPinViews(pcCircuit, szPins, &apcPins, &aszErrors);
+	GetTestPinViews(pcCircuit, szPins, &apcPins, &apcPath, &aszErrors);
 	if (apcPins.NumElements() > RADIX_MAX_BIT_WIDTH)
 	{
 		aszErrors.Add("")->AppendList(szPins, " is too many pins for a column.", NULL);
@@ -140,6 +215,7 @@ bool CheckCircuitTestPins(CCircuitView* pcCircuit, const char* szPins, CChars* p
 	bResult = aszErrors.NumElements() == 0;
 	pszReason->Append(bResult ? "" : aszErrors.GetText(0));
 	aszErrors.Kill();
+	apcPath.Kill();
 	apcPins.Kill();
 	return bResult;
 }
@@ -152,15 +228,18 @@ bool CheckCircuitTestPins(CCircuitView* pcCircuit, const char* szPins, CChars* p
 //////////////////////////////////////////////////////////////////////////
 size GetCircuitTestWidth(CCircuitView* pcCircuit, const char* szPins)
 {
-	CArrayTemplatePtr<CPinView>	apcPins;
-	CArrayChars					aszErrors;
-	size						uiWidth;
+	CArrayTemplatePtr<CPinView>		apcPins;
+	CArrayCircuitInstanceViewPtr	apcPath;
+	CArrayChars						aszErrors;
+	size							uiWidth;
 
 	apcPins.Init();
+	apcPath.Init();
 	aszErrors.Init();
-	GetTestPinViews(pcCircuit, szPins, &apcPins, &aszErrors);
+	GetTestPinViews(pcCircuit, szPins, &apcPins, &apcPath, &aszErrors);
 	uiWidth = apcPins.NumElements();
 	aszErrors.Kill();
+	apcPath.Kill();
 	apcPins.Kill();
 	return uiWidth;
 }
@@ -234,6 +313,7 @@ void AddCircuitTestColumns(SCircuitTest* psTest, CCircuitView* pcCircuit)
 void SCircuitTestDriver::Init(SCircuitTestColumn* psColumn)
 {
 	apcPins.Init();
+	pcViewPath = NULL;
 	cLevels.Init(psColumn->fVolts, CIRCUIT_TEST_LOW_IN, CIRCUIT_TEST_HIGH_IN, 0.0f, psColumn->fVolts, NanosecondsToTime((int64)CIRCUIT_TEST_DRIVE_TIME), NanosecondsToTime((int64)CIRCUIT_TEST_DRIVE_TIME));
 	pcConstant = NULL;
 	apcSupplies.Init();
@@ -333,12 +413,12 @@ void SCircuitTestDriver::LetGo(CTimeline* pcTimeline)
 // one that is a bus.
 //
 //////////////////////////////////////////////////////////////////////////
-CTrace* SCircuitTestDriver::GetTrace(size uiPin, CViewPath* pcViewPath, CCircuitSimulation* pcSimulation)
+CTrace* SCircuitTestDriver::GetTrace(size uiPin, CCircuitSimulation* pcSimulation)
 {
 	CPin*	pcPin;
 	size	uiBit;
 
-	pcPin = (CPin*)apcPins.GetPtr(uiPin)->GetComponent(pcViewPath, pcSimulation);
+	pcPin = (pcViewPath != NULL) ? (CPin*)apcPins.GetPtr(uiPin)->GetComponent(pcViewPath, pcSimulation) : NULL;
 	uiBit = uiPin - apcPins.Find(apcPins.GetPtr(uiPin));
 	return (pcPin != NULL) ? pcPin->GetTracePort(uiBit)->GetTrace() : NULL;
 }
@@ -349,7 +429,7 @@ CTrace* SCircuitTestDriver::GetTrace(size uiPin, CViewPath* pcViewPath, CCircuit
 // A value for each pin.
 //
 //////////////////////////////////////////////////////////////////////////
-void SCircuitTestDriver::Read(CViewPath* pcViewPath, CCircuitSimulation* pcSimulation, STraceValue* asValues)
+void SCircuitTestDriver::Read(CCircuitSimulation* pcSimulation, STraceValue* asValues)
 {
 	CPin*	pcPin;
 	size	i;
@@ -367,13 +447,13 @@ void SCircuitTestDriver::Read(CViewPath* pcViewPath, CCircuitSimulation* pcSimul
 // Whether nothing drives any of the pins, though a pull may hold them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool SCircuitTestDriver::IsFloating(CViewPath* pcViewPath, CCircuitSimulation* pcSimulation)
+bool SCircuitTestDriver::IsFloating(CCircuitSimulation* pcSimulation)
 {
 	size	i;
 
 	for (i = 0; i < apcPins.NumElements(); i++)
 	{
-		if (GetTrace(i, pcViewPath, pcSimulation)->HasStrongDriver(pcSimulation->GetTime()))
+		if (GetTrace(i, pcSimulation)->HasStrongDriver(pcSimulation->GetTime()))
 		{
 			return false;
 		}
@@ -466,7 +546,7 @@ void CCircuitTestRun::Init(SCircuitTest* psTest, CCircuitView* pcCircuit, CViewP
 		AddImplicitSupply(pcSimulation->GetSubcircuitTopSimulation(), psDriver->pcConstant->GetPins()->GetVoltageGround(), 0.0f, &psDriver->apcSupplies);
 		for (j = 0; j < psDriver->apcPins.NumElements(); j++)
 		{
-			psDriver->pcConstant->GetConstantPins()->GetOutput(j)->ConnectLive(psDriver->GetTrace(j, pcViewPath, pcSimulation), pcSimulation->GetTimeline());
+			psDriver->pcConstant->GetConstantPins()->GetOutput(j)->ConnectLive(psDriver->GetTrace(j, pcSimulation), pcSimulation->GetTimeline());
 		}
 	}
 }
@@ -497,24 +577,28 @@ void CCircuitTestRun::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Finds each column's pins, and reads each cell once, for the errors.
+// Finds each column's pins, changes the test's parts, and reads each cell
+// once, for the errors.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitTestRun::CheckTest(CCircuitView* pcCircuit)
 {
-	SCircuitTestDriver*	psDriver;
-	CArrayChars			aszErrors;
-	size				i;
-	size				j;
+	SCircuitTestDriver*				psDriver;
+	CArrayCircuitInstanceViewPtr	apcPath;
+	CArrayChars						aszErrors;
+	size							i;
+	size							j;
 
 	aszErrors.Init();
+	apcPath.Init();
 	for (i = 0; i < mapsDrivers.NumElements(); i++)
 	{
 		psDriver = mapsDrivers.GetPtr(i);
-		GetTestPinViews(pcCircuit, msTest.asColumns.Get(i)->szPins.Text(), &psDriver->apcPins, &aszErrors);
+		GetTestPinViews(pcCircuit, msTest.asColumns.Get(i)->szPins.Text(), &psDriver->apcPins, &apcPath, &aszErrors);
+		psDriver->pcViewPath = FindViewPath(&apcPath);
 		for (j = 0; j < psDriver->apcPins.NumElements(); j++)
 		{
-			if (psDriver->GetTrace(j, mpcViewPath, mpcSimulation) == NULL)
+			if (psDriver->GetTrace(j, mpcSimulation) == NULL)
 			{
 				aszErrors.Add("")->AppendList(psDriver->apcPins.GetPtr(j)->GetName(), " isn't joined to anything.", NULL);
 			}
@@ -524,12 +608,72 @@ void CCircuitTestRun::CheckTest(CCircuitView* pcCircuit)
 			aszErrors.Add("")->AppendList(msTest.asColumns.Get(i)->szPins.Text(), " is too many pins for a column.", NULL);
 		}
 	}
+	apcPath.Kill();
+	ChangeParts(pcCircuit, &aszErrors);
 	if (aszErrors.NumElements() == 0)
 	{
 		CheckCells(&aszErrors);
 	}
 	aszErrors.Join(&mszError, "\n");
 	aszErrors.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The test's circuit's path on down through the instances, NULL if they aren't
+// simulated.
+//
+//////////////////////////////////////////////////////////////////////////
+CViewPath* CCircuitTestRun::FindViewPath(CArrayCircuitInstanceViewPtr* papcPath)
+{
+	CViewPath*	pcViewPath;
+	size		i;
+
+	pcViewPath = mpcViewPath;
+	for (i = 0; (i < papcPath->NumElements()) && (pcViewPath != NULL); i++)
+	{
+		pcViewPath = pcViewPath->FindChild(papcPath->GetPtr(i));
+	}
+	return pcViewPath;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The test's parts as it says they are, with a line in paszErrors for each
+// that can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::ChangeParts(CCircuitView* pcCircuit, CArrayChars* paszErrors)
+{
+	CArrayCircuitInstanceViewPtr	apcPath;
+	SCircuitTestPart*				psPart;
+	CComponentView*					pcView;
+	CViewPath*						pcViewPath;
+	CCircuitComponent*				pcComponent;
+	CChars							szReason;
+	size							i;
+
+	apcPath.Init();
+	for (i = 0; i < msTest.asParts.NumElements(); i++)
+	{
+		psPart = msTest.asParts.Get(i);
+		pcView = FindTestPart(pcCircuit, psPart->szPath.Text(), &apcPath);
+		pcViewPath = FindViewPath(&apcPath);
+		pcComponent = ((pcView != NULL) && (pcViewPath != NULL)) ? pcView->GetComponent(pcViewPath, mpcSimulation) : NULL;
+		szReason.Init();
+		if (pcComponent == NULL)
+		{
+			szReason.Set("there is no such part");
+		}
+		if ((pcComponent == NULL) || !pcView->ChangeForTest(pcComponent, psPart, &szReason))
+		{
+			paszErrors->Add("")->AppendList("Part ", psPart->szPath.Text(), ": ", szReason.Text(), ".", NULL);
+		}
+		szReason.Kill();
+	}
+	apcPath.Kill();
 }
 
 
@@ -705,7 +849,7 @@ int64 CCircuitTestRun::GetCurvesEnd(int64 iLatest)
 	{
 		for (j = 0; j < mapsDrivers.GetPtr(i)->apcPins.NumElements(); j++)
 		{
-			pcCurve = mapsDrivers.GetPtr(i)->GetTrace(j, mpcViewPath, mpcSimulation)->GetWeakCurve();
+			pcCurve = mapsDrivers.GetPtr(i)->GetTrace(j, mpcSimulation)->GetWeakCurve();
 			if (pcCurve->IsSlew() && (pcCurve->GetEndTime() > iEnd))
 			{
 				iEnd = pcCurve->GetEndTime();
@@ -816,6 +960,7 @@ void CCircuitTestRun::EndPhase(void)
 // hasn't been driven yet starts low.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedExpression: each loop over the columns reads its cells, all they share.
 void CCircuitTestRun::BeginRow(void)
 {
 	SCircuitTestCell	sCell;
@@ -990,8 +1135,8 @@ void CCircuitTestRun::CheckColumn(size uiColumn)
 	psDriver = mapsDrivers.GetPtr(uiColumn);
 	psRead = masResults.Get(muiRow)->asReads.Get(uiColumn);
 	uiPins = psDriver->apcPins.NumElements();
-	psDriver->Read(mpcViewPath, mpcSimulation, asValues);
-	if ((sCell.eCell == CTC_Floating) && psDriver->IsFloating(mpcViewPath, mpcSimulation))
+	psDriver->Read(mpcSimulation, asValues);
+	if ((sCell.eCell == CTC_Floating) && psDriver->IsFloating(mpcSimulation))
 	{
 		psRead->szRead.Set("Z");
 		return;

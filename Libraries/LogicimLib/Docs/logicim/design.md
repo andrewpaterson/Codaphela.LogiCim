@@ -111,7 +111,8 @@ A circuit used in several places has one set of views and a component of each pe
 made, and a port view or wire its ports or traces, for each view path and circuit simulation it is in
 ([`CViewPathPointers`]).  The paths belong to a [`CViewPaths`], made as they're asked for; a subcircuit can't be
 inside itself.  A path is written for places and files as [`InstancePath.h`] has it, each step an
-instance's index and name (`#!text 1:U2/1:U3`), so it still finds its instance after other components come and go.
+instance's index and name (`#!text 1:U2/1:U3`), so it still finds its instance after other components come and go.  A
+person can write the names alone (`#!text U2/U3`), as a circuit's tests have them.
 
 [`CCircuitView::CreateSimulation`] makes each view's component for the path, and those of the subcircuits through
 their instances, starts the simulation, and only then connects the ports, live, as Logicim's reset does.  Connecting
@@ -711,7 +712,8 @@ that is on no fault is listed too, as the fault was put right, or needs a board 
 A circuit's file can hold tests of what it is meant to do ([`SCircuitTest`]), as a programmer has for a 74 series chip.
 A test is a table: a column for each pin or bus, and rows that say what to do to them and what they should then be.  A
 column is a pin by its name, or a bus of pins that differ only in a number, `#!text A0..A15`, the lowest numbered the
-least significant.
+least significant.  The pins of a circuit inside the tested one have the path to it before them, by the names of its
+instances: `#!text Processor Board/B6/PID0..PID7`.
 
 | Cell | The pins are |
 |---|---|
@@ -729,6 +731,14 @@ circuit with a clock of its own never does, so after 10µs the row fails and say
 looked at when that is up, and its clock has a third of it each way.  A pin is read by its voltage, as the pin on the
 circuit shows it.
 
+A test can also say that a part is otherwise than it is drawn ([`SCircuitTestPart`]), by the part's name after the path
+to it: a memory holds another file, so one machine can run many programs, or a reset supervisor's reset is another time,
+as a real one's 150ms is far longer than a program needs.  The parts are changed as the run is made, in its simulation
+alone, and only a view that knows how does it ([`CComponentView::ChangeForTest`]).  A reset that ends before the
+machine's supplies are all up leaves its chips in states a real one's wouldn't.
+
+A program is tested by what it leaves on pins: one test runs it for a row's time and then looks at a register's.
+
 A run can stop after a row, with the circuit as it is then, and go on ([`CCircuitTestRun::RunTo`]).  It takes its drivers
 off when it is killed.
 
@@ -743,8 +753,10 @@ A new test has a column for each of its circuit's pins, with those that make a b
 failed, which couldn't be run and which passed.
 
 A file keeps its tests as `#!text <Test>` elements ([`CCircuitTests`]), written so they can be read and changed there: a row's
-cells have spaces between and a `#!text .` for an empty one.  As with its marks, they don't count as editing a converted
-board, converting it again keeps them, and those with a pin that has gone are told of ([`GetTestsGone`]).  A circuit's
+cells have spaces between and a `#!text .` for an empty one.  Its parts are `#!text <Part path="U1/IC46" contents="Test.bin"/>`
+and `#!text <Part path="U1/IC2" resetTime="1000000"/>`, in nanoseconds, and the contents' path is from the file's folder.
+Parts are added only there: the application keeps them and has no way to edit them.  As with its marks, they don't count as editing a converted
+board, converting it again keeps them, and those with a pin or part that has gone are told of ([`GetTestsGone`]).  A circuit's
 tests follow it when it is renamed or moved to another file.
 
 ## Tests
@@ -755,7 +767,7 @@ tests follow it when it is renamed or moved to another file.
 | [`TestLogicimLib/TestCircuitFile.cpp`], [`TestLogicimLib/TestSimulationState.cpp`] | every view type round trip; a ring oscillator, one through an RC element, and a W65C816 saved mid-run run on identically once loaded; both processors' cores round trip; pulls on their own supply and on a rail |
 | [`TestLogicimLib/TestMemoryView.cpp`], [`TestLogicimLib/TestChipBlockView.cpp`] | the memories, their contents' files and what is saved of them; a W65C816 with and without a layout, a clock's enable, a 74LVC1GX04 and an LTC6903 |
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
-| [`TestLogicimLib/TestCircuitTests.cpp`] | a circuit's tests: a column's pins and a cell's text, rows that pass, fail, are timed or never settle, what stops one from running, tests saved, loaded, undone, renamed and moved, a new test's columns, the editor's run and what ends it, a folder's tests and their report, and what the tests find of the signals |
+| [`TestLogicimLib/TestCircuitTests.cpp`] | a circuit's tests: a column's pins and a cell's text, rows that pass, fail, are timed or never settle, the pins and parts of circuits inside, what stops one from running, tests saved, loaded, undone, renamed and moved, a new test's columns, the editor's run and what ends it, a folder's tests and their report, and what the tests find of the signals |
 | [`TestLogicimLib/TestCircuitPowerUps.cpp`] | what a reset leaves as it powered up: a flip-flop, one that enables a chip through a gate, data, and what isn't told of; the row a reset ends in |
 | [`TestLogicimLib/TestPlugs.cpp`] | a card plugged into one of a board's two sockets: signals both ways, undo, saved and loaded; what a plug can go to, why one doesn't fit, and a board renamed |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |

@@ -85,9 +85,6 @@ CIntegratedCircuit* CMemoryView::CreateIntegratedCircuit(CSubcircuitSimulation* 
 	size				uiRoles;
 	SMemoryChipTimes	sTimes;
 	CMemoryChip*		pcMemory;
-	CFileUtil			cFileUtil;
-	uint8*				puiContents;
-	size				uiSize;
 
 	if (mpsPart == NULL)
 	{
@@ -98,20 +95,55 @@ CIntegratedCircuit* CMemoryView::CreateIntegratedCircuit(CSubcircuitSimulation* 
 	sTimes.Init(mpsPart->fAddressAccess, mpsPart->fChipEnableAccess, mpsPart->fOutputEnableAccess, mpsPart->fChipDisable, mpsPart->fOutputDisable, mpsPart->fWriteDisable);
 	pcMemory = &OTMalloc<CMemoryChip>(pcSimulation, mszName.Text(), OTMalloc<CGroupPins>((size)1, asRoles, uiRoles, pcFamily), mpsPart->bFlash, &sTimes);
 	pcMemory->SetWriteTimes(&mpsPart->sWrite);
-	if (!mszContents.Empty())
+	if (!mszContents.Empty() && !ReadContents(pcMemory, mszContents.Text()))
 	{
-		puiContents = cFileUtil.Exists(mszContents.Text()) ? (uint8*)cFileUtil.ReadAll(mszContents.Text(), &uiSize) : NULL;
-		if (puiContents != NULL)
-		{
-			pcMemory->SetContents(puiContents, uiSize);
-			free(puiContents);
-		}
-		else
-		{
-			gcLogger.Error2(__METHOD__, " Memory [", mszName.Text(), "]'s contents [", mszContents.Text(), "] couldn't be read.", NULL);
-		}
+		gcLogger.Error2(__METHOD__, " Memory [", mszName.Text(), "]'s contents [", mszContents.Text(), "] couldn't be read.", NULL);
 	}
 	return pcMemory;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's bytes into the memory from address zero.  False if it can't be
+// read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemoryView::ReadContents(CMemoryChip* pcMemory, const char* szContents)
+{
+	CFileUtil	cFileUtil;
+	uint8*		puiContents;
+	size		uiSize;
+
+	puiContents = cFileUtil.Exists(szContents) ? (uint8*)cFileUtil.ReadAll(szContents, &uiSize) : NULL;
+	if (puiContents == NULL)
+	{
+		return false;
+	}
+	pcMemory->SetContents(puiContents, uiSize);
+	free(puiContents);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The memory holds another file for a test.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemoryView::ChangeForTest(CCircuitComponent* pcComponent, SCircuitTestPart* psPart, CChars* pszReason)
+{
+	if (psPart->szContents.Empty() || (psPart->iResetTime >= 0))
+	{
+		pszReason->Append("a memory needs contents and no reset time");
+		return false;
+	}
+	if (!ReadContents((CMemoryChip*)pcComponent, psPart->szContents.Text()))
+	{
+		pszReason->AppendList("its contents ", psPart->szContents.Text(), " couldn't be read", NULL);
+		return false;
+	}
+	return true;
 }
 
 
