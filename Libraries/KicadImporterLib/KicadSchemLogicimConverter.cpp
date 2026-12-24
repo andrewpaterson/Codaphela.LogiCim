@@ -504,6 +504,7 @@ ERotation GetKicadSchemFacing(SFloat64Vec2* psFrom, SFloat64Vec2* psTo)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The pin as a terminal of the view's port.  A chip is told the pin's number.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimConverter::AddPinTerminal(CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin, CPortView* pcPortView, size uiItem)
@@ -512,6 +513,10 @@ void CKicadSchemLogicimConverter::AddPinTerminal(CKicadSchemSymbol* pcSymbol, CK
 
 	mpcFile->GetPinPosition(&sPosition, pcSymbol, pcPin);
 	mcModel.AddTerminal(mpcNetlist->GetPinSubnet(pcSymbol, pcPin), &sPosition, pcPortView, uiItem);
+	if ((mcModel.GetItem(uiItem)->eKind == KSLIK_Part) && (pcPortView->GetOwner()->GetIntegratedCircuitView() != NULL))
+	{
+		pcPortView->GetOwner()->AddSchematicPin(pcPortView->GetPortName(0), pcPin->GetNumber());
+	}
 }
 
 

@@ -52,6 +52,9 @@ struct SPortViewCreator
 //of the rails' names, as tunnels of those names would (see CPortView::SetHidden), so it is powered by the rail's
 //supply and ramps, switches and drops with it.  A KiCad import gives each IC the nets its power pins are on.
 //
+//An output can have a series resistor (AddSeriesResistor), which the circuit has as a wire: it's what else drives the net
+//that then wins (see CLogicPort::SetSeriesResistance).  A KiCad import gives it one that is large enough to matter.
+//
 //An IC with two supplies (HasTwoSupplies), a 74LVC4245, has a second implied Vcc, a second rail and a second power
 //port for its VCC(B).
 //What every IC is saved with: its placement and its family.  The strings point into the tag they were read from.
@@ -77,6 +80,7 @@ protected:
 	CChars		mszGndRail;
 	float32		mfSecondImpliedVcc;  //As mfImpliedVcc and mszVccRail, for the second supply of an IC with two.
 	CChars		mszSecondVccRail;
+	CChars		mszSeriesResistors;  //Of its outputs, in ohms, "Q0=220,Q1=220".
 
 public:
 			void					Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts);
@@ -101,6 +105,8 @@ public:
 			bool					HasPowerRails(void) const;
 			const char*				GetVccRail(void) const;
 			const char*				GetGndRail(void) const;
+			void					AddSeriesResistor(const char* szPortName, float32 fOhms);
+	virtual void					CopySchematicSymbol(CComponentView* pcFrom);
 	static	bool					LoadIntegratedCircuitXML(CMarkupTag* pcTag, SIntegratedCircuitXML* psIntegratedCircuit);
 	virtual bool					LoadXML(CMarkupTag* pcTag);
 	virtual bool					InitFromProperties(int32 x, int32 y, ERotation eRotation, CComponentProperties* pcProperties, SComponentPropertiesContext* psContext);
@@ -118,6 +124,7 @@ protected:
 			void					AddFamilyProperty(CComponentProperties* pcProperties, SComponentPropertiesContext* psContext);
 			void					AddPowerProperties(CComponentProperties* pcProperties, SComponentPropertiesContext* psContext);
 			void					CreatePowerPortViews(void);
+			void					SetSeriesResistors(CIntegratedCircuit* pcIntegratedCircuit);
 			void					CreateLabelledPortViews(SPortViewCreator* asLeft, size uiNumLeft, SPortViewCreator* asRight, size uiNumRight, int32 iLeftX, int32 iRightX, int32 iLeftStart, int32 iRightStart, int32 iStep);
 			void					LabelPortView(CPortView* pcPortView, SPortViewCreator* psCreator, ERotation eInvertFacing);
 			CPortView*				CreateLabelledPortView(SPortViewCreator* psCreator, int32 x, int32 y, ERotation eInvertFacing);

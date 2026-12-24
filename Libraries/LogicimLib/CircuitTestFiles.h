@@ -23,6 +23,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/Chars.h"
 #include "CircuitEditor.h"
+#include "CircuitSignalFaults.h"
 
 
 //Runs every test in the files under a folder, each file's as it has them, and reports how they went.  A file that is
@@ -30,6 +31,8 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //As with one test, they're run a few events at a time (Step), so that whoever shows a window can say how it's going
 //(GetDone).
+//
+//The faults of the signals of a circuit converted from KiCad are kept too, by its schematic (GetSignalFaults).
 //Design page: Docs/logicim/design.md
 class CCircuitTestFiles : public CObject
 {
@@ -49,9 +52,11 @@ protected:
 	size								muiFailed;  //and how many tests had it.
 	size								muiNotRun;
 	size								muiPassed;
+	CCircuitSignalFaults				mcSignalFaults;
 
 public:
 	void	Init(const char* szFolder, CFamilyVoltageConfigurationStore* pcFamilies, Ptr<CCircuitFonts> pFonts);
+	void	Init(CArrayChars* paszFiles, CFamilyVoltageConfigurationStore* pcFamilies, Ptr<CCircuitFonts> pFonts);
 	void	Class(void) override;
 	void	Free(void) override;
 
@@ -65,6 +70,7 @@ public:
 	size	NumNotRun(void) const;
 	void	AppendCounts(CChars* pszDest);
 	void	AppendReport(CChars* pszDest);
+	CCircuitSignalFaults*	GetSignalFaults(void);
 
 protected:
 	bool	OpenFile(void);

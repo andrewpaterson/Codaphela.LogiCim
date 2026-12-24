@@ -50,6 +50,7 @@ void CIntegratedCircuitView::Init(int32 x, int32 y, ERotation eRotation, const c
 	mszGndRail.Init();
 	mfSecondImpliedVcc = 0;
 	mszSecondVccRail.Init();
+	mszSeriesResistors.Init();
 }
 
 
@@ -59,6 +60,7 @@ void CIntegratedCircuitView::Init(int32 x, int32 y, ERotation eRotation, const c
 //////////////////////////////////////////////////////////////////////////
 void CIntegratedCircuitView::Kill(void)
 {
+	mszSeriesResistors.Kill();
 	mszSecondVccRail.Kill();
 	mszGndRail.Kill();
 	mszVccRail.Kill();
@@ -93,12 +95,16 @@ void CIntegratedCircuitView::SaveXMLAttributes(CXMLWriter* pcWriter)
 			pcWriter->Attribute("vccBRail", mszSecondVccRail.Text());
 		}
 	}
+	if (!mszSeriesResistors.Empty())
+	{
+		pcWriter->Attribute("seriesResistors", mszSeriesResistors.Text());
+	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The implied Vccs and rails, after what every view loads.  Only saved
+// The implied Vccs, rails and series resistors, after what every view loads.  Only saved
 // when there are any, so files from before are the same: missing is the
 // family's default.
 //
@@ -117,6 +123,7 @@ bool CIntegratedCircuitView::LoadXMLAfterInit(CMarkupTag* pcTag)
 		}
 		SetPowerRails(pcTag->GetStringAttribute("vccRail"), pcTag->GetStringAttribute("gndRail"), pcTag->GetStringAttribute("vccBRail"));
 	}
+	mszSeriesResistors.Set((pcTag->GetStringAttribute("seriesResistors") != NULL) ? pcTag->GetStringAttribute("seriesResistors") : "");
 	return LoadImpliedVcc(pcTag, "impliedVCC", &mfImpliedVcc) && LoadImpliedVcc(pcTag, "impliedVCCB", &mfSecondImpliedVcc);
 }
 
@@ -354,6 +361,7 @@ CCircuitComponent* CIntegratedCircuitView::CreateComponent(CViewPath* pcViewPath
 		return NULL;
 	}
 
+	SetSeriesResistors(pcIntegratedCircuit);
 	apcSupplies.Init();
 	if (!mbExplicitPowerPorts && !HasPowerRails())
 	{
@@ -373,6 +381,56 @@ CCircuitComponent* CIntegratedCircuitView::CreateComponent(CViewPath* pcViewPath
 		return NULL;
 	}
 	return pcIntegratedCircuit;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Gives the output its series resistor, in ohms, for the components made
+// from now on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIntegratedCircuitView::AddSeriesResistor(const char* szPortName, float32 fOhms)
+{
+	mszSeriesResistors.AppendList(mszSeriesResistors.Empty() ? "" : ",", szPortName, "=", NULL);
+	mszSeriesResistors.Append(fOhms);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIntegratedCircuitView::SetSeriesResistors(CIntegratedCircuit* pcIntegratedCircuit)
+{
+	CChars		szOhms;
+	CPort*		pcPort;
+	size		i;
+
+	for (i = 0; (i < pcIntegratedCircuit->NumPorts()) && !mszSeriesResistors.Empty(); i++)
+	{
+		pcPort = pcIntegratedCircuit->GetPort(i);
+		szOhms.Init();
+		if (pcPort->IsLogicPort() && FindPortText(mszSeriesResistors.Text(), pcPort->GetName(), &szOhms))
+		{
+			((CLogicPort*)pcPort)->SetSeriesResistance((float32)atof(szOhms.Text()));
+		}
+		szOhms.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIntegratedCircuitView::CopySchematicSymbol(CComponentView* pcFrom)
+{
+	CComponentView::CopySchematicSymbol(pcFrom);
+	if (pcFrom->GetIntegratedCircuitView() != NULL)
+	{
+		mszSeriesResistors.Set(pcFrom->GetIntegratedCircuitView()->mszSeriesResistors.Text());
+	}
 }
 
 

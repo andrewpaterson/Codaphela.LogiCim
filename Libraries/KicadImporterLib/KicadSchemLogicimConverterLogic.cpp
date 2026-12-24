@@ -1488,6 +1488,7 @@ bool CKicadSchemLogicimConverter::AddLogic74Buses(SKicadSchemLogicPart* psPart, 
 {
 	CComponentView*				pcSingles;
 	CComponentView*				pcBuses;
+	CComponentView*				pcView;
 	CArrayPortViewPtr			apcSinglePorts;
 	SKicadSchemLogicBusPorts	sPorts;
 	size						i;
@@ -1505,7 +1506,11 @@ bool CKicadSchemLogicimConverter::AddLogic74Buses(SKicadSchemLogicPart* psPart, 
 	}
 	if (bFits)
 	{
-		AddLogic74BusView(psPart, papcPins, pasPositions, pcBuses, &sPorts);
+		pcView = AddLogic74BusView(psPart, papcPins, pasPositions, pcBuses, &sPorts);
+		for (i = 0; i < papcPins->NumElements(); i++)
+		{
+			pcView->AddSchematicPin(apcSinglePorts.GetPtr(i)->GetPortName(0), papcPins->GetPtr(i)->GetNumber());
+		}
 	}
 	sPorts.Kill();
 	apcSinglePorts.Kill();
@@ -1519,10 +1524,10 @@ bool CKicadSchemLogicimConverter::AddLogic74Buses(SKicadSchemLogicPart* psPart, 
 //
 // The part's view with its buses, laid out as psPorts has its ports, which
 // are pcUnplaced's in order: each bus on its bus, and each other port on its
-// pin.
+// pin.  Its schematic's pins are still to be added.
 //
 //////////////////////////////////////////////////////////////////////////
-void CKicadSchemLogicimConverter::AddLogic74BusView(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CComponentView* pcUnplaced, SKicadSchemLogicBusPorts* psPorts)
+CComponentView* CKicadSchemLogicimConverter::AddLogic74BusView(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CComponentView* pcUnplaced, SKicadSchemLogicBusPorts* psPorts)
 {
 	CComponentView*							pcView;
 	CArrayPortViewPtr						apcPorts;
@@ -1583,6 +1588,7 @@ void CKicadSchemLogicimConverter::AddLogic74BusView(SKicadSchemLogicPart* psPart
 	}
 	apcPorts.Kill();
 	msCounts.uiBlocks++;
+	return pcView;
 }
 
 

@@ -82,6 +82,7 @@ protected:
 
 
 const char*	GetFaultMarkName(EFaultMark eMark);
+int			CompareNumberedNames(const char* szText1, const char* szText2);
 
 
 #endif // __FAULT_MARKS_H__

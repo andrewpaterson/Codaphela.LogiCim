@@ -481,6 +481,7 @@ protected:
 	bool					CanCheckForFaults(void);
 	void					FollowProjectFaults(void);
 	void					ListFaults(void);
+	void					ListFaultTexts(const char* szTitle, CArrayChars* paszTexts);
 	void					ListFault(int32 iBoard, size uiFault);
 	int64					GetFaultNodeData(size uiFault, size uiPlace);
 	void					FaultSelected(void);

@@ -110,6 +110,7 @@ protected:
 	bool					mbMirrored;
 	CChars					mszName;
 	CChars					mszSchematicSymbol;  //What it was converted from, by its symbol's id in the schematic; empty for nothing.
+	CChars					mszSchematicPins;  //Its ports' pins there, "1OE=1,1A=2": each port by its name and its pin's number.
 	CComponentShapes		mcShapes;
 	CArrayPortViewPtr		mapcPortViews;
 	CArrayPortViewPtr		mapcHiddenPortViews;  //Joined by name only, see CPortView::SetHidden.
@@ -161,6 +162,10 @@ public:
 			const char*				GetName(void) const;
 			void					SetSchematicSymbol(const char* szSymbol);
 			const char*				GetSchematicSymbol(void) const;
+			void					AddSchematicPin(const char* szPortName, const char* szNumber);
+			bool					GetSchematicPin(const char* szPortName, CChars* pszNumber);
+			bool					GetSchematicPort(const char* szNumber, CChars* pszPortName);
+	static	bool					FindPortText(const char* szPorts, const char* szPortName, CChars* pszText);
 			CComponentShapes*		GetShapes(void);
 
 			CPortView*				AddPortView(const char* szPortName, int32 x, int32 y);

@@ -249,3 +249,28 @@ bool CFaultMarks::LoadXML(CMarkupTag* pcTag)
 	return true;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Compares two references or pin numbers, "IC7" before "IC10": what's before
+// their numbers and then the numbers.
+//
+//////////////////////////////////////////////////////////////////////////
+int CompareNumberedNames(const char* szText1, const char* szText2)
+{
+	size	i;
+	size	uiLength1;
+	size	uiLength2;
+
+	for (i = 0; (szText1[i] != '\0') && (szText1[i] == szText2[i]) && ((szText1[i] < '0') || (szText1[i] > '9')); i++)
+	{
+	}
+	uiLength1 = strspn(&szText1[i], "0123456789");
+	uiLength2 = strspn(&szText2[i], "0123456789");
+	if (uiLength1 != uiLength2)
+	{
+		return (uiLength1 < uiLength2) ? -1 : 1;
+	}
+	return StringCompare(&szText1[i], &szText2[i]);
+}
+

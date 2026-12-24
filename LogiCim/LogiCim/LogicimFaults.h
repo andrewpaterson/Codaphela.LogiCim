@@ -22,22 +22,31 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #define __LOGICIM_FAULTS_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
+#include "StandardLib/Pointer.h"
 #include "KicadImporterLib/KicadSchemDesign.h"
 #include "KicadImporterLib/KicadSchemFaults.h"
 
 
+class CCircuitFonts;
+class CCircuitSignalFaults;
 class CCircuitViews;
 class CFamilyVoltageConfigurationStore;
 
 
-//The faults in the wiring of the project's schematics (see CheckKicadSchematics), as they were when last checked.  The
-//schematics are read from KiCad each time, not from the circuits, so what's told is what's in KiCad now.  The marks on
-//them are the LogiCim files' (see CFaultMarks).
+//The list of what tests found at pins their schematics don't have (see AddKicadSchemSignalFaults).
+#define LOGICIM_UNPLACED_FAULTS	"Found at a pin that isn't in the schematic"
+
+
+//The faults in the wiring of the project's schematics (see CheckKicadSchematics), and those of its circuits' signals that
+//their tests find (see CCircuitSignalFaults), as they were when last checked.  The schematics are read from KiCad each
+//time, not from the circuits, so what's told of the wiring is what's in KiCad now.  The tests are those of the files the
+//circuits are in, as they were last saved.  The marks on the faults are the LogiCim files' (see CFaultMarks).
 class CLogicimFaults
 {
 protected:
 	CKicadSchemFaults	mcFaults;
 	CArrayChars			maszNotRead;  //The schematics that couldn't be.
+	CArrayChars			maszUnplaced;  //What a test found at a pin that isn't in the schematic.
 	uint64				muiMarks;  //A hash of the marks that the faults have.
 
 public:
@@ -45,14 +54,15 @@ public:
 	void				Kill(void);
 
 	void				Clear(void);
-	bool				Check(CCircuitViews* pcCircuits, const char* szProject, CFamilyVoltageConfigurationStore* pcFamilies);
-	bool				CheckFolder(const char* szFolder, CFamilyVoltageConfigurationStore* pcFamilies, CChars* pszReport);
+	bool				Check(CCircuitViews* pcCircuits, const char* szProject, CFamilyVoltageConfigurationStore* pcFamilies, Ptr<CCircuitFonts> pFonts);
+	bool				CheckFolder(const char* szFolder, CFamilyVoltageConfigurationStore* pcFamilies, Ptr<CCircuitFonts> pFonts, CChars* pszReport);
 	bool				FollowMarks(CCircuitViews* pcCircuits);
 	CKicadSchemFaults*	GetFaults(void);
+	CArrayChars*		GetUnplaced(void);
 
 protected:
 	uint64				HashMarks(CCircuitViews* pcCircuits);
-	void				CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CFamilyVoltageConfigurationStore* pcFamilies);
+	void				CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CCircuitSignalFaults* pcSignals, CFamilyVoltageConfigurationStore* pcFamilies);
 };
 
 

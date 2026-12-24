@@ -92,8 +92,8 @@ static int CompareKicadSchemPartPins(const void* pvPin1, const void* pvPin2)
 		return (psPin1->uiPlace < psPin2->uiPlace) ? -1 : 1;
 	}
 	iResult = StringCompare(GetKicadSchemPartNumber(psPin1->pcSymbol), GetKicadSchemPartNumber(psPin2->pcSymbol));
-	iResult = (iResult != 0) ? iResult : CompareKicadSchemNumbered(psPin1->pcSymbol->GetReference(), psPin2->pcSymbol->GetReference());
-	return (iResult != 0) ? iResult : CompareKicadSchemNumbered(psPin1->pcPin->GetNumber(), psPin2->pcPin->GetNumber());
+	iResult = (iResult != 0) ? iResult : CompareNumberedNames(psPin1->pcSymbol->GetReference(), psPin2->pcSymbol->GetReference());
+	return (iResult != 0) ? iResult : CompareNumberedNames(psPin1->pcPin->GetNumber(), psPin2->pcPin->GetNumber());
 }
 
 

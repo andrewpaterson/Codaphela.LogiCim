@@ -2,8 +2,8 @@
 <Logicim version="2">
   <Circuits>
     <Circuit type="Importer Test">
-      <Logic74Unit name="U1" x="77" y="39" rotation="East" schematicSymbol="u1a" family="HC" explicitPowerPorts="false" partType="00" unit="A" pinSpacing="2"/>
-      <Logic74Unit name="U1" x="94" y="37" rotation="South" schematicSymbol="u1b" family="HC" explicitPowerPorts="false" partType="00" unit="B" pinSpacing="2"/>
+      <Logic74Unit name="U1" x="77" y="39" rotation="East" schematicSymbol="u1a" schematicPins="Input 0=1,Input 1=2,Output=3" family="HC" explicitPowerPorts="false" partType="00" unit="A" pinSpacing="2"/>
+      <Logic74Unit name="U1" x="94" y="37" rotation="South" schematicSymbol="u1b" schematicPins="Input 0=4,Input 1=5,Output=6" family="HC" explicitPowerPorts="false" partType="00" unit="B" pinSpacing="2"/>
     </Circuit>
   </Circuits>
 </Logicim>

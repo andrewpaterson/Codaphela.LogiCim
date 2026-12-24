@@ -35,21 +35,41 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The families outlive it.
+// The files under the folder, and in the folders in it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCircuitTestFiles::Init(const char* szFolder, CFamilyVoltageConfigurationStore* pcFamilies, Ptr<CCircuitFonts> pFonts)
 {
 	CArrayChars	aszFiles;
 	CFileUtil	cFileUtil;
-	size		i;
+	CChars		szFullPath;
+
+	GetFullPath(&szFullPath, szFolder);
+	aszFiles.Init();
+	cFileUtil.FindFilesWithExtension(szFullPath.Text(), "xml", &aszFiles, true, false);
+	aszFiles.QuickSort();
+	Init(&aszFiles, pcFamilies, pFonts);
+	mszFolder.Set(szFullPath.Text());
+	aszFiles.Kill();
+	szFullPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Those of the files that have a test.  The families outlive it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestFiles::Init(CArrayChars* paszFiles, CFamilyVoltageConfigurationStore* pcFamilies, Ptr<CCircuitFonts> pFonts)
+{
+	size	i;
 
 	PreInit();
 
 	mpcFamilies = pcFamilies;
 	mpFonts = pFonts;
 	mpEditor = NULL;
-	GetFullPath(&mszFolder, szFolder);
+	mszFolder.Init();
 	maszFiles.Init();
 	muiFile = 0;
 	muiTest = 0;
@@ -59,18 +79,14 @@ void CCircuitTestFiles::Init(const char* szFolder, CFamilyVoltageConfigurationSt
 	muiFailed = 0;
 	muiNotRun = 0;
 	muiPassed = 0;
-
-	aszFiles.Init();
-	cFileUtil.FindFilesWithExtension(mszFolder.Text(), "xml", &aszFiles, true, false);
-	aszFiles.QuickSort();
-	for (i = 0; i < aszFiles.NumElements(); i++)
+	mcSignalFaults.Init();
+	for (i = 0; i < paszFiles->NumElements(); i++)
 	{
-		if (IsTextInFile(aszFiles.GetText(i), CIRCUIT_TEST_ELEMENT))
+		if (IsTextInFile(paszFiles->GetText(i), CIRCUIT_TEST_ELEMENT))
 		{
-			maszFiles.Add(aszFiles.GetText(i));
+			maszFiles.Add(paszFiles->GetText(i));
 		}
 	}
-	aszFiles.Kill();
 
 	PostInit();
 }
@@ -96,6 +112,7 @@ void CCircuitTestFiles::Class(void)
 	U_Size(muiFailed);
 	U_Size(muiNotRun);
 	U_Size(muiPassed);
+	U_Unknown(CCircuitSignalFaults, mcSignalFaults);
 }
 
 
@@ -105,6 +122,7 @@ void CCircuitTestFiles::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CCircuitTestFiles::Free(void)
 {
+	mcSignalFaults.Kill();
 	mszPassed.Kill();
 	mszNotRun.Kill();
 	mszFailed.Kill();
@@ -118,6 +136,7 @@ size CCircuitTestFiles::NumFiles(void) const { return maszFiles.NumElements(); }
 size CCircuitTestFiles::NumFailed(void) const { return muiFailed; }
 size CCircuitTestFiles::NumPassed(void) const { return muiPassed; }
 size CCircuitTestFiles::NumNotRun(void) const { return muiNotRun; }
+CCircuitSignalFaults* CCircuitTestFiles::GetSignalFaults(void) { return &mcSignalFaults; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -296,6 +315,10 @@ void CCircuitTestFiles::AddResult(CCircuitTestRun* pcRun)
 	{
 		AddNotRun(psTest->szName.Text(), pcRun->GetError());
 		return;
+	}
+	if (!mpEditor->GetCircuits()->GetOwnFile()->sSource.IsEmpty())
+	{
+		mcSignalFaults.Add(pcRun, mpEditor->GetCircuits()->GetOwnFile()->sSource.szSchematic.Text());
 	}
 	if (pcRun->GetResult() != CTRS_Failed)
 	{

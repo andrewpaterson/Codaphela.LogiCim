@@ -155,6 +155,11 @@ typedef CArrayTemplate<SKicadSchemLogicimRC>	CArrayKicadSchemLogicimRC;
 //pin on it, standing for the backplane and the boards beyond.
 #define KICAD_SCHEM_LOGICIM_SLOW_RC						1e-9
 #define KICAD_SCHEM_LOGICIM_NO_LOAD_SIDE				-1  //See GetLoadSide.
+
+//The least resistance that has an output behind it lose to another, in ohms (see AddOutputResistor): an output has some
+//tens of its own.
+#define KICAD_SCHEM_LOGICIM_WEAK_OUTPUT					100
+
 #define KICAD_SCHEM_LOGICIM_INPUT_CAPACITANCE			5e-12
 #define KICAD_SCHEM_LOGICIM_WIRING_CAPACITANCE			3e-12
 #define KICAD_SCHEM_LOGICIM_CONNECTOR_CAPACITANCE		10e-12
@@ -183,7 +188,7 @@ typedef CArrayTemplate<SKicadSchemLogicimRegulated>		CArrayKicadSchemLogicimRegu
 //AddRegulatorSupplies; its output's voltage is still each IC's implied Vcc, see ApplyRegulatedVoltages).  Regulators
 //are found before anything else (FindRegulators), so a power symbol on a regulator's output becomes a tunnel of its
 //net's name, not a supply: the regulator is the net's only supply.  A series resistor (neither end on a supply)
-//joins its two nets into one, unless it's an RC filter, which becomes an RC element from its driven net to the other
+//joins its two nets into one, its output told of it if it's large (see AddOutputResistor), unless it's an RC filter, which becomes an RC element from its driven net to the other
 //(see JoinSeriesResistors, AddRCFilters); one from a supply to a net something reads is a pull (see AddPulls).  A
 //DS1813 becomes a reset supervisor (see AddSupervisor), an oscillator a clock (see AddOscillator), a comparator on IsKicadSchemComparatorPart's list an analog
 //comparator (see AddAnalogComparator).  Every supply made rises over KICAD_SCHEM_LOGICIM_RISE_TIME as the simulation
@@ -297,7 +302,7 @@ protected:
 	void							AddLogic74BlockView(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CComponentView* pcView, bool bUnit);
 	bool							IsPowerUnit(SKicadSchemLogicPart* psPart);
 	bool							AddLogic74BusPort(SKicadSchemLogicPart* psPart, CPortView* pcPortView, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CArrayPortViewPtr* papcPorts, SKicadSchemLogicBusPorts* psPorts);
-	void							AddLogic74BusView(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CComponentView* pcUnplaced, SKicadSchemLogicBusPorts* psPorts);
+	CComponentView*				AddLogic74BusView(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CComponentView* pcUnplaced, SKicadSchemLogicBusPorts* psPorts);
 	bool							AddLogic74Buses(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions);
 	void							CollectLogic74Pins(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions);
 	void							CollectLogicPins(SKicadSchemLogicPart* psPart, SKicadSchemLogicPins* psPins);
@@ -351,6 +356,8 @@ protected:
 	int								GetLoadSide(SKicadSchemPassiveElement* psResistor);
 	void							NameNetGroups(CArrayKicadSchemPassiveElement* pasJoined);
 	void							AddResistorTunnels(SKicadSchemPassiveElement* psResistor);
+	void							AddOutputResistor(SKicadSchemPassiveElement* psResistor);
+	SKicadSchemNetPin*				GetOnlyOutput(CKicadSchemNet* pcNet, CKicadSchemSymbol* pcResistor);
 	void							AddSlowRC(SKicadSchemPassiveElement* psResistor, int iLoad, float64 fCapacitance);
 	void							KeepPull(CArrayKicadSchemPassiveElement* pasPulls, SKicadSchemPassiveElement* psResistor, int iSupply);
 	void							AddPulls(CArrayKicadSchemPassiveElement* pasPulls);

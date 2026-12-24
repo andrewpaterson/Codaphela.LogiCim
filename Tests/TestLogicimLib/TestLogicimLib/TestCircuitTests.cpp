@@ -2,12 +2,15 @@
 #include "BaseLib/DataMemory.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/Number.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/XMLWriter.h"
 #include "StandardLib/Objects.h"
 #include "MicroprocessorLib/CircuitSimulation.h"
 #include "MicroprocessorLib/LongTime.h"
+#include "MicroprocessorLib/SignalWatch.h"
 #include "LogicimLib/CircuitEditor.h"
+#include "LogicimLib/CircuitSignalFaults.h"
 #include "LogicimLib/CircuitTest.h"
 #include "LogicimLib/CircuitTestFiles.h"
 #include "LogicimLib/CircuitTestRun.h"
@@ -873,6 +876,141 @@ void TestCircuitTestFolder(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two buffers' outputs on one net, the first's enable driven by a third, that
+// has an enable of its own, and pins on all but those.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddFightingCircuit(CCircuitEditor* pcEditor, CCircuitFonts* pcFonts)
+{
+	CCircuitView*			pcCircuit;
+	CLogic74PackageView*	apcBuffers[3];
+	const char*				aszNames[] = { "IC10", "IC2", "IC3" };
+	SInt32Vec2				sFrom;
+	SInt32Vec2				sTo;
+	CChars					szPin;
+	size					i;
+
+	pcCircuit = pcEditor->AddCircuit("Fight");
+	for (i = 0; i < 3; i++)
+	{
+		apcBuffers[i] = NewMalloc<CLogic74PackageView>();
+		apcBuffers[i]->Init((int32)i * 60, 0, ROT_East, aszNames[i], "LVC", false, "1G125");
+		apcBuffers[i]->SetSchematicSymbol(aszNames[i]);
+		apcBuffers[i]->AddSchematicPin("A", "2");
+		apcBuffers[i]->AddSchematicPin("OE", "1");
+		apcBuffers[i]->AddSchematicPin("Y", "4");
+		pcCircuit->Add(apcBuffers[i]);
+		szPin.Init("A");
+		szPin.Append(i);
+		AddTestedPin(pcCircuit, apcBuffers[i], "A", szPin.Text(), 1, pcFonts);
+		szPin.Kill();
+		if (i > 0)
+		{
+			szPin.Init("E");
+			szPin.Append(i);
+			AddTestedPin(pcCircuit, apcBuffers[i], "OE", szPin.Text(), 1, pcFonts);
+			szPin.Kill();
+		}
+	}
+	apcBuffers[1]->AddSeriesResistor("Y", 220.0f);
+	sFrom = apcBuffers[0]->GetPortView("Y")->GetGridPosition();
+	sTo = apcBuffers[1]->GetPortView("Y")->GetGridPosition();
+	pcCircuit->AddTraces(sFrom.x, sFrom.y, sFrom.x, sFrom.y - 40);
+	pcCircuit->AddTraces(sFrom.x, sFrom.y - 40, sTo.x, sTo.y - 40);
+	pcCircuit->AddTraces(sTo.x, sTo.y - 40, sTo.x, sTo.y);
+	sFrom = apcBuffers[2]->GetPortView("Y")->GetGridPosition();
+	sTo = apcBuffers[0]->GetPortView("OE")->GetGridPosition();
+	pcCircuit->AddTraces(sFrom.x, sFrom.y, sFrom.x, sFrom.y + 60);
+	pcCircuit->AddTraces(sFrom.x, sFrom.y + 60, sTo.x, sTo.y + 60);
+	pcCircuit->AddTraces(sTo.x, sTo.y + 60, sTo.x, sTo.y);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the signals of a circuit from a schematic did as its tests ran, each
+// told of once, at the part and pin that the schematic has, where it was
+// longest.  A circuit from none has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCircuitTestSignalFaults(void)
+{
+	SEditorTest				sTest;
+	SCircuitTest			sTable;
+	SProjectFile*			psFile;
+	Ptr<CCircuitTestFiles>	pFiles;
+	CFileUtil				cFileUtil;
+	CArrayChars				aszFiles;
+	SCircuitSignalFault*	psFault;
+	size					i;
+
+	sTest.Init(true);
+	cFileUtil.MakeDir("Output");
+	AddFightingCircuit(&sTest.pEditor, &sTest.pFonts);
+	AssertTrue(sTest.pEditor->Simulate("Fight"));
+	psFile = sTest.pEditor->GetCircuits()->GetOwnFile();
+	sTable.Init("Both", "Fight");
+	sTable.AddColumn("A0");
+	sTable.AddColumn("A1");
+	sTable.AddColumn("A2");
+	sTable.AddColumn("E1");
+	sTable.AddColumn("E2");
+	sTable.AddRow("1 0 0 1 0");
+	sTable.AddRow("1 0 0 0 0");
+	sTable.AddRow("1 0 1 0 0");
+	sTest.pEditor->SetTest(psFile, &sTable);
+	sTable.szName.Set("Longer");
+	sTable.AddRow("1 0 0 0 0", NanosecondsToTime((int64)100));
+	sTable.AddRow("1 0 0 1 1", NanosecondsToTime((int64)50));
+	sTest.pEditor->SetTest(psFile, &sTable);
+	aszFiles.Init();
+	for (i = 0; i < 2; i++)
+	{
+		aszFiles.Add((i == 0) ? "Output" _FS_ "Fight.xml" : "Output" _FS_ "Converted Fight.xml");
+		AssertTrue(sTest.pEditor->Save(aszFiles.GetText(i)));
+		psFile->sSource.szSchematic.Set("Fight.kicad_sch");
+	}
+
+	pFiles = OTMallocHeldByRoot<CCircuitTestFiles>(&aszFiles, &sTest.cFamilies, sTest.pFonts);
+	AssertSize(2, pFiles->NumFiles());
+	pFiles->RunAll();
+	AssertSize(4, pFiles->NumPassed());
+	AssertSize(2, pFiles->GetSignalFaults()->NumFaults());
+
+	psFault = pFiles->GetSignalFaults()->GetFault(0);
+	AssertInt(CSF_Fight, psFault->eFault);
+	AssertTrue(psFault->szSchematic.EndsWith("Fight.kicad_sch"));
+	AssertString("", psFault->sPin.szPlace.Text());
+	AssertString("IC2", psFault->sPin.szPart.Text());
+	AssertString("IC2", psFault->sPin.szSymbol.Text());
+	AssertString("4", psFault->sPin.szPin.Text());
+	AssertString("IC10", psFault->sOther.szPart.Text());
+	AssertFloat(220.0f, psFault->fOhms, 1);
+	AssertFalse(psFault->bAssumed);
+	AssertSize(1, psFault->aszPins.NumElements());
+	AssertString("Both", psFault->szTest.Text());
+	AssertSize(1, psFault->uiRow);
+	AssertLong(SIGNAL_LASTING, psFault->iLongest);
+
+	psFault = pFiles->GetSignalFaults()->GetFault(1);
+	AssertInt(CSF_Floating, psFault->eFault);
+	AssertString("IC10", psFault->sPin.szPart.Text());
+	AssertString("1", psFault->sPin.szPin.Text());
+	AssertString("", psFault->sOther.szPart.Text());
+	AssertString("Longer", psFault->szTest.Text());
+	AssertSize(4, psFault->uiRow);
+	AssertTrue((TimeToNanoseconds(psFault->iLongest) > 40) && (TimeToNanoseconds(psFault->iLongest) < 51));
+
+	aszFiles.Kill();
+	ORoot()->Remove(pFiles);
+	pFiles = NULL;
+	sTable.Kill();
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCircuitTests(void)
@@ -880,6 +1018,7 @@ void TestCircuitTests(void)
 	BeginTests();
 	DataIOInit();
 	DataMemoryInit();
+	NumberInit();
 
 	TestCircuitTestPins();
 	TestCircuitTestCells();
@@ -892,7 +1031,9 @@ void TestCircuitTests(void)
 	TestCircuitTestColumns();
 	TestCircuitTestEditor();
 	TestCircuitTestFolder();
+	TestCircuitTestSignalFaults();
 
+	NumberKill();
 	DataMemoryKill();
 	DataIOKill();
 	TestStatistics();

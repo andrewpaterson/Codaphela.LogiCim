@@ -53,6 +53,7 @@
     <ClCompile Include="CircuitTest.cpp" />
     <ClCompile Include="CircuitTestFiles.cpp" />
     <ClCompile Include="CircuitTestRun.cpp" />
+    <ClCompile Include="CircuitSignalFaults.cpp" />
     <ClCompile Include="FaultMarks.cpp" />
     <ClCompile Include="SubcircuitInstanceView.cpp" />
     <ClCompile Include="CircuitWiring.cpp" />
@@ -134,6 +135,7 @@
     <ClInclude Include="CircuitTest.h" />
     <ClInclude Include="CircuitTestFiles.h" />
     <ClInclude Include="CircuitTestRun.h" />
+    <ClInclude Include="CircuitSignalFaults.h" />
     <ClInclude Include="FaultMarks.h" />
     <ClInclude Include="SubcircuitInstanceView.h" />
     <ClInclude Include="CircuitWiring.h" />

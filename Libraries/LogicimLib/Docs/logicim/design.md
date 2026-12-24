@@ -381,6 +381,11 @@ take the name of its label-named net: the connector's side first, else the drive
 ([`CKicadSchemLogicimModel::GetNetName`]).  A resistor whose value can't be read joins, with a warning.  A net tie is
 a resistor of next to nothing ([`GetKicadSchemNetTieElements`]): it joins its nets, or holds one at a supply.
 
+An output behind a resistor of 100 ohm or more still loses to another output beyond it, though the two nets are one.
+So its chip keeps the resistance ([`CIntegratedCircuitView::AddSeriesResistor`]), and the output drives through it: the
+W65C816S overdrives its bank latch that way.  It needs the resistor to have one output and nothing else on that side
+([`CKicadSchemLogicimConverter::AddOutputResistor`]).
+
 A series resistor doesn't join its nets when it makes an RC filter of 1ns or more with what it drives.  That becomes
 an RC element from the driven side to the other, where the resistor is
 ([`CKicadSchemLogicimConverter::AddRCFilters`]).  It goes one way only, so a resistor that either side could drive, as
@@ -532,7 +537,8 @@ A converted file keeps what it came from ([`SCircuitSource`]), in a `#!text <Sch
   schematic; each of the circuit's pins says which connector pins it stands for ([`CPinView::IsConnectorPin`]);
 - a hash of its circuits as converted, so that one changed since is known ([`CCircuitViews::IsEdited`]).
 
-Each part also keeps the uuid of the KiCad symbol it came from ([`CComponentView::GetSchematicSymbol`]).
+Each part also keeps the uuid of the KiCad symbol it came from ([`CComponentView::GetSchematicSymbol`]), and a chip the
+number of the pin that each of its ports is there ([`CComponentView::AddSchematicPin`]).
 
 A board can be converted again: one in the project ([`CCircuitEditor::ReplaceFiles`]), or every one under a folder that
 hasn't been changed ([`FindBoardsToConvert`], [`SaveConvertedBoards`]).  A board's pins are where the symbol of it on
@@ -648,6 +654,22 @@ in `HCP65/Datasheets`
 fault, Wrong pinout, told once for each part number a schematic has.  Bars and subscripts don't count, unless the part
 has a pin with a bar and one without; one supply's name is as good as another's, and so is a ground's.
 
+Faults that show only as a circuit runs are found by its tests ([Testing a circuit](#testing-a-circuit)).  Every test of
+the files checked is run with a signal watch on it
+([Signal watch](../libraries/microprocessorlib/logic.md#signal-watch)), which leaves out the test's drivers and what
+floats on the circuit's own pins.  [`CCircuitSignalFaults`] collects what it found, two chips' as one fault however many
+of their pins and tests have it, and [`AddKicadSchemSignalFaults`] adds them to the faults of the schematics.
+
+| Fault | Is |
+|---|---|
+| Outputs fight | two outputs that drive a net to different levels for 1ns or more |
+| Control floats | a clock, enable or reset that is let go of and nothing pulls |
+| Input floats | an input that nothing drives as its chip takes it in |
+
+Each says the test and row it is longest in, how long that is, or that it lasts until the next row, and any resistor
+between the two.  A fight is unconfirmed if it rests on a time that isn't measured, as the W65C816S's letting go of its
+data is.  A circuit with no tests has none of these.
+
 A chip that isn't in the table is listed after the faults, not guessed at, and so is a maker's connector or switch
 whose pins have names.
 
@@ -713,13 +735,13 @@ tests follow it when it is renamed or moved to another file.
 | [`TestLogicimLib/TestCircuitFile.cpp`], [`TestLogicimLib/TestSimulationState.cpp`] | every view type round trip; a ring oscillator, one through an RC element, and a W65C816 saved mid-run run on identically once loaded; both processors' cores round trip; pulls on their own supply and on a rail |
 | [`TestLogicimLib/TestMemoryView.cpp`], [`TestLogicimLib/TestChipBlockView.cpp`] | the memories, their contents' files and what is saved of them; a W65C816 with and without a layout, a clock's enable, a 74LVC1GX04 and an LTC6903 |
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
-| [`TestLogicimLib/TestCircuitTests.cpp`] | a circuit's tests: a column's pins and a cell's text, rows that pass, fail, are timed or never settle, what stops one from running, tests saved, loaded, undone, renamed and moved, a new test's columns, the editor's run and what ends it, and a folder's tests and their report |
+| [`TestLogicimLib/TestCircuitTests.cpp`] | a circuit's tests: a column's pins and a cell's text, rows that pass, fail, are timed or never settle, what stops one from running, tests saved, loaded, undone, renamed and moved, a new test's columns, the editor's run and what ends it, a folder's tests and their report, and what the tests find of the signals |
 | [`TestLogicimLib/TestPlugs.cpp`] | a card plugged into one of a board's two sockets: signals both ways, undo, saved and loaded; what a plug can go to, why one doesn't fit, and a board renamed |
 | [`TestLogicimLib/TestComponentSprites.cpp`], [`TestLogicimLib/TestCircuitGrid.cpp`] | the sprite cache and grid tiles draw as painting does |
 | [`TestLogicimLib/TestTraceAutoConnector.cpp`], [`TestLogicimLib/TestCircuitEditor.cpp`] | routing (a blocked connection and its place, a port that is shut in, a port on another's port), and editing with undo |
 | [`TestKicadImporterLib/TestKicadSchemLogicim.cpp`] | each converted schematic compared with its expected circuit in Input/Logicim; supply labels; boards on threads and cancelled; a board found by its library's Schematic field; a board's pins numbered by one connector, as a DIP's or by its symbol's Pinout field; each kind of fault an import keeps; memories with and without their files; a W65C816S, an LTC6903 and oscillators; the bus switches; the counters, shift register and FIFO; one schematic drawn as two sheets, its values from the sheets' fields, simulated through both |
 | [`TestKicadImporterLib/TestKicadSchemBoardFiles.cpp`] | a file for each board: made, used again, its missing includes, changes in KiCad, converted again with undo, a folder converted again; the marks on faults kept, undone and told of when their part has gone; the part a fault is of; a machine read by its plugs; the importer's version |
-| [`TestKicadImporterLib/TestKicadSchemFaults.cpp`] | small schematics written by the test: nets through boards, sheets and plugs, each fault of the supplies, inputs, outputs, levels and names, buses turned round and back, symbols with other pins than their datasheets, a fault told with its places, and faults listed by their marks, a sheet's too |
+| [`TestKicadImporterLib/TestKicadSchemFaults.cpp`] | small schematics written by the test: nets through boards, sheets and plugs, each fault of the supplies, inputs, outputs, levels and names, buses turned round and back, symbols with other pins than their datasheets, a fault told with its places, faults listed by their marks, a sheet's too, and faults of the signals at their pins |
 | [`TestKicadImporterLib/TestKicadSchemPassives.cpp`] | every value form in HCP65/Kicad read; a test sheet's resistors, networks and RCs joined or made RC elements; the Clock Doubler's pulse at each edge, the PS2 Timing's packet pulse held through a burst and let go along R3 x C3; the Address Buffer 16bit's pulls, a line let go curving up over 10k x 13pF |
 | [`TestKicadImporterLib/TestKicadSchemPower.cpp`] | Power and Reset and the Processor Reset Device imported and powered up: rails, regulators, the DS1813, the reset through R1 and its software reset; a small sheet's 74LVC4245 between 5V and 3.3V, with a part numbered from 1 and one with a power unit |
 | [`TestKicadImporterLib/TestKicadSchemDecode.cpp`] | the decode of a small board (a series resistor, a pull up, a GND label) and of the HCP65 MPU Address Decode board |

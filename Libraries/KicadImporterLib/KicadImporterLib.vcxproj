@@ -44,6 +44,7 @@
     <ClCompile Include="KicadSchemLevelCheck.cpp" />
     <ClCompile Include="KicadSchemNameCheck.cpp" />
     <ClCompile Include="KicadSchemPinoutCheck.cpp" />
+    <ClCompile Include="KicadSchemSignalCheck.cpp" />
     <ClCompile Include="KicadSchemFaults.cpp" />
     <ClCompile Include="KicadSchemPassives.cpp" />
     <ClCompile Include="KicadSchemSupplyCheck.cpp" />
@@ -71,6 +72,7 @@
     <ClInclude Include="KicadSchemLevelCheck.h" />
     <ClInclude Include="KicadSchemNameCheck.h" />
     <ClInclude Include="KicadSchemPinoutCheck.h" />
+    <ClInclude Include="KicadSchemSignalCheck.h" />
     <ClInclude Include="KicadSchemFaults.h" />
     <ClInclude Include="KicadSchemPassives.h" />
     <ClInclude Include="KicadSchemSupplyCheck.h" />

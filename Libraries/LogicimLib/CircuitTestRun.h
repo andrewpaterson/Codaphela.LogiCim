@@ -23,6 +23,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MicroprocessorLib/CircuitSimulation.h"
 #include "MicroprocessorLib/Constant.h"
 #include "MicroprocessorLib/FixedVoltageConfiguration.h"
+#include "MicroprocessorLib/SignalWatch.h"
 #include "ComponentView.h"
 #include "CircuitTest.h"
 
@@ -84,6 +85,7 @@ struct SCircuitTestRead
 struct SCircuitTestRowResult
 {
 	ECircuitTestResult					eResult;
+	int64								iStarted;  //When, -1 until it has.
 	bool								bUnsettled;  //It was still changing after CIRCUIT_TEST_SETTLE_TIME, and has no time of its own.
 	CArrayTemplate<SCircuitTestRead>	asReads;
 
@@ -107,6 +109,9 @@ enum ECircuitTestPhase
 //the pins; the circuit settles after each, or has a third of the row's time.  It stops after a row with the circuit as it
 //is then.
 //
+//Its circuit's signals are watched (CSignalWatch) from when the first row's pins are driven and settled: before that
+//every input floats, and what the chips do is no sign of a fault.
+//
 //It's run a few events at a time (Step), so whoever shows the circuit can draw it between.  It's killed before the
 //simulation is, and takes its drivers off the pins.
 //Design page: Docs/logicim/design.md
@@ -120,9 +125,11 @@ protected:
 	CArrayTemplate<SCircuitTestRowResult>	masResults;
 	CChars									mszError;
 	ECircuitTestPhase						mePhase;
+	bool									mbSettled;  //As the last phase ended, rather than when its time was up.
 	int64									miPhaseStart;
 	size									muiRow;  //The next to be checked.
 	size									muiRowsWanted;
+	CSignalWatch							mcWatch;
 
 public:
 	void					Init(SCircuitTest* psTest, CCircuitView* pcCircuit, CViewPath* pcViewPath, CCircuitSimulation* pcSimulation);
@@ -140,6 +147,10 @@ public:
 	ECircuitTestResult		GetResult(void);
 	bool					IsRunning(void) const;
 	void					AppendWrong(CChars* pszDest, size uiRow);
+	CSignalWatch*			GetSignalWatch(void);
+	CCircuitSimulation*		GetSimulation(void) const;
+	CViewPath*				GetViewPath(void) const;
+	size					GetRowAt(int64 iTime);
 
 protected:
 	void					CheckTest(CCircuitView* pcCircuit);
@@ -149,6 +160,7 @@ protected:
 	bool					RunPhase(size* puiEvents);
 	void					EndPhase(void);
 	void					BeginRow(void);
+	void					StartWatch(void);
 	void					ChangeClocks(void);
 	bool					HasClocks(void);
 	void					CheckRow(void);

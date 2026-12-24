@@ -207,6 +207,8 @@
     <None Include="..\Checks\BoardSurvey.py" />
     <None Include="..\Checks\LogicimChecks.py" />
     <None Include="..\Checks\Nested.xml" />
+    <None Include="..\Checks\Fight.kicad_sch" />
+    <None Include="..\Checks\Tested.xml" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Tools\ConvertLogicimIcons.py" />

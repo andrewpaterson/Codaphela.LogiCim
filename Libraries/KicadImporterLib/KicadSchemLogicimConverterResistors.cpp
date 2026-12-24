@@ -116,6 +116,7 @@ void CKicadSchemLogicimConverter::JoinSeriesResistors(void)
 	for (i = 0; i < asJoined.NumElements(); i++)
 	{
 		AddResistorTunnels(asJoined.Get(i));
+		AddOutputResistor(asJoined.Get(i));
 	}
 	asJoined.Kill();
 	asResistors.Kill();
@@ -177,6 +178,7 @@ bool CKicadSchemLogicimConverter::IsNetDriven(CKicadSchemNet* pcNet)
 // three state output or a bidirectional pin.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: goes over the net's pins, all it shares with the others that do.
 bool CKicadSchemLogicimConverter::CanNetBeLetGo(CKicadSchemNet* pcNet)
 {
 	size					i;
@@ -442,6 +444,75 @@ void CKicadSchemLogicimConverter::AddResistorTunnels(SKicadSchemPassiveElement* 
 		mcModel.AddTerminal(mpcNetlist->GetPinSubnet(psResistor->pcSymbol, psResistor->apcPins[i]), &sPosition, pcTunnel->GetPortView((size)0), uiItem);
 		msCounts.uiTunnels++;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The joined resistor is large enough that an output through it loses to one
+// that isn't: if a chip's output is all there is on one of its nets, its view
+// is given the resistor (see CLogicPort::SetSeriesResistance).
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLogicimConverter::AddOutputResistor(SKicadSchemPassiveElement* psResistor)
+{
+	SKicadSchemNetPin*	psOutput;
+	CComponentView*		pcView;
+	CChars				szPort;
+	int					iNet;
+
+	if (!IsVoltage((float32)psResistor->fValue) || (psResistor->fValue < KICAD_SCHEM_LOGICIM_WEAK_OUTPUT))
+	{
+		return;
+	}
+	for (iNet = 0; iNet < 2; iNet++)
+	{
+		psOutput = GetOnlyOutput(psResistor->apcNets[iNet], psResistor->pcSymbol);
+		if (psOutput != NULL)
+		{
+			pcView = mcModel.GetItem(*mcSymbolItems.Get(&psOutput->pcSymbol))->pcView;
+			szPort.Init();
+			if ((pcView->GetIntegratedCircuitView() != NULL) && pcView->GetSchematicPort(psOutput->pcPin->GetNumber(), &szPort))
+			{
+				pcView->GetIntegratedCircuitView()->AddSeriesResistor(szPort.Text(), (float32)psResistor->fValue);
+			}
+			szPort.Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The one pin that is on the net besides pcResistor's, if it's a chip's
+// output.
+//
+//////////////////////////////////////////////////////////////////////////
+SKicadSchemNetPin* CKicadSchemLogicimConverter::GetOnlyOutput(CKicadSchemNet* pcNet, CKicadSchemSymbol* pcResistor)
+{
+	SKicadSchemNetPin*	psPin;
+	SKicadSchemNetPin*	psOutput;
+	size				i;
+	size				j;
+
+	psOutput = NULL;
+	for (i = 0; i < pcNet->NumSubnets(); i++)
+	{
+		for (j = 0; j < pcNet->GetSubnet(i)->NumPins(); j++)
+		{
+			psPin = pcNet->GetSubnet(i)->GetPin(j);
+			if (psPin->pcSymbol == pcResistor)
+			{
+				continue;
+			}
+			if ((psOutput != NULL) || !IsKicadSchemOutputPinType(psPin->pcPin->GetType()) || !mcSymbolItems.HasKey(&psPin->pcSymbol))
+			{
+				return NULL;
+			}
+			psOutput = psPin;
+		}
+	}
+	return psOutput;
 }
 
 

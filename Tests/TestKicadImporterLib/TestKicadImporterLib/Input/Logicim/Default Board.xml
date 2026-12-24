@@ -2,7 +2,7 @@
 <Logicim version="2">
   <Circuits>
     <Circuit type="Default Board">
-      <Memory name="IC2" x="197" y="175" rotation="East" schematicSymbol="2fca72c0-66b4-479d-9175-5b5f7b6eebbc" family="LVC" explicitPowerPorts="false" vccRail="3.3V" gndRail="GND" partNumber="SST39VF010-70-4I-NHE" pinSpacing="2" singlePins="false" pinLayout="A=L22,D=R0,CE=L4,OE=L0,WE=L2"/>
+      <Memory name="IC2" x="197" y="175" rotation="East" schematicSymbol="2fca72c0-66b4-479d-9175-5b5f7b6eebbc" schematicPins="CE=22,OE=24,WE=31,A16=2,A15=3,A14=29,A13=28,A12=4,A11=25,A10=23,A9=26,A8=27,A7=5,A6=6,A5=7,A4=8,A3=9,A2=10,A1=11,A0=12,D7=21,D6=20,D5=19,D4=18,D3=17,D2=15,D1=14,D0=13" family="LVC" explicitPowerPorts="false" vccRail="3.3V" gndRail="GND" partNumber="SST39VF010-70-4I-NHE" pinSpacing="2" singlePins="false" pinLayout="A=L22,D=R0,CE=L4,OE=L0,WE=L2"/>
       <Subcircuit name="B2" x="134" y="148" rotation="East" schematicSymbol="b5674f6e-0825-4ab5-b04c-6f294a417a50" type="Clock_Hold_Standard" comment="Clock Hold Standard" left="-17" top="-12" right="12" bottom="12" typeY="-1.2999999999999998" commentY="0.20000000000000018" nameY="1.5000000000000002" pinSpacing="2"/>
       <Subcircuit name="B1" x="134" y="55" rotation="East" schematicSymbol="b7364ad1-1768-40e3-9362-4e9ee5c68642" type="Device_Buffer" comment="Device Buffer" left="-13" top="-34" right="12" bottom="34" typeY="-1.2999999999999998" commentY="0.20000000000000018" nameY="1.5000000000000002" pinSpacing="2"/>
       <Pin name="Main CLK" x="78" y="65" rotation="West" schematicSymbol="c1811820-4ca4-40d3-8e8b-0b156168388c" family="LVC" explicitPowerPorts="false" bitWidth="1" radix="binary" left="-2" top="-1" right="0" bottom="1" alignment="left" anchour="negative" weight="0" inverting="false" clockNotch="false"/>

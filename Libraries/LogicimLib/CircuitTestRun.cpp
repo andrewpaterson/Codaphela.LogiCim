@@ -383,6 +383,7 @@ void SCircuitTestRowResult::Init(size uiColumns)
 	size				i;
 
 	eResult = CTRS_NotRun;
+	iStarted = -1;
 	bUnsettled = false;
 	asReads.Init();
 	for (i = 0; i < uiColumns; i++)
@@ -427,6 +428,8 @@ void CCircuitTestRun::Init(SCircuitTest* psTest, CCircuitView* pcCircuit, CViewP
 	miPhaseStart = pcSimulation->GetTime();
 	muiRow = 0;
 	muiRowsWanted = 0;
+	mbSettled = false;
+	mcWatch.Init();
 
 	for (i = 0; i < msTest.asRows.NumElements(); i++)
 	{
@@ -462,6 +465,7 @@ void CCircuitTestRun::Kill(void)
 	SCircuitTestDriver*	psDriver;
 	size				i;
 
+	mcWatch.Kill();
 	for (i = 0; i < mapsDrivers.NumElements(); i++)
 	{
 		psDriver = mapsDrivers.GetPtr(i);
@@ -552,6 +556,28 @@ SCircuitTest* CCircuitTestRun::GetTest(void) { return &msTest; }
 size CCircuitTestRun::NumRowsRun(void) const { return muiRow; }
 SCircuitTestRowResult* CCircuitTestRun::GetResult(size uiRow) { return masResults.SafeGet(uiRow); }
 bool CCircuitTestRun::IsRunning(void) const { return CanRun() && (muiRow < muiRowsWanted); }
+CSignalWatch* CCircuitTestRun::GetSignalWatch(void) { return &mcWatch; }
+CCircuitSimulation* CCircuitTestRun::GetSimulation(void) const { return mpcSimulation; }
+CViewPath* CCircuitTestRun::GetViewPath(void) const { return mpcViewPath; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The row that was running at the time, the earlier if one began then: a row
+// changes nothing until its drivers have.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCircuitTestRun::GetRowAt(int64 iTime)
+{
+	size	uiRow;
+
+	uiRow = 0;
+	while ((uiRow + 1 < masResults.NumElements()) && (masResults.Get(uiRow + 1)->iStarted >= 0) && (masResults.Get(uiRow + 1)->iStarted < iTime))
+	{
+		uiRow++;
+	}
+	return uiRow;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -714,6 +740,7 @@ bool CCircuitTestRun::RunPhase(size* puiEvents)
 			{
 				pcTimeline->RunToTime(iEnd - pcTimeline->GetTime());
 			}
+			mbSettled = !bPast && (iTime == 0);
 			masResults.Get(muiRow)->bUnsettled |= bPast && (iTime == 0) && (mePhase != CTP_Settling);
 			return true;
 		}
@@ -732,6 +759,14 @@ bool CCircuitTestRun::RunPhase(size* puiEvents)
 //////////////////////////////////////////////////////////////////////////
 void CCircuitTestRun::EndPhase(void)
 {
+	if ((muiRow == 0) && (mePhase == CTP_Driven))
+	{
+		StartWatch();
+	}
+	if (mbSettled)
+	{
+		mcWatch.Settled();
+	}
 	switch (mePhase)
 	{
 	case CTP_PoweringUp:
@@ -790,6 +825,42 @@ void CCircuitTestRun::BeginRow(void)
 	}
 	mePhase = CTP_Driven;
 	miPhaseStart = mpcSimulation->GetTime();
+	masResults.Get(muiRow)->iStarted = miPhaseStart;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The circuit's pins go out of it, so what floats there may be driven by what
+// it's joined to, and the test's drivers are no part of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitTestRun::StartWatch(void)
+{
+	CArrayTemplatePtr<CPinView>	apcPins;
+	CPin*						pcPin;
+	size						i;
+	size						j;
+
+	for (i = 0; i < mapsDrivers.NumElements(); i++)
+	{
+		mcWatch.LeaveOut(mapsDrivers.GetPtr(i)->pcConstant);
+	}
+	apcPins.Init();
+	GetCircuitPinViews(mpcViewPath->GetCircuitView(), &apcPins);
+	for (i = 0; i < apcPins.NumElements(); i++)
+	{
+		pcPin = (CPin*)apcPins.GetPtr(i)->GetComponent(mpcViewPath, mpcSimulation);
+		for (j = 0; (pcPin != NULL) && (j < (size)apcPins.GetPtr(i)->GetBitWidth()); j++)
+		{
+			if (pcPin->GetTracePort(j)->GetTrace() != NULL)
+			{
+				mcWatch.LeaveOut(pcPin->GetTracePort(j)->GetTrace());
+			}
+		}
+	}
+	apcPins.Kill();
+	mcWatch.Start(mpcSimulation->GetCircuit(), mpcSimulation->GetTimeline());
 }
 
 

@@ -59,6 +59,9 @@ enum EKicadSchemFault
 	KSF_HighTooLow,  //A high that is less than an input is sure to take as one.
 	KSF_HighTooHigh,  //A high that is more than an input may be given.
 	KSF_WrongPinout,  //A symbol whose pins aren't where its part's datasheet has them.
+	KSF_OutputsFight,  //Two outputs drive a net to different levels at once, as a test runs.
+	KSF_ControlFloats,  //A chip's clock, enable or reset that nothing drives for a time, as a test runs.
+	KSF_InputFloats,  //An input that nothing drives as its chip takes it in, as a test runs.
 	KSF_Count
 };
 
@@ -93,6 +96,7 @@ struct SKicadSchemFault
 	void	Kill(void);
 
 	void	GetMark(SFaultMark* psMark);
+	bool	IsAt(const char* szDesign, const char* szPath);
 };
 
 
@@ -154,7 +158,6 @@ protected:
 
 
 const char*	GetKicadSchemFaultName(EKicadSchemFault eFault);
-int			CompareKicadSchemNumbered(const char* szText1, const char* szText2);
 
 
 #endif // __KICAD_SCHEM_FAULTS_H__

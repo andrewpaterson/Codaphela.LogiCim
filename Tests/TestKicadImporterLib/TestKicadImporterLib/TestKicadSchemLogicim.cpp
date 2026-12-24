@@ -6,8 +6,10 @@
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/Jobs.h"
+#include "BaseLib/Number.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/UnionFind.h"
+#include "BaseLib/XMLWriter.h"
 #include "StandardLib/Objects.h"
 #include "MicroprocessorLib/Pin.h"
 #include "LogicimLib/CircuitFile.h"
@@ -27,6 +29,7 @@
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
 #include "TestKicadSchemBoard.h"
+#include "TestKicadSchemMaker.h"
 
 
 #define KICAD_SCHEM_LOGICIM_FONTS		"Input" _FS_ "Fonts"
@@ -1886,6 +1889,53 @@ void TestKicadSchemLogicimChips(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chip knows its symbol's pins, and that an output leaves through a resistor
+// large enough for it to lose to another on the resistor's other side.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemLogicimSeriesResistors(void)
+{
+	SKicadSchemTestImport	sImport;
+	CCircuitView*			pcTop;
+	CXMLWriter				cWriter;
+	CFileUtil				cFileUtil;
+	CChars					szText;
+	const char*				szBuffers;
+
+	NumberInit();
+	szBuffers = "J1 Edge; pas P 1 A; pas P 2 OUT1; pas P 3 OUT2; pas P 4 GND; pas P 5 3.3V; pas P 6 OE\n"
+		"IC1 74LVC1G34; in A 2 A; out Y 4 Y1; pas GND 3 GND; pas 3V 5 3.3V\nIC2 74LVC1G34; in A 2 A; out Y 4 Y2; pas GND 3 GND; pas 3V 5 3.3V\n"
+		"IC3 74LVC1G125; in A 2 A; in OE 1 OE; tri Y 4 OUT1; pas GND 3 GND; pas 3V 5 3.3V\n"
+		"R1 220; pas ~ 1 Y1; pas ~ 2 OUT1\nR2 22; pas ~ 1 Y2; pas ~ 2 OUT2\n";
+	cFileUtil.MakeDir("Output");
+	WriteTestSchematic("Output" _FS_ "Resistors.kicad_sch", szBuffers);
+	sImport.Init();
+	pcTop = sImport.cImporter.Import("Output" _FS_ "Resistors.kicad_sch");
+	AssertNotNull(pcTop);
+	szText.Init();
+	AssertTrue(pcTop->FindComponent("IC1")->GetSchematicPin("Output", &szText));
+	AssertString("4", szText.Text());
+	szText.Clear();
+	AssertTrue(pcTop->FindComponent("IC1")->GetSchematicPort("2", &szText));
+	AssertString("Input", szText.Text());
+	AssertFalse(pcTop->FindComponent("IC1")->GetSchematicPort("22", &szText));
+	AssertFalse(pcTop->FindComponent("IC1")->GetSchematicPin("Out", &szText));
+	szText.Kill();
+	cWriter.Init();
+	pcTop->FindComponent("IC1")->SaveXML(&cWriter);
+	AssertNotNull(strstr(cWriter.GetText(), "seriesResistors=\"Output=220\""));
+	cWriter.Kill();
+	cWriter.Init();
+	pcTop->FindComponent("IC2")->SaveXML(&cWriter);
+	AssertNull(strstr(cWriter.GetText(), "seriesResistors"));
+	cWriter.Kill();
+	sImport.Kill();
+	NumberKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bus switches as the boards draw them: each its own part and family,
 // on its supply's rail, an LSF0204's B side on its REFB's.
 //
@@ -2555,6 +2605,7 @@ void TestKicadSchemLogicim(void)
 	TestKicadSchemLogicimFamilyFaults();
 	TestKicadSchemLogicimMemories();
 	TestKicadSchemLogicimChips();
+	TestKicadSchemLogicimSeriesResistors();
 	TestKicadSchemLogicimSwitches();
 	TestKicadSchemLogicimCounters();
 	TestKicadSchemLogicimSheets();

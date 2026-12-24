@@ -44,6 +44,7 @@ void CComponentView::Init(int32 x, int32 y, ERotation eRotation, const char* szN
 	mbMirrored = false;
 	mszName.Init(szName);
 	mszSchematicSymbol.Init();
+	mszSchematicPins.Init();
 	mcShapes.Init();
 	mapcPortViews.Init();
 	mapcHiddenPortViews.Init();
@@ -75,6 +76,7 @@ void CComponentView::Kill(void)
 	}
 	mapcHiddenPortViews.Kill();
 	mcShapes.Kill();
+	mszSchematicPins.Kill();
 	mszSchematicSymbol.Kill();
 	mszName.Kill();
 	for (i = 0; i < masComponents.NumElements(); i++)
@@ -125,7 +127,7 @@ CComponentStateXML* CComponentView::GetComponentStateXML(void) const
 //
 // Subclasses add their properties after these.  Mirrored is only saved
 // when it's true, so files from before mirroring are the same, and the
-// schematic's symbol when there is one.
+// schematic's symbol and pins when there are any.
 //
 //////////////////////////////////////////////////////////////////////////
 void CComponentView::SaveXMLAttributes(CXMLWriter* pcWriter)
@@ -141,6 +143,10 @@ void CComponentView::SaveXMLAttributes(CXMLWriter* pcWriter)
 	if (!mszSchematicSymbol.Empty())
 	{
 		pcWriter->Attribute("schematicSymbol", mszSchematicSymbol.Text());
+	}
+	if (!mszSchematicPins.Empty())
+	{
+		pcWriter->Attribute("schematicPins", mszSchematicPins.Text());
 	}
 }
 
@@ -172,13 +178,14 @@ bool CComponentView::LoadXMLMirrored(CMarkupTag* pcTag)
 //////////////////////////////////////////////////////////////////////////
 //
 // The attributes every view of a kind has that its LoadXML's Init sets to
-// their defaults: mirrored, the schematic's symbol, and what subclasses
-// add.  Called on a view LoadXML has initialised.
+// their defaults: mirrored, the schematic's symbol and pins, and what
+// subclasses add.  Called on a view LoadXML has initialised.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CComponentView::LoadXMLAfterInit(CMarkupTag* pcTag)
 {
 	mszSchematicSymbol.Set((pcTag->GetStringAttribute("schematicSymbol") != NULL) ? pcTag->GetStringAttribute("schematicSymbol") : "");
+	mszSchematicPins.Set((pcTag->GetStringAttribute("schematicPins") != NULL) ? pcTag->GetStringAttribute("schematicPins") : "");
 	return LoadXMLMirrored(pcTag);
 }
 
@@ -192,11 +199,102 @@ bool CComponentView::LoadXMLAfterInit(CMarkupTag* pcTag)
 void CComponentView::CopySchematicSymbol(CComponentView* pcFrom)
 {
 	mszSchematicSymbol.Set(pcFrom->GetSchematicSymbol());
+	mszSchematicPins.Set(pcFrom->mszSchematicPins.Text());
 }
 
 
 void CComponentView::SetSchematicSymbol(const char* szSymbol) { mszSchematicSymbol.Set(szSymbol); }
 const char* CComponentView::GetSchematicSymbol(void) const { return mszSchematicSymbol.Text(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The schematic's pin that the port is.  A port has one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CComponentView::AddSchematicPin(const char* szPortName, const char* szNumber)
+{
+	CChars	szBefore;
+
+	szBefore.Init();
+	if (!GetSchematicPin(szPortName, &szBefore))
+	{
+		mszSchematicPins.AppendList(mszSchematicPins.Empty() ? "" : ",", szPortName, "=", szNumber, NULL);
+	}
+	szBefore.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Appends the number of the schematic's pin that the port is.  False if it
+// isn't known.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponentView::GetSchematicPin(const char* szPortName, CChars* pszNumber)
+{
+	return FindPortText(mszSchematicPins.Text(), szPortName, pszNumber);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Appends the name of the port that the schematic's pin is.  False if it's
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponentView::GetSchematicPort(const char* szNumber, CChars* pszPortName)
+{
+	CArrayChars	aszPorts;
+	CChars*		pszPort;
+	size		uiEquals;
+	size		i;
+	bool		bFound;
+
+	aszPorts.Init();
+	aszPorts.Split(mszSchematicPins.Text(), ',');
+	bFound = false;
+	for (i = 0; (i < aszPorts.NumElements()) && !bFound; i++)
+	{
+		pszPort = aszPorts.Get(i);
+		uiEquals = strcspn(pszPort->Text(), "=");
+		bFound = (pszPort->Text()[uiEquals] == '=') && (strcmp(&pszPort->Text()[uiEquals + 1], szNumber) == 0);
+		if (bFound)
+		{
+			pszPortName->Append(pszPort->Text(), uiEquals);
+		}
+	}
+	aszPorts.Kill();
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Appends what the port has in a list of them, "1OE=1,1A=2".  False if it
+// isn't there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponentView::FindPortText(const char* szPorts, const char* szPortName, CChars* pszText)
+{
+	const char*	szPort;
+	size		uiLength;
+
+	uiLength = strlen(szPortName);
+	for (szPort = szPorts; !StrEmpty(szPort); szPort = strchr(szPort, ',') + 1)
+	{
+		if ((strncmp(szPort, szPortName, uiLength) == 0) && (szPort[uiLength] == '='))
+		{
+			pszText->Append(&szPort[uiLength + 1], strcspn(&szPort[uiLength + 1], ","));
+			return true;
+		}
+		if (strchr(szPort, ',') == NULL)
+		{
+			break;
+		}
+	}
+	return false;
+}
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -56,7 +56,7 @@ static SFileChooserType gasFaultFileTypes[] =
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::CheckForFaults(void)
 {
-	mcFaults.Check(mpLogicimCircuit->GetEditor()->GetCircuits(), mpLogicimCircuit->GetFilename(), mpLogicimCircuit->GetFamilies());
+	mcFaults.Check(mpLogicimCircuit->GetEditor()->GetCircuits(), mpLogicimCircuit->GetFilename(), mpLogicimCircuit->GetFamilies(), Ptr<CCircuitFonts>(mpLogicimCircuit->GetFonts()));
 	ListFaults();
 	ShowToolWindow(LOGICIM_FAULTS_PANE);
 }
@@ -108,7 +108,7 @@ void CLogicimWindowContent::FollowProjectFaults(void)
 		pPane = mpDock->GetPane(LOGICIM_FAULTS_PANE);
 		if (mpDock->IsPaneVisible(pPane) && CanCheckForFaults())
 		{
-			mcFaults.Check(pcCircuits, mpLogicimCircuit->GetFilename(), mpLogicimCircuit->GetFamilies());
+			mcFaults.Check(pcCircuits, mpLogicimCircuit->GetFilename(), mpLogicimCircuit->GetFamilies(), Ptr<CCircuitFonts>(mpLogicimCircuit->GetFonts()));
 		}
 		ListFaults();
 	}
@@ -169,8 +169,9 @@ void CLogicimWindowContent::ListFault(int32 iBoard, size uiFault)
 //
 // The Faults tool window's tree: each schematic with a new fault, and its
 // faults under it, then the same for those recorded and those that aren't
-// faults, each under a node of its own.  Last are the marks on no fault, and
-// the parts whose pins weren't checked.
+// faults, each under a node of its own.  Last are the marks on no fault, what
+// tests found at pins that aren't there, and the parts whose pins weren't
+// checked.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimWindowContent::ListFaults(void)
@@ -220,15 +221,31 @@ void CLogicimWindowContent::ListFaults(void)
 		mpFaultTree->AddNode(iBoard, szText.Text(), NULL, LOGICIM_UNFOUND_MARK - (int64)i);
 		szText.Kill();
 	}
-	if (pcFaults->GetNoPinouts()->NumElements() > 0)
-	{
-		iBoard = mpFaultTree->AddNode(TREE_NO_NODE, KICAD_SCHEM_NO_PINOUTS, NULL, LOGICIM_NO_FAULT);
-	}
-	for (i = 0; i < pcFaults->GetNoPinouts()->NumElements(); i++)
-	{
-		mpFaultTree->AddNode(iBoard, pcFaults->GetNoPinouts()->GetText(i), NULL, LOGICIM_NO_FAULT);
-	}
+	ListFaultTexts(LOGICIM_UNPLACED_FAULTS, mcFaults.GetUnplaced());
+	ListFaultTexts(KICAD_SCHEM_NO_PINOUTS, pcFaults->GetNoPinouts());
 	mpFaultTree->ExpandAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The texts under a node of their own, if there are any.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::ListFaultTexts(const char* szTitle, CArrayChars* paszTexts)
+{
+	int32	iTitle;
+	size	i;
+
+	if (paszTexts->NumElements() == 0)
+	{
+		return;
+	}
+	iTitle = mpFaultTree->AddNode(TREE_NO_NODE, szTitle, NULL, LOGICIM_NO_FAULT);
+	for (i = 0; i < paszTexts->NumElements(); i++)
+	{
+		mpFaultTree->AddNode(iTitle, paszTexts->GetText(i), NULL, LOGICIM_NO_FAULT);
+	}
 }
 
 
@@ -613,7 +630,7 @@ bool CLogicimWindowContent::CheckFolder(const char* szFolder, const char* szFile
 	cFaults.Init();
 	szReport.Init();
 	szText.Init();
-	if (!cFaults.CheckFolder(szFolder, mpLogicimCircuit->GetFamilies(), &szReport))
+	if (!cFaults.CheckFolder(szFolder, mpLogicimCircuit->GetFamilies(), Ptr<CCircuitFonts>(mpLogicimCircuit->GetFonts()), &szReport))
 	{
 		szText.Append("No LogiCim file under the folder was converted from KiCad.");
 		bResult = false;

@@ -476,6 +476,16 @@ def CheckFaults(szExecutable):
 		if not os.path.exists(szFaults) or ('No supply, IC7 pin 5' not in open(szFaults).read()):
 			print('FAIL faults\n    the text file doesn\'t have the fault')
 			bPassed = False
+
+		#Checks/Fight.kicad_sch: two buffers' outputs on one net, which fight in the test's second row.  The tests are run as they were saved.
+		szFight = os.path.join(szDirectory, 'Kicad', 'Fight', 'Fight.kicad_sch')
+		szFightFile = os.path.join(szDirectory, 'LogiCim', 'Fight', 'Fight.xml')
+		os.makedirs(os.path.dirname(szFight))
+		shutil.copy(os.path.join(LOGICIM_DIR, '..', 'Checks', 'Fight.kicad_sch'), szFight)
+		bPassed = Check(szExecutable, 'faults-fight', ','.join(['import:' + szFight, 'newtest:Both', 'testcell:0:1:1', 'testcell:0:2:3', 'command:Test.AddRow', 'testcell:1:2:0', 'save:' + szFightFile, 'faults',
+																 'checkfolder:' + os.path.join(szDirectory, 'LogiCim') + ':' + szFaults]),
+			[r'^Import .*: imported$', r'^Save .*: saved$', r'^Faults node: \+Fight$', r'^Faults node:   \+IC1 pin 4: Y and IC2\'s Y fight until the next row \(test Both, row 2\)$', r'^Faults: 4, in 2 boards', r'^Check folder .*: written$'],
+			[r'Unknown check step', r'ERROR'], asEnv) and bPassed
 		return bPassed
 	finally:
 		shutil.rmtree(szDirectory, ignore_errors=True)

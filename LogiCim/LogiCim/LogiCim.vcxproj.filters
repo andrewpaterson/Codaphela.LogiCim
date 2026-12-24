@@ -160,6 +160,12 @@
     <None Include="..\Checks\Nested.xml">
       <Filter>Checks</Filter>
     </None>
+    <None Include="..\Checks\Fight.kicad_sch">
+      <Filter>Checks</Filter>
+    </None>
+    <None Include="..\Checks\Tested.xml">
+      <Filter>Checks</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Tools\ConvertLogicimIcons.py">

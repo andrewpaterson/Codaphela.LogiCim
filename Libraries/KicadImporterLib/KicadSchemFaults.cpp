@@ -31,7 +31,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 //////////////////////////////////////////////////////////////////////////
 const char* GetKicadSchemFaultName(EKicadSchemFault eFault)
 {
-	static const char*	aszNames[KSF_Count] = { "No supply", "Wrong supply", "Supplies joined", "Two sources", "Not driven", "Outputs joined", "Output on a supply", "Signal on another pin", "Signal left open", "Bits out of order", "Supply out of range", "High too low", "High too high", "Wrong pinout" };
+	static const char*	aszNames[KSF_Count] = { "No supply", "Wrong supply", "Supplies joined", "Two sources", "Not driven", "Outputs joined", "Output on a supply", "Signal on another pin", "Signal left open", "Bits out of order", "Supply out of range", "High too low", "High too high", "Wrong pinout", "Outputs fight", "Control floats", "Input floats" };
 
 	return aszNames[eFault];
 }
@@ -75,6 +75,26 @@ void SKicadSchemFault::Kill(void)
 	szReference.Kill();
 	szBoard.Kill();
 	szSchematic.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it's at the place of the design already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SKicadSchemFault::IsAt(const char* szDesign, const char* szPath)
+{
+	size	i;
+
+	for (i = 0; i < asPlaces.NumElements(); i++)
+	{
+		if (asPlaces.Get(i)->szPath.Equals(szPath) && asPlaces.Get(i)->szDesign.Equals(szDesign))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -205,7 +225,8 @@ void CKicadSchemFaults::StartDesign(CKicadSchemDesign* pcDesign)
 //////////////////////////////////////////////////////////////////////////
 //
 // A fault of the pin's schematic, at the pin's place in the design.  What's
-// told of it is what was where it was found first.
+// told of it is what was where it was found first, all of it if several of the
+// kind are at one pin.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemFaults::Add(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign, SKicadSchemDesignPin* psPin, const char* szText)
@@ -232,6 +253,11 @@ void CKicadSchemFaults::Add(EKicadSchemFault eFault, CKicadSchemDesign* pcDesign
 		psFault = NewMalloc<SKicadSchemFault>();
 		psFault->Init(eFault, psPlace->GetSchematic(), pcDesign->GetPlace(psPlace->uiBoard)->GetSchematic(), psPin->pcSymbol, psPin->pcPin->GetNumber(), szText);
 		mapsFaults.Add(psFault);
+	}
+	else if (psFault->IsAt(pcDesign->GetSchematic(), psPlace->szPath.Text()))
+	{
+		psFault->szText.AppendList("; ", szText, NULL);
+		return;
 	}
 	psFaultPlace = psFault->asPlaces.Add();
 	psFaultPlace->szDesign.Init(pcDesign->GetSchematic());
@@ -307,31 +333,6 @@ void CKicadSchemFaults::AddFirsts(EKicadSchemFault eFault, CKicadSchemDesign* pc
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Compares two references or pin numbers, "IC7" before "IC10": what's before
-// their numbers and then the numbers.
-//
-//////////////////////////////////////////////////////////////////////////
-int CompareKicadSchemNumbered(const char* szText1, const char* szText2)
-{
-	size	i;
-	size	uiLength1;
-	size	uiLength2;
-
-	for (i = 0; (szText1[i] != '\0') && (szText1[i] == szText2[i]) && ((szText1[i] < '0') || (szText1[i] > '9')); i++)
-	{
-	}
-	uiLength1 = strspn(&szText1[i], "0123456789");
-	uiLength2 = strspn(&szText2[i], "0123456789");
-	if (uiLength1 != uiLength2)
-	{
-		return (uiLength1 < uiLength2) ? -1 : 1;
-	}
-	return StringCompare(&szText1[i], &szText2[i]);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //////////////////////////////////////////////////////////////////////////
 static int CompareKicadSchemFaults(const void* pvFault1, const void* pvFault2)
 {
@@ -350,8 +351,8 @@ static int CompareKicadSchemFaults(const void* pvFault1, const void* pvFault2)
 	szName2.Kill();
 	szName1.Kill();
 	iResult = (iResult != 0) ? iResult : StringCompare(psFault1->szSchematic.Text(), psFault2->szSchematic.Text());
-	iResult = (iResult != 0) ? iResult : CompareKicadSchemNumbered(psFault1->szReference.Text(), psFault2->szReference.Text());
-	iResult = (iResult != 0) ? iResult : CompareKicadSchemNumbered(psFault1->szPin.Text(), psFault2->szPin.Text());
+	iResult = (iResult != 0) ? iResult : CompareNumberedNames(psFault1->szReference.Text(), psFault2->szReference.Text());
+	iResult = (iResult != 0) ? iResult : CompareNumberedNames(psFault1->szPin.Text(), psFault2->szPin.Text());
 	return (iResult != 0) ? iResult : (int)psFault1->eFault - (int)psFault2->eFault;
 }
 
@@ -507,10 +508,11 @@ size CKicadSchemFaults::NumPlaces(const char* szSchematic)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the fault is at every place its schematic was checked at.
+// Whether the fault is at every place its schematic was checked at, or its
+// board has it on its own.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CKicadSchemFaults::IsEverywhere(SKicadSchemFault* psFault) { return psFault->asPlaces.NumElements() >= NumPlaces(psFault->szSchematic.Text()); }
+bool CKicadSchemFaults::IsEverywhere(SKicadSchemFault* psFault) { return (psFault->asPlaces.NumElements() >= NumPlaces(psFault->szSchematic.Text())) || psFault->IsAt(psFault->szSchematic.Text(), ""); }
 
 
 //////////////////////////////////////////////////////////////////////////

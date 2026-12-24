@@ -27,6 +27,8 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "KicadImporterLib/KicadSchemCheck.h"
 #include "KicadImporterLib/KicadSchemDesign.h"
 #include "KicadImporterLib/KicadSchemFaultFinder.h"
+#include "KicadImporterLib/KicadSchemSignalCheck.h"
+#include "LogicimLib/CircuitTestFiles.h"
 #include "LogicimLib/CircuitViews.h"
 #include "LogicimFaults.h"
 
@@ -40,6 +42,7 @@ void CLogicimFaults::Init(void)
 	mcFaults.Init();
 	muiMarks = 0;
 	maszNotRead.Init();
+	maszUnplaced.Init();
 }
 
 
@@ -49,6 +52,7 @@ void CLogicimFaults::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CLogicimFaults::Kill(void)
 {
+	maszUnplaced.Kill();
 	maszNotRead.Kill();
 	mcFaults.Kill();
 }
@@ -68,22 +72,33 @@ void CLogicimFaults::Clear(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Checks the schematics the project's circuits were converted from, plugged
-// together if it's a machine.  szProject is its file.  False if there are
-// none.
+// together if it's a machine, and runs the tests of its files, szProject and
+// those it includes.  False if there are no schematics.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimFaults::Check(CCircuitViews* pcCircuits, const char* szProject, CFamilyVoltageConfigurationStore* pcFamilies)
+bool CLogicimFaults::Check(CCircuitViews* pcCircuits, const char* szProject, CFamilyVoltageConfigurationStore* pcFamilies, Ptr<CCircuitFonts> pFonts)
 {
+	Ptr<CCircuitTestFiles>	pTests;
+	CArrayChars				aszFiles;
 	CArrayChars				aszSchematics;
 	CArrayKicadSchemMachine	asMachines;
 	bool					bAny;
+	size					i;
 
+	aszFiles.Init();
+	for (i = 0; i < pcCircuits->NumFiles(); i++)
+	{
+		aszFiles.Add(pcCircuits->GetFile(i)->IsOwn() ? szProject : pcCircuits->GetFile(i)->szPath.Text());
+	}
+	pTests = OTMalloc<CCircuitTestFiles>(&aszFiles, pcFamilies, pFonts);
+	aszFiles.Kill();
+	pTests->RunAll();
 	aszSchematics.Init();
 	asMachines.Init();
 	GetProjectSchematics(pcCircuits, &aszSchematics);
 	GetProjectMachine(pcCircuits, szProject, &asMachines);
 	bAny = aszSchematics.NumElements() > 0;
-	CheckSchematics(&aszSchematics, &asMachines, pcFamilies);
+	CheckSchematics(&aszSchematics, &asMachines, pTests->GetSignalFaults(), pcFamilies);
 	aszSchematics.Kill();
 	FollowMarks(pcCircuits);
 	return bAny;
@@ -93,12 +108,13 @@ bool CLogicimFaults::Check(CCircuitViews* pcCircuits, const char* szProject, CFa
 //////////////////////////////////////////////////////////////////////////
 //
 // Checks the schematics and machines of the LogiCim files under the folder,
-// and appends the faults to pszReport as a text file has them.  False if
+// runs their tests, and appends the faults to pszReport as a text file has them.  False if
 // there are none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimFaults::CheckFolder(const char* szFolder, CFamilyVoltageConfigurationStore* pcFamilies, CChars* pszReport)
+bool CLogicimFaults::CheckFolder(const char* szFolder, CFamilyVoltageConfigurationStore* pcFamilies, Ptr<CCircuitFonts> pFonts, CChars* pszReport)
 {
+	Ptr<CCircuitTestFiles>	pTests;
 	CArrayChars				aszSchematics;
 	CArrayKicadSchemMachine	asMachines;
 	CArrayKicadSchemMarks	asMarks;
@@ -108,9 +124,11 @@ bool CLogicimFaults::CheckFolder(const char* szFolder, CFamilyVoltageConfigurati
 	aszSchematics.Init();
 	asMachines.Init();
 	asMarks.Init();
+	pTests = OTMalloc<CCircuitTestFiles>(szFolder, pcFamilies, pFonts);
+	pTests->RunAll();
 	FindFolderSchematics(szFolder, &aszSchematics, &asMachines, &asMarks);
 	bAny = aszSchematics.NumElements() > 0;
-	CheckSchematics(&aszSchematics, &asMachines, pcFamilies);
+	CheckSchematics(&aszSchematics, &asMachines, pTests->GetSignalFaults(), pcFamilies);
 	aszSchematics.Kill();
 	for (i = 0; i < asMarks.NumElements(); i++)
 	{
@@ -120,6 +138,7 @@ bool CLogicimFaults::CheckFolder(const char* szFolder, CFamilyVoltageConfigurati
 	mcFaults.Sort();
 	mcFaults.GetReport(pszReport);
 	AppendKicadSchemList(pszReport, "Schematics that couldn't be read", &maszNotRead, MAX_SIZE);
+	AppendKicadSchemList(pszReport, LOGICIM_UNPLACED_FAULTS, &maszUnplaced, MAX_SIZE);
 	return bAny;
 }
 
@@ -180,10 +199,11 @@ uint64 CLogicimFaults::HashMarks(CCircuitViews* pcCircuits)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Checks the schematics and the machines, which are killed.
+// Checks the schematics and the machines, which are killed, and adds the
+// faults of the signals that tests found.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CFamilyVoltageConfigurationStore* pcFamilies)
+void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSchemMachine* pasMachines, CCircuitSignalFaults* pcSignals, CFamilyVoltageConfigurationStore* pcFamilies)
 {
 	CKicadPathVariables		cVariables;
 	CKicadSymbolLibraries	cLibraries;
@@ -197,6 +217,8 @@ void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSch
 	cLibraries.LoadGlobalTable();
 	cReads.Init(&cVariables, &cLibraries);
 	CheckKicadSchematics(paszSchematics, pasMachines, &cReads, pcFamilies, &mcFaults, &maszNotRead);
+	AddKicadSchemSignalFaults(pcSignals, &cReads, &mcFaults, &maszUnplaced);
+	mcFaults.Sort();
 	cReads.Kill();
 	for (i = 0; i < pasMachines->NumElements(); i++)
 	{
@@ -213,4 +235,5 @@ void CLogicimFaults::CheckSchematics(CArrayChars* paszSchematics, CArrayKicadSch
 //
 //////////////////////////////////////////////////////////////////////////
 CKicadSchemFaults* CLogicimFaults::GetFaults(void) { return &mcFaults; }
+CArrayChars* CLogicimFaults::GetUnplaced(void) { return &maszUnplaced; }
 

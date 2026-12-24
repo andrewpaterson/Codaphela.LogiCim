@@ -1,9 +1,14 @@
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/Number.h"
 #include "KicadLib/KicadPathVariables.h"
 #include "MicroprocessorLib/FamilyVoltageConfigurationStore.h"
+#include "MicroprocessorLib/LongTime.h"
+#include "MicroprocessorLib/SignalWatch.h"
+#include "LogicimLib/CircuitSignalFaults.h"
 #include "KicadImporterLib/KicadSchemCheck.h"
 #include "KicadImporterLib/KicadSchemDesign.h"
 #include "KicadImporterLib/KicadSchemFaults.h"
+#include "KicadImporterLib/KicadSchemSignalCheck.h"
 #include "TestLib/Assert.h"
 #include "TestKicadSchemMaker.h"
 
@@ -615,11 +620,112 @@ static void TestKicadSchemFaultMarks(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Faults that tests would find, given without running any.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestSignalFaults : public CCircuitSignalFaults
+{
+public:
+	SCircuitSignalFault* AddFault(ECircuitSignalFault eFault, const char* szSchematic, const char* szPlace, const char* szSymbol, const char* szPin, const char* szOtherSymbol, const char* szOtherPin)
+	{
+		SCircuitSignalFault*	psFault;
+
+		psFault = NewMalloc<SCircuitSignalFault>();
+		psFault->Init(eFault, szSchematic);
+		psFault->sPin.szPlace.Set(szPlace);
+		psFault->sPin.szPart.Set(szSymbol);
+		psFault->sPin.szSymbol.Set(szSymbol);
+		psFault->sPin.szPin.Set(szPin);
+		psFault->sOther.szPart.Set(szOtherSymbol);
+		psFault->sOther.szSymbol.Set(szOtherSymbol);
+		psFault->sOther.szPin.Set(szOtherPin);
+		psFault->aszPins.Add("Y");
+		psFault->iLongest = NanosecondsToTime(12.34);
+		psFault->szTest.Set("Reads");
+		psFault->uiRow = 2;
+		mapsFaults.Add(psFault);
+		return psFault;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What tests found of the signals is a fault of the pin's schematic, wherever
+// that is in the one tested: one its board has alone is its own.  A pin that
+// isn't there any more is told of apart.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemSignalFaults(void)
+{
+	SKicadSchemFaultsTest	sTest;
+	CTestSignalFaults		cSignals;
+	SCircuitSignalFault*	psFault;
+	CArrayChars				aszUnplaced;
+	CChars					szReport;
+	CChars					szTop;
+	CChars					szChild;
+	CFileUtil				cFileUtil;
+
+	WriteFaultsSchematic("Child", "J1 Edge; pas P 1 Q; pas P 2 E\nIC1 Gate; out Y 4 Q; in OE 1 E\nIC2 Gate; out 1Y 3 R; in CP 1 E; in D 2 E\nR1 22; pas ~ 1 Q; pas ~ 2 R\n");
+	WriteFaultsSchematic("Top", "B1 Child Schematic=Child.kicad_sch; pas Q 1 Q; pas E 2 E\nIC5 Gate; out Y 4 Q; in A 2 E\nJ1 Edge; pas P 1 E\n");
+	GetFullPath(&szTop, FAULT_FILES "Top.kicad_sch");
+	GetFullPath(&szChild, FAULT_FILES "Child.kicad_sch");
+	sTest.Init();
+	sTest.Check("Top", &szReport);
+	szReport.Kill();
+	sTest.cFaults.Kill();
+	sTest.cFaults.Init();
+
+	cSignals.Init();
+	cSignals.AddFault(CSF_Fight, szTop.Text(), "", "IC5", "4", "IC1", "4")->sOther.szPlace.Set("B1");
+	psFault = cSignals.AddFault(CSF_Fight, szTop.Text(), "B1", "IC1", "4", "IC2", "3");
+	psFault->sOther.szPlace.Set("B1");
+	psFault->aszPins.Add("Y1");
+	psFault = cSignals.AddFault(CSF_Fight, szTop.Text(), "B1", "IC1", "4", "IC5", "4");
+	psFault->fOhms = 220.0f;
+	psFault->bAssumed = true;
+	psFault->aszPins.Add("Y1");
+	psFault->aszPins.Add("Y2");
+	cSignals.AddFault(CSF_Fight, szTop.Text(), "B1", "IC2", "3", "", "");
+	cSignals.AddFault(CSF_Floating, szTop.Text(), "B1", "IC1", "1", "", "")->iLongest = SIGNAL_LASTING;
+	cSignals.AddFault(CSF_Floating, szChild.Text(), "", "IC1", "1", "", "")->iLongest = SIGNAL_LASTING;
+	psFault = cSignals.AddFault(CSF_FloatingTaken, szTop.Text(), "B1", "IC2", "2", "IC2", "1");
+	psFault->sOther.szPlace.Set("B1");
+	cSignals.AddFault(CSF_Floating, szTop.Text(), "", "IC5", "9", "", "")->sPin.szPort.Set("OE");
+	aszUnplaced.Init();
+	AddKicadSchemSignalFaults(&cSignals, &sTest.cReads, &sTest.cFaults, &aszUnplaced);
+	sTest.cFaults.Sort();
+	szReport.Init();
+	sTest.cFaults.GetReport(&szReport);
+	szReport.Replace("\r", "");
+	AssertString("Boards checked: 0\nFaults: 5\n\nChild\n"
+		"  Control floats, IC1 pin 1: OE floats until the next row (test Reads, row 3)\n"
+		"  Outputs fight, IC1 pin 4: Y and B1/IC2's 1Y fight, through 22 ohms, for 12.3ns, as does 1 more pin (test Reads, row 3); "
+		"Y and IC5's Y fight, through 220 ohms, for 12.3ns, as do 2 more pins, unconfirmed: how long a pin takes to let go isn't measured (test Reads, row 3)\n"
+		"  Input floats, IC2 pin 2: D floats as CP takes it in (test Reads, row 3)\n"
+		"  Outputs fight, IC2 pin 3: 1Y fights the supply it's on for 12.3ns (test Reads, row 3)\n\nTop\n"
+		"  Outputs fight, IC5 pin 4: Y and B1/IC1's Y fight for 12.3ns (test Reads, row 3)\n", szReport.Text());
+	szReport.Kill();
+	AssertSize(1, aszUnplaced.NumElements());
+	AssertString("Control floats: Top, IC5's OE", aszUnplaced.GetText(0));
+	aszUnplaced.Kill();
+	cSignals.Kill();
+	sTest.Kill();
+	szChild.Kill();
+	szTop.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "Faults");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKicadSchemFaults(void)
 {
 	BeginTests();
+	NumberInit();
 
 	TestKicadSchemDesignNets();
 	TestKicadSchemSupplies();
@@ -634,7 +740,9 @@ void TestKicadSchemFaults(void)
 	TestKicadSchemPinouts();
 	TestKicadSchemLevels();
 	TestKicadSchemFaultMarks();
+	TestKicadSchemSignalFaults();
 
+	NumberKill();
 	TestStatistics();
 }
 
