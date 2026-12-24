@@ -33,6 +33,7 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ComponentProperties.h"
 #include "CircuitPainter.h"
 #include "ViewPath.h"
+#include "CircuitTest.h"
 
 
 //The zoom GetImportBoundingBox paints at to measure.
@@ -49,7 +50,6 @@ class CComponentStateXML;
 class CIntegratedCircuitView;
 class CComponentView;
 class CPlugView;
-struct SCircuitTestPart;
 
 
 //The component a view made in one circuit simulation of one view path, and the supplies made to power it implicitly
@@ -149,6 +149,7 @@ public:
 	virtual void					InitAfterProperties(CComponentProperties* pcProperties);
 	virtual void					CopySchematicSymbol(CComponentView* pcFrom);
 	virtual void					ChangeFilePaths(const char* szDirectory, bool bRelative);
+	virtual ECircuitTestChange		GetTestChange(void);
 	virtual bool					ChangeForTest(CCircuitComponent* pcComponent, SCircuitTestPart* psPart, CChars* pszReason);
 	virtual CComponentStateXML*		GetComponentStateXML(void) const;
 

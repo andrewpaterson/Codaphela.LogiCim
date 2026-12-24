@@ -53,6 +53,7 @@ public:
 	virtual const char*				GetPartType(void) const override;
 	virtual const char*				GetDescription(void) const override;
 	virtual const char*				GetPartNumber(void) const override;
+	virtual ECircuitTestChange		GetTestChange(void) override;
 	virtual bool					ChangeForTest(CCircuitComponent* pcComponent, SCircuitTestPart* psPart, CChars* pszReason) override;
 	virtual CIntegratedCircuit*		CreateIntegratedCircuit(CSubcircuitSimulation* pcSimulation, CFamilyVoltageConfiguration* pcFamily) override;
 

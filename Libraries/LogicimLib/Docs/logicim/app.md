@@ -221,6 +221,11 @@ are typed in place, Delete empties one, and what can't be read is said under the
 own, add and remove rows and columns, and a column's voltage is asked for with its pins.  Undo takes each change
 back.
 
+Beside the table are the parts that the test can have otherwise than they're drawn, those of the circuits inside too: the
+file that a memory or programmable logic holds, by its path from the test's folder, and how long a reset or a debounce
+lasts, in nanoseconds.  An empty one is as it's drawn.  They are typed in place or emptied with Delete, and Browse chooses
+the file, and the bar between the two is dragged to share the room out.  A part the test has and the circuit hasn't is there too, for Delete to take away.
+
 Run Test runs the whole table, Run Next Row one more row, and Run to Row up to the one selected.  A test runs in the
 window's ticks in place of the simulation's own running ([`CLogicimWindowContent::TickTest`]), so it can be watched and
 stopped.  The number of a row that passed is green.  One that failed is red, with each wrong cell saying what it was

@@ -118,6 +118,9 @@ CIntegratedCircuit* CResetSupervisorView::CreateIntegratedCircuit(CSubcircuitSim
 }
 
 
+ECircuitTestChange CResetSupervisorView::GetTestChange(void) { return CTC_ResetTime; }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Its reset lasts another time for a test, as a real one takes too long to

@@ -601,7 +601,11 @@ bool CLogicimApp::TestStep(const char* szStep)
 	}
 	else if (strncmp(szStep, "testcell:", 9) == 0)
 	{
-		TestCellStep(&szStep[9]);
+		TestCellStep(pPane->GetTable(), &szStep[9]);
+	}
+	else if (strncmp(szStep, "testpart:", 9) == 0)
+	{
+		TestCellStep(pPane->GetPartsTable(), &szStep[9]);
 	}
 	else if (strncmp(szStep, "testcolumn:", 11) == 0)
 	{
@@ -624,18 +628,17 @@ bool CLogicimApp::TestStep(const char* szStep)
 //////////////////////////////////////////////////////////////////////////
 //
 // szStep is <row>:<column>, both from 0, selected; or with :<text> after it,
-// typed into the cell and Enter pressed.
+// typed into the cell and Enter pressed.  The table is the test's or its
+// parts'.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLogicimApp::TestCellStep(const char* szStep)
+void CLogicimApp::TestCellStep(Ptr<CTable> pTable, const char* szStep)
 {
-	Ptr<CTable>		pTable;
 	CArrayChars		aszParts;
 	bool			bResult;
 
 	aszParts.Init();
 	aszParts.Split(szStep, ':');
-	pTable = mpContent->GetTestPane()->GetTable();
 	bResult = pTable.IsNotNull() && (aszParts.NumElements() >= 2) && pTable->SelectCell(atoi(aszParts.GetText(0)), atoi(aszParts.GetText(1)));
 	if (bResult && (aszParts.NumElements() == 3))
 	{
@@ -702,6 +705,10 @@ void CLogicimApp::PrintTests(void)
 	pPane = mpContent->GetTestPane();
 	pTable = pPane->GetTable();
 	printf("Test shown: %s\n", pPane->HasTest() ? pPane->GetTest()->szName.Text() : "none");
+	for (i = 0; pPane->GetPartsTable().IsNotNull() && (i < pPane->GetPartsTable()->NumRows()); i++)
+	{
+		printf("Test part: [%s] [%s] [%s]\n", pPane->GetPartsTable()->GetCellText(i, 0), pPane->GetPartsTable()->GetCellText(i, 1), pPane->GetPartsTable()->GetCellText(i, 2));
+	}
 	if (pTable.IsNotNull())
 	{
 		printf("Test columns: %d, rows: %d, selected: %d %d\n", (int)pTable->NumColumns(), (int)pTable->NumRows(), (int)pTable->GetSelectedRow(), (int)pTable->GetSelectedColumn());

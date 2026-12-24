@@ -171,6 +171,65 @@ static CComponentView* FindTestPart(CCircuitView* pcCircuit, const char* szPath,
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Those of pcCircuit's, in the circuit the path goes to, as GetCircuitTestParts
+// has them.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddTestParts(CCircuitView* pcTop, CCircuitView* pcCircuit, const char* szPath, CArrayChars* paszPaths, CArrayInt* paiChanges)
+{
+	CArrayCircuitInstanceViewPtr	apcPath;
+	CComponentView*					pcView;
+	CCircuitInstanceView*			pcInstance;
+	CChars							szPart;
+	CChars							szName;
+	size							i;
+
+	for (i = 0; i < pcCircuit->NumComponents(); i++)
+	{
+		pcView = pcCircuit->GetComponent(i);
+		pcInstance = pcView->GetCircuitInstanceView();
+		if ((pcInstance != NULL) && (pcInstance->GetInstanceCircuitView() != NULL))
+		{
+			szName.Init(pcView->GetName());
+			szName.Replace("/", "\\/");
+			szPart.Init(szPath);
+			szPart.AppendList(szName.Text(), "/", NULL);
+			AddTestParts(pcTop, pcInstance->GetInstanceCircuitView(), szPart.Text(), paszPaths, paiChanges);
+			szPart.Kill();
+			szName.Kill();
+		}
+		else if (pcView->GetTestChange() != CTC_None)
+		{
+			szPart.Init(szPath);
+			szPart.Append(pcView->GetName());
+			apcPath.Init();
+			if (FindTestPart(pcTop, szPart.Text(), &apcPath) == pcView)
+			{
+				paszPaths->Add(szPart.Text());
+				paiChanges->Add(pcView->GetTestChange());
+			}
+			apcPath.Kill();
+			szPart.Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The parts of the circuit, and of those in it, that a test can say are
+// otherwise, by their paths, and what of each (ECircuitTestChange).  One of
+// the same name as another before it has no path, and isn't among them.
+//
+//////////////////////////////////////////////////////////////////////////
+void GetCircuitTestParts(CCircuitView* pcCircuit, CArrayChars* paszPaths, CArrayInt* paiChanges)
+{
+	AddTestParts(pcCircuit, pcCircuit, "", paszPaths, paiChanges);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A line for each pin or part that a test of the file's names and its
 // circuit hasn't, as when a board is converted again.
 //

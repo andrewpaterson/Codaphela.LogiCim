@@ -184,6 +184,7 @@ protected:
 bool	CheckCircuitTestPins(CCircuitView* pcCircuit, const char* szPins, CChars* pszReason);
 size	GetCircuitTestWidth(CCircuitView* pcCircuit, const char* szPins);
 void	AddCircuitTestColumns(SCircuitTest* psTest, CCircuitView* pcCircuit);
+void	GetCircuitTestParts(CCircuitView* pcCircuit, CArrayChars* paszPaths, CArrayInt* paiChanges);
 void	GetTestsGone(CCircuitViews* pcCircuits, SProjectFile* psFile, CArrayChars* paszGone);
 
 

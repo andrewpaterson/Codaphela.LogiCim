@@ -807,9 +807,9 @@ A file keeps its tests as `#!text <Test>` elements ([`CCircuitTests`]), written 
 cells have spaces between and a `#!text .` for an empty one.  Its parts are `#!text <Part path="U1/IC46" contents="Test.bin"/>`
 and `#!text <Part path="U1/IC2" resetTime="1000000"/>`, in nanoseconds as `#!text debounceTime` is.  The contents'
 path is from the file's folder.  A BQ4802LY's `#!text resetTime` is how long it ignores writes for after its power is good.
-Parts are added only there: the application keeps them and has no way to edit them.  As with its marks, they don't count as editing a converted
-board, converting it again keeps them, and those with a pin or part that has gone are told of ([`GetTestsGone`]).  A circuit's
-tests follow it when it is renamed or moved to another file.
+The Tests tool window lists the parts a test can have so ([`GetCircuitTestParts`]) and edits them. As with its marks,
+they don't count as editing a converted board, converting it again keeps them, and those with a pin or part that has
+gone are told of ([`GetTestsGone`]). A circuit's tests follow it when it is renamed or moved to another file.
 
 ## Tests
 

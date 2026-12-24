@@ -47,6 +47,15 @@ static SFileChooserType gasTestReportTypes[] =
 };
 
 
+//What a memory or programmable logic can hold.
+static SFileChooserType gasTestPartTypes[] =
+{
+	{ "Program Files (*.bin)", "bin" },
+	{ "Programmable Logic Files (*.jed)", "jed" },
+	{ "All Files", NULL },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -59,6 +68,7 @@ void CLogicimWindowContent::AddTestCommands(void)
 	mpCommands->Add("Test.Rename", "Rename Test...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RequestRenameTest)->SetEnabledCheck(&mpTestPane, &CLogicimTestPane::HasTest);
 	mpCommands->Add("Test.AddColumn", "Add Column...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RequestAddColumn)->SetEnabledCheck(&mpTestPane, &CLogicimTestPane::HasTest);
 	mpCommands->Add("Test.ChangeColumn", "Change Column...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RequestChangeColumn)->SetEnabledCheck(&mpTestPane, &CLogicimTestPane::HasSelectedColumn);
+	mpCommands->Add("Test.BrowsePart", "Browse...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RequestBrowseTestPart)->SetEnabledCheck(&mpTestPane, &CLogicimTestPane::HasSelectedFilePart);
 	mpCommands->Add("Test.RunFolder", "Run Folder's Tests...", "", Ptr<CImageCel>(), this, &CLogicimWindowContent::RequestRunFolderTests);
 }
 
@@ -121,6 +131,7 @@ void CLogicimWindowContent::RequestRenameTest(void) { PostDialog(LDG_RenameTest)
 void CLogicimWindowContent::RequestAddColumn(void) { PostDialog(LDG_AddTestColumn); }
 void CLogicimWindowContent::RequestChangeColumn(void) { PostDialog(LDG_ChangeTestColumn); }
 void CLogicimWindowContent::RequestRunFolderTests(void) { PostDialog(LDG_RunFolderTests); }
+void CLogicimWindowContent::RequestBrowseTestPart(void) { PostDialog(LDG_BrowseTestPart); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -229,6 +240,42 @@ void CLogicimWindowContent::ShowTestColumnDialog(bool bNew)
 	mpTestVolts = NULL;
 	mpTestName = NULL;
 	mpDialog = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Asks for the file the part selected holds in the test, from the one it does
+// or the test's folder.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimWindowContent::ShowBrowseTestPartDialog(void)
+{
+	SCircuitTestPart*	psPart;
+	CChars				szStart;
+
+	if (!mpTestPane->HasSelectedFilePart())
+	{
+		return;
+	}
+	psPart = mpTestPane->GetSelectedPart();
+	szStart.Init();
+	if (psPart != NULL)
+	{
+		szStart.Append(&psPart->szContents);
+	}
+	else
+	{
+		mpTestPane->AppendDirectory(&szStart);
+		szStart.Append(_FS_);
+	}
+	OTMallocHeld<CFileChooser>(mpFileChooser, mpWindow, &msDialogLook, "Program File", false, szStart.Text(), gasTestPartTypes, sizeof(gasTestPartTypes) / sizeof(SFileChooserType), mapIcons.Get(LA_LoadProject), mpFileIcon);
+	szStart.Kill();
+	if (mpFileChooser->Show())
+	{
+		mpTestPane->SetPart(mpTestPane->GetPartsTable()->GetSelectedRow(), mpFileChooser->GetChosen());
+	}
+	mpFileChooser = NULL;
 }
 
 

@@ -84,6 +84,16 @@ struct SCircuitTestRow
 };
 
 
+//What of a part a test can say is otherwise than it's drawn (see CComponentView::GetTestChange).
+enum ECircuitTestChange
+{
+	CTC_None,
+	CTC_Contents,
+	CTC_ResetTime,
+	CTC_DebounceTime,
+};
+
+
 //A part that is otherwise than it's drawn while the test runs, by its name after the path to it, "CPU/U3": a memory that holds
 //another file, a reset supervisor that holds its reset for another time, or a switch debouncer that waits for another.
 struct SCircuitTestPart
@@ -93,7 +103,9 @@ struct SCircuitTestPart
 	int64	iResetTime;  //-1 for a part that isn't a reset supervisor.
 	int64	iDebounceTime;  //-1 for a part that isn't a switch debouncer.
 
-	void	Kill(void);
+	void				Kill(void);
+	ECircuitTestChange	GetChange(void);
+	void				AppendText(CChars* pszDest);
 };
 
 
@@ -117,6 +129,8 @@ struct SCircuitTest
 	SCircuitTestRow*	AddRow(const char* szCells, int64 iTime = 0, const char* szNote = "");
 	void				RemoveRow(size uiIndex);
 	void				SetCell(size uiRow, size uiColumn, const char* szCell);
+	SCircuitTestPart*	FindPart(const char* szPath);
+	bool				SetPart(const char* szPath, ECircuitTestChange eChange, const char* szText, CChars* pszReason);
 	SCircuitTestPart*	AddPart(const char* szPath, const char* szContents, int64 iResetTime, int64 iDebounceTime = -1);
 	void				ChangeFilePaths(const char* szDirectory, bool bRelative);
 

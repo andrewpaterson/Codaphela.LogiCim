@@ -352,6 +352,36 @@ void SCircuitTestPart::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+ECircuitTestChange SCircuitTestPart::GetChange(void)
+{
+	if (!szContents.Empty())
+	{
+		return CTC_Contents;
+	}
+	return (iResetTime >= 0) ? CTC_ResetTime : CTC_DebounceTime;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its file, or its time in nanoseconds, as SetPart takes it.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCircuitTestPart::AppendText(CChars* pszDest)
+{
+	switch (GetChange())
+	{
+		case CTC_Contents:	pszDest->Append(&szContents); break;
+		case CTC_ResetTime:	pszDest->Append(TimeToNanoseconds(iResetTime)); break;
+		default:			pszDest->Append(TimeToNanoseconds(iDebounceTime)); break;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void SCircuitTest::Init(const char* szTheName, const char* szTheCircuit)
 {
 	szName.Init(szTheName);
@@ -524,6 +554,66 @@ void SCircuitTest::SetCell(size uiRow, size uiColumn, const char* szCell)
 	//noinspection HelperBypassed: compares cells, not paths, which IsSamePath compares as the system does.
 	pszCell->Set((StringCompare(szCell, CIRCUIT_TEST_EMPTY_CELL) == 0) ? "" : szCell);
 	pszCell->Replace(" ", "");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL if the test says nothing of that part.
+//
+//////////////////////////////////////////////////////////////////////////
+SCircuitTestPart* SCircuitTest::FindPart(const char* szPath)
+{
+	size	i;
+
+	for (i = 0; i < asParts.NumElements(); i++)
+	{
+		if (asParts.Get(i)->szPath.Equals(szPath))
+		{
+			return asParts.Get(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What of the part is otherwise: a file's path, or a time in nanoseconds;
+// empty for the part as it's drawn.  False with why not appended to pszReason,
+// and the test as it was, if the text isn't a time it can be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCircuitTest::SetPart(const char* szPath, ECircuitTestChange eChange, const char* szText, CChars* pszReason)
+{
+	SCircuitTestPart*	psPart;
+	float64				fTime;
+	int64				iTime;
+	char*				szEnd;
+
+	fTime = strtod(szText, &szEnd);
+	if ((eChange != CTC_Contents) && !StrEmpty(szText) && ((*szEnd != '\0') || !(fTime >= 0) || ((eChange == CTC_DebounceTime) && (fTime == 0))))
+	{
+		pszReason->AppendList(szText, " isn't a time in nanoseconds", NULL);
+		return false;
+	}
+
+	psPart = FindPart(szPath);
+	if (StrEmpty(szText))
+	{
+		if (psPart != NULL)
+		{
+			psPart->Kill();
+			asParts.RemoveAt((size)(psPart - asParts.Get(0)));
+		}
+		return true;
+	}
+	psPart = (psPart != NULL) ? psPart : AddPart(szPath, "", -1);
+	iTime = (eChange != CTC_Contents) ? NanosecondsToTime(fTime) : -1;
+	psPart->szContents.Set((eChange == CTC_Contents) ? szText : "");
+	psPart->iResetTime = (eChange == CTC_ResetTime) ? iTime : -1;
+	psPart->iDebounceTime = (eChange == CTC_DebounceTime) ? iTime : -1;
+	return true;
 }
 
 

@@ -29,6 +29,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/MenuContainer.h"
+#include "WindowLib/SplitContainer.h"
 #include "WindowLib/Table.h"
 #include "WindowLib/Toolbar.h"
 #include "WindowLib/Window.h"
@@ -49,6 +50,9 @@ struct SProjectFile;
 //is wrong is red and says what it was and what it should be.  The line under the table says how the test went, or what
 //is wrong with the row selected or with what was typed.  Changing the test, or the circuit, takes all this away.
 //
+//Beside the table are the circuit's parts that a test can say are otherwise than they're drawn (SCircuitTestPart), if it
+//has any: the file each memory is to hold and the time each reset is to last.  An empty one is as it's drawn.
+//
 //Its commands are in the window's command set (AddCommands); the ones that ask for something first are the content's.
 class CLogicimTestPane : public CObject
 {
@@ -62,12 +66,18 @@ protected:
 	Ptr<CGridContainer>		mpContent;
 	Ptr<CComboBox>			mpTests;
 	Ptr<CToolbar>			mpToolbar;
+	Ptr<CSplitContainer>	mpSplit;  //The table, and the parts to its right while there are any.
+	Ptr<CGridContainer>		mpTableArea;
+	Ptr<CTable>				mpParts;
 	Ptr<CTable>				mpTable;  //Made again for other columns, NULL while there's no test.
 	Ptr<CMenuContainer>		mpMenu;  //The table's.
+	Ptr<CMenuContainer>		mpPartsMenu;
 	Ptr<CLabel>				mpMessage;
 	CChars					mszTest;  //The one shown, empty for none.
 	CChars					mszShown;  //The circuit, its tests' names and the test shown, to tell when they change.
 	CArrayChars				maszColumns;  //The table's captions.
+	CArrayChars				maszParts;  //The paths of the parts in their table, the circuit's and then those it no longer has.
+	CArrayInt				maiChanges;  //What of each is otherwise (ECircuitTestChange).
 	size					muiRowsShown;  //How many of the run's results are in the table.
 	bool					mbChanging;  //The table's own change is being made, which it shows already.
 	bool					mbListing;  //The combo box is being filled.
@@ -95,6 +105,10 @@ public:
 	SCircuitTestColumn*		GetSelectedColumn(void);
 	bool					SetCell(int32 iRow, int32 iColumn, const char* szText);
 	void					ClearSelectedCell(void);
+	bool					SetPart(int32 iRow, const char* szText);
+	SCircuitTestPart*		GetSelectedPart(void);
+	bool					HasSelectedFilePart(void);
+	void					AppendDirectory(CChars* pszDest);
 
 	void					RemoveTest(void);
 	void					RemoveColumn(void);
@@ -112,6 +126,7 @@ public:
 	bool					HasRun(void);
 
 	Ptr<CTable>				GetTable(void) const;
+	Ptr<CTable>				GetPartsTable(void) const;
 	const char*				GetMessage(void);
 	bool					IsTableFocussed(void);
 
@@ -124,6 +139,10 @@ protected:
 	void					ShowTest(void);
 	void					CreateTable(CArrayChars* paszColumns);
 	void					FillTable(SCircuitTest* psTest);
+	void					ListParts(void);
+	void					AppendPart(size uiPart, CChars* pszDest);
+	void					ShowParts(void);
+	void					CreatePartsTable(void);
 	void					ShowTime(int32 iRow, SCircuitTest* psTest);
 	void					ShowResults(void);
 	void					ShowRowResult(size uiRow);
@@ -132,10 +151,14 @@ protected:
 	void					TestSelected(void);
 	void					CellSelected(void);
 	void					CellChanged(void);
+	void					PartSelected(void);
+	void					PartChanged(void);
+	void					PartDeletePressed(void);
 	void					DeletePressed(void);
 	void					ChangeTest(SCircuitTest* psTest);
 	void					RunRows(size uiRows, bool bAgain);
 	int32					GetSelectedTestColumn(void);
+	bool					IsFocussed(Ptr<CTable> pTable);
 };
 
 

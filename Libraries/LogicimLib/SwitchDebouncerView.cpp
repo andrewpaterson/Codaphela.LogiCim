@@ -96,6 +96,9 @@ CIntegratedCircuit* CSwitchDebouncerView::CreateIntegratedCircuit(CSubcircuitSim
 }
 
 
+ECircuitTestChange CSwitchDebouncerView::GetTestChange(void) { return CTC_DebounceTime; }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // It waits for another time in a test, as a real one's is too long to simulate.

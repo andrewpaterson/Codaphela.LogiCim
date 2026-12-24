@@ -101,6 +101,9 @@ bool CProgrammableLogicView::ReadContents(CProgrammableLogic* pcLogic, const cha
 }
 
 
+ECircuitTestChange CProgrammableLogicView::GetTestChange(void) { return CTC_Contents; }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // It's programmed from another file for a test.

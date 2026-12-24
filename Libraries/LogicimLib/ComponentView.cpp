@@ -323,6 +323,14 @@ void CComponentView::ChangeFilePaths(const char* szDirectory, bool bRelative)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What of it ChangeForTest changes.
+//
+//////////////////////////////////////////////////////////////////////////
+ECircuitTestChange CComponentView::GetTestChange(void) { return CTC_None; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Makes its component, in a simulation that has just been made, as a test
 // says it is.  False with why not appended to pszReason; most can't be.
 //

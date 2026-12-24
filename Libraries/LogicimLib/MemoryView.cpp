@@ -126,6 +126,9 @@ bool CMemoryView::ReadContents(CMemoryChip* pcMemory, const char* szContents)
 }
 
 
+ECircuitTestChange CMemoryView::GetTestChange(void) { return CTC_Contents; }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The memory holds another file for a test.

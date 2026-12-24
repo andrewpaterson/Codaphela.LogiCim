@@ -535,6 +535,9 @@ void TestCircuitTestInside(void)
 	CCircuitView*	pcCircuit;
 	CTextFile		cContents;
 	CFileUtil		cFileUtil;
+	CArrayChars		aszPaths;
+	CArrayInt		aiChanges;
+	CChars			szPaths;
 
 	cFileUtil.MakeDir("Output");
 	cFileUtil.MakeDir("Output" _FS_ "Tested");
@@ -586,6 +589,19 @@ void TestCircuitTestInside(void)
 	cRun.Kill();
 	sPlain.Kill();
 
+	//The parts a test can have otherwise, the memory's in the circuit it's in.
+	aszPaths.Init();
+	aiChanges.Init();
+	GetCircuitTestParts(pcCircuit, &aszPaths, &aiChanges);
+	szPaths.Init();
+	aszPaths.Join(&szPaths, ", ");
+	AssertString("U1/IC1, IC2", szPaths.Text());
+	AssertInt(CTC_Contents, aiChanges.GetValue(0));
+	AssertInt(CTC_ResetTime, aiChanges.GetValue(1));
+	szPaths.Kill();
+	aiChanges.Kill();
+	aszPaths.Kill();
+
 	AssertPartError(&sTest, pcCircuit, "U3/IC1", TESTED_CONTENTS, -1, "Part U3/IC1: there is no such part.");
 	AssertPartError(&sTest, pcCircuit, "U1/IC9", TESTED_CONTENTS, -1, "Part U1/IC9: there is no such part.");
 	AssertPartError(&sTest, pcCircuit, "U1/IC1", "Output" _FS_ "None.bin", -1, "Part U1/IC1: its contents Output" _FS_ "None.bin couldn't be read.");
@@ -593,6 +609,53 @@ void TestCircuitTestInside(void)
 	AssertPartError(&sTest, pcCircuit, "IC2", TESTED_CONTENTS, -1, "Part IC2: a reset supervisor needs a reset time and no contents.");
 	AssertPartError(&sTest, pcCircuit, "U2/IC1", "", 10, "Part U2/IC1: nothing of it can be changed.");
 	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a test says of a part is set, changed to another kind and taken away,
+// and what isn't a time leaves it as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestCircuitTestParts(void)
+{
+	SCircuitTest	sTable;
+	CChars			sz;
+
+	sTable.Init("Parts", "Board");
+	sz.Init();
+	AssertNull(sTable.FindPart("IC1"));
+	AssertTrue(sTable.SetPart("IC1", CTC_Contents, "Test.bin", &sz));
+	AssertTrue(sTable.SetPart("IC2", CTC_ResetTime, "2.5", &sz));
+	AssertTrue(sTable.SetPart("IC3", CTC_DebounceTime, "100", &sz));
+	AssertSize(3, sTable.asParts.NumElements());
+	AssertInt(CTC_Contents, sTable.FindPart("IC1")->GetChange());
+	AssertInt(CTC_ResetTime, sTable.FindPart("IC2")->GetChange());
+	AssertInt(CTC_DebounceTime, sTable.FindPart("IC3")->GetChange());
+	AssertLong(NanosecondsToTime(2.5), sTable.FindPart("IC2")->iResetTime);
+
+	AssertTrue(sTable.SetPart("IC2", CTC_ResetTime, "0", &sz));
+	AssertLong(0, sTable.FindPart("IC2")->iResetTime);
+	AssertString("", sz.Text());
+	AssertFalse(sTable.SetPart("IC2", CTC_ResetTime, "soon", &sz));
+	AssertString("soon isn't a time in nanoseconds", sz.Text());
+	AssertFalse(sTable.SetPart("IC2", CTC_ResetTime, "-1", &sz));
+	AssertFalse(sTable.SetPart("IC2", CTC_ResetTime, "nan", &sz));
+	AssertFalse(sTable.SetPart("IC3", CTC_DebounceTime, "0", &sz));
+	AssertLong(0, sTable.FindPart("IC2")->iResetTime);
+
+	AssertTrue(sTable.SetPart("IC2", CTC_ResetTime, "", &sz));
+	AssertTrue(sTable.SetPart("IC2", CTC_ResetTime, "", &sz));
+	AssertNull(sTable.FindPart("IC2"));
+	AssertTrue(sTable.SetPart("IC3", CTC_Contents, "Other.bin", &sz));
+	AssertLong(-1, sTable.FindPart("IC3")->iDebounceTime);
+	sz.Clear();
+	sTable.FindPart("IC3")->AppendText(&sz);
+	AssertString("Other.bin", sz.Text());
+	AssertSize(2, sTable.asParts.NumElements());
+	sz.Kill();
+	sTable.Kill();
 }
 
 
@@ -1577,6 +1640,7 @@ void TestCircuitTests(void)
 	TestCircuitTestTimes();
 	TestCircuitTestErrors();
 	TestCircuitTestInside();
+	TestCircuitTestParts();
 	TestCircuitTestFiles();
 	TestCircuitTestColumns();
 	TestCircuitTestEditor();

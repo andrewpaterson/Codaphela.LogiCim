@@ -20,6 +20,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include "BaseLib/ConstructorCall.h"
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/Timer.h"
 #include "BaseLib/XMLWriter.h"
@@ -41,6 +42,10 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #define TEST_PANE_COMBO_WIDTH	200
 #define TEST_PANE_PADDING		4
 
+#define TEST_PANE_PART_COLUMN	0
+#define TEST_PANE_WHAT_COLUMN	1
+#define TEST_PANE_PART_TEXT_COLUMN	2
+
 //How many of the simulation's times are run between looks at the clock.
 #define TEST_PANE_EVENTS		200
 
@@ -60,6 +65,8 @@ void CLogicimTestPane::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<
 	mszTest.Init();
 	mszShown.Init();
 	maszColumns.Init();
+	maszParts.Init();
+	maiChanges.Init();
 	muiRowsShown = 0;
 	mbChanging = false;
 	mbListing = false;
@@ -82,12 +89,18 @@ void CLogicimTestPane::Class(void)
 	M_Pointer(mpContent);
 	M_Pointer(mpTests);
 	M_Pointer(mpToolbar);
+	M_Pointer(mpSplit);
+	M_Pointer(mpTableArea);
+	M_Pointer(mpParts);
 	M_Pointer(mpTable);
 	M_Pointer(mpMenu);
+	M_Pointer(mpPartsMenu);
 	M_Pointer(mpMessage);
 	U_String(mszTest);
 	U_String(mszShown);
 	U_Unknown(CArrayChars, maszColumns);
+	U_Unknown(CArrayChars, maszParts);
+	U_Unknown(CArrayInt, maiChanges);
 	U_Size(muiRowsShown);
 	U_Bool(mbChanging);
 	U_Bool(mbListing);
@@ -109,6 +122,13 @@ void CLogicimTestPane::Free(void)
 		mpTable->GetChangeEvent()->Remove(this);
 		mpTable->GetSelectionEvent()->Remove(this);
 	}
+	if (mpParts.IsNotNull())
+	{
+		mpParts->GetChangeEvent()->Remove(this);
+		mpParts->GetSelectionEvent()->Remove(this);
+	}
+	maiChanges.Kill();
+	maszParts.Kill();
 	maszColumns.Kill();
 	mszShown.Kill();
 	mszTest.Kill();
@@ -151,6 +171,8 @@ void CLogicimTestPane::AddMenuItems(Ptr<CMenuContainer> pMenu, CCommandSet* pcCo
 	pMenu->AddItem(pcCommands->Find("Test.AddColumn"));
 	pMenu->AddItem(pcCommands->Find("Test.ChangeColumn"));
 	pMenu->AddItem(pcCommands->Find("Test.RemoveColumn"));
+	pMenu->AddSeparator();
+	pMenu->AddItem(pcCommands->Find("Test.BrowsePart"));
 }
 
 
@@ -167,6 +189,8 @@ Ptr<CComponent> CLogicimTestPane::Create(CCommandSet* pcCommands)
 
 	OTMallocHeld<CMenuContainer>(mpMenu, mpWindow, mpTheme);
 	AddMenuItems(mpMenu, pcCommands);
+	OTMallocHeld<CMenuContainer>(mpPartsMenu, mpWindow, mpTheme);
+	mpPartsMenu->AddItem(pcCommands->Find("Test.BrowsePart"));
 
 	OTMallocHeld<CComboBox>(mpTests, mpWindow, mpTheme);
 	mpTests->SetDesiredSize(TEST_PANE_COMBO_WIDTH, -1);
@@ -181,6 +205,8 @@ Ptr<CComponent> CLogicimTestPane::Create(CCommandSet* pcCommands)
 	mpToolbar->AddCommand(pcCommands->Find("Test.Stop"));
 	mpToolbar->AddSeparator();
 	mpToolbar->AddCommand(pcCommands->Find("Test.AddRow"));
+	mpToolbar->AddSeparator();
+	mpToolbar->AddCommand(pcCommands->Find("Test.BrowsePart"));
 	mpToolbar->SetAlignment(CSH_Stretch, CSV_Center);
 	pBar = OTMalloc<CGridContainer>(mpWindow);
 	pBar->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -195,9 +221,18 @@ Ptr<CComponent> CLogicimTestPane::Create(CCommandSet* pcCommands)
 	pMessage->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pMessage->AddComponent(mpMessage);
 
+	CreatePartsTable();
+	OTMallocHeld<CGridContainer>(mpTableArea, mpWindow);
+	mpTableArea->SetAlignment(CSH_Stretch, CSV_Stretch);
+	OTMallocHeld<CSplitContainer>(mpSplit, mpWindow, mpTheme, true);
+	mpSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
+	mpSplit->SetComponents(mpTableArea, mpParts);
+	mpSplit->SetSecondShown(false);
+
 	OTMallocHeld<CGridContainer>(mpContent, mpWindow);
 	mpContent->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpContent->AddComponent(pBar, 0, 0, 1, 1, 1, 0);
+	mpContent->AddComponent(mpSplit, 0, 1, 1, 1, 1, 1);
 	mpContent->AddComponent(pMessage, 0, 2, 1, 1, 1, 0);
 	return mpContent;
 }
@@ -213,6 +248,7 @@ CCircuitView* CLogicimTestPane::GetCircuit(void) { return mpcLogicimCircuit->Get
 SProjectFile* CLogicimTestPane::GetFile(void) { return GetCircuit()->GetFile(); }
 CCircuitTestRun* CLogicimTestPane::GetRun(void) { return mpcLogicimCircuit->GetEditor()->GetTestRun(); }
 Ptr<CTable> CLogicimTestPane::GetTable(void) const { return mpTable; }
+Ptr<CTable> CLogicimTestPane::GetPartsTable(void) const { return mpParts; }
 const char* CLogicimTestPane::GetMessage(void) { return mpMessage->GetText(); }
 bool CLogicimTestPane::IsRunning(void) { return HasRun() && GetRun()->IsRunning(); }
 bool CLogicimTestPane::CanHaveTest(void) { return GetCircuit() != NULL; }
@@ -280,9 +316,15 @@ void CLogicimTestPane::AppendShown(CChars* pszDest)
 	CXMLWriter	cWriter;
 	size		i;
 
+	ListParts();
 	if (GetCircuit() == NULL)
 	{
 		return;
+	}
+	AppendDirectory(pszDest);  //The files' paths are from it.
+	for (i = 0; i < maszParts.NumElements(); i++)
+	{
+		pszDest->AppendList(maszParts.GetText(i), "\n", NULL);
 	}
 	pszDest->AppendList(GetCircuit()->GetKey(), "\n", NULL);
 	for (i = 0; i < GetFile()->cTests.NumTests(); i++)
@@ -406,6 +448,7 @@ void CLogicimTestPane::ShowTest(void)
 		CreateTable(&aszColumns);
 	}
 	aszColumns.Kill();
+	ShowParts();
 	mpMessage->SetText("");
 	if (psTest == NULL)
 	{
@@ -423,6 +466,134 @@ void CLogicimTestPane::ShowTest(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The parts the test shown can have otherwise, and any it has that its
+// circuit hasn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimTestPane::ListParts(void)
+{
+	SCircuitTest*	psTest;
+	size			i;
+
+	maszParts.ReInit();
+	maiChanges.ReInit();
+	psTest = GetTest();
+	if (psTest == NULL)
+	{
+		return;
+	}
+	GetCircuitTestParts(GetCircuit(), &maszParts, &maiChanges);
+	for (i = 0; i < psTest->asParts.NumElements(); i++)
+	{
+		if (!maszParts.Contains(psTest->asParts.Get(i)->szPath.Text()))
+		{
+			maszParts.Add(psTest->asParts.Get(i)->szPath.Text());
+			maiChanges.Add(CTC_None);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The folder the test's file is in, empty for a project that has no file yet.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimTestPane::AppendDirectory(CChars* pszDest)
+{
+	const char*	szFilename;
+
+	szFilename = GetFile()->IsOwn() ? mpcLogicimCircuit->GetFilename() : GetFile()->szPath.Text();
+	if (!StrEmpty(szFilename))
+	{
+		GetFileDirectory(pszDest, szFilename);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the test has the part be, a file by its path from the test's folder.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimTestPane::AppendPart(size uiPart, CChars* pszDest)
+{
+	SCircuitTestPart*	psPart;
+	CChars				szDirectory;
+
+	psPart = GetTest()->FindPart(maszParts.GetText(uiPart));
+	if (psPart == NULL)
+	{
+		return;
+	}
+	psPart->AppendText(pszDest);
+	szDirectory.Init();
+	AppendDirectory(&szDirectory);
+	if ((psPart->GetChange() == CTC_Contents) && !szDirectory.Empty())
+	{
+		ChangeFilePath(pszDest, szDirectory.Text(), true);
+	}
+	szDirectory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The parts' rows; their table is hidden if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimTestPane::ShowParts(void)
+{
+	static const char*	aszWhats[] = { "Not in the circuit", "Program file", "Reset time (ns)", "Debounce time (ns)" };
+	CChars				sz;
+	int32				iRow;
+	int32				iSelected;
+
+	iSelected = mpParts->GetSelectedRow();
+	mpSplit->SetSecondShown(maszParts.NumElements() > 0);
+	mpParts->RemoveAllRows();
+	mpParts->AddRows((int32)maszParts.NumElements());
+	for (iRow = 0; iRow < mpParts->NumRows(); iRow++)
+	{
+		sz.Init();
+		AppendPart((size)iRow, &sz);
+		mpParts->SetCellText(iRow, TEST_PANE_PART_COLUMN, maszParts.GetText((size)iRow));
+		mpParts->SetCellText(iRow, TEST_PANE_WHAT_COLUMN, aszWhats[maiChanges.GetValue((size)iRow)]);
+		mpParts->SetCellText(iRow, TEST_PANE_PART_TEXT_COLUMN, sz.Text());
+		mpParts->SetCellEditable(iRow, TEST_PANE_PART_TEXT_COLUMN, maiChanges.GetValue((size)iRow) != CTC_None);
+		sz.Kill();
+	}
+	if ((iSelected >= 0) && (mpParts->NumRows() > 0))
+	{
+		mpParts->SelectCell((iSelected < mpParts->NumRows()) ? iSelected : mpParts->NumRows() - 1, TEST_PANE_PART_TEXT_COLUMN);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimTestPane::CreatePartsTable(void)
+{
+	OTMallocHeld<CTable>(mpParts, mpWindow, mpTheme);
+	mpParts->SetScrollsSideways(true);
+	mpParts->SetAlignment(CSH_Stretch, CSV_Stretch);
+	mpParts->AddColumn("Part", TCK_Text, 0);
+	mpParts->AddColumn("", TCK_Text, 0);
+	mpParts->AddColumn("In this Test", TCK_Text, 1);
+	mpParts->SetColumnEditable(TEST_PANE_PART_COLUMN, false);
+	mpParts->SetColumnEditable(TEST_PANE_WHAT_COLUMN, false);
+	mpParts->GetChangeEvent()->Add(this, &CLogicimTestPane::PartChanged);
+	mpParts->GetSelectionEvent()->Add(this, &CLogicimTestPane::PartSelected);
+	mpParts->GetList()->SetContextMenu(mpPartsMenu);
+	mpParts->GetList()->AddInputAction(CIC_Delete, this, &CLogicimTestPane::PartDeletePressed);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A table of the columns in place of the last one, or none for none.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -431,12 +602,12 @@ void CLogicimTestPane::CreateTable(CArrayChars* paszColumns)
 	bool	bFocussed;
 	size	i;
 
-	bFocussed = IsTableFocussed();
+	bFocussed = mpTable.IsNotNull() && IsFocussed(mpTable);
 	if (mpTable.IsNotNull())
 	{
 		mpTable->GetChangeEvent()->Remove(this);
 		mpTable->GetSelectionEvent()->Remove(this);
-		mpContent->RemoveComponent(mpTable);
+		mpTableArea->RemoveComponent(mpTable);
 		mpTable = NULL;
 	}
 	maszColumns.Kill();
@@ -457,7 +628,7 @@ void CLogicimTestPane::CreateTable(CArrayChars* paszColumns)
 	mpTable->GetSelectionEvent()->Add(this, &CLogicimTestPane::CellSelected);
 	mpTable->GetList()->SetContextMenu(mpMenu);
 	mpTable->GetList()->AddInputAction(CIC_Delete, this, &CLogicimTestPane::DeletePressed);
-	mpContent->AddComponent(mpTable, 0, 1, 1, 1, 1, 1);
+	mpTableArea->AddComponent(mpTable, 0, 0, 1, 1, 1, 1);
 	if (bFocussed)
 	{
 		mpWindow->GetFocus()->SetFocus(mpTable->GetList());
@@ -914,12 +1085,107 @@ void CLogicimTestPane::DeletePressed(void) { ClearSelectedCell(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Delete key over the table, and Edit's Delete while it has the focus.
+// The file or the time that the test has the part of a row of the parts be,
+// empty for it as it's drawn.  A file's path can be from the test's folder.
+// One that isn't there is kept, and the message says so; but a time must be
+// one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimTestPane::SetPart(int32 iRow, const char* szText)
+{
+	SCircuitTest		sTest;
+	ECircuitTestChange	eChange;
+	CChars				szDirectory;
+	CChars				szSet;
+	CChars				szError;
+	CFileUtil			cFileUtil;
+
+	if (!HasTest() || (iRow < 0) || ((size)iRow >= maszParts.NumElements()))
+	{
+		return false;
+	}
+	eChange = (ECircuitTestChange)maiChanges.GetValue((size)iRow);
+	szSet.Init(szText);
+	szError.Init();
+	szDirectory.Init();
+	AppendDirectory(&szDirectory);
+	if (eChange == CTC_Contents)
+	{
+		ChangeFilePath(&szSet, szDirectory.Text(), false);
+		if (!szSet.Empty() && !cFileUtil.Exists(szSet.Text()))
+		{
+			szError.AppendList("There is no file ", szSet.Text(), NULL);
+		}
+	}
+	szDirectory.Kill();
+
+	sTest.Init(GetTest());
+	if (sTest.SetPart(maszParts.GetText((size)iRow), eChange, szSet.Text(), &szError))
+	{
+		//The row's own change is shown already, but one of a part that has gone goes.
+		mpTable->ClearMarks();
+		muiRowsShown = 0;
+		mbChanging = eChange != CTC_None;
+		ChangeTest(&sTest);
+		mbChanging = false;
+	}
+	sTest.Kill();
+	if (eChange != CTC_None)
+	{
+		szSet.Clear();
+		AppendPart((size)iRow, &szSet);
+		mpParts->SetCellText(iRow, TEST_PANE_PART_TEXT_COLUMN, szSet.Text());
+	}
+	szSet.Kill();
+	mpMessage->SetText(szError.Text());
+	szError.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicimTestPane::PartChanged(void) { SetPart(mpParts->GetChangedRow(), mpParts->GetCellText(mpParts->GetChangedRow(), TEST_PANE_PART_TEXT_COLUMN)); }
+void CLogicimTestPane::PartDeletePressed(void) { SetPart(mpParts->GetSelectedRow(), ""); }
+void CLogicimTestPane::PartSelected(void) { mpToolbar->Refresh(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the row selected in the parts' table is one that holds a file.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicimTestPane::HasSelectedFilePart(void)
+{
+	return HasTest() && (mpParts->GetSelectedRow() >= 0) && (maiChanges.GetValue((size)mpParts->GetSelectedRow()) == CTC_Contents);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the test says of the selected part, NULL if nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+SCircuitTestPart* CLogicimTestPane::GetSelectedPart(void)
+{
+	return (HasTest() && (mpParts->GetSelectedRow() >= 0)) ? GetTest()->FindPart(maszParts.GetText((size)mpParts->GetSelectedRow())) : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Delete key over the tables, and Edit's Delete while one has the focus.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicimTestPane::ClearSelectedCell(void)
 {
-	if (HasSelectedRow())
+	if (IsFocussed(mpParts))
+	{
+		PartDeletePressed();
+	}
+	else if (HasSelectedRow())
 	{
 		SetCell(mpTable->GetSelectedRow(), mpTable->GetSelectedColumn(), "");
 	}
@@ -930,10 +1196,8 @@ void CLogicimTestPane::ClearSelectedCell(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLogicimTestPane::IsTableFocussed(void)
-{
-	return mpTable.IsNotNull() && (mpWindow->GetFocus()->GetFocussedComponent() == &mpTable->GetList());
-}
+bool CLogicimTestPane::IsTableFocussed(void) { return (mpTable.IsNotNull() && IsFocussed(mpTable)) || IsFocussed(mpParts); }
+bool CLogicimTestPane::IsFocussed(Ptr<CTable> pTable) { return mpWindow->GetFocus()->GetFocussedComponent() == &pTable->GetList(); }
 
 
 //////////////////////////////////////////////////////////////////////////

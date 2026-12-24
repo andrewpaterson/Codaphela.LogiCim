@@ -88,6 +88,9 @@ CIntegratedCircuit* CPeripheralView::CreateIntegratedCircuit(CSubcircuitSimulati
 }
 
 
+ECircuitTestChange CPeripheralView::GetTestChange(void) { return (GetBlockKind() == LBK_RealTimeClock) ? CTC_ResetTime : CTC_None; }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A real time clock ignores writes for less time after its power is good,

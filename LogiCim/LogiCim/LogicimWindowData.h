@@ -45,6 +45,7 @@ enum ELogicimDialog
 	LDG_AddTestColumn,
 	LDG_ChangeTestColumn,
 	LDG_RunFolderTests,
+	LDG_BrowseTestPart,
 	LDG_RenameSubcircuit,
 	LDG_AddSubcircuitFromFile,
 	LDG_MoveSubcircuitToFile,

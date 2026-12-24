@@ -75,7 +75,7 @@ protected:
 	void	CheckFolderStep(const char* szStep);
 	void	CanvasMenuStep(const char* szStep);
 	bool	TestStep(const char* szStep);
-	void	TestCellStep(const char* szStep);
+	void	TestCellStep(Ptr<CTable> pTable, const char* szStep);
 	void	TestColumnStep(const char* szStep);
 	void	TestFolderStep(const char* szStep);
 	void	PrintTests(void);

@@ -32,7 +32,7 @@ CHECKS = [
 		 r'^Menu Simulation: ',
 		 r'^Menu Place: ',
 		 r'^Menu Check: Check for Faults \[Check\.Faults\] Check Folder for Faults\.\.\. \[Check\.FolderFaults\] Mark Fault as Recorded\.\.\. \[Check\.MarkRecorded\] Mark as Not a Fault\.\.\. \[Check\.MarkNotAFault\] Remove Fault.s Mark \[Check\.RemoveMark\]$',
-		 r'^Menu Test: New Test\.\.\. \[Test\.New\] Rename Test\.\.\. \[Test\.Rename\] Remove Test \[Test\.Remove\] Run Test \[Test\.Run\] Run Next Row \[Test\.RunRow\] Run to Row \[Test\.RunToRow\] Stop Test \[Test\.Stop\] Add Row \[Test\.AddRow\] Remove Row \[Test\.RemoveRow\] Add Column\.\.\. \[Test\.AddColumn\] Change Column\.\.\. \[Test\.ChangeColumn\] Remove Column \[Test\.RemoveColumn\] Run Folder.s Tests\.\.\. \[Test\.RunFolder\]$',
+		 r'^Menu Test: New Test\.\.\. \[Test\.New\] Rename Test\.\.\. \[Test\.Rename\] Remove Test \[Test\.Remove\] Run Test \[Test\.Run\] Run Next Row \[Test\.RunRow\] Run to Row \[Test\.RunToRow\] Stop Test \[Test\.Stop\] Add Row \[Test\.AddRow\] Remove Row \[Test\.RemoveRow\] Add Column\.\.\. \[Test\.AddColumn\] Change Column\.\.\. \[Test\.ChangeColumn\] Remove Column \[Test\.RemoveColumn\] Browse\.\.\. \[Test\.BrowsePart\] Run Folder.s Tests\.\.\. \[Test\.RunFolder\]$',
 		 r'^Menu Window: New Tab \[Window\.NewTab\] Reset Window Layout \[Window\.ResetLayout\]$',
 		 r'^Buttons: [1-9][0-9]* with a command, 0 without$'],
 		[r'(?<!Recent Projects )\[none\]']),	#Recent Projects opens its submenu; every other item runs a command.
@@ -447,14 +447,15 @@ def CheckFaults(szExecutable):
 		os.makedirs(os.path.dirname(szReset))
 		os.makedirs(os.path.dirname(szMain))
 		szText = open(os.path.join(szInput, 'Power and Reset.kicad_sch')).read()
-		shutil.copy(os.path.join(szInput, 'Power and Reset.kicad_sch'), szReset)
+		with open(szReset, 'w') as cFile:
+			cFile.write(open(os.path.join(szInput, 'Power and Reset.kicad_sch')).read().replace('448-376', 'No-Datasheet'))
 		with open(szMain, 'w') as cFile:
 			cFile.write(open(os.path.join(szInput, 'Kicad', 'Library', 'Two Headers', 'Two Headers.kicad_sch')).read().replace('${_658_COMPUTER_}/', '../Reset/'))
 		szMainFile = os.path.join(szDirectory, 'LogiCim', 'Main', 'Main.xml')
 		szFaults = os.path.join(szDirectory, 'Faults.txt')
 		asEnv = {'LOGICIM_SETTINGS': os.path.join(szDirectory, 'Settings.xml'), 'LOGICIM_RECENT': os.path.join(szDirectory, 'RecentProjects.xml')}
 		bPassed = Check(szExecutable, 'faults-none', ','.join(['faults', 'import:' + szReset, 'faults', 'import:' + szMain, 'save:' + szMainFile]),
-			[r'^Faults tree: 1$', r'^Faults node: \+Not checked', r'^Import .*: imported$', r'^Faults tree: 3$', r'^Faults node: \+No faults', r'^Faults node: \+Parts whose pins', r'^Faults node:   \+448-376', r'^Import .*: imported$', r'^Save .*: saved$'],
+			[r'^Faults tree: 1$', r'^Faults node: \+Not checked', r'^Import .*: imported$', r'^Faults tree: 3$', r'^Faults node: \+No faults', r'^Faults node: \+Parts whose pins', r'^Faults node:   \+No-Datasheet', r'^Import .*: imported$', r'^Save .*: saved$'],
 			[r'Unknown check step', r'ERROR'], asEnv)
 		#The two boards' resets are joined.  One of the labels that join the chips to the 3.3V regulator renamed: nothing supplies IC7.
 		with open(szReset, 'w') as cFile:
@@ -535,6 +536,26 @@ def CheckTests(szExecutable):
 			 r'^Test column change:Y:3\.3: done$', r'^Test columns: 6, rows: 1, ', r'^Rename test Works: The file has a test of that name\.$', r'^Rename test Fresher: renamed$', r'^Test Works: selected$',
 			 r'^Test shown: Mistaken$', r'^Save .*: saved$', r'^Test Works: none$', r'^Test Fresher: selected$', r'^Test columns: 6, rows: 1, '],
 			[r'Unknown check step', r'ERROR', r'not run'], asEnv) and bPassed
+
+		#The parts a test can have otherwise: a memory's file, from the test's folder or in full, and a reset's time.
+		szParts = os.path.join(szDirectory, 'Parts.xml')
+		sText = open(os.path.join(LOGICIM_DIR, '..', 'Checks', 'Tested.xml')).read()
+		sPlaced = '<%s name="%s" x="%d" y="40" rotation="East" family="LVC" explicitPowerPorts="false" %s/>'
+		sText = sText.replace('<Circuit type="Both">', '<Circuit type="Both">' + sPlaced % ('Memory', 'IC1', 0, 'partNumber="SST39VF010-70-4I-WHE"') + sPlaced % ('ResetSupervisor', 'IC2', 60, 'tripVoltage="4.35" resetTime="150000000"'))
+		sText = sText.replace('<Test name="Works" circuit="Both">', '<Test name="Works" circuit="Both"><Part path="U9/IC1" contents="Gone.bin"/>')
+		open(szParts, 'w').write(sText)
+		open(os.path.join(szDirectory, 'Rom.bin'), 'w').write('Rom')
+		bPassed = Check(szExecutable, 'tests-parts', ','.join(['load:' + szParts, 'test:Works', 'tests', 'testpart:2:2', 'testpart:0:2:Rom.bin', 'testpart:1:2:soon', 'testpart:1:2:1000', 'tests',
+				'testpart:0:2:None.bin', 'tests', 'command:Edit.Undo', 'save:' + szParts, 'load:' + szParts, 'test:Works', 'tests', 'testpart:1:2:', 'tests']),
+			[r'^Test part: \[IC1\] \[Program file\] \[\]$', r'^Test part: \[IC2\] \[Reset time \(ns\)\] \[\]$', r'^Test part: \[U9/IC1\] \[Not in the circuit\] \[Gone\.bin\]$',
+			 r'^Test part: \[IC1\] \[Program file\] \[Rom\.bin\]$', r'^Test part: \[IC2\] \[Reset time \(ns\)\] \[1000\]$', r'^Test part: \[IC1\] \[Program file\] \[None\.bin\]$',
+			 r'^Test message: There is no file .*None\.bin$', r'^Save .*: saved$', r'^Test part: \[IC1\] \[Program file\] \[Rom\.bin\]$', r'^Test part: \[IC2\] \[Reset time \(ns\)\] \[1000\]$',
+			 r'^Test part: \[IC2\] \[Reset time \(ns\)\] \[\]$'],
+			[r'Unknown check step', r'not run', r'not done'], asEnv) and bPassed
+		if ('contents="Rom.bin"' not in open(szParts).read()) or ('resetTime="1000"' not in open(szParts).read()):
+			print('FAIL tests-parts\n    the saved test hasn\'t the parts')
+			bPassed = False
+		os.remove(szParts)
 
 		#Every file's under a folder, written to a text file.
 		shutil.copy(os.path.join(LOGICIM_DIR, '..', 'Checks', 'Tested.xml'), szProject)

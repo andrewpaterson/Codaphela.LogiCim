@@ -511,11 +511,13 @@ protected:
 	void					RequestAddColumn(void);
 	void					RequestChangeColumn(void);
 	void					RequestRunFolderTests(void);
+	void					RequestBrowseTestPart(void);
 	void					ShowTestNameDialog(bool bNew);
 	void					AddTestReason(void);
 	bool					ApproveTest(void);
 	void					ShowTestColumnDialog(bool bNew);
 	void					ShowRunFolderTestsDialog(void);
+	void					ShowBrowseTestPartDialog(void);
 	void					FolderTestsTick(void);
 	void					ShowMessage(const char* szTitle, const char* szMessage, const char* szItems = NULL);
 	void					ShowNewSimulationDialog(void);

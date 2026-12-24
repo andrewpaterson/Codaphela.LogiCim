@@ -217,6 +217,10 @@ void CLogicimWindowContent::ShowDialog(ELogicimDialog eDialog)
 	{
 		ShowRunFolderTestsDialog();
 	}
+	else if (eDialog == LDG_BrowseTestPart)
+	{
+		ShowBrowseTestPartDialog();
+	}
 	else if (eDialog == LDG_ConvertFolder)
 	{
 		if (AskToSaveProject())

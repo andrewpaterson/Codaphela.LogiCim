@@ -50,6 +50,7 @@ public:
 	virtual bool					InitIntegratedCircuit(SIntegratedCircuitXML* psIntegratedCircuit) override;
 	virtual bool					LoadXML(CMarkupTag* pcTag) override;
 	virtual void					ChangeFilePaths(const char* szDirectory, bool bRelative) override;
+	virtual ECircuitTestChange		GetTestChange(void) override;
 	virtual bool					ChangeForTest(CCircuitComponent* pcComponent, SCircuitTestPart* psPart, CChars* pszReason) override;
 	virtual CIntegratedCircuit*		CreateIntegratedCircuit(CSubcircuitSimulation* pcSimulation, CFamilyVoltageConfiguration* pcFamily) override;
 
