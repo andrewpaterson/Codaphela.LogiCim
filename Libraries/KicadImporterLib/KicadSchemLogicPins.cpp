@@ -60,6 +60,8 @@ static SKicadSchemPinLabelAlias gasKicadSchemPinLabelAliases[] =
 	{ "LEA", "LEAB" },	{ "LEB", "LEBA" },	{ "OEA", "OEBA" },	{ "OEB", "OEAB" },
 	{ "RES", "RESB" },	{ "NMI", "NMIB" },	{ "IRQ", "IRQB" },	{ "ABORT", "ABORTB" },	{ "VP", "VPB" },	{ "ML", "MLB" },	{ "RW", "RWB" },
 	{ "EN(TSC)", "OE" },
+	{ "CLK/IN", "IN0" },	{ "IN3/PD", "IN3" },	{ "IN9/OE", "IN9" },
+	{ "I/O0", "IO0" },	{ "I/O1", "IO1" },	{ "I/O2", "IO2" },	{ "I/O3", "IO3" },	{ "I/O4", "IO4" },	{ "I/O5", "IO5" },	{ "I/O6", "IO6" },	{ "I/O7", "IO7" },
 };
 
 
@@ -301,7 +303,8 @@ void NameUnnamedKicadSchemLogicPins(SKicadSchemLogicPins* psPins)
 //
 // A KiCad pin's name as the label of the port it's on (see
 // CLogicBlockView): its overbars ("~{OE}", "1~{OE}") taken out, and
-// pbNegated whether it had any; a sigma ("Σ1", a sum) is an S.
+// pbNegated whether it had any; a subscript ("~{CE}_{IN}") on the line; a
+// sigma ("Σ1", a sum) is an S.
 //
 //////////////////////////////////////////////////////////////////////////
 void GetKicadSchemPinLabel(const char* szName, CChars* pszLabel, bool* pbNegated)
@@ -314,6 +317,10 @@ void GetKicadSchemPinLabel(const char* szName, CChars* pszLabel, bool* pbNegated
 		if ((szName[i] == '~') && (szName[i + 1] == '{'))
 		{
 			*pbNegated = true;
+			i++;
+		}
+		else if ((szName[i] == '_') && (szName[i + 1] == '{'))
+		{
 			i++;
 		}
 		else if (szName[i] == '}')
@@ -385,7 +392,8 @@ bool GetKicadSchemPinLabelAlias(const char* szLabel, CChars* pszAlias)
 //
 // The label a pin would have in a symbol whose bits were numbered from 0,
 // "A0" for "A1", if the library symbol numbers them from 1: it has no pin
-// labelled "A0".  pszFirst is the first's label.  False for a label with no
+// labelled "A0", nor by another name for it ("CLK/IN" is "IN0").  pszFirst
+// is the first's label.  False for a label with no
 // number at its end, or in a symbol that numbers them from 0.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -395,6 +403,7 @@ bool GetKicadSchemZeroBasedLabel(CKicadSchemLibSymbol* pcLibSymbol, const char* 
 	size	uiDigits;
 	int		iBit;
 	CChars	szOther;
+	CChars	szAlias;
 	bool	bNegated;
 	bool	bFromZero;
 
@@ -419,6 +428,12 @@ bool GetKicadSchemZeroBasedLabel(CKicadSchemLibSymbol* pcLibSymbol, const char* 
 		szOther.Init();
 		GetKicadSchemPinLabel(pcLibSymbol->GetPin(i)->GetName(), &szOther, &bNegated);
 		bFromZero = szOther.Equals(pszFirst);
+		szAlias.Init();
+		if (!bFromZero && GetKicadSchemPinLabelAlias(szOther.Text(), &szAlias))
+		{
+			bFromZero = szAlias.Equals(pszFirst);
+		}
+		szAlias.Kill();
 		szOther.Kill();
 	}
 	return !bFromZero;

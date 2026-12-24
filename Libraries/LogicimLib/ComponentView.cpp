@@ -329,7 +329,7 @@ void CComponentView::ChangeFilePaths(const char* szDirectory, bool bRelative)
 //////////////////////////////////////////////////////////////////////////
 bool CComponentView::ChangeForTest(CCircuitComponent* pcComponent, SCircuitTestPart* psPart, CChars* pszReason)
 {
-	pszReason->AppendList("it's neither a memory nor a reset supervisor", NULL);
+	pszReason->AppendList("nothing of it can be changed", NULL);
 	return false;
 }
 

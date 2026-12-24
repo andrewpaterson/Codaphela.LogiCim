@@ -132,6 +132,12 @@
     <ClCompile Include="LTC6903View.cpp">
       <Filter>Source\Components\Sequential</Filter>
     </ClCompile>
+    <ClCompile Include="PeripheralView.cpp">
+      <Filter>Source\Components\Sequential</Filter>
+    </ClCompile>
+    <ClCompile Include="ProgrammableLogicView.cpp">
+      <Filter>Source\Components\Sequential</Filter>
+    </ClCompile>
     <ClCompile Include="W65C816View.cpp">
       <Filter>Source\Components\Processors</Filter>
     </ClCompile>
@@ -393,6 +399,12 @@
       <Filter>Source\Components\Chips</Filter>
     </ClInclude>
     <ClInclude Include="LTC6903View.h">
+      <Filter>Source\Components\Sequential</Filter>
+    </ClInclude>
+    <ClInclude Include="PeripheralView.h">
+      <Filter>Source\Components\Sequential</Filter>
+    </ClInclude>
+    <ClInclude Include="ProgrammableLogicView.h">
       <Filter>Source\Components\Sequential</Filter>
     </ClInclude>
     <ClInclude Include="W65C816View.h">

@@ -956,7 +956,7 @@ void CKicadSchemBoardImporter::GetFaultsText(CChars* pszText, size uiMostOfEach)
 		"Boards whose connectors don't fit their symbol's pins, drawn with no pin joined",
 		"Boards whose Pinout field doesn't fit their connectors, drawn with no pin joined",
 		"Chips of a logic family with no timings, given LVC's",
-		"Memories with no contents' file, a flash's bytes all $FF",
+		"Memories and programmable logic with no contents' file, a flash's bytes all $FF",
 		"Sheets whose schematic isn't there, couldn't be read or is drawn on itself, left out",
 		"Sheets' pins that are buses, or have no label of their name in the sheet, joined to nothing",
 	};

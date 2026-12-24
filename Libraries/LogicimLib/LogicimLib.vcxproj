@@ -44,6 +44,8 @@
     <ClCompile Include="BoardConnectors.cpp" />
     <ClCompile Include="ChipBlockView.cpp" />
     <ClCompile Include="LTC6903View.cpp" />
+    <ClCompile Include="PeripheralView.cpp" />
+    <ClCompile Include="ProgrammableLogicView.cpp" />
     <ClCompile Include="W65C816View.cpp" />
     <ClCompile Include="65C64View.cpp" />
     <ClCompile Include="OscilloscopeView.cpp" />
@@ -133,6 +135,8 @@
     <ClInclude Include="BoardConnectors.h" />
     <ClInclude Include="ChipBlockView.h" />
     <ClInclude Include="LTC6903View.h" />
+    <ClInclude Include="PeripheralView.h" />
+    <ClInclude Include="ProgrammableLogicView.h" />
     <ClInclude Include="W65C816View.h" />
     <ClInclude Include="65C64View.h" />
     <ClInclude Include="OscilloscopeView.h" />

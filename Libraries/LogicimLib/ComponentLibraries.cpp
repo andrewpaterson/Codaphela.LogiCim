@@ -66,6 +66,7 @@ static SComponentLibraryEntry gasMemory[] =
 	{ "Register", "Register", "Takes its data on the clock's rising edge and drives it while its output enable is low.", "register flip flop edge three state octal" },
 	{ "Latch", "Latch", "Follows its data while latch enable is high, holds it when it goes low, and drives it while its output enable is low.", "latch transparent three state octal" },
 	{ "Memory", "Memory", "An SRAM or a flash, its part and the file of its contents chosen in its properties.", "memory sram ram flash rom eprom" },
+	{ "SynchronousDRAM", "SDRAM", "32M bytes of synchronous DRAM in four banks, an AS4C32M8SA.", "memory sdram dram synchronous ram as4c32m8" },
 };
 
 
@@ -80,6 +81,16 @@ static SComponentLibraryEntry gasArithmetic[] =
 {
 	{ "Adder", "Adder", "Adds two numbers and a carry in, with the carry out.", "adder sum carry arithmetic binary" },
 	{ "Comparator", "Comparator", "Drives P = Q low while its two numbers are equal.", "comparator equality identity arithmetic" },
+};
+
+
+static SComponentLibraryEntry gasPeripherals[] =
+{
+	{ "W65C22", "W65C22S", "A versatile interface adapter: two ports of eight bits, two timers and a shift register.", "via 6522 w65c22 parallel port timer peripheral" },
+	{ "TL16C550", "TL16C550D", "A UART with a FIFO of sixteen bytes each way.", "uart serial 16550 tl16c550 peripheral" },
+	{ "LineTransceiver", "MAX232E", "Two drivers and two receivers of RS-232 lines.", "rs232 rs-232 serial line driver receiver max232 peripheral" },
+	{ "RealTimeClock", "BQ4802LY", "A clock and calendar with an alarm and a periodic interrupt.", "real time clock rtc calendar alarm bq4802 peripheral" },
+	{ "ProgrammableLogic", "ATF16V8", "A GAL, programmed from the JEDEC file that is its contents.", "gal pal pld programmable logic jedec 16v8 atf16v8 cupl" },
 };
 
 
@@ -154,6 +165,7 @@ static SComponentLibrary gasComponentLibraries[] =
 	LIBRARY("Generic Logic", "Combinational gates and buffers of any width.", gasGenericLogic),
 	{ "74' Series", "74 series logic parts, as packages and as their units.", gas74Series, 0 },
 	LIBRARY("Memory", "Flip flops, counters, registers and latches.", gasMemory),
+	LIBRARY("Peripherals", "Ports, serial lines, a real time clock and programmable logic.", gasPeripherals),
 	LIBRARY("Sources", "Clocks and constants.", gasSources),
 	LIBRARY("Power", "Supplies, ground, pulls and reset supervisors.", gasPower),
 	LIBRARY("Switches and Displays", "Switches to work and displays to read.", gasSwitches),

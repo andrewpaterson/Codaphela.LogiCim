@@ -59,7 +59,7 @@ class CFamilyVoltageConfigurationStore;
 
 //The field of a memory's symbol that names the file of its contents, a flash's program, as Schematic names a schematic:
 //"../../../OpcodeLED/Output/JKPNML_0.bin".  The bytes from address zero.
-#define KICAD_SCHEM_MEMORY_CONTENTS_PROPERTY	"Contents"
+#define KICAD_SCHEM_CONTENTS_PROPERTY			"Contents"
 
 
 //One of a board's connectors, "J1" (see CCircuitConnector), and the circuit's pins its pins became, by the connector's

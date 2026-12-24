@@ -25,7 +25,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 
 
 //Pin names on logic parts that are their power.
-static const char* gaszKicadSchemPowerPinNames[] = { "GND", "VCC", "VDD", "VSS", "VEE", "3V", "5V", "3V3", "V+", "V-", "REFA", "REFB" };
+static const char* gaszKicadSchemPowerPinNames[] = { "GND", "VCC", "VDD", "VSS", "VEE", "3V", "5V", "3V3", "V+", "V-", "REFA", "REFB", "VDDQ", "VSSQ" };
 
 
 //Pin names that are joined to nothing, a number after them ("N.C._2") or not.

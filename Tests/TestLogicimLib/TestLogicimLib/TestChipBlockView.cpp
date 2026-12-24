@@ -10,6 +10,7 @@
 #include "MicroprocessorLib/ClockOscillator.h"
 #include "MicroprocessorLib/PowerSource.h"
 #include "MicroprocessorLib/LTC6903.h"
+#include "MicroprocessorLib/ProgrammableLogic.h"
 #include "MicroprocessorLib/Trace.h"
 #include "MicroprocessorLib/Event.h"
 #include "MicroprocessorLib/Timeline.h"
@@ -17,6 +18,10 @@
 #include "LogicimLib/ClockView.h"
 #include "LogicimLib/Logic74View.h"
 #include "LogicimLib/LTC6903View.h"
+#include "LogicimLib/CircuitTest.h"
+#include "LogicimLib/ComponentViewFactory.h"
+#include "LogicimLib/PeripheralView.h"
+#include "LogicimLib/ProgrammableLogicView.h"
 #include "LogicimLib/W65C816View.h"
 #include "LogicimLib/CircuitView.h"
 #include "LogicimLib/CircuitFile.h"
@@ -24,6 +29,8 @@
 
 
 #define CHIP_BLOCK_TEST_FILE	"Output" _FS_ "ChipBlocks.xml"
+#define PERIPHERAL_TEST_FILE	"Output" _FS_ "Peripherals.xml"
+#define PROGRAM_TEST_FILE		"Input" _FS_ "HEX7SEG.jed"
 #define W65C816_TEST_LAYOUT		"PHI2=L0,Data 7=L20,Data 0=L34,RWB=R4,Address 15=R12,Address 0=R42,MX=R48"
 
 
@@ -239,6 +246,229 @@ void TestChipBlockViewSimulation(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The peripherals and programmable logic, by their elements' names: how many
+// ports each has with its buses and with single pins, and how many wires.
+//
+//////////////////////////////////////////////////////////////////////////
+struct SPeripheralViewTest
+{
+	const char*		szXMLName;
+	size			uiBusPorts;
+	size			uiWires;
+	const char*		szPart;
+};
+
+
+static const SPeripheralViewTest gasPeripheralViewTests[] =
+{
+	{ "ProgrammableLogic",	18,	18,	"ATF16V8" },
+	{ "LineTransceiver",	8,	8,	"MAX232E" },
+	{ "RealTimeClock",		9,	19,	"BQ4802LY" },
+	{ "W65C22",				14,	38,	"W65C22S" },
+	{ "TL16C550",			29,	38,	"TL16C550D" },
+	{ "SynchronousDRAM",	10,	30,	"AS4C32M8SA" },
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The wires of the view's ports, each on a port of its chip's if there's a
+// simulation.
+//
+//////////////////////////////////////////////////////////////////////////
+static size CountPeripheralWires(CComponentView* pcView, CViewPath* pcPath, CCircuitSimulation* pcSimulation)
+{
+	CPortView*	pcPortView;
+	size		uiWires;
+	size		i;
+	size		j;
+
+	uiWires = 0;
+	for (i = 0; i < pcView->NumPortViews(); i++)
+	{
+		pcPortView = pcView->GetPortView(i);
+		for (j = 0; j < pcPortView->NumPortNames(); j++)
+		{
+			if (pcSimulation != NULL)
+			{
+				AssertNotNull(pcPortView->GetPort(pcPath, pcSimulation, j));
+			}
+			uiWires++;
+		}
+	}
+	return uiWires;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each can be placed, saved and loaded, has its part's levels, and has a port
+// of its chip on each of its pins.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPeripheralViews(void)
+{
+	CFamilyVoltageConfigurationStore	cFamilies;
+	Ptr<CCircuitSimulation>				pSimulation;
+	CCircuitView						cSaved;
+	CCircuitView						cCircuit;
+	CViewPaths							cPaths;
+	CViewPath*							pcPath;
+	CIntegratedCircuitView*				pcView;
+	SIntegratedCircuitXML				sPlaced;
+	CFileUtil							cFileUtil;
+	size								i;
+	char								szName[] = "IC1";
+	char								szFamily[] = "LVC";
+
+	ObjectsInit();
+	CEvent::ResetNextID();
+	CTrace::ResetNextID();
+	cFamilies.Init();
+	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
+
+	cSaved.Init();
+	for (i = 0; i < sizeof(gasPeripheralViewTests) / sizeof(SPeripheralViewTest); i++)
+	{
+		sPlaced.x = (int32)i * 100;
+		sPlaced.y = 0;
+		sPlaced.eRotation = ROT_East;
+		sPlaced.szName = szName;
+		sPlaced.szFamily = szFamily;
+		sPlaced.bExplicitPowerPorts = false;
+		szName[2] = (char)('1' + i);
+		pcView = (CIntegratedCircuitView*)NewComponentView(gasPeripheralViewTests[i].szXMLName);
+		AssertNotNull(pcView);
+		AssertTrue(pcView->InitIntegratedCircuit(&sPlaced));
+		cSaved.Add(pcView);
+	}
+	cFileUtil.MakeDir("Output");
+	AssertTrue(SaveCircuitFile(&cSaved, PERIPHERAL_TEST_FILE));
+	cSaved.Kill();
+
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Peripherals");
+	cCircuit.Init();
+	AssertTrue(LoadCircuitFile(&cCircuit, PERIPHERAL_TEST_FILE));
+	cPaths.Init();
+	pcPath = cPaths.AddTop(&cCircuit);
+	AssertTrue(cCircuit.CreateSimulation(pcPath, &pSimulation, &cFamilies));
+	AssertSize(sizeof(gasPeripheralViewTests) / sizeof(SPeripheralViewTest), cCircuit.NumComponents());
+	for (i = 0; i < cCircuit.NumComponents(); i++)
+	{
+		pcView = (CIntegratedCircuitView*)cCircuit.GetComponent(i);
+		AssertString(gasPeripheralViewTests[i].szXMLName, pcView->GetXMLName());
+		AssertString(gasPeripheralViewTests[i].szPart, pcView->GetPartType());
+		AssertNotNull(cFamilies.GetPart("LVC", pcView->GetPartType()));
+		AssertTrue(cFamilies.GetPart("LVC", pcView->GetPartType()) != cFamilies.Get("LVC"));
+		AssertSize(gasPeripheralViewTests[i].uiBusPorts, pcView->NumPortViews());
+		AssertSize(gasPeripheralViewTests[i].uiWires, CountPeripheralWires(pcView, pcPath, &pSimulation));
+	}
+
+	cCircuit.Kill();
+	cPaths.Kill();
+	ORoot()->Remove(pSimulation);
+	pSimulation = NULL;
+	cFamilies.Kill();
+	cFileUtil.Delete(PERIPHERAL_TEST_FILE);
+	ObjectsDiscard();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Programmable logic is programmed from its contents, which are saved from
+// the file's folder.  A test may give it others, and a real time clock a
+// shorter time to its first write, but a UART nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProgrammableLogicView(void)
+{
+	CFamilyVoltageConfigurationStore	cFamilies;
+	Ptr<CCircuitSimulation>				pSimulation;
+	CCircuitView						cCircuit;
+	CViewPaths							cPaths;
+	CViewPath*							pcPath;
+	CProgrammableLogicView*				pcLogic;
+	CProgrammableLogicView*				pcEmpty;
+	CPeripheralView*					pcClock;
+	CPeripheralView*					pcSerial;
+	CXMLWriter							cWriter;
+	SCircuitTestPart					sPart;
+	CChars								szReason;
+
+	ObjectsInit();
+	CEvent::ResetNextID();
+	CTrace::ResetNextID();
+	cFamilies.Init();
+	AssertTrue(cFamilies.Load("Input" _FS_ "PropagationTimes.csv"));
+	pSimulation = OTMallocHeldByRoot<CCircuitSimulation>("Programmable Logic");
+	cCircuit.Init();
+	cPaths.Init();
+	pcPath = cPaths.AddTop(&cCircuit);
+
+	pcLogic = NewMalloc<CProgrammableLogicView>();
+	pcLogic->Init(0, 0, ROT_East, "IC1", "LVC", false, PROGRAM_TEST_FILE);
+	cCircuit.Add(pcLogic);
+	pcEmpty = NewMalloc<CProgrammableLogicView>();
+	pcEmpty->Init(40, 0, ROT_East, "IC2", "LVC", false, NULL);
+	cCircuit.Add(pcEmpty);
+	pcClock = NewMalloc<CPeripheralView>();
+	pcClock->SetPart(LBK_RealTimeClock);
+	pcClock->Init(80, 0, ROT_East, "IC3", "LVC", false);
+	cCircuit.Add(pcClock);
+	pcSerial = NewMalloc<CPeripheralView>();
+	pcSerial->SetPart(LBK_SerialInterface);
+	pcSerial->Init(120, 0, ROT_East, "IC4", "LVC", false);
+	cCircuit.Add(pcSerial);
+
+	cWriter.Init();
+	pcLogic->SaveXML(&cWriter);
+	AssertNotNull(strstr(cWriter.GetText(), "contents=\"" PROGRAM_TEST_FILE "\""));
+	cWriter.Kill();
+	cWriter.Init();
+	pcEmpty->SaveXML(&cWriter);
+	AssertNull(strstr(cWriter.GetText(), "contents"));
+	cWriter.Kill();
+
+	AssertTrue(cCircuit.CreateSimulation(pcPath, &pSimulation, &cFamilies));
+	AssertTrue(((CProgrammableLogic*)pcLogic->GetIntegratedCircuit(pcPath, &pSimulation))->IsProgrammed());
+	AssertFalse(((CProgrammableLogic*)pcEmpty->GetIntegratedCircuit(pcPath, &pSimulation))->IsProgrammed());
+
+	sPart.szPath.Init();
+	sPart.szContents.Init(PROGRAM_TEST_FILE);
+	sPart.iResetTime = -1;
+	sPart.iDebounceTime = -1;
+	szReason.Init();
+	AssertTrue(pcEmpty->ChangeForTest(pcEmpty->GetIntegratedCircuit(pcPath, &pSimulation), &sPart, &szReason));
+	AssertTrue(((CProgrammableLogic*)pcEmpty->GetIntegratedCircuit(pcPath, &pSimulation))->IsProgrammed());
+	AssertFalse(pcClock->ChangeForTest(pcClock->GetIntegratedCircuit(pcPath, &pSimulation), &sPart, &szReason));
+	AssertString("a real time clock needs a reset time and no contents", szReason.Text());
+	szReason.Clear();
+	sPart.szContents.Set("Input" _FS_ "PropagationTimes.csv");
+	AssertFalse(pcEmpty->ChangeForTest(pcEmpty->GetIntegratedCircuit(pcPath, &pSimulation), &sPart, &szReason));
+	AssertString("its contents Input" _FS_ "PropagationTimes.csv couldn't be read", szReason.Text());
+	szReason.Clear();
+	sPart.szContents.Clear();
+	sPart.iResetTime = 1000;
+	AssertTrue(pcClock->ChangeForTest(pcClock->GetIntegratedCircuit(pcPath, &pSimulation), &sPart, &szReason));
+	AssertFalse(pcSerial->ChangeForTest(pcSerial->GetIntegratedCircuit(pcPath, &pSimulation), &sPart, &szReason));
+	AssertString("nothing of it can be changed", szReason.Text());
+	szReason.Kill();
+	sPart.Kill();
+
+	cCircuit.Kill();
+	cPaths.Kill();
+	ORoot()->Remove(pSimulation);
+	pSimulation = NULL;
+	cFamilies.Kill();
+	ObjectsDiscard();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChipBlockView(void)
@@ -250,6 +480,8 @@ void TestChipBlockView(void)
 	TestW65C816ViewLayouts();
 	TestChipBlockViewFile();
 	TestChipBlockViewSimulation();
+	TestPeripheralViews();
+	TestProgrammableLogicView();
 
 	DataMemoryKill();
 	DataIOKill();

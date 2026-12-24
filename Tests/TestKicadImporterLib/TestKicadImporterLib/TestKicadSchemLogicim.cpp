@@ -18,6 +18,7 @@
 #include "LogicimLib/TunnelView.h"
 #include "LogicimLib/SubcircuitInstanceView.h"
 #include "LogicimLib/MemoryView.h"
+#include "LogicimLib/ProgrammableLogicView.h"
 #include "LogicimLib/W65C816View.h"
 #include "LogicimLib/ClockView.h"
 #include "KicadLib/KicadSchemSubnetGraph.h"
@@ -130,7 +131,12 @@ void TestKicadSchemLogicFunction(void)
 	AssertDouble(0, GetKicadSchemOscillatorFrequency(""), 3);
 	AssertInt(LBK_Processor, GetKicadSchemChipKind("W65C816S6TQG-14"));
 	AssertInt(LBK_SerialOscillator, GetKicadSchemChipKind("LTC6903CMS8#PBF"));
-	AssertInt(GetKicadSchemChipKind(""), GetKicadSchemChipKind("W65C22S6TQG-14"));
+	AssertInt(LBK_ParallelInterface, GetKicadSchemChipKind("W65C22S6TQG-14"));
+	AssertInt(LBK_NumKinds, GetKicadSchemChipKind(""));
+	AssertInt(LBK_NumKinds, GetKicadSchemChipKind("W65C02S6TQG-14"));
+	AssertTrue(IsKicadSchemUnmodelledPin(LBK_LineTransceiver, "C1+"));
+	AssertFalse(IsKicadSchemUnmodelledPin(LBK_RealTimeClock, "C1+"));
+	AssertTrue(IsKicadSchemUnmodelledPin(LBK_RealTimeClock, "~{WDO}"));
 
 	AssertString("Nand", KicadSchemLogicFunctionName(KSLF_Nand));
 	AssertTrue(IsKicadSchemLogicimFamily("HCT"));
@@ -890,7 +896,7 @@ void TestKicadSchemLogicimConvert(void)
 	AssertKicadSchemLogicimConverts("Clock Oscillator", 0, 0, NULL, NULL, 2, 0, 4);
 	AssertKicadSchemLogicimConverts("Clock Hold V1 to V2", 0, 2, NULL, NULL, 3, 1, 25);
 	AssertKicadSchemLogicimConverts("LSF0204", 0, 1, NULL, NULL, 3);
-	AssertKicadSchemLogicimConverts("LED Display", 0, 1, NULL, NULL, 1);
+	AssertKicadSchemLogicimConverts("LED Display", 0, 0, NULL, NULL, 2);
 	//Its L7805 is a supply on its output's rail, fed from its input's.
 	AssertKicadSchemLogicimConverts("LCD Dual 7 Segment Tester", 0, 1, NULL, NULL, 2, 0, 9);
 	//Its three regulators are supplies on their outputs' rails, fed from their inputs'.
@@ -1505,7 +1511,7 @@ void TestKicadSchemLogicimBoardsFromLibrary(void)
 	szExpected.Append("\n    ");
 	szExpected.Append(cImporter.GetFaultText(1));
 	szExpected.Append("\n    and 13 more\n");
-	szExpected.Append("Memories with no contents' file, a flash's bytes all $FF: 1\n    IC2 (Microchip:SST39VF010-70-4I-NHE) on Audio Board: no Contents field\n");
+	szExpected.Append("Memories and programmable logic with no contents' file, a flash's bytes all $FF: 1\n    IC2 (Microchip:SST39VF010-70-4I-NHE) on Audio Board: no Contents field\n");
 	AssertString(szExpected.Text(), szFaults.Text());
 	AssertTrue(szExpected.Contains(" (HCP65:"));
 	AssertTrue(szExpected.Contains(") on Audio Board\n"));
@@ -1888,6 +1894,62 @@ void TestKicadSchemLogicimChips(void)
 	AssertDouble(25175000, pcClock->GetFrequency(), 3);
 	AssertFalse(pcClock->HasEnable());
 	sImport.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A real time clock, a UART, a transceiver, a VIA, an SDRAM and programmable
+// logic are their chips with their buses, and the pins their models haven't
+// got are left out.  The logic's contents are its Contents field's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKicadSchemLogicimPeripherals(void)
+{
+	SKicadSchemTestImport	sImport;
+	CCircuitView*			pcTop;
+	CFileUtil				cFileUtil;
+	const char*				aszNames[] = { "RealTimeClock", "LineTransceiver", "ProgrammableLogic", "W65C22", "TL16C550", "SynchronousDRAM" };
+	size					auiSizes[] = { 9, 8, 18, 14, 29, 10 };
+	char					szReference[] = "IC1";
+	size					i;
+	const char*				szParts;
+
+	NumberInit();
+	szParts = "J1 Edge; pas P 1 D0; pas P 2 D1; pas P 3 D2; pas P 4 D3; pas P 5 D4; pas P 6 D5; pas P 7 D6; pas P 8 D7; pas P 9 GND; pas P 10 3.3V; pas P 11 5V; pas P 12 S; pas P 13 T\n"
+		"IC1 BQ4802LYPWR; pas VOUT 1 -; pas X1 2 -; pas X2 3 -; pas ~{WDO} 4 -; pas ~{INT} 5 S; pas ~{RST} 6 -; pas A3 7 T; pas A2 8 T; pas A1 9 T; pas A0 10 T; "
+		"pas DQ0 11 D0; pas DQ1 12 D1; pas DQ2 13 D2; pas GND 14 GND; pas DQ3 15 D3; pas DQ4 16 D4; pas DQ5 17 D5; pas DQ6 18 D6; pas DQ7 19 D7; pas GND 20 GND; "
+		"pas ~{CS} 21 T; pas ~{OE} 22 T; pas WDI 23 -; pas BC 24 -; pas ~{CE}_{OUT} 25 -; pas ~{CE}_{IN} 26 T; pas ~{WE} 27 T; pas 3V 28 3.3V\n"
+		"IC2 MAX232ECDR; pas C1+ 1 -; out VS+ 2 -; pas C1- 3 -; pas C2+ 4 -; pas C2- 5 -; out VS- 6 -; out TOUT2 7 -; in RIN2 8 T; out ROUT2 9 -; in TIN2 10 T; "
+		"in TIN1 11 T; out ROUT1 12 -; in RIN1 13 T; out TOUT1 14 -; pas GND 15 GND; pas 5V 16 5V\n"
+		"IC3 ATF16V8BQL-15XU Contents=../Input/HEX7SEG.jed; in CLK/IN 1 T; in IN1 2 T; in IN2 3 T; in IN3/PD 4 T; in IN4 5 T; in IN5 6 T; in IN6 7 T; in IN7 8 T; in IN8 9 T; pas GND 10 GND; "
+		"in IN9/~{OE} 11 T; tri I/O0 12 -; tri I/O1 13 -; tri I/O2 14 -; tri I/O3 15 -; tri I/O4 16 -; tri I/O5 17 -; tri I/O6 18 -; tri I/O7 19 -; pas 5V 20 5V\n"
+		"IC4 W65C22S6TQG-14; tri PA5 1 -; tri PA6 2 -; tri PA7 3 -; tri PB0 4 -; tri PB1 6 -; tri PB2 7 -; tri PB3 8 -; tri PB4 9 -; tri PB5 10 -; tri PB6 11 -; tri PB7 12 -; tri CB1 13 -; "
+		"tri CB2 14 -; pas 5V 15 5V; out ~{IRQ} 17 -; in R~{W} 18 T; in ~{CS2} 19 T; in CS1 20 T; in PHI2 21 T; tri D7 22 D7; tri D6 23 D6; tri D5 24 D5; tri D4 25 D4; tri D3 26 D3; "
+		"tri D2 28 D2; tri D1 29 D1; tri D0 30 D0; in ~{RES} 31 T; in RS3 33 T; in RS2 34 T; in RS1 35 T; in RS0 36 T; tri CA2 37 -; tri CA1 38 -; pas GND 39 GND; "
+		"tri PA0 40 -; tri PA1 41 -; tri PA2 42 -; tri PA3 43 -; tri PA4 44 -\n"
+		"IC5 TL16C550DPTR; tri D5 2 D5; tri D6 3 D6; tri D7 4 D7; in RCLK 5 T; in SIN 7 T; out SOUT 8 -; in CS0 9 T; in CS1 10 T; in ~{CS2} 11 T; out ~{BAUDOUT} 12 -; in XIN 14 T; out XOUT 15 -; "
+		"in ~{WR1} 16 T; in WR2 17 T; pas GND 18 GND; in ~{RD1} 19 T; in RD2 20 T; out DDIS 22 -; out ~{TXRDY} 23 -; in ~{ADS} 24 T; in A2 26 T; in A1 27 T; in A0 28 T; out ~{RXRDY} 29 -; "
+		"out INTRPT 30 -; out ~{OUT2} 31 -; out ~{RTS} 32 -; out ~{DTR} 33 -; out ~{OUT1} 34 -; in MR 35 T; in ~{CTS} 38 T; in ~{DSR} 39 T; in ~{DCD} 40 T; in ~{RI} 41 T; pas 5V 42 5V; "
+		"tri D0 43 D0; tri D1 44 D1; tri D2 45 D2; tri D3 46 D3; tri D4 47 D4\n"
+		"IC6 AS4C32M8SA-6TIN; pas 3V 1 3.3V; tri D0 2 D0; pas VDDQ 3 3.3V; tri D1 5 D1; pas VSSQ 6 GND; tri D2 8 D2; tri D3 11 D3; in ~{WE} 16 T; in ~{CAS} 17 T; in ~{RAS} 18 T; in ~{CS} 19 T; "
+		"in BA0 20 T; in BA1 21 T; in A10 22 T; in A0 23 T; in A1 24 T; in A2 25 T; in A3 26 T; pas GND 28 GND; in A4 29 T; in A5 30 T; in A6 31 T; in A7 32 T; in A8 33 T; in A9 34 T; "
+		"in A11 35 T; in A12 36 T; in CKE 37 T; in CLK 38 T; in DQM 39 T; tri D4 44 D4; tri D5 47 D5; tri D6 50 D6; tri D7 53 D7\n";
+	cFileUtil.MakeDir("Output");
+	WriteTestSchematic("Output" _FS_ "Peripherals.kicad_sch", szParts);
+	sImport.Init();
+	pcTop = sImport.cImporter.Import("Output" _FS_ "Peripherals.kicad_sch");
+	sImport.AssertWhole(pcTop);
+	for (i = 0; i < 6; i++)
+	{
+		szReference[2] = (char)('1' + i);
+		AssertNotNull(pcTop->FindComponent(szReference));
+		AssertString(aszNames[i], pcTop->FindComponent(szReference)->GetXMLName());
+		AssertTrue(pcTop->FindComponent(szReference)->NumPortViews() >= auiSizes[i]);
+	}
+	AssertNotNull(strstr(((CProgrammableLogicView*)pcTop->FindComponent("IC3"))->GetContents(), "HEX7SEG.jed"));
+	sImport.Kill();
+	NumberKill();
 }
 
 
@@ -2609,6 +2671,7 @@ void TestKicadSchemLogicim(void)
 	TestKicadSchemLogicimFamilyFaults();
 	TestKicadSchemLogicimMemories();
 	TestKicadSchemLogicimChips();
+	TestKicadSchemLogicimPeripherals();
 	TestKicadSchemLogicimSeriesResistors();
 	TestKicadSchemLogicimSwitches();
 	TestKicadSchemLogicimCounters();

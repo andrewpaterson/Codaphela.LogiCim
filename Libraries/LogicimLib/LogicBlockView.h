@@ -62,6 +62,12 @@ enum ELogicBlockKind
 	LBK_ShiftRegister,
 	LBK_RegisteredCounter,
 	LBK_Fifo,
+	LBK_ProgrammableLogic,
+	LBK_LineTransceiver,
+	LBK_RealTimeClock,
+	LBK_ParallelInterface,
+	LBK_SerialInterface,
+	LBK_SynchronousMemory,
 	LBK_NumKinds
 };
 

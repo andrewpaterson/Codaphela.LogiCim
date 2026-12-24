@@ -63,6 +63,9 @@ float64						GetKicadSchemOscillatorFrequency(const char* szValue);
 //The chip a part number is that Logicim has a view of its own for (see CChipBlockView), LBK_NumKinds if it isn't one.
 ELogicBlockKind				GetKicadSchemChipKind(const char* szValue);
 
+//Whether the pin, of that name, is one the chip's model doesn't have: a MAX232E's charge pump's, or a BQ4802LY's crystal's.
+bool						IsKicadSchemUnmodelledPin(ELogicBlockKind eChip, const char* szName);
+
 
 #endif // __KICAD_SCHEM_LOGIC_FUNCTION_H__
 

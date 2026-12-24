@@ -31,6 +31,8 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 #include "LogicimLib/Logic74View.h"
 #include "LogicimLib/MemoryView.h"
 #include "LogicimLib/LTC6903View.h"
+#include "LogicimLib/PeripheralView.h"
+#include "LogicimLib/ProgrammableLogicView.h"
 #include "LogicimLib/W65C816View.h"
 #include "LogicimLib/FlipFlopView.h"
 #include "LogicimLib/PowerSourceView.h"
@@ -702,6 +704,29 @@ bool CKicadSchemLogicimConverter::AddLogic74Part(SKicadSchemLogicPart* psPart, S
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An allocated view of the chip, not yet initialised.
+//
+//////////////////////////////////////////////////////////////////////////
+static CChipBlockView* NewKicadSchemChipView(ELogicBlockKind eChip)
+{
+	CPeripheralView*	pcPeripheral;
+
+	if (eChip == LBK_Processor)
+	{
+		return NewMalloc<CW65C816View>();
+	}
+	if (eChip == LBK_SerialOscillator)
+	{
+		return NewMalloc<CLTC6903View>();
+	}
+	pcPeripheral = NewMalloc<CPeripheralView>();
+	pcPeripheral->SetPart(eChip);
+	return pcPeripheral;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A package (or unit) view of the part, or a memory's, turned eRotation, a
 // package's pins single, as KiCad's are, and where szPinLayout (see
 // CLogicBlockView) has them if it isn't NULL.
@@ -713,6 +738,7 @@ static CComponentView* NewKicadSchemLogic74View(SKicadSchemLogicPart* psPart, ER
 	CLogic74UnitView*		pcUnit;
 	CMemoryView*			pcMemory;
 	CChipBlockView*			pcChip;
+	CProgrammableLogicView*	pcLogic;
 	SLogicBlockLayout		sLayout;
 
 	if (bUnit)
@@ -732,7 +758,13 @@ static CComponentView* NewKicadSchemLogic74View(SKicadSchemLogicPart* psPart, ER
 	}
 	if (psPart->eChip != LBK_NumKinds)
 	{
-		pcChip = (psPart->eChip == LBK_Processor) ? (CChipBlockView*)NewMalloc<CW65C816View>() : NewMalloc<CLTC6903View>();
+		if (psPart->eChip == LBK_ProgrammableLogic)
+		{
+			pcLogic = NewMalloc<CProgrammableLogicView>();
+			pcLogic->Init(0, 0, eRotation, psPart->pcSymbol->GetReference(), psPart->szFamily.Text(), false, psPart->szContents.Text(), &sLayout);
+			return pcLogic;
+		}
+		pcChip = NewKicadSchemChipView(psPart->eChip);
 		pcChip->Init(0, 0, eRotation, psPart->pcSymbol->GetReference(), psPart->szFamily.Text(), false, &sLayout);
 		return pcChip;
 	}
@@ -886,7 +918,8 @@ static CPortView* FindKicadSchemLogic74Port(CComponentView* pcView, CKicadSchemL
 //////////////////////////////////////////////////////////////////////////
 //
 // The view's port for each of the unit's logic pins (not its power or
-// unconnected pins), in the order of the pins.  False if a pin has none.
+// unconnected pins), in the order of the pins.  False if a pin has none, or
+// two have the same.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool MapKicadSchemLogic74Pins(CComponentView* pcView, CKicadSchemLibSymbol* pcLibSymbol, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayPortViewPtr* papcPorts, bool bUnit)
@@ -899,7 +932,7 @@ static bool MapKicadSchemLogic74Pins(CComponentView* pcView, CKicadSchemLibSymbo
 	for (i = 0; i < papcPins->NumElements(); i++)
 	{
 		pcPortView = FindKicadSchemLogic74Port(pcView, pcLibSymbol, papcPins->GetPtr(i), bUnit);
-		if (pcPortView == NULL)
+		if ((pcPortView == NULL) || (papcPorts->Find(pcPortView) != ARRAY_ELEMENT_NOT_FOUND))
 		{
 			return false;
 		}
@@ -1277,13 +1310,17 @@ bool CKicadSchemLogicimConverter::AddLogic74Block(SKicadSchemLogicPart* psPart)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A memory (see SMemoryPart) with its contents.  False (and nothing added)
-// if a logic pin has no port.
+// A memory (see SMemoryPart), or a chip with a view of its own, with its
+// contents if it can have any.  False (and nothing added) if a logic pin has
+// no port.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CKicadSchemLogicimConverter::AddMemory(SKicadSchemLogicPart* psPart)
+bool CKicadSchemLogicimConverter::AddChip(SKicadSchemLogicPart* psPart)
 {
-	FindMemoryContents(psPart);
+	if ((psPart->psMemory != NULL) || (psPart->eChip == LBK_ProgrammableLogic))
+	{
+		FindContents(psPart);
+	}
 	return AddLogicBlock(psPart, false, 0, true);
 }
 
@@ -1292,10 +1329,11 @@ bool CKicadSchemLogicimConverter::AddMemory(SKicadSchemLogicPart* psPart)
 //
 // The file of the symbol's Contents field, found as a board's schematic is.
 // The board source, if there is one, is told of a file that isn't there and
-// of a flash without the field, which reads $FF.
+// of a flash without the field, which reads $FF, or programmable logic, which
+// does nothing.
 //
 //////////////////////////////////////////////////////////////////////////
-void CKicadSchemLogicimConverter::FindMemoryContents(SKicadSchemLogicPart* psPart)
+void CKicadSchemLogicimConverter::FindContents(SKicadSchemLogicPart* psPart)
 {
 	const char*	szContents;
 	CChars		szFullPath;
@@ -1305,10 +1343,10 @@ void CKicadSchemLogicimConverter::FindMemoryContents(SKicadSchemLogicPart* psPar
 	{
 		return;
 	}
-	szContents = GetBoardField(psPart->pcSymbol, psPart->pcLibSymbol, KICAD_SCHEM_MEMORY_CONTENTS_PROPERTY);
+	szContents = GetBoardField(psPart->pcSymbol, psPart->pcLibSymbol, KICAD_SCHEM_CONTENTS_PROPERTY);
 	if (szContents == NULL)
 	{
-		if (psPart->psMemory->bFlash)
+		if ((psPart->psMemory == NULL) || psPart->psMemory->bFlash)
 		{
 			AddBoardFault(psPart->pcSymbol, KSBF_NoContents, "no Contents field");
 		}
@@ -1645,8 +1683,8 @@ bool CKicadSchemLogicimConverter::IsPowerUnit(SKicadSchemLogicPart* psPart)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The unit's logic pins (not its power or unconnected pins) and where
-// KiCad has them on the sheet.
+// The unit's logic pins (not its power or unconnected pins, nor those its
+// chip's model has none of) and where KiCad has them on the sheet.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKicadSchemLogicimConverter::CollectLogic74Pins(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions)
@@ -1658,7 +1696,7 @@ void CKicadSchemLogicimConverter::CollectLogic74Pins(SKicadSchemLogicPart* psPar
 	for (i = 0; i < psPart->pcLibSymbol->NumPins(); i++)
 	{
 		pcPin = psPart->pcLibSymbol->GetPin(i);
-		if (!psPart->pcSymbol->IsUnitPin(pcPin) || (pcPin->GetType() == KSPT_PowerIn) || (pcPin->GetType() == KSPT_NoConnect) || IsKicadSchemPowerPinName(pcPin->GetName()))
+		if (!psPart->pcSymbol->IsUnitPin(pcPin) || (pcPin->GetType() == KSPT_PowerIn) || (pcPin->GetType() == KSPT_NoConnect) || IsKicadSchemPowerPinName(pcPin->GetName()) || IsKicadSchemUnmodelledPin(psPart->eChip, pcPin->GetName()))
 		{
 			continue;
 		}

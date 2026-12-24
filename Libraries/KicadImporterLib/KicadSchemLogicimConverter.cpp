@@ -376,7 +376,7 @@ bool CKicadSchemLogicimConverter::AddSymbol(CKicadSchemSymbol* pcSymbol)
 		sPart.Kill();
 		return true;
 	}
-	bAdded = (sPart.Parse74Part() && AddLogic74Block(&sPart)) || (sPart.ParseMemoryPart() && AddMemory(&sPart)) || (sPart.ParseChipPart() && AddLogicBlock(&sPart, false, 0, true)) || (sPart.ParseFunction() && AddLogicParts(&sPart));
+	bAdded = (sPart.Parse74Part() && AddLogic74Block(&sPart)) || ((sPart.ParseMemoryPart() || sPart.ParseChipPart()) && AddChip(&sPart)) || (sPart.ParseFunction() && AddLogicParts(&sPart));
 	if (bAdded && sPart.bUnknownFamily)
 	{
 		AddFamilyFault(&sPart);

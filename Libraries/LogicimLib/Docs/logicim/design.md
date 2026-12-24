@@ -25,6 +25,8 @@ are MicroprocessorLib's ([Logic Simulation](../libraries/microprocessorlib/logic
 | [`CDTypeFlipFlopView`], [`CCounterView`], [`CClockView`], [`CConstantView`], [`CProbeView`], [`COscilloscopeView`] | Logicim's chips and instruments |
 | [`CW65C816View`], [`C65C64View`] | the processors, with their registers and flags shown live |
 | [`CLTC6903View`] | an oscillator set over its serial pins, a [`CChipBlockView`]: a box of one real chip's pins, of which only the layout can be chosen, as a W65C816's can |
+| [`CPeripheralView`] | a W65C22S, a TL16C550D, a BQ4802LY, a MAX232E or an AS4C32M8SA, each a row of [`SPeripheralPart`], and a [`CChipBlockView`] |
+| [`CProgrammableLogicView`] | an ATF16V8, with the JEDEC file it's programmed from as its contents |
 | [`CPositivePowerView`], [`CGroundView`], [`CPinView`] | supplies (on at start or not, a rise time), and a subcircuit's pins |
 | [`CRegulatorView`] | a voltage regulator: a three pin box, an upside down tombstone; its IN, OUT and GND wired like any chip's pins; its voltage, dropout and part |
 | [`CResetSupervisorView`] | a power-on reset supervisor, a DS1813: its RST, its trip voltage and reset time |
@@ -54,7 +56,8 @@ that replaces the old one.  [`CComponentView::InitPlaced`] sets up a view placed
 reference).  The editor's choosers list what can be placed from the libraries in
 [`ComponentLibraries.h`].  A chip's family is its part's ([`CIntegratedCircuitView::GetPartType`],
 [`CFamilyVoltageConfigurationStore::GetPart`]): a Schmitt trigger 74 series part, a 74LVC14 or 74LVC1G17, reads its
-inputs at its VT- and VT+.  A chip that is of no logic family, a W65C816, an LTC6903 or a memory, has its part's own
+inputs at its VT- and VT+.  A chip that is of no logic family, a W65C816, an LTC6903,
+a peripheral or a memory, has its part's own
 levels whatever its family, so its family isn't one of its properties ([`CIntegratedCircuitView::HasFamily`]); it is
 still saved with one, as every chip is.
 
@@ -335,7 +338,7 @@ KicadImporterLib makes LogiCim circuits from KiCad schematics read by CommonLibr
 - a memory there is a model for: one, with its contents;
 - an oscillator whose part number gives its frequency ([`GetKicadSchemOscillatorFrequency`]): a clock, with an enable if
   the symbol has a pin for it that isn't drawn as unconnected;
-- a W65C816S or an LTC6903 ([`GetKicadSchemChipKind`]): that chip;
+- a W65C816S, an LTC6903, a peripheral or an ATF16V8 ([`GetKicadSchemChipKind`]): that chip;
 - any other 74 series gate or flip flop: generic ones;
 - a power symbol: a supply;
 - a board's edge connector: the circuit's pins;
@@ -355,8 +358,13 @@ the side with fewer.  Any other symbol with pins above or below it keeps the kin
 
 A symbol's pins are matched to the package's by their labels.  A symbol that numbers its bits from 1 where the
 package's are from 0 (a 74LCX540's A1 to A8) has each one lower ([`GetKicadSchemZeroBasedLabel`]), and a 74LVC543's
-enables go by either of their names, LEA or LEAB ([`GetKicadSchemPinLabelAlias`]).  A small part (a 74LVC1G125) has a
+enables go by either of their names, LEA or LEAB ([`GetKicadSchemPinLabelAlias`]).  Two pins
+on one port don't match.  A small part (a 74LVC1G125) has a
 row of its own in [`Logic74Parts.h`]'s table unless it is gates or flip flops of the bigger part's.
+
+A chip's model may not have all of its pins ([`IsKicadSchemUnmodelledPin`]): a MAX232E's are without its charge pump's,
+and a BQ4802LY's without its crystal's, battery's and watchdog's.  Those are left out, as power pins are, so what is
+wired to them isn't checked.
 
 A bus switch is a 74 series part too, though most aren't numbered with a 74 ([`FindLogic74BareFamily`]): PI3B3251,
 QS3253, LSF0204, and CBT3244 with or without it.  How it joins the two sides is [`CBusSwitch`]'s.  An LSF0204's REFA and
@@ -505,7 +513,7 @@ form.
 
 A memory's Contents field names the file of its contents, a flash's program, and is found as the Schematic field is:
 from the schematic's folder, or by a KiCad path variable ([`CKicadSchemBoardSource::ResolvePath`]).  It is only a field
-for LogiCim: KiCad does nothing with it.
+for LogiCim: KiCad does nothing with it.  An ATF16V8's names its JEDEC file.
 
 A hierarchical sheet is made as a board is, but once for each sheet that draws its file, and its circuit is named as the
 sheet ([`CKicadSchemBoardImporter::GetSheet`]): the W65C816 Opcode Display's three letters are one schematic, and each
@@ -524,8 +532,8 @@ The importer keeps what it couldn't make whole ([`CKicadSchemBoardImporter::NumF
 found to ask, its schematic isn't there or couldn't be read, it's drawn on itself or its board has no connector; and
 each drawn with none of its pins joined, because its connectors or its Pinout field don't fit its pins.  A 74 series
 chip whose family has no row in PropagationTimes.csv is one too, as it's simulated with LVC's timing, and so is a flash
-with no contents' file, or any memory whose file isn't there.  A sheet whose file isn't there, or is one it's drawn in,
-is left out, and a sheet's pin that is a bus's, or that no label in the sheet has the name of, is joined to nothing.
+or an ATF16V8 with no contents' file, or any memory whose file isn't there.  A sheet whose file isn't there, or is
+one it's drawn in, is left out, and a sheet's pin that is a bus's, or that no label in the sheet has the name of, is joined to nothing.
 Each is kept with its symbol, the board it's drawn on and what didn't fit, and
 [`CKicadSchemBoardImporter::GetFaultsText`] gives them as lines, the first few of each kind and a count of the rest.
 A board's symbol that names no schematic is known by its reference, B and a number, which every board's symbol in
@@ -785,7 +793,8 @@ failed, which couldn't be run and which passed.
 
 A file keeps its tests as `#!text <Test>` elements ([`CCircuitTests`]), written so they can be read and changed there: a row's
 cells have spaces between and a `#!text .` for an empty one.  Its parts are `#!text <Part path="U1/IC46" contents="Test.bin"/>`
-and `#!text <Part path="U1/IC2" resetTime="1000000"/>`, in nanoseconds as `#!text debounceTime` is, and the contents' path is from the file's folder.
+and `#!text <Part path="U1/IC2" resetTime="1000000"/>`, in nanoseconds as `#!text debounceTime` is.  The contents'
+path is from the file's folder.  A BQ4802LY's `#!text resetTime` is how long it ignores writes for after its power is good.
 Parts are added only there: the application keeps them and has no way to edit them.  As with its marks, they don't count as editing a converted
 board, converting it again keeps them, and those with a pin or part that has gone are told of ([`GetTestsGone`]).  A circuit's
 tests follow it when it is renamed or moved to another file.
@@ -796,7 +805,7 @@ tests follow it when it is renamed or moved to another file.
 |---|---|
 | [`TestLogicimLib/TestGateViews.cpp`], [`TestLogicimLib/TestTextViews.cpp`], [`TestLogicimLib/TestLogic74Views.cpp`] | views drawn, compared with reference images in Input |
 | [`TestLogicimLib/TestCircuitFile.cpp`], [`TestLogicimLib/TestSimulationState.cpp`] | every view type round trip; a ring oscillator, one through an RC element, and a W65C816 saved mid-run run on identically once loaded; both processors' cores round trip; pulls on their own supply and on a rail |
-| [`TestLogicimLib/TestMemoryView.cpp`], [`TestLogicimLib/TestChipBlockView.cpp`] | the memories, their contents' files and what is saved of them; a W65C816 with and without a layout, a clock's enable, a 74LVC1GX04 and an LTC6903 |
+| [`TestLogicimLib/TestMemoryView.cpp`], [`TestLogicimLib/TestChipBlockView.cpp`] | the memories, their contents' files and what is saved of them; a W65C816 with and without a layout, a clock's enable, a 74LVC1GX04 and an LTC6903; each peripheral's ports and an ATF16V8's program |
 | [`TestLogicimLib/TestWiring.cpp`], [`TestLogicimLib/TestViewPaths.cpp`], [`TestLogicimLib/TestSubcircuits.cpp`] | nets, tunnels, splitters, paths and instances |
 | [`TestLogicimLib/TestCircuitTests.cpp`] | a circuit's tests: a column's pins and a cell's text, rows that pass, fail, are timed or never settle, the pins and parts of circuits inside, what stops one from running, tests saved, loaded, undone, renamed and moved, a new test's columns, the editor's run and what ends it, a folder's tests and their report, switches worked and displays read, and what the tests find of the signals |
 | [`TestLogicimLib/TestCircuitPowerUps.cpp`] | what a reset leaves as it powered up: a flip-flop, one that enables a chip through a gate, data, and what isn't told of; the row a reset ends in |

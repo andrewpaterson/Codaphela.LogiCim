@@ -64,7 +64,17 @@ static SKicadSchemChipPart gasKicadSchemChipParts[] =
 {
 	{ "W65C816S",	LBK_Processor },
 	{ "LTC6903",	LBK_SerialOscillator },
+	{ "ATF16V8",	LBK_ProgrammableLogic },
+	{ "MAX232E",	LBK_LineTransceiver },
+	{ "BQ4802LY",	LBK_RealTimeClock },
+	{ "W65C22S",	LBK_ParallelInterface },
+	{ "TL16C550D",	LBK_SerialInterface },
+	{ "AS4C32M8SA",	LBK_SynchronousMemory },
 };
+
+
+static const char* gaszKicadSchemLineTransceiverUnmodelled[] = { "C1+", "C1-", "C2+", "C2-", "VS+", "VS-" };
+static const char* gaszKicadSchemRealTimeClockUnmodelled[] = { "X1", "X2", "VOUT", "~{WDO}", "WDI", "BC" };
 
 
 struct SKicadSchemLogicPartFunction
@@ -370,4 +380,22 @@ ELogicBlockKind GetKicadSchemChipKind(const char* szValue)
 		}
 	}
 	return LBK_NumKinds;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsKicadSchemUnmodelledPin(ELogicBlockKind eChip, const char* szName)
+{
+	switch (eChip)
+	{
+	case LBK_LineTransceiver:
+		return FindStringInListIgnoreCase(szName, gaszKicadSchemLineTransceiverUnmodelled, sizeof(gaszKicadSchemLineTransceiverUnmodelled) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND;
+	case LBK_RealTimeClock:
+		return FindStringInListIgnoreCase(szName, gaszKicadSchemRealTimeClockUnmodelled, sizeof(gaszKicadSchemRealTimeClockUnmodelled) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND;
+	default:
+		return false;
+	}
 }

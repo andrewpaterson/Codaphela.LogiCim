@@ -301,8 +301,8 @@ protected:
 	CKicadSchemLibPin*				GetInductorOutput(CKicadSchemNet* pcNet, CKicadSchemSymbol** ppcInductor);
 	bool							AddLogicParts(SKicadSchemLogicPart* psPart);
 	bool							AddLogic74Block(SKicadSchemLogicPart* psPart);
-	bool							AddMemory(SKicadSchemLogicPart* psPart);
-	void							FindMemoryContents(SKicadSchemLogicPart* psPart);
+	bool							AddChip(SKicadSchemLogicPart* psPart);
+	void							FindContents(SKicadSchemLogicPart* psPart);
 	bool							AddLogicBlock(SKicadSchemLogicPart* psPart, bool bUnit, int iUnit, bool bBuses);
 	void							AddLogic74BlockView(SKicadSchemLogicPart* psPart, CArrayTemplatePtr<CKicadSchemLibPin>* papcPins, CArrayFloat64Vec2* pasPositions, CComponentView* pcView, bool bUnit);
 	bool							IsPowerUnit(SKicadSchemLogicPart* psPart);

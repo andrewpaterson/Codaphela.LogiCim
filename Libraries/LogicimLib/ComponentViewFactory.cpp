@@ -44,6 +44,8 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PlugView.h"
 #include "W65C816View.h"
 #include "LTC6903View.h"
+#include "PeripheralView.h"
+#include "ProgrammableLogicView.h"
 #include "65C64View.h"
 #include "OscilloscopeView.h"
 #include "SplitterView.h"
@@ -72,6 +74,22 @@ template<class M>
 CComponentView* NewComponentViewOfClass(void)
 {
 	return NewMalloc<M>();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same for a peripheral, of the kind.
+//
+//////////////////////////////////////////////////////////////////////////
+template<ELogicBlockKind eKind>
+CComponentView* NewPeripheralView(void)
+{
+	CPeripheralView*	pcView;
+
+	pcView = NewMalloc<CPeripheralView>();
+	pcView->SetPart(eKind);
+	return pcView;
 }
 
 
@@ -115,6 +133,12 @@ SComponentViewType gasComponentViewTypes[] =
 	{ "Regulator", NewComponentViewOfClass<CRegulatorView> },
 	{ "Pin", NewComponentViewOfClass<CPinView> },
 	{ "LTC6903", NewComponentViewOfClass<CLTC6903View> },
+	{ "ProgrammableLogic", NewComponentViewOfClass<CProgrammableLogicView> },
+	{ "LineTransceiver", NewPeripheralView<LBK_LineTransceiver> },
+	{ "RealTimeClock", NewPeripheralView<LBK_RealTimeClock> },
+	{ "W65C22", NewPeripheralView<LBK_ParallelInterface> },
+	{ "TL16C550", NewPeripheralView<LBK_SerialInterface> },
+	{ "SynchronousDRAM", NewPeripheralView<LBK_SynchronousMemory> },
 	{ "W65C816", NewComponentViewOfClass<CW65C816View> },
 	{ "MPU65C64", NewComponentViewOfClass<C65C64View> },
 	{ "Oscilloscope", NewComponentViewOfClass<COscilloscopeView> },

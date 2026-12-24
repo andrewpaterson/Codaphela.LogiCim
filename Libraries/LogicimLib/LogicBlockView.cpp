@@ -51,7 +51,8 @@ along with Codaphela LogicimLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Each kind's element name and title.  The counters, shift register, FIFO, flip flops and register with a master reset are only parts' (see
 //CLogic74PackageView): the generic counter and flip flop are CCounterView and CDTypeFlipFlopView.  A crystal driver is a
-//part's too, and a memory, a serial oscillator and a processor only CMemoryView's, CLTC6903View's and CW65C816View's.
+//part's too, and a memory, a serial oscillator, a processor, programmable logic and the peripherals after it only CMemoryView's,
+//CLTC6903View's, CW65C816View's, CProgrammableLogicView's and CPeripheralView's.
 struct SLogicBlockKind
 {
 	const char*		szXMLName;
@@ -83,6 +84,12 @@ static SLogicBlockKind gasLogicBlockKinds[LBK_NumKinds] =
 	{ NULL,					"Shift Register" },
 	{ NULL,					"Counter" },
 	{ NULL,					"FIFO" },
+	{ NULL,					"Programmable Logic" },
+	{ NULL,					"RS-232 Transceiver" },
+	{ NULL,					"Real Time Clock" },
+	{ NULL,					"Parallel Interface" },
+	{ NULL,					"Serial Interface" },
+	{ NULL,					"SDRAM" },
 };
 
 
@@ -769,6 +776,171 @@ static void GetProcessorPins(SLogicBlockParams* psParams, CArrayLogicBlockPin* p
 }
 
 
+//One of a chip's roles (see SGroupPinRole) as its block has it: down its side from the top, a row's gap where szLabel is
+//NULL.  A role of more than one bit is a pin for each, or one port if the block has buses.
+struct SLogicBlockRolePin
+{
+	const char*		szLabel;
+	const char*		szPort;
+	int				iBits;
+	bool			bRight;
+	bool			bInverted;
+	bool			bClock;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A chip's roles, each side from its top.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddLogicBlockRoles(SLogicBlockParams* psParams, CArrayLogicBlockPin* pasPins, const SLogicBlockRolePin* pasRoles, size uiNumRoles)
+{
+	const SLogicBlockRolePin*	psRole;
+	size						i;
+	int							iBit;
+	int							iPorts;
+	int							aiRows[2];
+	int*						piRow;
+
+	aiRows[0] = 0;
+	aiRows[1] = 0;
+	for (i = 0; i < uiNumRoles; i++)
+	{
+		psRole = &pasRoles[i];
+		piRow = &aiRows[psRole->bRight ? 1 : 0];
+		if (psRole->szLabel == NULL)
+		{
+			(*piRow)++;
+			continue;
+		}
+		if (psRole->iBits == 1)
+		{
+			AddLogicBlockPin(pasPins, psRole->szLabel, psRole->szPort, psRole->bRight, *piRow, psRole->bInverted, psRole->bClock);
+			(*piRow)++;
+			continue;
+		}
+		iPorts = psParams->Has(LBF_Buses) ? 1 : psRole->iBits;
+		for (iBit = 0; iBit < iPorts; iBit++)
+		{
+			AddLogicBlockGroupPin(pasPins, 0, 1, psRole->szPort, iBit, iPorts, psRole->bRight, *piRow);
+			(*piRow)++;
+		}
+		pasPins->Tail()->iBits = psRole->iBits / iPorts;
+	}
+}
+
+
+//An ATF16V8's, its pin 1 IN0.
+static const SLogicBlockRolePin gasProgrammableLogicPins[] =
+{
+	{ "IN",		"IN",		10,	false,	false,	false },
+	{ "IO",		"IO",		8,	true,	false,	false },
+};
+
+//A MAX232E's but for its charge pump's, which has no model.
+static const SLogicBlockRolePin gasLineTransceiverPins[] =
+{
+	{ "TIN1",	"1TIN",		1,	false,	false,	false },
+	{ "TIN2",	"2TIN",		1,	false,	false,	false },
+	{ NULL,		NULL,		1,	false,	false,	false },
+	{ "RIN1",	"1RIN",		1,	false,	false,	false },
+	{ "RIN2",	"2RIN",		1,	false,	false,	false },
+	{ "TOUT1",	"1TOUT",	1,	true,	true,	false },
+	{ "TOUT2",	"2TOUT",	1,	true,	true,	false },
+	{ NULL,		NULL,		1,	true,	false,	false },
+	{ "ROUT1",	"1ROUT",	1,	true,	true,	false },
+	{ "ROUT2",	"2ROUT",	1,	true,	true,	false },
+};
+
+//A BQ4802LY's but for its crystal's, its battery's and its watchdog's, which have no model.
+static const SLogicBlockRolePin gasRealTimeClockPins[] =
+{
+	{ "CS",		"CS",		1,	false,	true,	false },
+	{ "OE",		"OE",		1,	false,	true,	false },
+	{ "WE",		"WE",		1,	false,	true,	false },
+	{ "A",		"A",		4,	false,	false,	false },
+	{ "CEIN",	"CEIN",		1,	false,	true,	false },
+	{ "D",		"D",		8,	true,	false,	false },
+	{ NULL,		NULL,		1,	true,	false,	false },
+	{ "RST",	"RST",		1,	true,	true,	false },
+	{ "INT",	"INT",		1,	true,	true,	false },
+	{ "CEOUT",	"CEOUT",	1,	true,	true,	false },
+};
+
+//A W65C22S's.
+static const SLogicBlockRolePin gasParallelInterfacePins[] =
+{
+	{ "PHI2",	"PHI2",		1,	false,	false,	true },
+	{ "RESB",	"RESB",		1,	false,	true,	false },
+	{ "RWB",	"RWB",		1,	false,	false,	false },
+	{ "CS1",	"CS1",		1,	false,	false,	false },
+	{ "CS2",	"CS2B",		1,	false,	true,	false },
+	{ "RS",		"RS",		4,	false,	false,	false },
+	{ NULL,		NULL,		1,	false,	false,	false },
+	{ "D",		"D",		8,	false,	false,	false },
+	{ "IRQB",	"IRQB",		1,	true,	true,	false },
+	{ "PA",		"PA",		8,	true,	false,	false },
+	{ "CA1",	"CA1",		1,	true,	false,	false },
+	{ "CA2",	"CA2",		1,	true,	false,	false },
+	{ "PB",		"PB",		8,	true,	false,	false },
+	{ "CB1",	"CB1",		1,	true,	false,	false },
+	{ "CB2",	"CB2",		1,	true,	false,	false },
+};
+
+//A TL16C550D's.
+static const SLogicBlockRolePin gasSerialInterfacePins[] =
+{
+	{ "MR",			"MR",		1,	false,	false,	false },
+	{ "ADS",		"ADS",		1,	false,	true,	false },
+	{ "CS0",		"CS0",		1,	false,	false,	false },
+	{ "CS1",		"CS1",		1,	false,	false,	false },
+	{ "CS2",		"CS2",		1,	false,	true,	false },
+	{ "A",			"A",		3,	false,	false,	false },
+	{ "RD1",		"RD1",		1,	false,	true,	false },
+	{ "RD2",		"RD2",		1,	false,	false,	false },
+	{ "WR1",		"WR1",		1,	false,	true,	false },
+	{ "WR2",		"WR2",		1,	false,	false,	false },
+	{ "D",			"D",		8,	false,	false,	false },
+	{ NULL,			NULL,		1,	false,	false,	false },
+	{ "XIN",		"XIN",		1,	false,	false,	true },
+	{ "RCLK",		"RCLK",		1,	false,	false,	true },
+	{ "INTRPT",		"INTRPT",	1,	true,	false,	false },
+	{ "OUT1",		"OUT1",		1,	true,	true,	false },
+	{ "OUT2",		"OUT2",		1,	true,	true,	false },
+	{ "TXRDY",		"TXRDY",	1,	true,	true,	false },
+	{ "RXRDY",		"RXRDY",	1,	true,	true,	false },
+	{ "DDIS",		"DDIS",		1,	true,	false,	false },
+	{ NULL,			NULL,		1,	true,	false,	false },
+	{ "SOUT",		"SOUT",		1,	true,	false,	false },
+	{ "SIN",		"SIN",		1,	true,	false,	false },
+	{ "RTS",		"RTS",		1,	true,	true,	false },
+	{ "CTS",		"CTS",		1,	true,	true,	false },
+	{ "DTR",		"DTR",		1,	true,	true,	false },
+	{ "DSR",		"DSR",		1,	true,	true,	false },
+	{ "RI",			"RI",		1,	true,	true,	false },
+	{ "DCD",		"DCD",		1,	true,	true,	false },
+	{ NULL,			NULL,		1,	true,	false,	false },
+	{ "XOUT",		"XOUT",		1,	true,	true,	false },
+	{ "BAUDOUT",	"BAUDOUT",	1,	true,	true,	false },
+};
+
+//An AS4C32M8SA's.
+static const SLogicBlockRolePin gasSynchronousMemoryPins[] =
+{
+	{ "CLK",	"CLK",		1,	false,	false,	true },
+	{ "CKE",	"CKE",		1,	false,	false,	false },
+	{ "CS",		"CS",		1,	false,	true,	false },
+	{ "RAS",	"RAS",		1,	false,	true,	false },
+	{ "CAS",	"CAS",		1,	false,	true,	false },
+	{ "WE",		"WE",		1,	false,	true,	false },
+	{ "DQM",	"DQM",		1,	false,	false,	false },
+	{ "BA",		"BA",		2,	false,	false,	false },
+	{ "A",		"A",		13,	false,	false,	false },
+	{ "D",		"D",		8,	true,	false,	false },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The pins a block of the kind has, labelled and on its chip's ports.
@@ -800,6 +972,12 @@ void CLogicBlockView::GetPins(ELogicBlockKind eKind, SLogicBlockParams* psParams
 	case LBK_ShiftRegister:		GetStorageRegisterPins(psParams, true, pasPins);	break;
 	case LBK_RegisteredCounter:	GetStorageRegisterPins(psParams, false, pasPins);	break;
 	case LBK_Fifo:				GetFifoPins(psParams, pasPins);				break;
+	case LBK_ProgrammableLogic:	AddLogicBlockRoles(psParams, pasPins, gasProgrammableLogicPins, sizeof(gasProgrammableLogicPins) / sizeof(SLogicBlockRolePin));	break;
+	case LBK_LineTransceiver:	AddLogicBlockRoles(psParams, pasPins, gasLineTransceiverPins, sizeof(gasLineTransceiverPins) / sizeof(SLogicBlockRolePin));	break;
+	case LBK_RealTimeClock:	AddLogicBlockRoles(psParams, pasPins, gasRealTimeClockPins, sizeof(gasRealTimeClockPins) / sizeof(SLogicBlockRolePin));	break;
+	case LBK_ParallelInterface:	AddLogicBlockRoles(psParams, pasPins, gasParallelInterfacePins, sizeof(gasParallelInterfacePins) / sizeof(SLogicBlockRolePin));	break;
+	case LBK_SerialInterface:	AddLogicBlockRoles(psParams, pasPins, gasSerialInterfacePins, sizeof(gasSerialInterfacePins) / sizeof(SLogicBlockRolePin));	break;
+	case LBK_SynchronousMemory:	AddLogicBlockRoles(psParams, pasPins, gasSynchronousMemoryPins, sizeof(gasSynchronousMemoryPins) / sizeof(SLogicBlockRolePin));	break;
 	default:					break;
 	}
 }

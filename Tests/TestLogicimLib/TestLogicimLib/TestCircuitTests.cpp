@@ -591,7 +591,7 @@ void TestCircuitTestInside(void)
 	AssertPartError(&sTest, pcCircuit, "U1/IC1", "Output" _FS_ "None.bin", -1, "Part U1/IC1: its contents Output" _FS_ "None.bin couldn't be read.");
 	AssertPartError(&sTest, pcCircuit, "U1/IC1", TESTED_CONTENTS, 10, "Part U1/IC1: a memory needs contents and no reset time.");
 	AssertPartError(&sTest, pcCircuit, "IC2", TESTED_CONTENTS, -1, "Part IC2: a reset supervisor needs a reset time and no contents.");
-	AssertPartError(&sTest, pcCircuit, "U2/IC1", "", 10, "Part U2/IC1: it's neither a memory nor a reset supervisor.");
+	AssertPartError(&sTest, pcCircuit, "U2/IC1", "", 10, "Part U2/IC1: nothing of it can be changed.");
 	sTest.Kill();
 }
 

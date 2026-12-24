@@ -2052,11 +2052,13 @@ void TestCircuitEditorComponentLibraries(void)
 	AssertString("Logic74Unit:00", GetComponentLibrary(1)->asEntries[1].szXMLName);
 	AssertString("74LVC00 Unit", GetComponentLibrary(1)->asEntries[1].szName);
 	AssertString("Memory", GetComponentLibrary(2)->szName);
-	AssertString("Sources", GetComponentLibrary(3)->szName);
-	AssertSize(3, GetComponentLibrary(3)->uiNumEntries);
-	AssertString("Power", GetComponentLibrary(4)->szName);
-	AssertString("PositivePower", GetComponentLibrary(4)->asEntries[0].szXMLName);
-	AssertString("Ground", GetComponentLibrary(4)->asEntries[1].szXMLName);
+	AssertString("Peripherals", GetComponentLibrary(3)->szName);
+	AssertSize(5, GetComponentLibrary(3)->uiNumEntries);
+	AssertString("Sources", GetComponentLibrary(4)->szName);
+	AssertSize(3, GetComponentLibrary(4)->uiNumEntries);
+	AssertString("Power", GetComponentLibrary(5)->szName);
+	AssertString("PositivePower", GetComponentLibrary(5)->asEntries[0].szXMLName);
+	AssertString("Ground", GetComponentLibrary(5)->asEntries[1].szXMLName);
 	AssertString("AndGate", psLogic->asEntries[0].szXMLName);
 	AssertTrue(ComponentMatchesFilter(psLogic, &psLogic->asEntries[0], ""));
 	AssertTrue(ComponentMatchesFilter(psLogic, &psLogic->asEntries[0], "  "));
