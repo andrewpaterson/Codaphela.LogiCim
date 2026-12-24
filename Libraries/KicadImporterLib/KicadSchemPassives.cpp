@@ -259,6 +259,7 @@ CKicadSchemLibPin* FindKicadSchemNamedPin(CKicadSchemSymbol* pcSymbol, CKicadSch
 	for (i = 0; i < pcLibSymbol->NumPins(); i++)
 	{
 		pcPin = pcLibSymbol->GetPin(i);
+		//noinspection HelperBypassed: compares pins' names, where IsSamePath is of files.
 		if (pcSymbol->IsUnitPin(pcPin) && (pcPin->GetType() != KSPT_NoConnect) && (StringCompare(pcPin->GetName(), szName) == 0))
 		{
 			return pcPin;
