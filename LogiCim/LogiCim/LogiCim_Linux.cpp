@@ -21,7 +21,7 @@ along with Codaphela LogiCim.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/GlobalMemoryAllocator.h"
 #ifdef LINUX_GNU
 #include <stdio.h>
-#include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/GlobalMemory.h"
 #include "StandardLib/Objects.h"
 #include "X11Lib/X11WindowFactory.h"
@@ -71,13 +71,13 @@ int main(int argc, char* argv[])
 	bVulkan = true;
 	for (i = 1; i < argc; i++)
 	{
-		if (strcmp(argv[i], "-gdi") == 0)
+		if (StringCompare(argv[i], "-gdi") == 0)
 		{
 			bVulkan = false;
 		}
 	}
 
-	if ((argc == 3) && (strcmp(argv[1], "--decode") == 0))
+	if ((argc == 3) && (StringCompare(argv[1], "--decode") == 0))
 	{
 		bResult = PrintLogicimDecode(argv[2]);
 	}
