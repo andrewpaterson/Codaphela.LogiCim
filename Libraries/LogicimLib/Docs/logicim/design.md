@@ -655,6 +655,7 @@ on one pin and the other on another is.
 |---|---|
 | Signal on another pin | a signal of the board that its symbol has on another pin, or that the net of the same name is on another pin for |
 | Signal left open | a signal the board needs driven, on a pin its symbol calls N.C. |
+| Ground left open | a ground of one board that the other leaves open, while it joins the rest of them |
 | Bits out of order | a bus that comes back as another with its bits in the opposite order or exchanged |
 
 A bus may be turned round to make a board easier to lay out, if it is turned back.  So the bits of a place's buses are
@@ -677,6 +678,7 @@ the simulation has them.
 | Supply out of range | a supply that is less or more than the part works at |
 | High too low | a high that is less than the input is sure to take as one: 3.3V into a W65C816S at 5V, which needs 4V |
 | High too high | a high that is more than the input may have: 5V into a 3.3V flash |
+| Pull-up too low | a pull-up to a supply that is less than its net's high, which feeds the supply: 5V into one to 3.3V |
 
 Each chip is told of once, at its first pin.  A net's highs are its outputs', a supply's it is tied to or a pull-up's.
 A series resistor of up to 330 ohm passes a high on, as a larger one may be half of a divider, and a bus switch passes

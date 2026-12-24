@@ -419,6 +419,27 @@ static void TestKicadSchemSignals(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A board's grounds are all joined where it's used.  If none is, that is no
+// supply.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemGrounds(void)
+{
+	const char*	szChild;
+
+	szChild = "J1 Edge; pas P 1 GND; pas P 2 5V; pas P 3 GND; pas P 4 GND\nIC1 Gate; pin VCC 5 5V; pin GND 3 GND\n";
+	WriteFaultsSchematic("Child", szChild);
+	WriteFaultsSchematic("Good", "J1 In; pas P 1 GND; pas P 2 5V\nB1 Child Schematic=Child.kicad_sch; pas GND 1 GND; pas 5V 2 5V; pas GND 3 GND; pas GND 4 GND\n");
+	WriteFaultsSchematic("Open", "J1 In; pas P 1 GND; pas P 2 5V\nB1 Child Schematic=Child.kicad_sch; pas GND 1 GND; pas 5V 2 5V; pas GND 3 -; pas GND 4 -\n");
+	WriteFaultsSchematic("None", "J1 In; pas P 1 GND; pas P 2 5V\nB1 Child Schematic=Child.kicad_sch; pas GND 1 -; pas 5V 2 5V; pas GND 3 -; pas GND 4 -\n");
+	AssertFaults("Boards checked: 3\nFaults: 2\n\n"
+		"Child\n  No supply, IC1 pin 3: nothing supplies its GND (on None B1)\n\n"
+		"Open\n  Ground left open, B1 pin 3: the other board has a ground here, and nothing is joined to it, 2 of its 3 ground pins\n", "Child,Good,Open,None");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A bus that is turned round and back again is right, and one that comes back
 // as another in the opposite order, or with bits exchanged, isn't: through
 // buffers, latches, multiplexers and resistors, but not an adder.
@@ -534,6 +555,17 @@ static void TestKicadSchemLevels(void)
 		"  High too high, IC5 pin 12: its A0 takes 3.3V at most, and IC4 pin 3 gives it 5V, one of 2 pins\n"
 		"  High too high, IC7 pin 12: its A0 takes 3.3V at most, and IC4 pin 3 gives it 4V\n"
 		"  High too low, IC8 pin 3: its RDY needs 4V for a high, and a supply gives it 3.3V\n", "Good,Bad");
+
+	//A pull-up of an ABT's 3.6V to 3.3V isn't too low, nor a pull-down's supply.
+	WriteFaultsSchematic("Good", "J1 In; pas 1 1 A; pas 2 2 5V; pas 3 3 GND; pas 4 4 3.3V\n"
+		"IC1 SN74ABT245BDBR; in DIR 1 5V; tri A0 2 A; pin GND 10 GND; tri B0 18 Q; in ~{OE} 19 GND; pin 5V 20 5V\nR1 10k; pas ~ 1 Q; pas ~ 2 3.3V\n"
+		"IC2 SN74AHCT132PWR; in 1A 1 A; in 1B 2 A; out 1Y 3 M; in 2A 4 A; in 2B 5 A; out 2Y 6 N; pin GND 7 GND; pin 5V 14 5V\nR2 10k; pas ~ 1 M; pas ~ 2 GND\nR3 10k; pas ~ 1 N; pas ~ 2 5V\n");
+	WriteFaultsSchematic("Bad", "J1 In; pas 1 1 A; pas 2 2 5V; pas 3 3 GND; pas 4 4 3.3V\n"
+		"IC1 SN74AHCT132PWR; in 1A 1 A; in 1B 2 A; out 1Y 3 M; in 2A 4 A; in 2B 5 A; out 2Y 6 N; pin GND 7 GND; pin 5V 14 5V\n"
+		"R1 10k; pas ~ 1 3.3V; pas ~ 2 M\nR2 10k; pas ~ 1 N; pas ~ 2 3.3V\nR3 10k; pas ~ 1 N; pas ~ 2 5V\n");
+	AssertFaults("Boards checked: 2\nFaults: 2\n\nBad\n"
+		"  Pull-up too low, R1 pin 2: it pulls M up to 3.3V, and IC1 pin 3 gives it 5V\n"
+		"  Pull-up too low, R2 pin 1: it pulls N up to 3.3V, and a pull-up gives it 5V\n", "Good,Bad");
 }
 
 
@@ -983,6 +1015,7 @@ void TestKicadSchemFaults(void)
 	TestKicadSchemOutputs();
 	TestKicadSchemMachineNets();
 	TestKicadSchemSignals();
+	TestKicadSchemGrounds();
 	TestKicadSchemBuses();
 	TestKicadSchemBusTurnedAlone();
 	TestKicadSchemPinouts();

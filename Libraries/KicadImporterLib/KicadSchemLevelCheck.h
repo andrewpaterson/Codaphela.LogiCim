@@ -64,9 +64,10 @@ struct SKicadSchemLevelChip
 
 
 //The voltages of a design's supplies and highs against its chips' datasheets: a supply that's outside what the part
-//works at, a high that is too low for an input to be sure of, or that is more than the input may have.  An output's high
-//is its family's or its datasheet's at its supply; a net tied to a supply or pulled up to one has the supply's.  Bus
-//switches and small series resistors pass highs on.
+//works at, a high that is too low for an input to be sure of, or that is more than the input may have, and a pull-up to a
+//supply that is less than its net's high, which feeds the supply through it.  An output's high is its family's or its
+//datasheet's at its supply; a net tied to a supply or pulled up to one has the supply's.  Bus switches and small series
+//resistors pass highs on.
 //
 //A part with no datasheet is checked by its family's levels, if it's a 74 series part, and a net that's driven from
 //outside the design, or by a part neither says anything of, by what else is on it.
@@ -91,6 +92,7 @@ protected:
 	void	FindChip(SKicadSchemLevelChip* psChip);
 	void	FindSupplyLevels(void);
 	void	FindPullUps(void);
+	bool	IsPullUp(SKicadSchemDesignResistor* psResistor, size uiEnd);
 	void	FindOutputLevels(SKicadSchemLevelChip* psChip);
 	bool	FollowLevels(void);
 	bool	FollowSwitch(SKicadSchemLevelChip* psChip);
@@ -103,6 +105,9 @@ protected:
 	void	CheckSupplies(SKicadSchemLevelChip* psChip);
 	void	CheckLows(SKicadSchemLevelChip* psChip);
 	void	CheckHighs(SKicadSchemLevelChip* psChip);
+	void	CheckPullUps(void);
+	void	AddPullUpFault(SKicadSchemDesignResistor* psResistor, size uiEnd, size uiNumEnds);
+	void	AppendHigh(SKicadSchemHigh* psHigh, size uiFromPlace, size uiNumPins, CChars* pszText);
 	void	AddFault(EKicadSchemFault eFault, SKicadSchemDesignPin* psPin, const char* szNeeds, float32 fNeeds, const char* szAfter, SKicadSchemHigh* psHigh, size uiNumPins);
 };
 

@@ -97,7 +97,8 @@ struct SKicadSchemCarryPin
 
 //The names two boards give the pins that join them, which are a board's connector and the symbol it's drawn as, or two
 //connectors plugged together.  A name that one side has on one pin and the other on another is a fault; names that only
-//differ aren't.  So is a signal a board needs that the other side leaves open.
+//differ aren't.  So is a signal a board needs that the other side leaves open, and a ground of either side that the other
+//leaves open while it joins the rest.
 //
 //A bus's bits are followed instead, as many boards have theirs turned round to suit the wiring, and turn them back.  The
 //bits of a schematic's bus are followed through resistors, buffers, latches and multiplexers, on the boards joined to it
@@ -132,6 +133,7 @@ protected:
 	void				AddPlainName(const char* szName, bool bBuses, CArrayChars* paszNames);
 	void				CheckOpen(size uiFirst, size uiNumJoins, SKicadSchemJoin* psJoin);
 	bool				NeedsDriving(size uiNet);
+	void				CheckGrounds(size uiFirst, size uiNumJoins);
 
 	void				FollowBits(void);
 	void				FollowChip(CArrayTemplate<SKicadSchemCarryPin>* pasPins);

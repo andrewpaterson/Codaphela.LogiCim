@@ -986,6 +986,7 @@ void CKicadSchemDesign::FindResistors(void)
 			{
 				psResistor = masResistors.Add();
 				psResistor->uiPlace = uiPlace;
+				psResistor->pcSymbol = psElement->pcSymbol;
 				psResistor->auiNets[0] = FindNet(uiPlace, psElement->apcNets[0]);
 				psResistor->auiNets[1] = FindNet(uiPlace, psElement->apcNets[1]);
 				psResistor->bBussed = psElement->bBussed;

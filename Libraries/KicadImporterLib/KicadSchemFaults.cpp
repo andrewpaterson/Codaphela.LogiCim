@@ -31,7 +31,7 @@ along with Codaphela KicadImporterLib.  If not, see <http://www.gnu.org/licenses
 //////////////////////////////////////////////////////////////////////////
 const char* GetKicadSchemFaultName(EKicadSchemFault eFault)
 {
-	static const char*	aszNames[KSF_Count] = { "No supply", "Wrong supply", "Supplies joined", "Two sources", "Not driven", "Outputs joined", "Output on a supply", "Signal on another pin", "Signal left open", "Bits out of order", "Supply out of range", "High too low", "High too high", "Wrong pinout", "Outputs fight", "Control floats", "Input floats", "Setup too short", "Hold too short", "Pulse too short", "Not reset" };
+	static const char*	aszNames[KSF_Count] = { "No supply", "Wrong supply", "Supplies joined", "Two sources", "Not driven", "Outputs joined", "Output on a supply", "Signal on another pin", "Signal left open", "Ground left open", "Bits out of order", "Supply out of range", "High too low", "High too high", "Pull-up too low", "Wrong pinout", "Outputs fight", "Control floats", "Input floats", "Setup too short", "Hold too short", "Pulse too short", "Not reset" };
 
 	return aszNames[eFault];
 }

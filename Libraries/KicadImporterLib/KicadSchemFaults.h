@@ -54,10 +54,12 @@ enum EKicadSchemFault
 	KSF_OutputOnSupply,  //An output that's always on is on a supply or a ground.
 	KSF_SignalMoved,  //A signal that crosses to another board on a pin the other side has something else on.
 	KSF_SignalOpen,  //A signal a board needs, on a pin the other side leaves open.
+	KSF_GroundOpen,  //One of the ground pins that join two boards, left open while others are joined.
 	KSF_BitsOutOfOrder,  //A bus whose bits come back in another order than they left.
 	KSF_SupplyOutOfRange,  //A chip's supply that is less or more than its datasheet says it works at.
 	KSF_HighTooLow,  //A high that is less than an input is sure to take as one.
 	KSF_HighTooHigh,  //A high that is more than an input may be given.
+	KSF_PullUpTooLow,  //A pull-up to a supply that is less than the high its net is driven to.
 	KSF_WrongPinout,  //A symbol whose pins aren't where its part's datasheet has them.
 	KSF_OutputsFight,  //Two outputs drive a net to different levels at once, as a test runs.
 	KSF_ControlFloats,  //A chip's clock, enable or reset that nothing drives for a time, as a test runs.

@@ -157,10 +157,11 @@ struct SKicadSchemJoin
 //A resistor, or one of a network's: the nets of its two ends.
 struct SKicadSchemDesignResistor
 {
-	size	uiPlace;
-	size	auiNets[2];
-	bool	bBussed;  //It has an end that is all the network's.
-	float64	fOhms;  //NaN if its value can't be read.
+	size				uiPlace;
+	CKicadSchemSymbol*	pcSymbol;
+	size				auiNets[2];
+	bool				bBussed;  //It has an end that is all the network's.
+	float64				fOhms;  //NaN if its value can't be read.
 };
 
 

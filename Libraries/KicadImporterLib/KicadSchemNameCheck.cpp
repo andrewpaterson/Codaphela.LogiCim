@@ -341,6 +341,7 @@ void CKicadSchemNameCheck::CheckSignals(void)
 		{
 			CheckOpen(i, uiNumJoins, mpcDesign->GetJoin(i + j));
 		}
+		CheckGrounds(i, uiNumJoins);
 	}
 }
 
@@ -493,6 +494,52 @@ bool CKicadSchemNameCheck::NeedsDriving(size uiNet)
 		}
 	}
 	return mpcDesign->GetNet(uiNet)->uiNumPins > 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pins that are a ground on the other side and are left open on this one, if
+// it joins any of the other side's grounds: one fault, at the first of them.  If
+// it joins none the other side has no ground, which is told of as that (see
+// CKicadSchemSupplyCheck).
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemNameCheck::CheckGrounds(size uiFirst, size uiNumJoins)
+{
+	SKicadSchemJoin*	psJoin;
+	SKicadSchemJoin*	psOpen;
+	CChars				szText;
+	size				uiNumGrounds;
+	size				uiNumOpen;
+	size				i;
+
+	psOpen = NULL;
+	uiNumGrounds = 0;
+	uiNumOpen = 0;
+	for (i = 0; i < uiNumJoins; i++)
+	{
+		psJoin = mpcDesign->GetJoin(uiFirst + i);
+		if ((psJoin->pcOtherNet != NULL) && IsKicadSchemGroundLabel(psJoin->pcOtherNet->GetName()))
+		{
+			uiNumGrounds++;
+			if (psJoin->sPin.pcNet->NumPins() < 2)
+			{
+				uiNumOpen++;
+				psOpen = (psOpen == NULL) ? psJoin : psOpen;
+			}
+		}
+	}
+	if ((psOpen != NULL) && (uiNumOpen < uiNumGrounds))
+	{
+		szText.Init("the other board has a ground here, and nothing is joined to it, ");
+		szText.Append(uiNumOpen);
+		szText.Append(" of its ");
+		szText.Append(uiNumGrounds);
+		szText.Append(" ground pins");
+		mpcFaults->Add(KSF_GroundOpen, mpcDesign, &psOpen->sPin, szText.Text());
+		szText.Kill();
+	}
 }
 
 

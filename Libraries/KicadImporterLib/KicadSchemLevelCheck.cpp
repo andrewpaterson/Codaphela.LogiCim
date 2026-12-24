@@ -140,6 +140,7 @@ void CKicadSchemLevelCheck::Check(void)
 		CheckLows(masChips.Get(i));
 		CheckHighs(masChips.Get(i));
 	}
+	CheckPullUps();
 }
 
 
@@ -334,18 +335,31 @@ void CKicadSchemLevelCheck::FindPullUps(void)
 		psResistor = mpcDesign->GetResistor(i);
 		for (j = 0; j < 2; j++)
 		{
-			if (mpcSupplies->IsSupply(psResistor->auiNets[1 - j]) && !mpcSupplies->IsSupply(psResistor->auiNets[j]) && !mpcSupplies->IsGround(psResistor->auiNets[j]))
+			if (IsPullUp(psResistor, j))
 			{
 				sHigh.fVoltage = mpcSupplies->GetVoltage(psResistor->auiNets[1 - j]);
 				psLevels = masLevels.Get(psResistor->auiNets[j]);
-				if (sHigh.fVoltage > 0)
-				{
-					TakeKicadSchemHigh(&psLevels->sPull, &sHigh, sHigh.fVoltage, false);
-					TakeKicadSchemHigh(&psLevels->sMost, &sHigh, sHigh.fVoltage, true);
-				}
+				TakeKicadSchemHigh(&psLevels->sPull, &sHigh, sHigh.fVoltage, false);
+				TakeKicadSchemHigh(&psLevels->sMost, &sHigh, sHigh.fVoltage, true);
 			}
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the resistor pulls the net of that end up to the supply on its other.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemLevelCheck::IsPullUp(SKicadSchemDesignResistor* psResistor, size uiEnd)
+{
+	size	uiNet;
+	size	uiSupply;
+
+	uiNet = psResistor->auiNets[uiEnd];
+	uiSupply = psResistor->auiNets[1 - uiEnd];
+	return mpcSupplies->IsSupply(uiSupply) && !mpcSupplies->IsSupply(uiNet) && !mpcSupplies->IsGround(uiNet) && (mpcSupplies->GetVoltage(uiSupply) > 0);
 }
 
 
@@ -673,6 +687,116 @@ void CKicadSchemLevelCheck::CheckHighs(SKicadSchemLevelChip* psChip)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The pull-ups whose nets are driven higher than the supply they go to.  A
+// network is one resistor symbol, whose resistors are together: one fault.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLevelCheck::CheckPullUps(void)
+{
+	SKicadSchemDesignResistor*	psResistor;
+	SKicadSchemDesignResistor*	psFirst;
+	SKicadSchemHigh*			psHigh;
+	size						uiFirstEnd;
+	size						uiNumEnds;
+	size						i;
+	size						j;
+
+	psFirst = NULL;
+	uiFirstEnd = 0;
+	uiNumEnds = 0;
+	for (i = 0; i < mpcDesign->NumResistors(); i++)
+	{
+		psResistor = mpcDesign->GetResistor(i);
+		if ((uiNumEnds > 0) && ((psResistor->pcSymbol != psFirst->pcSymbol) || (psResistor->uiPlace != psFirst->uiPlace)))
+		{
+			AddPullUpFault(psFirst, uiFirstEnd, uiNumEnds);
+			uiNumEnds = 0;
+		}
+		for (j = 0; j < 2; j++)
+		{
+			psHigh = &masLevels.Get(psResistor->auiNets[j])->sMost;
+			if (IsPullUp(psResistor, j) && IsVoltage(psHigh->fVoltage) && (psHigh->fVoltage > mpcSupplies->GetVoltage(psResistor->auiNets[1 - j]) + KICAD_SCHEM_INPUT_OVER_SUPPLY))
+			{
+				psFirst = (uiNumEnds == 0) ? psResistor : psFirst;
+				uiFirstEnd = (uiNumEnds == 0) ? j : uiFirstEnd;
+				uiNumEnds++;
+			}
+		}
+	}
+	if (uiNumEnds > 0)
+	{
+		AddPullUpFault(psFirst, uiFirstEnd, uiNumEnds);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// At the resistor's pin on the net it pulls up.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLevelCheck::AddPullUpFault(SKicadSchemDesignResistor* psResistor, size uiEnd, size uiNumEnds)
+{
+	SKicadSchemDesignPin*	psPin;
+	SKicadSchemHigh*		psHigh;
+	CChars					szText;
+	char					szVoltage[32];
+	size					uiNet;
+	size					i;
+
+	uiNet = psResistor->auiNets[uiEnd];
+	psHigh = &masLevels.Get(uiNet)->sMost;
+	for (i = 0; i < mpcDesign->GetNet(uiNet)->uiNumPins; i++)
+	{
+		psPin = mpcDesign->GetNetPin(uiNet, i);
+		if ((psPin->pcSymbol == psResistor->pcSymbol) && (psPin->uiPlace == psResistor->uiPlace))
+		{
+			snprintf(szVoltage, sizeof(szVoltage), "%.3gV", mpcSupplies->GetVoltage(psResistor->auiNets[1 - uiEnd]));
+			szText.Init("it pulls ");
+			szText.Append(psPin->pcNet->GetName());
+			szText.Append(" up to ");
+			szText.Append(szVoltage);
+			szText.Append(", and ");
+			AppendHigh(psHigh, psPin->uiPlace, uiNumEnds, &szText);
+			mpcFaults->Add(KSF_PullUpTooLow, mpcDesign, psPin, szText.Text());
+			szText.Kill();
+			return;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What gives the high, as it's told of from uiFromPlace, and how many pins are
+// so.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemLevelCheck::AppendHigh(SKicadSchemHigh* psHigh, size uiFromPlace, size uiNumPins, CChars* pszText)
+{
+	char	szVoltage[32];
+
+	if (psHigh->psPin != NULL)
+	{
+		mpcDesign->AppendPin(psHigh->psPin, uiFromPlace, pszText);
+	}
+	else
+	{
+		pszText->Append(psHigh->bPull ? "a pull-up" : "a supply");
+	}
+	snprintf(szVoltage, sizeof(szVoltage), " gives it %.3gV", psHigh->fVoltage);
+	pszText->Append(szVoltage);
+	if (uiNumPins > 1)
+	{
+		pszText->Append(", one of ");
+		pszText->Append(uiNumPins);
+		pszText->Append(" pins");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // One fault for the chip, of its first pin and how many more there are.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -687,22 +811,7 @@ void CKicadSchemLevelCheck::AddFault(EKicadSchemFault eFault, SKicadSchemDesignP
 	snprintf(szVoltage, sizeof(szVoltage), "%.3gV", fNeeds);
 	szText.Append(szVoltage);
 	szText.Append(szAfter);
-	if (psHigh->psPin != NULL)
-	{
-		mpcDesign->AppendPin(psHigh->psPin, psPin->uiPlace, &szText);
-	}
-	else
-	{
-		szText.Append(psHigh->bPull ? "a pull-up" : "a supply");
-	}
-	snprintf(szVoltage, sizeof(szVoltage), " gives it %.3gV", psHigh->fVoltage);
-	szText.Append(szVoltage);
-	if (uiNumPins > 1)
-	{
-		szText.Append(", one of ");
-		szText.Append(uiNumPins);
-		szText.Append(" pins");
-	}
+	AppendHigh(psHigh, psPin->uiPlace, uiNumPins, &szText);
 	mpcFaults->Add(eFault, mpcDesign, psPin, szText.Text());
 	szText.Kill();
 }
