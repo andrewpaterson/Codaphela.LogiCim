@@ -3750,34 +3750,6 @@ void TestCircuitEditorUndoBadSnapshot(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The objects in memory of the class.
-//
-//////////////////////////////////////////////////////////////////////////
-static size CountEditorObjects(const char* szClassName)
-{
-	SIndexesIterator	sIter;
-	OIndex				oi;
-	CPointer			p;
-	size				uiCount;
-
-	uiCount = 0;
-	oi = gcObjects.StartMemoryIteration(&sIter);
-	while (oi != INVALID_O_INDEX)
-	{
-		p = gcObjects.TestGetFromMemory(oi);
-		if (StringCompare(p->ClassName(), szClassName) == 0)
-		{
-			uiCount++;
-		}
-		oi = gcObjects.IterateMemory(&sIter);
-	}
-	p = NULL;
-	return uiCount;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The editor is an object holding its simulation and fonts.  Simulating
 // again, loading and undoing replace its one simulation, and taking the
 // editor out of the root frees it, its simulation and its circuit.  The
@@ -3791,19 +3763,19 @@ void TestCircuitEditorObjects(void)
 	CFileUtil		cFileUtil;
 
 	sTest.Init(true);
-	AssertSize(1, CountEditorObjects("CCircuitEditor"));
-	AssertSize(1, CountEditorObjects("CCircuitFonts"));
-	AssertSize(0, CountEditorObjects("CCircuitSimulation"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuitEditor"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuitFonts"));
+	AssertSize(0, gcObjects.TestNumInMemory("CCircuitSimulation"));
 	AssertPointer(&sTest.pFonts, sTest.pEditor->GetFonts());
 
 	pcMain = sTest.pEditor->AddCircuit("Main");
 	AddGroundAndOutput(pcMain);
 	AssertTrue(sTest.pEditor->Simulate("Main"));
-	AssertSize(1, CountEditorObjects("CCircuitSimulation"));
-	AssertSize(1, CountEditorObjects("CCircuit"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuitSimulation"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuit"));
 	AssertTrue(sTest.pEditor->Simulate("Main"));
-	AssertSize(1, CountEditorObjects("CCircuitSimulation"));
-	AssertSize(1, CountEditorObjects("CCircuit"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuitSimulation"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuit"));
 
 	sTest.PointAt(-3, -2);
 	AssertTrue(sTest.pEditor->StartPlaceComponent("Inverter"));
@@ -3811,26 +3783,26 @@ void TestCircuitEditorObjects(void)
 	sTest.Run();
 	AssertTrue(sTest.pEditor->CanUndo());
 	AssertTrue(sTest.pEditor->Undo(false));
-	AssertSize(1, CountEditorObjects("CCircuitSimulation"));
-	AssertSize(1, CountEditorObjects("CCircuit"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuitSimulation"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuit"));
 
 	cFileUtil.MakeDir("Output");
 	AssertTrue(sTest.pEditor->Save("Output" _FS_ "EditorObjects.xml"));
 	AssertTrue(sTest.pEditor->Load("Output" _FS_ "EditorObjects.xml"));
-	AssertSize(1, CountEditorObjects("CCircuitSimulation"));
-	AssertSize(1, CountEditorObjects("CCircuit"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuitSimulation"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuit"));
 
 	ORoot()->Remove(sTest.pEditor);
 	sTest.pEditor = NULL;
-	AssertSize(0, CountEditorObjects("CCircuitEditor"));
-	AssertSize(0, CountEditorObjects("CCircuitSimulation"));
-	AssertSize(0, CountEditorObjects("CCircuit"));
-	AssertSize(1, CountEditorObjects("CCircuitFonts"));
+	AssertSize(0, gcObjects.TestNumInMemory("CCircuitEditor"));
+	AssertSize(0, gcObjects.TestNumInMemory("CCircuitSimulation"));
+	AssertSize(0, gcObjects.TestNumInMemory("CCircuit"));
+	AssertSize(1, gcObjects.TestNumInMemory("CCircuitFonts"));
 
 	KillTestCircuitFonts(&sTest.pFonts);
 	sTest.pFonts = NULL;
-	AssertSize(0, CountEditorObjects("CCircuitFonts"));
-	AssertSize(0, CountEditorObjects("CFontFamily"));
+	AssertSize(0, gcObjects.TestNumInMemory("CCircuitFonts"));
+	AssertSize(0, gcObjects.TestNumInMemory("CFontFamily"));
 	sTest.Kill();
 }
 
