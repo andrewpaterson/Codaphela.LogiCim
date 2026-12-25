@@ -264,6 +264,27 @@ void CSplitterView::GetFanBits(CArrayInt* paiBits, int32 iFan)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The last bit of a run of iSkipped bits after its first: 1,2 or 1-3; nothing
+// for a bit alone.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AppendRunEnd(CChars* psz, int iSkipped, int iPrevious)
+{
+	if (iSkipped == 1)
+	{
+		psz->Append(',');
+		psz->Append(iPrevious);
+	}
+	else if (iSkipped > 1)
+	{
+		psz->Append('-');
+		psz->Append(iPrevious);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // As Logicim's SplitterView.toText: runs of three or more bits as "0-3",
 // others listed, "0,1,5".
 //
@@ -290,32 +311,14 @@ void CSplitterView::AppendBitsText(CChars* psz, CArrayInt* paiBits)
 		}
 		else
 		{
-			if (iSkipped == 1)
-			{
-				psz->Append(',');
-				psz->Append(iPrevious);
-			}
-			else if (iSkipped > 1)
-			{
-				psz->Append('-');
-				psz->Append(iPrevious);
-			}
+			AppendRunEnd(psz, iSkipped, iPrevious);
 			iSkipped = 0;
 			psz->Append(',');
 			psz->Append(iBit);
 		}
 		iPrevious = iBit;
 	}
-	if (iSkipped == 1)
-	{
-		psz->Append(',');
-		psz->Append(iPrevious);
-	}
-	else if (iSkipped > 1)
-	{
-		psz->Append('-');
-		psz->Append(iPrevious);
-	}
+	AppendRunEnd(psz, iSkipped, iPrevious);
 }
 
 
