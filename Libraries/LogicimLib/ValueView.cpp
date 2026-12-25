@@ -306,6 +306,7 @@ void CValueView::GetBox(SInt32Bounds* psBox) { *psBox = msBox; }
 // A new constant, its box measured to fit its widest value.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each view's own Init and MeasureBox, which aren't virtual.
 void CConstantView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, int32 iBitWidth, ERadix eRadix, CCircuitFonts* pcFonts)
 {
 	SInt32Bounds	sBox;
@@ -364,6 +365,7 @@ bool CConstantView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitVi
 //////////////////////////////////////////////////////////////////////////
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each view's own Init, which isn't virtual.
 bool CConstantView::InitValue(SValueViewXML* psValue, CCircuitFonts* pcFonts)
 {
 	if (pcFonts != NULL)
@@ -397,6 +399,7 @@ CIntegratedCircuit* CConstantView::CreateIntegratedCircuit(CSubcircuitSimulation
 // A new probe, its box measured to fit its widest value.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each view's own Init and MeasureBox, which aren't virtual.
 void CProbeView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, int32 iBitWidth, ERadix eRadix, CCircuitFonts* pcFonts)
 {
 	SInt32Bounds	sBox;
@@ -467,6 +470,7 @@ bool CProbeView::InitPlaced(int32 x, int32 y, ERotation eRotation, CCircuitView*
 //////////////////////////////////////////////////////////////////////////
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each view's own Init, which isn't virtual.
 bool CProbeView::InitValue(SValueViewXML* psValue, CCircuitFonts* pcFonts)
 {
 	if (pcFonts != NULL)
@@ -500,6 +504,7 @@ CIntegratedCircuit* CProbeView::CreateIntegratedCircuit(CSubcircuitSimulation* p
 // left of an instance of its subcircuit until SetSubcircuitAppearance.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each view's own Init and MeasureBox, which aren't virtual.
 void CPinView::Init(int32 x, int32 y, ERotation eRotation, const char* szName, const char* szFamily, bool bExplicitPowerPorts, int32 iBitWidth, ERadix eRadix, CCircuitFonts* pcFonts)
 {
 	SInt32Bounds	sBox;
@@ -707,6 +712,7 @@ void CPinView::SaveXMLAttributes(CXMLWriter* pcWriter)
 //////////////////////////////////////////////////////////////////////////
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each view's own Init, which isn't virtual.
 bool CPinView::InitValue(SValueViewXML* psValue, CCircuitFonts* pcFonts)
 {
 	if (pcFonts != NULL)

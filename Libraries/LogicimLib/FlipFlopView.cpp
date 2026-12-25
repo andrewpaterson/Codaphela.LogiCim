@@ -76,6 +76,7 @@ const char* CDTypeFlipFlopView::GetXMLName(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each view's own Init, which isn't virtual.
 bool CDTypeFlipFlopView::InitIntegratedCircuit(SIntegratedCircuitXML* psIntegratedCircuit)
 {
 	Init(psIntegratedCircuit->x, psIntegratedCircuit->y, psIntegratedCircuit->eRotation, psIntegratedCircuit->szName, psIntegratedCircuit->szFamily, psIntegratedCircuit->bExplicitPowerPorts);

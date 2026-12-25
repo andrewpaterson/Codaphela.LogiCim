@@ -65,6 +65,7 @@ void CCircuitColours::InitLogicim(void)
 // than Logicim's so they show on the dark background.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: another set of colours: a list of values, not steps.
 void CCircuitColours::InitDark(void)
 {
 	msBackground = Set32BitColour((uint8)0x1E, (uint8)0x1F, (uint8)0x22);

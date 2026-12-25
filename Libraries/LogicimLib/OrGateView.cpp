@@ -217,6 +217,7 @@ const char* COrGateView::GetXMLName(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each gate's own Init, which isn't virtual.
 bool COrGateView::InitGate(SLogicGateXML* psGate)
 {
 	Init(psGate->sIntegratedCircuit.x, psGate->sIntegratedCircuit.y, psGate->sIntegratedCircuit.eRotation, psGate->sIntegratedCircuit.szName, psGate->sIntegratedCircuit.szFamily, psGate->sIntegratedCircuit.bExplicitPowerPorts, psGate->iInputCount, psGate->iInputWidth, psGate->iPinSpacing);
@@ -237,6 +238,7 @@ const char* CNorGateView::GetXMLName(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each gate's own Init, which isn't virtual.
 bool CNorGateView::InitGate(SLogicGateXML* psGate)
 {
 	Init(psGate->sIntegratedCircuit.x, psGate->sIntegratedCircuit.y, psGate->sIntegratedCircuit.eRotation, psGate->sIntegratedCircuit.szName, psGate->sIntegratedCircuit.szFamily, psGate->sIntegratedCircuit.bExplicitPowerPorts, psGate->iInputCount, psGate->iInputWidth, psGate->iPinSpacing);
@@ -257,6 +259,7 @@ const char* CXorGateView::GetXMLName(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each gate's own Init, which isn't virtual.
 bool CXorGateView::InitGate(SLogicGateXML* psGate)
 {
 	Init(psGate->sIntegratedCircuit.x, psGate->sIntegratedCircuit.y, psGate->sIntegratedCircuit.eRotation, psGate->sIntegratedCircuit.szName, psGate->sIntegratedCircuit.szFamily, psGate->sIntegratedCircuit.bExplicitPowerPorts, psGate->iInputCount, psGate->iInputWidth, psGate->iPinSpacing);
@@ -277,6 +280,7 @@ const char* CXnorGateView::GetXMLName(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each gate's own Init, which isn't virtual.
 bool CXnorGateView::InitGate(SLogicGateXML* psGate)
 {
 	Init(psGate->sIntegratedCircuit.x, psGate->sIntegratedCircuit.y, psGate->sIntegratedCircuit.eRotation, psGate->sIntegratedCircuit.szName, psGate->sIntegratedCircuit.szFamily, psGate->sIntegratedCircuit.bExplicitPowerPorts, psGate->iInputCount, psGate->iInputWidth, psGate->iPinSpacing);
