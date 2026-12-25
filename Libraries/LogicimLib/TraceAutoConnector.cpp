@@ -131,12 +131,7 @@ void CTraceAutoConnector::Init(CCircuitView* pcCircuit)
 	msGridMinimum.Init(0, 0);
 	miGridWidth = 0;
 	miGridHeight = 0;
-	maiOwners.Init();
-	maiHorizontal.Init();
-	maiVertical.Init();
-	maiLinks.Init();
-	maiNodes.Init();
-	maiNear.Init();
+	InitGrid();
 
 	maiCosts.Init();
 	maiFrom.Init();
@@ -683,6 +678,21 @@ void CTraceAutoConnector::CacheArrays(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CTraceAutoConnector::InitGrid(void)
+{
+	maiOwners.Init();
+	maiHorizontal.Init();
+	maiVertical.Init();
+	maiLinks.Init();
+	maiNodes.Init();
+	maiNear.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Around the components, their ports and the wires, with a margin.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -730,12 +740,7 @@ void CTraceAutoConnector::CreateGrid(void)
 	maiVertical.Kill();
 	maiNodes.Kill();
 	maiNear.Kill();
-	maiOwners.Init();
-	maiHorizontal.Init();
-	maiVertical.Init();
-	maiLinks.Init();
-	maiNodes.Init();
-	maiNear.Init();
+	InitGrid();
 	maiOwners.GrowToAtLeastNumElements(uiCells, true, 0xff);
 	maiHorizontal.GrowToAtLeastNumElements(uiCells, true, 0xff);
 	maiVertical.GrowToAtLeastNumElements(uiCells, true, 0xff);

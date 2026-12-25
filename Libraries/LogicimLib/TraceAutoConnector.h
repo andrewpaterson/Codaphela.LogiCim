@@ -229,6 +229,7 @@ protected:
 	void			InitNets(void);
 	void			InitSearch(void);
 	void			RipAndReroute(CArraySize* pauiOrder, CArraySize* pauiFailed);
+	void			InitGrid(void);
 	void			CreateGrid(void);
 	void			MarkComponents(void);
 	void			MarkPorts(void);
