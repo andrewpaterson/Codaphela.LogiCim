@@ -142,6 +142,7 @@ const char* CAndGateView::GetXMLName(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each gate's own Init, which isn't virtual.
 bool CAndGateView::InitGate(SLogicGateXML* psGate)
 {
 	Init(psGate->sIntegratedCircuit.x, psGate->sIntegratedCircuit.y, psGate->sIntegratedCircuit.eRotation, psGate->sIntegratedCircuit.szName, psGate->sIntegratedCircuit.szFamily, psGate->sIntegratedCircuit.bExplicitPowerPorts, psGate->iInputCount, psGate->iInputWidth, psGate->iPinSpacing);
