@@ -414,6 +414,30 @@ void CCircuitEditor::GetProperties(CComponentView* pcComponent, CComponentProper
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes the wires the traces are part of again, if there are any, and takes
+// the traces out of the selection.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCircuitEditor::ReplaceTouched(CArrayTraceViewPtr* papcTraces)
+{
+	CArrayTraceLine		asNoLines;
+	size				i;
+
+	if (papcTraces->NumElements() > 0)
+	{
+		for (i = 0; i < papcTraces->NumElements(); i++)
+		{
+			mcSelection.Remove(papcTraces->GetPtr(i));
+		}
+		asNoLines.Init();
+		mpcCircuit->ReplaceWires(&asNoLines, papcTraces, NULL);
+		asNoLines.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Replaces the component with a new one of the same kind made from the
 // properties (see CComponentView::InitFromProperties), turned to the
 // rotation and mirrored or not, as Logicim's PropertyEditEvent.  The old
@@ -430,9 +454,7 @@ CComponentView* CCircuitEditor::SetProperties(CComponentView* pcComponent, CComp
 	CComponentView*				pcNew;
 	CArrayComponentViewPtr		apcComponents;
 	CArrayTraceViewPtr			apcSeeds;
-	CArrayTraceLine				asNoLines;
 	bool						bSelected;
-	size						i;
 
 	if ((mpcEdit != NULL) || (mpcCircuit == NULL))
 	{
@@ -462,16 +484,7 @@ CComponentView* CCircuitEditor::SetProperties(CComponentView* pcComponent, CComp
 	apcSeeds.Init();
 	AddPortTraces(&apcComponents, &apcSeeds);
 	apcComponents.Kill();
-	if (apcSeeds.NumElements() > 0)
-	{
-		for (i = 0; i < apcSeeds.NumElements(); i++)
-		{
-			mcSelection.Remove(apcSeeds.GetPtr(i));
-		}
-		asNoLines.Init();
-		mpcCircuit->ReplaceWires(&asNoLines, &apcSeeds, NULL);
-		asNoLines.Kill();
-	}
+	ReplaceTouched(&apcSeeds);
 	apcSeeds.Kill();
 
 	Rewire();
@@ -619,7 +632,6 @@ void CCircuitEditor::DeleteViews(CArrayComponentViewPtr* papcComponents, CArrayT
 	CTraceView*				pcTrace;
 	CTraceView*				pcOther;
 	CArrayTraceViewPtr		apcTouching;
-	CArrayTraceLine			asNoLines;
 
 	EndTest();
 	ClearHover();
@@ -677,16 +689,7 @@ void CCircuitEditor::DeleteViews(CArrayComponentViewPtr* papcComponents, CArrayT
 		SafeKill(pcTrace);
 	}
 
-	if (apcTouching.NumElements() > 0)
-	{
-		for (i = 0; i < apcTouching.NumElements(); i++)
-		{
-			mcSelection.Remove(apcTouching.GetPtr(i));
-		}
-		asNoLines.Init();
-		mpcCircuit->ReplaceWires(&asNoLines, &apcTouching, NULL);
-		asNoLines.Kill();
-	}
+	ReplaceTouched(&apcTouching);
 	apcTouching.Kill();
 
 	Rewire();

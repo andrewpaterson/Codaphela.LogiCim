@@ -351,6 +351,7 @@ protected:
 	void				KeepMovedTraces(CArrayTraceViewPtr* papcTraces, CArrayTraceViewPtr* papcAdded);
 	void				GetMovedLines(CArrayTraceViewPtr* papcTraces, CArrayTraceLine* pasMovedLines);
 	void				AddPortTraces(CArrayComponentViewPtr* papcComponents, CArrayTraceViewPtr* papcSeeds);
+	void				ReplaceTouched(CArrayTraceViewPtr* papcTraces);
 	void				SelectMoved(CArrayComponentViewPtr* papcComponents, CArrayTraceViewPtr* papcAdded, CArrayTraceLine* pasMovedLines);
 	void				StartEdit(CStatefulEdit* pcEdit, SFloat64Vec2 sStart);
 	void				DoneEdit(SFloat64Vec2 sPosition);
