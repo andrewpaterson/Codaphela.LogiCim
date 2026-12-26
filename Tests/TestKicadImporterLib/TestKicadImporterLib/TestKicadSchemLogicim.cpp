@@ -1917,7 +1917,6 @@ void TestKicadSchemLogicimPeripherals(void)
 	size					i;
 	const char*				szParts;
 
-	NumberInit();
 	szParts = "J1 Edge; pas P 1 D0; pas P 2 D1; pas P 3 D2; pas P 4 D3; pas P 5 D4; pas P 6 D5; pas P 7 D6; pas P 8 D7; pas P 9 GND; pas P 10 3.3V; pas P 11 5V; pas P 12 S; pas P 13 T\n"
 		"IC1 BQ4802LYPWR; pas VOUT 1 -; pas X1 2 -; pas X2 3 -; pas ~{WDO} 4 -; pas ~{INT} 5 S; pas ~{RST} 6 -; pas A3 7 T; pas A2 8 T; pas A1 9 T; pas A0 10 T; "
 		"pas DQ0 11 D0; pas DQ1 12 D1; pas DQ2 13 D2; pas GND 14 GND; pas DQ3 15 D3; pas DQ4 16 D4; pas DQ5 17 D5; pas DQ6 18 D6; pas DQ7 19 D7; pas GND 20 GND; "
@@ -1957,7 +1956,6 @@ void TestKicadSchemLogicimPeripherals(void)
 	AssertNotNull(pcTop->FindComponent("TX"));
 	AssertNull(pcTop->FindComponent("CX"));
 	sImport.Kill();
-	NumberKill();
 }
 
 
@@ -1976,7 +1974,6 @@ void TestKicadSchemLogicimSeriesResistors(void)
 	CChars					szText;
 	const char*				szBuffers;
 
-	NumberInit();
 	szBuffers = "J1 Edge; pas P 1 A; pas P 2 OUT1; pas P 3 OUT2; pas P 4 GND; pas P 5 3.3V; pas P 6 OE\n"
 		"IC1 74LVC1G34; in A 2 A; out Y 4 Y1; pas GND 3 GND; pas 3V 5 3.3V\nIC2 74LVC1G34; in A 2 A; out Y 4 Y2; pas GND 3 GND; pas 3V 5 3.3V\n"
 		"IC3 74LVC1G125; in A 2 A; in OE 1 OE; tri Y 4 OUT1; pas GND 3 GND; pas 3V 5 3.3V\n"
@@ -2004,7 +2001,6 @@ void TestKicadSchemLogicimSeriesResistors(void)
 	AssertNull(strstr(cWriter.GetText(), "seriesResistors"));
 	cWriter.Kill();
 	sImport.Kill();
-	NumberKill();
 }
 
 
@@ -2663,6 +2659,7 @@ void TestKicadSchemLogicim(void)
 	BeginTests();
 	DataIOInit();
 	DataMemoryInit();
+	NumberInit();
 
 	TestKicadSchemLogicFunction();
 	TestKicadSchemLogicimNames();
@@ -2687,6 +2684,7 @@ void TestKicadSchemLogicim(void)
 	TestKicadSchemLogicimBoardsJobs();
 	TestKicadSchemLogicimBoardsCancelled();
 
+	NumberKill();
 	DataMemoryKill();
 	DataIOKill();
 	TestStatistics();

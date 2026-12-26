@@ -461,6 +461,7 @@ void TestKicadSchemPassives(void)
 	BeginTests();
 	DataIOInit();
 	DataMemoryInit();
+	NumberInit();
 
 	TestKicadSchemPassiveValues();
 	TestKicadSchemPassiveElements();
@@ -469,6 +470,7 @@ void TestKicadSchemPassives(void)
 	TestKicadSchemPassivePS2Timing();
 	TestKicadSchemPassiveAddressBuffer();
 
+	NumberKill();
 	DataMemoryKill();
 	DataIOKill();
 	TestStatistics();
