@@ -201,11 +201,11 @@ bool IsKicadSchemPowerNetName(const char* szName)
 //The regulators on the HCP65's boards, from their datasheets (HCP65/Datasheets); the last is any other.
 static SKicadSchemRegulatorPart gasKicadSchemRegulatorParts[] =
 {
-	{ "LD1117", 1.1f, 1000000 },  //1.1V at 500mA; 1ms for the 100uF the boards put on it.
-	{ "AP7365", 0.3f, 200000 },  //Start-up 200us.
-	{ "L78", 2.0f, 1000000 },
-	{ "AP63300", 0.5f, 4000000 },  //Its soft start is 4ms.
-	{ "", 1.0f, 1000000 },
+	{ "LD1117", 1.1f, 1000000, 0 },  //1.1V at 500mA; 1ms for the 100uF the boards put on it.
+	{ "AP7365", 0.3f, 200000, 0 },  //Start-up 200us.
+	{ "L78", 2.0f, 1000000, 0 },
+	{ "AP6330", 0.5f, 4000000, 0.8f },  //The AP63300 and AP63301: their soft start is 4ms.
+	{ "", 1.0f, 1000000, 0 },
 };
 
 

@@ -102,8 +102,61 @@ static void TestKicadSchemSwitchParts(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A switching regulator converted, with its feedback resistors' values and its
+// output net's name, enabled from another supply.
+//
+//////////////////////////////////////////////////////////////////////////
+static void InitTestSwitchingRegulator(SKicadSchemTestBoard* psBoard, const char* szUpper, const char* szLower, const char* szOutput)
+{
+	CChars	szBoard;
+
+	szBoard.Init();
+	szBoard.AppendList("IC1 AP63301WU-7; pas FB 1 FB; pas EN 2 5V; pin VIN 3 12V; pin GND 4 GND; pas SW 5 SW; pas BST 6 -\nL1 6.8uH; pas 1 1 SW; pas 2 2 ", szOutput,
+		"\nR1 ", szUpper, "; pas ~ 1 ", szOutput, "; pas ~ 2 FB\nR2 ", szLower, "; pas ~ 1 FB; pas ~ 2 GND\n"
+		"J1 Out; pas P 1 ", szOutput, "; pas P 2 GND; pas P 3 12V; pas P 4 5V\n", NULL);
+	WriteTestSchematic(KICAD_SCHEM_SWITCHES, szBoard.Text());
+	szBoard.Kill();
+	psBoard->Init(KICAD_SCHEM_SWITCHES, "Feedback");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A switching regulator's voltage is what its feedback resistors set, whatever
+// its output's name looks like: W65C816V isn't 65V.  The name says it if a
+// resistor's value can't be read, and it isn't a Regulator if that doesn't.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestKicadSchemSwitchingRegulatorFeedback(void)
+{
+	SKicadSchemTestBoard	sBoard;
+	CFileUtil				cFileUtil;
+
+	InitTestSwitchingRegulator(&sBoard, "56KΩ", "10KΩ", "W65C816V");
+	AssertSize(0, sBoard.cConverter.GetCounts()->uiPlaceholders);
+	AssertSize(1, sBoard.cConverter.GetCounts()->uiRegulators);
+	sBoard.RunTo(10000000);
+	AssertFloat(5.28f, sBoard.Voltage((CPowerSource*)sBoard.Get("IC1")), 3);
+	sBoard.Kill();
+
+	InitTestSwitchingRegulator(&sBoard, "R_0805", "10K", "3.3V");
+	AssertSize(1, sBoard.cConverter.GetCounts()->uiRegulators);
+	sBoard.RunTo(10000000);
+	AssertFloat(3.3f, sBoard.Voltage((CPowerSource*)sBoard.Get("IC1")), 3);
+	sBoard.Kill();
+
+	InitTestSwitchingRegulator(&sBoard, "R_0805", "10K", "OUTPUT");
+	AssertSize(1, sBoard.cConverter.GetCounts()->uiPlaceholders);
+	AssertSize(0, sBoard.cConverter.GetCounts()->uiRegulators);
+	sBoard.Kill();
+	cFileUtil.Delete(KICAD_SCHEM_SWITCHES);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A switching regulator's output is beyond its inductor, on at 4ms.  One whose
-// enable isn't its input isn't a Regulator.  A P-channel transistor whose
+// enable isn't on a supply isn't a Regulator.  A P-channel transistor whose
 // gate a resistor holds at ground is a wire, and isn't without it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -147,6 +200,7 @@ void TestKicadSchemSwitches(void)
 
 	TestKicadSchemSwitchParts();
 	TestKicadSchemSwitchingRegulator();
+	TestKicadSchemSwitchingRegulatorFeedback();
 
 	DataMemoryKill();
 	DataIOKill();

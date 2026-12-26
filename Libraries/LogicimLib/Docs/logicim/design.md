@@ -442,7 +442,9 @@ The supplies and the parts that make them:
   ground has no supply stays off.  A power symbol on its output is a tunnel naming the net, not a second supply
   ([`CKicadSchemLogicimConverter::FindRegulators`]).
 - A switching regulator's output is the net beyond its inductor, as the 12V Supply Board's AP63300s'
-  ([`CKicadSchemLogicimConverter::AddSwitchingRegulator`]).  Its enable has to be on its input, as a Regulator has none.
+  ([`CKicadSchemLogicimConverter::AddSwitchingRegulator`]).  Its voltage is what its two feedback resistors set, or
+  its output net's name's if it hasn't both ([`CKicadSchemLogicimConverter::GetFeedbackVoltage`]).  Its enable has to
+  be on its input or another supply, and is taken as on, as a Regulator has none.
 - A P-channel transistor whose gate a resistor holds at ground is a wire from its drain to its source, as a net tie is:
   it only stops a supply that is connected backwards ([`IsKicadSchemHeldOnTransistor`]).
 - A DS1813 becomes a reset supervisor, and a MAX9010 an analog comparator ([`IsKicadSchemComparatorPart`]'s list).

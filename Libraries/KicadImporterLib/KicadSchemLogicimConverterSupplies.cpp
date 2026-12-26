@@ -432,9 +432,81 @@ CKicadSchemLibPin* CKicadSchemLogicimConverter::GetInductorOutput(CKicadSchemNet
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The voltage a switching regulator's two feedback resistors, from its output
+// to its FB and from there to ground, set its output to.  0 if it hasn't both.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CKicadSchemLogicimConverter::GetFeedbackVoltage(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, CKicadSchemNet* pcOutput, CKicadSchemNet* pcGround)
+{
+	CArrayKicadSchemPassiveElement	asResistors;
+	SKicadSchemPassiveElement*		psResistor;
+	CKicadSchemLibPin*				pcFeedback;
+	CKicadSchemNet*					pcNet;
+	CKicadSchemNet*					pcOther;
+	size							i;
+	float64							fUpper;
+	float64							fLower;
+
+	pcFeedback = FindKicadSchemNamedPin(pcSymbol, pcLibSymbol, "FB");
+	pcNet = (pcFeedback != NULL) ? GetKicadSchemPinNet(mpcNetlist, pcSymbol, pcFeedback) : NULL;
+	if (pcNet == NULL)
+	{
+		return 0;
+	}
+
+	fUpper = 0;
+	fLower = 0;
+	asResistors.Init();
+	GetKicadSchemPassiveElements(mpcFile, mpcNetlist, true, &asResistors);
+	for (i = 0; i < asResistors.NumElements(); i++)
+	{
+		psResistor = asResistors.Get(i);
+		if ((psResistor->apcNets[0] != pcNet) && (psResistor->apcNets[1] != pcNet))
+		{
+			continue;
+		}
+		pcOther = (psResistor->apcNets[0] == pcNet) ? psResistor->apcNets[1] : psResistor->apcNets[0];
+		if (pcOther == pcOutput)
+		{
+			fUpper = psResistor->fValue;
+		}
+		else if (pcOther == pcGround)
+		{
+			fLower = psResistor->fValue;
+		}
+	}
+	asResistors.Kill();
+	//A value that can't be read is NaN, which isn't more than 0.
+	return ((fUpper > 0) && (fLower > 0)) ? (float32)(GetKicadSchemRegulatorPart(pcSymbol->GetValue())->fFeedback * (1 + fUpper / fLower)) : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the net is a supply other than a ground, by its name.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsKicadSchemPositiveSupplyNet(CKicadSchemNet* pcNet)
+{
+	const char*	szName;
+
+	if ((pcNet == NULL) || (pcNet->GetName() == NULL))
+	{
+		return false;
+	}
+	szName = pcNet->GetName();
+	szName = (szName[0] == '/') ? &szName[1] : szName;
+	return IsKicadSchemPowerNetName(szName) && !IsKicadSchemGroundName(szName) && (szName[0] != '-');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A switching regulator, an AP63300: its SW drives an inductor, and the net
-// beyond that is its output, whose name says its voltage.  Its EN has to be on
-// its input, as a Regulator has none.  False if it isn't one, or isn't so.
+// beyond that is its output.  Its feedback resistors say its voltage, or the
+// net's name if it hasn't both.  Its EN has to be on its input or another
+// supply, and is taken as on, as a Regulator has none.  False if it isn't one,
+// or isn't so.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CKicadSchemLogicimConverter::AddSwitchingRegulator(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol)
@@ -446,23 +518,38 @@ bool CKicadSchemLogicimConverter::AddSwitchingRegulator(CKicadSchemSymbol* pcSym
 	CKicadSchemLibPin*	pcOutput;
 	CKicadSchemSymbol*	pcInductor;
 	CKicadSchemNet*		pcNet;
+	CKicadSchemNet*		pcEnableNet;
+	float32				fVoltage;
 
 	pcSwitch = FindKicadSchemNamedPin(pcSymbol, pcLibSymbol, "SW");
 	pcEnable = FindKicadSchemNamedPin(pcSymbol, pcLibSymbol, "EN");
 	pcInput = FindKicadSchemNamedPin(pcSymbol, pcLibSymbol, "VIN");
 	pcGround = FindKicadSchemNamedPin(pcSymbol, pcLibSymbol, "GND");
-	if ((pcSwitch == NULL) || (pcEnable == NULL) || (pcInput == NULL) || (pcGround == NULL) ||
-		(GetKicadSchemPinNet(mpcNetlist, pcSymbol, pcEnable) != GetKicadSchemPinNet(mpcNetlist, pcSymbol, pcInput)))
+	if ((pcSwitch == NULL) || (pcEnable == NULL) || (pcInput == NULL) || (pcGround == NULL))
+	{
+		return false;
+	}
+	pcEnableNet = GetKicadSchemPinNet(mpcNetlist, pcSymbol, pcEnable);
+	if ((pcEnableNet != GetKicadSchemPinNet(mpcNetlist, pcSymbol, pcInput)) && !IsKicadSchemPositiveSupplyNet(pcEnableNet))
 	{
 		return false;
 	}
 	pcOutput = GetInductorOutput(GetKicadSchemPinNet(mpcNetlist, pcSymbol, pcSwitch), &pcInductor);
 	pcNet = (pcOutput != NULL) ? GetKicadSchemPinNet(mpcNetlist, pcInductor, pcOutput) : NULL;
-	if ((pcNet == NULL) || !HasKicadSchemVoltage(pcNet->GetName()))
+	if (pcNet == NULL)
 	{
 		return false;
 	}
-	AddRegulatedNet(pcSymbol, pcInductor, pcOutput, GetKicadSchemSupplyVoltage(pcNet->GetName()), pcInput, pcGround);
+	fVoltage = GetFeedbackVoltage(pcSymbol, pcLibSymbol, pcNet, GetKicadSchemPinNet(mpcNetlist, pcSymbol, pcGround));
+	if ((fVoltage == 0) && HasKicadSchemVoltage(pcNet->GetName()))
+	{
+		fVoltage = GetKicadSchemSupplyVoltage(pcNet->GetName());
+	}
+	if (fVoltage == 0)
+	{
+		return false;
+	}
+	AddRegulatedNet(pcSymbol, pcInductor, pcOutput, fVoltage, pcInput, pcGround);
 	msCounts.uiRegulators++;
 	return true;
 }

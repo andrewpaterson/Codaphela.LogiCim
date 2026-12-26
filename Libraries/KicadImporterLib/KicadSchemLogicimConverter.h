@@ -298,6 +298,7 @@ protected:
 	void							AddRegulatedNets(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, float32 fVoltage, CKicadSchemLibPin* pcInput, CKicadSchemLibPin* pcGroundPin);
 	void							AddRegulatedNet(CKicadSchemSymbol* pcSymbol, CKicadSchemSymbol* pcOutputSymbol, CKicadSchemLibPin* pcOutput, float32 fVoltage, CKicadSchemLibPin* pcInput, CKicadSchemLibPin* pcGroundPin);
 	bool							AddSwitchingRegulator(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol);
+	float32							GetFeedbackVoltage(CKicadSchemSymbol* pcSymbol, CKicadSchemLibSymbol* pcLibSymbol, CKicadSchemNet* pcOutput, CKicadSchemNet* pcGround);
 	CKicadSchemLibPin*				GetInductorOutput(CKicadSchemNet* pcNet, CKicadSchemSymbol** ppcInductor);
 	bool							AddLogicParts(SKicadSchemLogicPart* psPart);
 	bool							AddLogic74Block(SKicadSchemLogicPart* psPart);

@@ -45,12 +45,14 @@ float32	GetKicadSchemSupplyLabelVoltage(const char* szText);
 
 
 //A voltage regulator's dropout and how long its output takes to rise (its start-up, charging its output
-//capacitors), by the part its symbol's value names; a power-on reset supervisor's trip voltage the same way.
+//capacitors), by the part its symbol's value names; a power-on reset supervisor's trip voltage the same way.  A
+//switching regulator holds its FB at fFeedback; 0 for one whose output isn't set by resistors.
 struct SKicadSchemRegulatorPart
 {
 	const char*		szPart;
 	float32			fDropout;
 	int64			iRiseNanoseconds;
+	float32			fFeedback;
 };
 bool						IsKicadSchemPartValue(const char* szValue, const char* szPart);
 SKicadSchemRegulatorPart*	GetKicadSchemRegulatorPart(const char* szValue);
