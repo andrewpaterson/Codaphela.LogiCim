@@ -63,6 +63,7 @@ struct SBoardFilesTest
 		cVariables.Kill();
 		cFamilies.Kill();
 		pFonts = NULL;
+		ObjectsFlush();
 		ObjectsKill(false);
 	}
 
